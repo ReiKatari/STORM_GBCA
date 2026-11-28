@@ -7,33 +7,12 @@ import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.LinearProgressIndicator
-import androidx.compose.material.Surface
-import androidx.compose.material.Text
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.lifecycleScope
 import com.stormgbca.emulator.R
 import com.stormgbca.emulator.data.BoxArtRepository
@@ -46,20 +25,15 @@ import com.stormgbca.emulator.model.RomEntry
 import com.stormgbca.emulator.model.RomFilter
 import com.stormgbca.emulator.model.RomSortMode
 import com.stormgbca.emulator.model.RomViewMode
-import com.stormgbca.emulator.sgw.SgwCatalogGame
 import com.stormgbca.emulator.sgw.SgwCatalogRepository
-import com.stormgbca.emulator.sgw.SgwCatalogSheet
-import com.stormgbca.emulator.sgw.SgwDownloadState
-import com.stormgbca.emulator.sgw.SgwGameUpdateInfo
 import com.stormgbca.emulator.ui.emulator.EmulatorActivity
 import com.stormgbca.emulator.ui.ra.GameAchievementsDialog
 import com.stormgbca.emulator.ui.ra.RetroAchievementsAccountDialog
 import com.stormgbca.emulator.ui.settings.SettingsActivity
+import com.stormgbca.emulator.ui.sgw.SgwStoreTab
+import com.stormgbca.emulator.ui.sgw.StormGamesWorldActivity
 import com.stormgbca.emulator.ui.theme.AppThemeManager
-import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.StormWatermelonTheme
-import com.stormgbca.emulator.ui.theme.WatermelonMono
-import com.stormgbca.emulator.ui.theme.watermelon
 import com.stormgbca.emulator.update.StormUpdateDialog
 import com.stormgbca.emulator.update.StormUpdateMirrorClient
 import com.stormgbca.emulator.update.UpdateCheckResult
@@ -93,14 +67,9 @@ class MainActivity : AppCompatActivity() {
     private val raGameDialogRomState = mutableStateOf<RomEntry?>(null)
     private val raGameSessionState = mutableStateOf<RaGameSession?>(null)
     private val raGameLoadingState = mutableStateOf(false)
-    private val showSgwCatalogState = mutableStateOf(false)
-    private val sgwCatalogState = mutableStateOf<List<SgwCatalogGame>>(emptyList())
-    private val sgwUpdatesMapState = mutableStateOf<Map<String, SgwGameUpdateInfo>>(emptyMap())
-    private val sgwQuickDownloadState = mutableStateOf(SgwDownloadState())
 
     private var coverLoadJob: Job? = null
     private var sgwUpdateCheckJob: Job? = null
-    private var sgwQuickUpdateJob: Job? = null
     private var pendingPatchRom: RomEntry? = null
     private var pendingCoverRom: RomEntry? = null
 
@@ -167,6 +136,14 @@ class MainActivity : AppCompatActivity() {
         setContent {
             StormWatermelonTheme {
                 val coreCfg = GbcaPrefs.coreConfigState.value
+                val sgwSnapshot by SgwCatalogRepository.snapshot.collectAsState()
+                val sgwUpdatesMap = remember(sgwSnapshot.updates, coreCfg.autoCheckGameUpdates) {
+                    if (coreCfg.autoCheckGameUpdates) {
+                        sgwSnapshot.updates.associateBy { it.localRom.uriString }
+                    } else {
+                        emptyMap()
+                    }
+                }
                 val filteredRoms = remember(
                     romsState.value,
                     filterState.value,
@@ -217,7 +194,7 @@ class MainActivity : AppCompatActivity() {
                     roms = filteredRoms,
                     boxArtMap = boxArtMap,
                     confirmedRaHashes = confirmedRaHashesState.value,
-                    gameUpdatesMap = sgwUpdatesMapState.value,
+                    gameUpdatesMap = sgwUpdatesMap,
                     filter = filterState.value,
                     sortMode = sortModeState.value,
                     viewMode = viewModeState.value,
@@ -238,8 +215,15 @@ class MainActivity : AppCompatActivity() {
                         viewModeState.value = next
                         GbcaPrefs.setRomViewMode(next)
                     },
-                    onOpenCatalog = { showSgwCatalogState.value = true },
-                    onUpdateRomFromSgw = { upd -> startQuickRomUpdate(upd) },
+                    onOpenCatalog = { openUpdates ->
+                        openStormGamesWorld(openUpdates = openUpdates)
+                    },
+                    onUpdateRomFromSgw = { cand ->
+                        openStormGamesWorld(
+                            openUpdates = true,
+                            highlightRomUri = cand.localRom.uriString,
+                        )
+                    },
                     onAddFolder = { folderPicker.launch(null) },
                     onOpenSingleFile = { singleFilePicker.launch(arrayOf("*/*")) },
                     onRefresh = { rescanLibrary() },
@@ -309,87 +293,6 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
 
-                if (showSgwCatalogState.value) {
-                    SgwCatalogSheet(
-                        installedRoms = romsState.value,
-                        initialCatalog = sgwCatalogState.value,
-                        updatesByRomUri = sgwUpdatesMapState.value,
-                        onCatalogUpdated = { catalog ->
-                            sgwCatalogState.value = catalog
-                            recomputeSgwUpdates(romsState.value, catalog)
-                        },
-                        onRomInstalledOrUpdated = { newRom, _ ->
-                            val updatedList = GbcaPrefs.getCachedRoms()
-                            romsState.value = updatedList
-                            recomputeSgwUpdates(updatedList, sgwCatalogState.value)
-                            val cfg = GbcaPrefs.coreConfigState.value
-                            preloadCovers(updatedList, cfg.showLibretroCovers, cfg.showRaCovers)
-                        },
-                        onDismiss = { showSgwCatalogState.value = false },
-                    )
-                }
-
-                val quickDl = sgwQuickDownloadState.value
-                if (quickDl.active) {
-                    val colors = watermelon
-                    Dialog(onDismissRequest = {}) {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = colors.surface,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, colors.line, RoundedCornerShape(16.dp)),
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Text(
-                                    text = quickDl.title,
-                                    color = colors.text,
-                                    fontFamily = SpaceGrotesk,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                LinearProgressIndicator(
-                                    progress = (quickDl.percent / 100f).coerceIn(0f, 1f),
-                                    color = colors.green,
-                                    backgroundColor = colors.surface3,
-                                    modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(4.dp)),
-                                )
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(
-                                        text = quickDl.statusText.ifBlank { "${quickDl.percent}%" },
-                                        color = colors.text2,
-                                        fontFamily = WatermelonMono,
-                                        fontSize = 11.sp,
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(colors.surface2)
-                                            .border(1.dp, colors.line, RoundedCornerShape(8.dp))
-                                            .clickable {
-                                                SgwCatalogRepository.cancelActiveDownload()
-                                                sgwQuickUpdateJob?.cancel()
-                                                sgwQuickDownloadState.value = SgwDownloadState(active = false)
-                                            }
-                                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                                    ) {
-                                        Text(getString(R.string.cancel), color = colors.red, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
                 val updateRes = latestUpdateState.value
                 if (showUpdateDialogState.value && updateRes != null) {
                     StormUpdateDialog(
@@ -432,14 +335,16 @@ class MainActivity : AppCompatActivity() {
             if (GbcaPrefs.getRomFolders().isEmpty() && !RomRepository.hasLocalFallbackRoms(this)) {
                 GbcaPrefs.saveCachedRoms(emptyList())
                 romsState.value = emptyList()
-                sgwUpdatesMapState.value = emptyMap()
+                lifecycleScope.launch { SgwCatalogRepository.recomputeUpdates(emptyList()) }
             } else {
                 rescanLibrary()
             }
         } else {
             val cached = GbcaPrefs.getCachedRoms()
             romsState.value = cached
-            recomputeSgwUpdates(cached, sgwCatalogState.value)
+            if (GbcaPrefs.coreConfigState.value.autoCheckGameUpdates) {
+                lifecycleScope.launch { SgwCatalogRepository.recomputeUpdates(cached) }
+            }
         }
     }
 
@@ -475,7 +380,7 @@ class MainActivity : AppCompatActivity() {
         if (GbcaPrefs.getRomFolders().isEmpty() && !RomRepository.hasLocalFallbackRoms(this)) {
             GbcaPrefs.saveCachedRoms(emptyList())
             romsState.value = emptyList()
-            sgwUpdatesMapState.value = emptyMap()
+            lifecycleScope.launch { SgwCatalogRepository.recomputeUpdates(emptyList()) }
             isScanningState.value = false
             return
         }
@@ -490,68 +395,24 @@ class MainActivity : AppCompatActivity() {
 
     private fun checkSgwGameUpdates(roms: List<RomEntry>) {
         if (!GbcaPrefs.coreConfigState.value.autoCheckGameUpdates || roms.isEmpty()) {
-            sgwUpdatesMapState.value = emptyMap()
             return
         }
         sgwUpdateCheckJob?.cancel()
         sgwUpdateCheckJob = lifecycleScope.launch {
-            val cachedCatalog = withContext(Dispatchers.IO) {
-                SgwCatalogRepository.getCachedCatalog(this@MainActivity)
-            }
-            if (cachedCatalog.isNotEmpty()) {
-                sgwCatalogState.value = cachedCatalog
-                recomputeSgwUpdates(roms, cachedCatalog)
-            }
-            val res = SgwCatalogRepository.fetchCatalog(this@MainActivity, forceRefresh = false)
-            res.onSuccess { catalog ->
-                sgwCatalogState.value = catalog
-                recomputeSgwUpdates(roms, catalog)
-            }
+            SgwCatalogRepository.refreshCatalog(roms, forceRefresh = false)
         }
     }
 
-    private fun recomputeSgwUpdates(roms: List<RomEntry>, catalog: List<SgwCatalogGame>) {
-        if (!GbcaPrefs.coreConfigState.value.autoCheckGameUpdates || roms.isEmpty() || catalog.isEmpty()) {
-            sgwUpdatesMapState.value = emptyMap()
-            return
-        }
-        val updates = SgwCatalogRepository.findUpdatesForInstalled(roms, catalog)
-        sgwUpdatesMapState.value = updates.associateBy { it.localRom.uriString }
-    }
-
-    private fun startQuickRomUpdate(updateInfo: SgwGameUpdateInfo) {
-        if (sgwQuickDownloadState.value.active) return
-        sgwQuickUpdateJob?.cancel()
-        sgwQuickUpdateJob = lifecycleScope.launch {
-            val res = SgwCatalogRepository.downloadOrUpdateRom(
-                ctx = this@MainActivity,
-                remoteGame = updateInfo.remoteGame,
-                replacingRom = updateInfo.localRom,
-                targetTreeUri = null,
-            ) { st ->
-                sgwQuickDownloadState.value = st
+    private fun openStormGamesWorld(openUpdates: Boolean = false, highlightRomUri: String? = null) {
+        val intent = Intent(this, StormGamesWorldActivity::class.java).apply {
+            if (openUpdates) {
+                putExtra(StormGamesWorldActivity.EXTRA_INITIAL_TAB, SgwStoreTab.UPDATES.name)
             }
-            res.onSuccess {
-                val updatedList = GbcaPrefs.getCachedRoms()
-                romsState.value = updatedList
-                recomputeSgwUpdates(updatedList, sgwCatalogState.value)
-                val cfg = GbcaPrefs.coreConfigState.value
-                preloadCovers(updatedList, cfg.showLibretroCovers, cfg.showRaCovers)
-                Toast.makeText(
-                    this@MainActivity,
-                    getString(R.string.sgw_toast_updated_fmt, updateInfo.remoteGame.finalTitle),
-                    Toast.LENGTH_SHORT,
-                ).show()
-            }.onFailure { err ->
-                if (err !is kotlinx.coroutines.CancellationException) {
-                    Toast.makeText(
-                        this@MainActivity,
-                        getString(R.string.sgw_toast_error_fmt, err.message ?: "Error"),
-                        Toast.LENGTH_LONG,
-                    ).show()
-                }
+            if (!highlightRomUri.isNullOrBlank()) {
+                putExtra(StormGamesWorldActivity.EXTRA_HIGHLIGHT_ROM_URI, highlightRomUri)
             }
         }
+        startActivity(intent)
     }
 
     private var raBadgeJob: Job? = null

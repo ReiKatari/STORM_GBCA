@@ -274,7 +274,7 @@ fun computeGameViewportRect(
         }
         val left = (cw - targetW) / 2f
         val top = if (isLandscape || preset == 1) {
-            if (isLandscape) (ch - targetH) / 2f else (ch * 0.06f).coerceAtMost((ch - targetH) / 2f)
+            if (isLandscape) (ch - targetH) / 2f else (ch * 0.105f).coerceAtMost((ch - targetH) / 2f)
         } else {
             (ch - targetH) / 2f
         }
@@ -287,13 +287,13 @@ fun computeGameViewportRect(
         val targetW = srcW * intScale
         val targetH = srcH * intScale
         val left = (cw - targetW) / 2f
-        val top = if (isLandscape) (ch - targetH) / 2f else (ch * 0.08f).coerceAtLeast(16f)
+        val top = if (isLandscape) (ch - targetH) / 2f else (ch * 0.115f).coerceAtLeast(24f)
         return Rect(left, top, left + targetW, top + targetH)
     }
 
     // 5. Default (0): Inside 3D Console Shell Bezel
     val availW = cw * (if (isLandscape) 0.58f else 0.78f)
-    val availH = ch * (if (isLandscape) 0.74f else 0.44f)
+    val availH = ch * (if (isLandscape) 0.74f else 0.41f)
     var targetW: Float
     var targetH: Float
     if (availW / availH > srcAspect) {
@@ -309,7 +309,7 @@ fun computeGameViewportRect(
         targetH = srcH * intScale
     }
     val left = (cw - targetW) / 2f
-    val top = if (isLandscape) (ch - targetH) / 2f else (ch * 0.085f).coerceAtLeast(22f)
+    val top = if (isLandscape) (ch - targetH) / 2f else (ch * 0.125f).coerceAtLeast(28f)
     return Rect(left, top, left + targetW, top + targetH)
 }
 

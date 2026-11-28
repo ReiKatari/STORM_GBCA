@@ -3,6 +3,7 @@ package com.stormgbca.emulator.update
 import android.content.Context
 import android.content.Intent
 import com.stormgbca.emulator.BuildConfig
+import com.stormgbca.emulator.sgw.SgwSmartDns
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -48,15 +49,14 @@ object StormUpdateMirrorClient {
     private const val GITHUB_API = "https://api.github.com/repos/ReiKatari/STORM_GBCA/releases"
     private const val GITHUB_RELEASES_HTML = "https://github.com/ReiKatari/STORM_GBCA/releases"
     private const val SGW_API = "https://stormgamesworld.ru/api/programs/releases?repo=STORM_GBCA"
-    private const val SGW_ALT_API = "https://storm-games.world/api/programs/releases?repo=STORM_GBCA"
     private val USER_AGENT: String
         get() = "STORM-GBCA-Updater/${BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V")}"
 
     private val client by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(8, TimeUnit.SECONDS)
+        SgwSmartDns.createHttpClient()
+            .newBuilder()
+            .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(25, TimeUnit.SECONDS)
-            .followRedirects(true)
             .build()
     }
 
@@ -142,51 +142,47 @@ object StormUpdateMirrorClient {
     }
 
     private fun fetchSgwReleases(): List<UpdateReleaseInfo> {
-        for (url in listOf(SGW_API, SGW_ALT_API)) {
-            val res = runCatching {
-                val req = Request.Builder().url(url).header("User-Agent", USER_AGENT).build()
-                client.newCall(req).execute().use { resp ->
-                    if (!resp.isSuccessful) return@use emptyList()
-                    val root = JSONObject(resp.body?.string() ?: "{}")
-                    val repo = root.optJSONObject("repository") ?: root
-                    val arr = repo.optJSONArray("releases") ?: return@use emptyList()
-                    val out = mutableListOf<UpdateReleaseInfo>()
-                    for (i in 0 until arr.length()) {
-                        val rel = arr.optJSONObject(i) ?: continue
-                        val ver = rel.optString("version", "").trim().removePrefix("v").removePrefix("V")
-                        if (ver.isBlank()) continue
-                        val assetsArr = rel.optJSONArray("assets")
-                        var apk: UpdateAsset? = null
-                        if (assetsArr != null) {
-                            for (j in 0 until assetsArr.length()) {
-                                val a = assetsArr.optJSONObject(j) ?: continue
-                                val name = a.optString("name", "")
-                                if (name.endsWith(".apk", ignoreCase = true)) {
-                                    var dlUrl = a.optString("downloadUrl", "")
-                                    if (dlUrl.startsWith("/")) dlUrl = "https://stormgamesworld.ru$dlUrl"
-                                    apk = UpdateAsset(name, dlUrl, a.optLong("size", 0L))
-                                    break
-                                }
+        return runCatching {
+            val req = Request.Builder().url(SGW_API).header("User-Agent", USER_AGENT).build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@use emptyList()
+                val root = JSONObject(resp.body?.string() ?: "{}")
+                val repo = root.optJSONObject("repository") ?: root
+                val arr = repo.optJSONArray("releases") ?: return@use emptyList()
+                val out = mutableListOf<UpdateReleaseInfo>()
+                for (i in 0 until arr.length()) {
+                    val rel = arr.optJSONObject(i) ?: continue
+                    val ver = rel.optString("version", "").trim().removePrefix("v").removePrefix("V")
+                    if (ver.isBlank()) continue
+                    val assetsArr = rel.optJSONArray("assets")
+                    var apk: UpdateAsset? = null
+                    if (assetsArr != null) {
+                        for (j in 0 until assetsArr.length()) {
+                            val a = assetsArr.optJSONObject(j) ?: continue
+                            val name = a.optString("name", "")
+                            if (name.endsWith(".apk", ignoreCase = true)) {
+                                var dlUrl = a.optString("downloadUrl", "")
+                                if (dlUrl.startsWith("/")) dlUrl = "https://stormgamesworld.ru$dlUrl"
+                                apk = UpdateAsset(name, dlUrl, a.optLong("size", 0L))
+                                break
                             }
                         }
-                        out.add(
-                            UpdateReleaseInfo(
-                                version = ver,
-                                title = rel.optString("title", "STORM GBCA $ver").ifBlank { "STORM GBCA $ver" },
-                                changelogMd = rel.optString("notes", ""),
-                                publishedAt = rel.optString("publishedAt", rel.optString("createdAt", "")),
-                                releasePageUrl = "https://stormgamesworld.ru/programs?repo=STORM_GBCA",
-                                sourceLabel = "STORM GAMES WORLD",
-                                apkAsset = apk,
-                            )
-                        )
                     }
-                    out
+                    out.add(
+                        UpdateReleaseInfo(
+                            version = ver,
+                            title = rel.optString("title", "STORM GBCA $ver").ifBlank { "STORM GBCA $ver" },
+                            changelogMd = rel.optString("notes", ""),
+                            publishedAt = rel.optString("publishedAt", rel.optString("createdAt", "")),
+                            releasePageUrl = "https://stormgamesworld.ru/programs?repo=STORM_GBCA",
+                            sourceLabel = "STORM GAMES WORLD",
+                            apkAsset = apk,
+                        )
+                    )
                 }
-            }.getOrDefault(emptyList())
-            if (res.isNotEmpty()) return res
-        }
-        return emptyList()
+                out
+            }
+        }.getOrDefault(emptyList())
     }
 
     suspend fun downloadApk(

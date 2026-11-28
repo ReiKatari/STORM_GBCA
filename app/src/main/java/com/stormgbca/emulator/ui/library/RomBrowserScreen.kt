@@ -61,6 +61,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,7 +89,7 @@ import com.stormgbca.emulator.model.RomEntry
 import com.stormgbca.emulator.model.RomFilter
 import com.stormgbca.emulator.model.RomSortMode
 import com.stormgbca.emulator.model.RomViewMode
-import com.stormgbca.emulator.sgw.SgwGameUpdateInfo
+import com.stormgbca.emulator.sgw.SgwUpdateCandidate
 import com.stormgbca.emulator.ui.common.UnifiedBackButton
 import com.stormgbca.emulator.ui.common.WatermelonMark
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
@@ -121,7 +122,7 @@ fun RomBrowserScreen(
     roms: List<RomEntry>,
     boxArtMap: Map<String, String>,
     confirmedRaHashes: Set<String> = emptySet(),
-    gameUpdatesMap: Map<String, SgwGameUpdateInfo> = emptyMap(),
+    gameUpdatesMap: Map<String, SgwUpdateCandidate> = emptyMap(),
     filter: RomFilter,
     sortMode: RomSortMode,
     viewMode: RomViewMode,
@@ -132,8 +133,8 @@ fun RomBrowserScreen(
     onFilterChange: (RomFilter) -> Unit,
     onSortChange: (RomSortMode) -> Unit,
     onToggleViewMode: () -> Unit,
-    onOpenCatalog: () -> Unit = {},
-    onUpdateRomFromSgw: (SgwGameUpdateInfo) -> Unit = {},
+    onOpenCatalog: (openUpdates: Boolean) -> Unit = {},
+    onUpdateRomFromSgw: (SgwUpdateCandidate) -> Unit = {},
     onAddFolder: () -> Unit,
     onOpenSingleFile: () -> Unit,
     onRefresh: () -> Unit,
@@ -214,10 +215,38 @@ fun RomBrowserScreen(
 
                 Spacer(Modifier.weight(1f))
 
-                IconButton(onClick = { searchOpen = true }, modifier = Modifier.size(36.dp)) {
+                val sgwUpdateCount = gameUpdatesMap.size
+                Box(modifier = Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+                    IconButton(onClick = { onOpenCatalog(sgwUpdateCount > 0) }, modifier = Modifier.size(34.dp)) {
+                        Icon(
+                            imageVector = Icons.Filled.Public,
+                            contentDescription = stringResource(R.string.sgw_store_title),
+                            tint = if (sgwUpdateCount > 0) colors.green else colors.text,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    }
+                    if (sgwUpdateCount > 0) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 3.dp, end = 2.dp)
+                                .clip(CircleShape)
+                                .background(colors.red)
+                                .padding(horizontal = 4.dp, vertical = 0.5.dp),
+                        ) {
+                            Text(
+                                text = sgwUpdateCount.coerceAtMost(99).toString(),
+                                color = Color.White,
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+                IconButton(onClick = { searchOpen = true }, modifier = Modifier.size(34.dp)) {
                     Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.hint_search_roms), tint = colors.text, modifier = Modifier.size(19.dp))
                 }
-                IconButton(onClick = onToggleViewMode, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = onToggleViewMode, modifier = Modifier.size(34.dp)) {
                     Icon(
                         if (viewMode == RomViewMode.GRID) Icons.Filled.ViewList else Icons.Filled.GridView,
                         contentDescription = null,
@@ -226,7 +255,7 @@ fun RomBrowserScreen(
                     )
                 }
                 Box {
-                    IconButton(onClick = { sortMenuOpen = true }, modifier = Modifier.size(36.dp)) {
+                    IconButton(onClick = { sortMenuOpen = true }, modifier = Modifier.size(34.dp)) {
                         Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = null, tint = colors.text, modifier = Modifier.size(19.dp))
                     }
                     DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
@@ -242,11 +271,11 @@ fun RomBrowserScreen(
                     }
                 }
                 if (hasUpdateAvailable) {
-                    IconButton(onClick = onOpenUpdateDialog, modifier = Modifier.size(36.dp)) {
+                    IconButton(onClick = onOpenUpdateDialog, modifier = Modifier.size(34.dp)) {
                         Icon(Icons.Filled.SystemUpdate, contentDescription = stringResource(R.string.update_dialog_title), tint = colors.green, modifier = Modifier.size(19.dp))
                     }
                 }
-                IconButton(onClick = onOpenSettings, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = onOpenSettings, modifier = Modifier.size(34.dp)) {
                     Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings), tint = colors.text, modifier = Modifier.size(19.dp))
                 }
             }
@@ -310,7 +339,7 @@ fun RomBrowserScreen(
                         .clip(RoundedCornerShape(16.dp))
                         .background(if (updatesCount > 0) colors.green.copy(alpha = 0.16f) else colors.surface2)
                         .border(1.dp, if (updatesCount > 0) colors.green else colors.line, RoundedCornerShape(16.dp))
-                        .clickable(onClick = onOpenCatalog)
+                        .clickable { onOpenCatalog(updatesCount > 0) }
                         .padding(horizontal = 6.dp, vertical = 6.dp),
                 ) {
                     Icon(Icons.Filled.Public, contentDescription = null, tint = colors.green, modifier = Modifier.size(13.5.dp))
@@ -377,6 +406,49 @@ fun RomBrowserScreen(
             }
         }
 
+        if (!searchOpen && gameUpdatesMap.isNotEmpty()) {
+            var bannerDismissed by rememberSaveable(gameUpdatesMap.size) { mutableStateOf(false) }
+            if (!bannerDismissed) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 4.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.greenDim)
+                        .border(1.dp, colors.green, RoundedCornerShape(10.dp))
+                        .clickable { onOpenCatalog(true) }
+                        .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.sgw_banner_updates_available, gameUpdatesMap.size),
+                        color = colors.text,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = stringResource(R.string.sgw_banner_open_updates),
+                        color = colors.green,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                    IconButton(
+                        onClick = { bannerDismissed = true },
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.close),
+                            tint = colors.text2,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+            }
+        }
+
         if (roms.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize().padding(28.dp),
@@ -427,7 +499,7 @@ fun RomBrowserScreen(
                             .clip(RoundedCornerShape(12.dp))
                             .background(colors.green.copy(alpha = 0.14f))
                             .border(1.dp, colors.green.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
-                            .clickable(onClick = onOpenCatalog)
+                            .clickable { onOpenCatalog(false) }
                             .padding(horizontal = 18.dp, vertical = 11.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -446,11 +518,13 @@ fun RomBrowserScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(roms, key = { it.uriString }) { rom ->
+                    val upd = gameUpdatesMap[rom.uriString]
                     RomGridCard(
                         rom = rom,
                         boxArtPath = boxArtMap[rom.uriString],
                         hasRaAchievements = rom.md5.lowercase() in confirmedRaHashes,
-                        gameUpdate = gameUpdatesMap[rom.uriString],
+                        gameUpdate = upd,
+                        onSgwBadgeClick = upd?.let { cand -> { onUpdateRomFromSgw(cand) } },
                         onClick = { onLaunchRom(rom) },
                         onLongPress = { contextRom = rom },
                     )
@@ -463,11 +537,13 @@ fun RomBrowserScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 items(roms, key = { it.uriString }) { rom ->
+                    val upd = gameUpdatesMap[rom.uriString]
                     RomListRow(
                         rom = rom,
                         boxArtPath = boxArtMap[rom.uriString],
                         hasRaAchievements = rom.md5.lowercase() in confirmedRaHashes,
-                        gameUpdate = gameUpdatesMap[rom.uriString],
+                        gameUpdate = upd,
+                        onSgwBadgeClick = upd?.let { cand -> { onUpdateRomFromSgw(cand) } },
                         onClick = { onLaunchRom(rom) },
                         onLongPress = { contextRom = rom },
                     )
@@ -661,7 +737,7 @@ private fun InfoRow(label: String, value: String) {
 private fun RomContextDialog(
     rom: RomEntry,
     boxArtPath: String?,
-    gameUpdate: SgwGameUpdateInfo? = null,
+    gameUpdate: SgwUpdateCandidate? = null,
     onDismiss: () -> Unit,
     onLaunch: () -> Unit,
     onUpdateFromSgw: () -> Unit = {},

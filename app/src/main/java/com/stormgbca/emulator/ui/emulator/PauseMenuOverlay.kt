@@ -60,6 +60,7 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayArrow
@@ -81,6 +82,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -111,6 +113,12 @@ import com.stormgbca.emulator.ui.common.bouncingClickable
 import com.stormgbca.emulator.ui.library.formatPlayTime
 import com.stormgbca.emulator.ui.ra.GameAchievementsDialog
 import com.stormgbca.emulator.ui.ra.RaMeasuredProgress
+import com.stormgbca.emulator.ui.settings.InterlockInlineHint
+import com.stormgbca.emulator.ui.settings.VideoInterlockBanner
+import com.stormgbca.emulator.ui.settings.VideoInterlockCompactLine
+import com.stormgbca.emulator.ui.settings.applyBalancedProfile
+import com.stormgbca.emulator.ui.settings.computeVideoInterlockState
+import com.stormgbca.emulator.ui.settings.readDisplayRefreshHz
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.WatermelonMono
 import com.stormgbca.emulator.ui.theme.watermelon
@@ -611,6 +619,26 @@ fun PauseMenuOverlay(
                 }
             }
 
+            val pauseOverlayProf = when (system) {
+                ConsoleSystem.GB -> GbcaPrefs.gbOverlayState.value
+                ConsoleSystem.GBC -> GbcaPrefs.gbcOverlayState.value
+                ConsoleSystem.GBA -> GbcaPrefs.gbaOverlayState.value
+            }
+            val isVulkanActive = activeBackendLabel.startsWith("Vulkan", ignoreCase = true) || cfg.graphicsBackend == 1
+            val pauseRefreshHz = remember { readDisplayRefreshHz(context) }
+            val pauseVideoInterlock = computeVideoInterlockState(
+                cfg = cfg,
+                activeSlangpPath = pauseOverlayProf.retroArchShaderPath,
+                effectiveFilter = pauseOverlayProf.shaderOverlay,
+                isVulkan = isVulkanActive,
+                displayRefreshHz = pauseRefreshHz,
+            )
+            VideoInterlockCompactLine(
+                state = pauseVideoInterlock,
+                modifier = Modifier.padding(horizontal = horizontalEdge, vertical = 2.dp),
+                onClick = { subDialog = PauseSubDialog.VIDEO },
+            )
+
             // 3. STORM DS Compact Customizable Icon Tile Grid (Zero Section Headers!)
             LazyVerticalGrid(
                 columns = GridCells.Fixed(gridColumns),
@@ -799,7 +827,12 @@ fun PauseMenuOverlay(
             },
             onDismiss = { subDialog = PauseSubDialog.NONE },
         )
-        PauseSubDialog.VIDEO -> VideoSettingsDialog(system = system, onConfigApplied = onConfigApplied, onDismiss = { subDialog = PauseSubDialog.NONE })
+        PauseSubDialog.VIDEO -> VideoSettingsDialog(
+            system = system,
+            isVulkanActive = activeBackendLabel.startsWith("Vulkan", ignoreCase = true) || cfg.graphicsBackend == 1,
+            onConfigApplied = onConfigApplied,
+            onDismiss = { subDialog = PauseSubDialog.NONE },
+        )
         PauseSubDialog.AUDIO_MIXER -> AudioMixerDialog(onConfigApplied = onConfigApplied, onDismiss = { subDialog = PauseSubDialog.NONE })
         PauseSubDialog.CHEATS -> CheatsDialog(rom = rom, onCheatsUpdated = onCheatsUpdated, onDismiss = { subDialog = PauseSubDialog.NONE })
         PauseSubDialog.SENSORS -> SensorsDialog(onConfigApplied = onConfigApplied, onDismiss = { subDialog = PauseSubDialog.NONE })
@@ -1100,10 +1133,12 @@ private fun SaveSlotsDialog(
 @Composable
 private fun VideoSettingsDialog(
     system: ConsoleSystem,
+    isVulkanActive: Boolean,
     onConfigApplied: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val colors = watermelon
+    val context = LocalContext.current
     val cfg = GbcaPrefs.coreConfigState.value
     val overlayProf = when (system) {
         ConsoleSystem.GB -> GbcaPrefs.gbOverlayState.value
@@ -1111,6 +1146,19 @@ private fun VideoSettingsDialog(
         ConsoleSystem.GBA -> GbcaPrefs.gbaOverlayState.value
     }
     val activeFilter = overlayProf.shaderOverlay
+    val displayRefreshHz = remember { readDisplayRefreshHz(context) }
+    val interlock = computeVideoInterlockState(
+        cfg = cfg,
+        activeSlangpPath = overlayProf.retroArchShaderPath,
+        effectiveFilter = activeFilter,
+        isVulkan = isVulkanActive,
+        displayRefreshHz = displayRefreshHz,
+    )
+    val clearSlangp: () -> Unit = {
+        GbcaPrefs.updateOverlayProfile(system) { it.copy(retroArchShaderPath = "") }
+        runCatching { NativeCore.nativeSetRetroArchShader("") }
+        onConfigApplied()
+    }
     val paletteCount = remember { NativeCore.nativeGetDmgPaletteCount().coerceAtLeast(1) }
     val upscaleModes = listOf(
         NativeCore.UPSCALE_NONE to "Nearest",
@@ -1152,6 +1200,16 @@ private fun VideoSettingsDialog(
                     Text(stringResource(R.string.set_video_title), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
                 }
+
+                VideoInterlockBanner(
+                    state = interlock,
+                    compact = true,
+                    onClearSlangp = clearSlangp,
+                    onSwitchToBalanced = {
+                        applyBalancedProfile()
+                        onConfigApplied()
+                    },
+                )
 
                 Text(stringResource(R.string.vid_scale), color = colors.text, fontFamily = WatermelonMono, fontSize = 11.5.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
@@ -1259,18 +1317,32 @@ private fun VideoSettingsDialog(
                 }
 
                 Text(stringResource(R.string.vid_builtin_filter), color = colors.text, fontFamily = WatermelonMono, fontSize = 11.5.sp)
+                if (interlock.builtinFiltersLocked) {
+                    InterlockInlineHint(
+                        message = stringResource(R.string.video_interlock_locked_by_slangp),
+                        actionLabel = stringResource(R.string.video_interlock_clear_slangp),
+                        isWarning = true,
+                        onAction = clearSlangp,
+                    )
+                }
                 filterModes.forEach { (id, titleRes) ->
                     val sel = activeFilter == id
-                    Box(
+                    val isFsr3 = id == NativeCore.FILTER_FSR3
+                    val lockedByMaxPerf = isFsr3 && interlock.isMaxPerformance
+                    val rowEnabled = !interlock.builtinFiltersLocked && !lockedByMaxPerf
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .alpha(if (rowEnabled) 1f else 0.48f)
                             .clip(RoundedCornerShape(9.dp))
                             .background(if (sel) colors.greenDim else colors.surface2)
                             .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
-                            .clickable {
+                            .clickable(enabled = rowEnabled) {
                                 GbcaPrefs.updateOverlayProfile(system) { it.copy(shaderOverlay = id, retroArchShaderPath = "") }
                                 GbcaPrefs.updateCoreConfig { it.copy(videoFilter = id) }
-                                NativeCore.nativeSetRetroArchShader("")
+                                runCatching { NativeCore.nativeSetRetroArchShader("") }
                                 onConfigApplied()
                             }
                             .padding(horizontal = 10.dp, vertical = 8.dp),
@@ -1280,20 +1352,51 @@ private fun VideoSettingsDialog(
                             color = if (sel) colors.green else colors.text,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f),
                         )
+                        if (lockedByMaxPerf && !interlock.builtinFiltersLocked) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(5.dp))
+                                    .background(Color(0xFFF59E0B).copy(alpha = 0.2f))
+                                    .padding(horizontal = 5.dp, vertical = 2.dp),
+                            ) {
+                                Icon(Icons.Filled.Lock, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(10.dp))
+                                Text(
+                                    text = stringResource(R.string.video_interlock_locked_by_max_perf_tag),
+                                    color = Color(0xFFF59E0B),
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
                     }
                 }
 
                 Text(stringResource(R.string.vid_fsr_quality), color = colors.text, fontFamily = WatermelonMono, fontSize = 11.5.sp)
+                if (interlock.hasActiveSlangp) {
+                    InterlockInlineHint(
+                        message = stringResource(R.string.video_interlock_locked_by_slangp),
+                        actionLabel = stringResource(R.string.video_interlock_clear_slangp),
+                        isWarning = true,
+                        onAction = clearSlangp,
+                    )
+                } else if (!interlock.isFsrFilter) {
+                    InterlockInlineHint(message = stringResource(R.string.fsr_interlock_requires_fsr))
+                }
                 fsrQualities.forEach { (qId, qRes) ->
                     val sel = cfg.fsrQualityMode == qId
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .alpha(if (interlock.fsrParamsLocked) 0.48f else 1f)
                             .clip(RoundedCornerShape(9.dp))
                             .background(if (sel) colors.greenDim else colors.surface2)
                             .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
-                            .clickable {
+                            .clickable(enabled = !interlock.fsrParamsLocked) {
                                 GbcaPrefs.updateCoreConfig { it.copy(fsrQualityMode = qId) }
                                 onConfigApplied()
                             }
@@ -1311,34 +1414,61 @@ private fun VideoSettingsDialog(
                 var fsrSharpnessSlider by remember(cfg.fsrSharpness) {
                     mutableFloatStateOf(cfg.fsrSharpness.toFloat())
                 }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(R.string.vid_fsr_sharpness), color = colors.text, fontSize = 12.sp)
-                    Text("${fsrSharpnessSlider.roundToInt().coerceIn(0, 100)}%", color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp)
+                Column(modifier = Modifier.fillMaxWidth().alpha(if (interlock.fsrParamsLocked) 0.48f else 1f)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(stringResource(R.string.vid_fsr_sharpness), color = colors.text, fontSize = 12.sp)
+                        Text("${fsrSharpnessSlider.roundToInt().coerceIn(0, 100)}%", color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp)
+                    }
+                    Slider(
+                        value = fsrSharpnessSlider,
+                        onValueChange = { v -> fsrSharpnessSlider = v },
+                        onValueChangeFinished = {
+                            val clamped = fsrSharpnessSlider.roundToInt().coerceIn(0, 100)
+                            fsrSharpnessSlider = clamped.toFloat()
+                            GbcaPrefs.updateCoreConfig { it.copy(fsrSharpness = clamped) }
+                            onConfigApplied()
+                        },
+                        enabled = !interlock.fsrParamsLocked,
+                        valueRange = 0f..100f,
+                        colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
+                    )
                 }
-                Slider(
-                    value = fsrSharpnessSlider,
-                    onValueChange = { v -> fsrSharpnessSlider = v },
-                    onValueChangeFinished = {
-                        val clamped = fsrSharpnessSlider.roundToInt().coerceIn(0, 100)
-                        fsrSharpnessSlider = clamped.toFloat()
-                        GbcaPrefs.updateCoreConfig { it.copy(fsrSharpness = clamped) }
-                        onConfigApplied()
-                    },
-                    valueRange = 0f..100f,
-                    colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
-                )
 
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                val frameGenEnabled = !interlock.frameGenLocked
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(if (frameGenEnabled) 1f else 0.48f)
+                        .clickable(enabled = frameGenEnabled) {
+                            GbcaPrefs.updateCoreConfig { it.copy(frameGenerationEnabled = !cfg.frameGenerationEnabled) }
+                            onConfigApplied()
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                         Text(stringResource(R.string.vid_frame_gen_title), color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        Text(stringResource(R.string.vid_frame_gen_sub), color = colors.text2, fontSize = 10.5.sp)
+                        Text(
+                            text = stringResource(
+                                if (interlock.frameGenLocked) R.string.video_interlock_frame_gen_locked_max_perf
+                                else R.string.vid_frame_gen_sub
+                            ),
+                            color = if (interlock.frameGenLocked) Color(0xFFF59E0B) else colors.text2,
+                            fontSize = 10.5.sp,
+                        )
                     }
                     WatermelonSwitch(
-                        checked = cfg.frameGenerationEnabled,
+                        checked = cfg.frameGenerationEnabled && frameGenEnabled,
+                        enabled = frameGenEnabled,
                         onCheckedChange = { c ->
                             GbcaPrefs.updateCoreConfig { it.copy(frameGenerationEnabled = c) }
                             onConfigApplied()
                         },
+                    )
+                }
+                if (interlock.showVulkanLowHzWarning) {
+                    InterlockInlineHint(
+                        message = stringResource(R.string.video_interlock_frame_gen_vulkan_hz_warn),
+                        isWarning = true,
                     )
                 }
             }

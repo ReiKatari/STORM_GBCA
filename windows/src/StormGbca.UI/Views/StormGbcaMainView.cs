@@ -138,6 +138,7 @@ public class StormGbcaMainView : Grid
             StormGbcaUiState.Instance.SetNavSection(NavSectionKind.Settings);
             _settingsView.OpenTab(tabIdx);
         };
+        StormGbcaUiState.Instance.CatalogUpdatesRequested += () => _catalogView.OpenUpdatesTab();
         StormGbcaUiState.Instance.EmulationStarted += _ => SwitchToEmulation(true);
         StormGbcaUiState.Instance.EmulationStopped += () => SwitchToEmulation(false);
         StormGbcaUiState.Instance.FullscreenChanged += OnFullscreenChanged;
@@ -421,7 +422,7 @@ public class StormGbcaMainView : Grid
 
         try
         {
-            var curVer = AuroraDualMirrorUpdater.TryParseSemanticVersion(GbcaLoc.AppVersion, out var parsed) ? parsed : new Version(1, 9, 1);
+            var curVer = AuroraDualMirrorUpdater.TryParseSemanticVersion(GbcaLoc.AppVersion, out var parsed) ? parsed : new Version(1, 9, 2);
             var updater = new AuroraDualMirrorUpdater();
             var res = await updater.CheckStormGbcaUpdateAsync(curVer, StormGbcaUiState.Instance.Settings.DefaultUpdateSource);
 
@@ -455,7 +456,7 @@ public class StormGbcaMainView : Grid
         {
             if (manual && modal != null)
             {
-                var curVer = new Version(1, 9, 1);
+                var curVer = new Version(1, 9, 2);
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
                     modal.UpdateState(StormUpdateModal.UpdateModalMode.Error, new AuroraUpdateCheckResult(false, curVer, curVer, string.Empty, string.Empty, null, "None", CheckSucceeded: false, ErrorMessage: ex.Message));

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -51,8 +52,8 @@ import coil.request.ImageRequest
 import com.stormgbca.emulator.R
 import com.stormgbca.emulator.data.GbcaPrefs
 import com.stormgbca.emulator.model.RomEntry
-import com.stormgbca.emulator.sgw.SgwGameUpdateInfo
-import com.stormgbca.emulator.sgw.SgwUpdateKind
+import com.stormgbca.emulator.sgw.SgwUpdateCandidate
+import com.stormgbca.emulator.sgw.SgwUpdateReason
 import com.stormgbca.emulator.ui.theme.AppThemeManager
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.WatermelonColors
@@ -99,7 +100,8 @@ fun RomGridCard(
     rom: RomEntry,
     boxArtPath: String?,
     hasRaAchievements: Boolean = false,
-    gameUpdate: SgwGameUpdateInfo? = null,
+    gameUpdate: SgwUpdateCandidate? = null,
+    onSgwBadgeClick: (() -> Unit)? = null,
     onClick: () -> Unit,
     onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
@@ -244,8 +246,8 @@ fun RomGridCard(
                     }
                 }
                 if (gameUpdate != null) {
-                    val badgeText = if (gameUpdate.kind == SgwUpdateKind.TRANSLATION_AVAILABLE) {
-                        "RUS"
+                    val badgeText = if (gameUpdate.updateReason == SgwUpdateReason.RUSSIAN_TRANSLATION_AVAILABLE) {
+                        stringResource(R.string.sgw_badge_rus)
                     } else {
                         stringResource(R.string.sgw_badge_update)
                     }
@@ -253,6 +255,7 @@ fun RomGridCard(
                         modifier = Modifier
                             .clip(RoundedCornerShape(4.dp))
                             .background(colors.green)
+                            .let { m -> if (onSgwBadgeClick != null) m.clickable(onClick = onSgwBadgeClick) else m }
                             .padding(horizontal = 5.dp, vertical = 2.dp),
                     ) {
                         Text(badgeText, color = Color(0xFF05060A), fontFamily = WatermelonMono, fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold)
@@ -341,7 +344,8 @@ fun RomListRow(
     rom: RomEntry,
     boxArtPath: String?,
     hasRaAchievements: Boolean = false,
-    gameUpdate: SgwGameUpdateInfo? = null,
+    gameUpdate: SgwUpdateCandidate? = null,
+    onSgwBadgeClick: (() -> Unit)? = null,
     onClick: () -> Unit,
     onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
@@ -461,8 +465,8 @@ fun RomListRow(
                         }
                     }
                     if (gameUpdate != null) {
-                        val badgeText = if (gameUpdate.kind == SgwUpdateKind.TRANSLATION_AVAILABLE) {
-                            "RUS"
+                        val badgeText = if (gameUpdate.updateReason == SgwUpdateReason.RUSSIAN_TRANSLATION_AVAILABLE) {
+                            stringResource(R.string.sgw_badge_rus)
                         } else {
                             stringResource(R.string.sgw_badge_update)
                         }
@@ -470,6 +474,7 @@ fun RomListRow(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(colors.green)
+                                .let { m -> if (onSgwBadgeClick != null) m.clickable(onClick = onSgwBadgeClick) else m }
                                 .padding(horizontal = 5.dp, vertical = 1.5.dp),
                         ) {
                             Text(badgeText, color = Color(0xFF05060A), fontFamily = WatermelonMono, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)

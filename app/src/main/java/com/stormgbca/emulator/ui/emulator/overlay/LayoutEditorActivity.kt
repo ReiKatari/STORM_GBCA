@@ -579,7 +579,7 @@ private fun LayoutEditorScreen(
                                                 widthFraction = if (pid == 2 || pid == 1) 1.0f else it.widthFraction,
                                                 heightFraction = if (pid == 2 || pid == 1) 1.0f else it.heightFraction,
                                                 centerX = 0.50f,
-                                                centerY = if (pid == 2 || pid == 1) 0.50f else 0.28f,
+                                                centerY = if (pid == 2 || pid == 1 || isLandscape) 0.50f else 0.32f,
                                             )
                                         }
                                     }

@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Restore
@@ -68,6 +69,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -285,6 +287,7 @@ private fun SettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val cfg = GbcaPrefs.coreConfigState.value
+    val displayRefreshHz = remember { readDisplayRefreshHz(context) }
 
     var currentPageName by rememberSaveable { mutableStateOf(SettingsPage.HOME.name) }
     val currentPage = remember(currentPageName) {
@@ -478,36 +481,33 @@ private fun SettingsScreen(
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                     pair.forEach { (id, label) ->
                                         GridSelectChip(label, activeOpt == id, Modifier.weight(1f)) {
-                                            GbcaPrefs.updateCoreConfig { c ->
-                                                when (id) {
-                                                    NativeCore.OPT_LITE -> c.copy(
-                                                        optimizationProfile = id,
-                                                        rewindBufferMb = 4,
-                                                        rewindInterval = 2,
-                                                        runAheadFrames = 0,
-                                                        audioInterpMode = NativeCore.INTERP_NEAREST,
-                                                        lcdGhosting = 0,
-                                                        resolutionScale = 1,
-                                                    )
-                                                    NativeCore.OPT_BALANCED -> c.copy(
-                                                        optimizationProfile = id,
-                                                        rewindBufferMb = 16,
-                                                        rewindInterval = 1,
-                                                        audioInterpMode = NativeCore.INTERP_LINEAR,
-                                                    )
-                                                    NativeCore.OPT_PERFORMANCE -> c.copy(
-                                                        optimizationProfile = id,
-                                                        rewindBufferMb = 16,
-                                                        rewindInterval = 1,
-                                                        runAheadFrames = 0,
-                                                        audioInterpMode = NativeCore.INTERP_LINEAR,
-                                                    )
-                                                    else -> c.copy(
-                                                        optimizationProfile = id,
-                                                        rewindBufferMb = 24,
-                                                        rewindInterval = 1,
-                                                        audioInterpMode = NativeCore.INTERP_HERMITE,
-                                                    )
+                                            if (id == NativeCore.OPT_PERFORMANCE) {
+                                                applyMaxPerformanceProfile()
+                                            } else {
+                                                GbcaPrefs.updateCoreConfig { c ->
+                                                    when (id) {
+                                                        NativeCore.OPT_LITE -> c.copy(
+                                                            optimizationProfile = id,
+                                                            rewindBufferMb = 4,
+                                                            rewindInterval = 2,
+                                                            runAheadFrames = 0,
+                                                            audioInterpMode = NativeCore.INTERP_NEAREST,
+                                                            lcdGhosting = 0,
+                                                            resolutionScale = 1,
+                                                        )
+                                                        NativeCore.OPT_BALANCED -> c.copy(
+                                                            optimizationProfile = id,
+                                                            rewindBufferMb = 16,
+                                                            rewindInterval = 1,
+                                                            audioInterpMode = NativeCore.INTERP_LINEAR,
+                                                        )
+                                                        else -> c.copy(
+                                                            optimizationProfile = id,
+                                                            rewindBufferMb = 24,
+                                                            rewindInterval = 1,
+                                                            audioInterpMode = NativeCore.INTERP_HERMITE,
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
@@ -777,10 +777,51 @@ private fun SettingsScreen(
                     }
 
                     // AMD FSR 1/3, RCAS Sharpness & Frame Generation (60 -> 120 FPS)
+                    val gbOverlay = GbcaPrefs.gbOverlayState.value
+                    val gbcOverlay = GbcaPrefs.gbcOverlayState.value
+                    val gbaOverlay = GbcaPrefs.gbaOverlayState.value
+                    val activeTabSlangp = when (shaderTabSystem) {
+                        ConsoleSystem.GB -> gbOverlay.retroArchShaderPath
+                        ConsoleSystem.GBC -> gbcOverlay.retroArchShaderPath
+                        ConsoleSystem.GBA -> gbaOverlay.retroArchShaderPath
+                    }
+                    val anySlangpPath = activeTabSlangp.ifBlank {
+                        listOf(gbOverlay.retroArchShaderPath, gbcOverlay.retroArchShaderPath, gbaOverlay.retroArchShaderPath)
+                            .firstOrNull { it.isNotBlank() }
+                            .orEmpty()
+                    }
+                    val clearAllSlangp: () -> Unit = {
+                        ConsoleSystem.entries.forEach { sys ->
+                            GbcaPrefs.updateOverlayProfile(sys) { it.copy(retroArchShaderPath = "") }
+                        }
+                        runCatching { NativeCore.nativeSetRetroArchShader("") }
+                    }
+                    val interlock = computeVideoInterlockState(
+                        cfg = cfg,
+                        activeSlangpPath = anySlangpPath,
+                        effectiveFilter = cfg.videoFilter,
+                        isVulkan = cfg.graphicsBackend == 1,
+                        displayRefreshHz = displayRefreshHz,
+                    )
+
                     WatermelonSectionLabel(stringResource(R.string.vid_fsr_section))
                     WatermelonCard {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            VideoInterlockBanner(
+                                state = interlock,
+                                onClearSlangp = clearAllSlangp,
+                                onSwitchToBalanced = { applyBalancedProfile() },
+                            )
+
                             Text(stringResource(R.string.vid_builtin_filter), color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            if (interlock.builtinFiltersLocked) {
+                                InterlockInlineHint(
+                                    message = stringResource(R.string.video_interlock_locked_by_slangp),
+                                    actionLabel = stringResource(R.string.video_interlock_clear_slangp),
+                                    isWarning = true,
+                                    onAction = clearAllSlangp,
+                                )
+                            }
                             val builtinFilters = listOf(
                                 NativeCore.FILTER_RGB_SUBPIXEL to R.string.filter_rgb_subpixel,
                                 NativeCore.FILTER_LCD_GRID to R.string.filter_lcd_grid,
@@ -794,18 +835,24 @@ private fun SettingsScreen(
                             )
                             builtinFilters.forEach { (filterId, titleRes) ->
                                 val selected = cfg.videoFilter == filterId
-                                Box(
+                                val isFsr3 = filterId == NativeCore.FILTER_FSR3
+                                val lockedByMaxPerf = isFsr3 && interlock.isMaxPerformance
+                                val rowEnabled = !interlock.builtinFiltersLocked && !lockedByMaxPerf
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .alpha(if (rowEnabled) 1f else 0.48f)
                                         .clip(RoundedCornerShape(10.dp))
                                         .background(if (selected) colors.green else colors.surface2)
                                         .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
-                                        .clickable {
+                                        .clickable(enabled = rowEnabled) {
                                             GbcaPrefs.updateCoreConfig { it.copy(videoFilter = filterId) }
                                             ConsoleSystem.entries.forEach { sys ->
                                                 GbcaPrefs.updateOverlayProfile(sys) { it.copy(shaderOverlay = filterId, retroArchShaderPath = "") }
                                             }
-                                            NativeCore.nativeSetRetroArchShader("")
+                                            runCatching { NativeCore.nativeSetRetroArchShader("") }
                                         }
                                         .padding(horizontal = 12.dp, vertical = 9.dp),
                                 ) {
@@ -815,11 +862,41 @@ private fun SettingsScreen(
                                         fontFamily = SpaceGrotesk,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.weight(1f),
                                     )
+                                    if (lockedByMaxPerf && !interlock.builtinFiltersLocked) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(Color(0xFFF59E0B).copy(alpha = 0.2f))
+                                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                                        ) {
+                                            Icon(Icons.Filled.Lock, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(11.dp))
+                                            Text(
+                                                text = stringResource(R.string.video_interlock_locked_by_max_perf_tag),
+                                                color = Color(0xFFF59E0B),
+                                                fontSize = 9.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                            )
+                                        }
+                                    }
                                 }
                             }
 
                             Text(stringResource(R.string.vid_fsr_quality), color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            if (interlock.hasActiveSlangp) {
+                                InterlockInlineHint(
+                                    message = stringResource(R.string.video_interlock_locked_by_slangp),
+                                    actionLabel = stringResource(R.string.video_interlock_clear_slangp),
+                                    isWarning = true,
+                                    onAction = clearAllSlangp,
+                                )
+                            } else if (!interlock.isFsrFilter) {
+                                InterlockInlineHint(message = stringResource(R.string.fsr_interlock_requires_fsr))
+                            }
                             val fsrQualities = listOf(
                                 NativeCore.FSR_QUALITY_QUALITY to R.string.vid_fsr_q_quality,
                                 NativeCore.FSR_QUALITY_BALANCED to R.string.vid_fsr_q_balanced,
@@ -831,10 +908,11 @@ private fun SettingsScreen(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .alpha(if (interlock.fsrParamsLocked) 0.48f else 1f)
                                         .clip(RoundedCornerShape(10.dp))
                                         .background(if (selected) colors.green else colors.surface2)
                                         .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
-                                        .clickable {
+                                        .clickable(enabled = !interlock.fsrParamsLocked) {
                                             GbcaPrefs.updateCoreConfig { it.copy(fsrQualityMode = qId) }
                                         }
                                         .padding(horizontal = 12.dp, vertical = 9.dp),
@@ -852,40 +930,59 @@ private fun SettingsScreen(
                             var fsrSharpnessSlider by remember(cfg.fsrSharpness) {
                                 mutableFloatStateOf(cfg.fsrSharpness.toFloat())
                             }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(stringResource(R.string.vid_fsr_sharpness), color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                Text("${fsrSharpnessSlider.roundToInt().coerceIn(0, 100)}%", color = colors.green, fontFamily = WatermelonMono, fontSize = 12.sp)
+                            Column(modifier = Modifier.fillMaxWidth().alpha(if (interlock.fsrParamsLocked) 0.48f else 1f)) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(stringResource(R.string.vid_fsr_sharpness), color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("${fsrSharpnessSlider.roundToInt().coerceIn(0, 100)}%", color = colors.green, fontFamily = WatermelonMono, fontSize = 12.sp)
+                                }
+                                Slider(
+                                    value = fsrSharpnessSlider,
+                                    onValueChange = { v -> fsrSharpnessSlider = v },
+                                    onValueChangeFinished = {
+                                        val clamped = fsrSharpnessSlider.roundToInt().coerceIn(0, 100)
+                                        fsrSharpnessSlider = clamped.toFloat()
+                                        GbcaPrefs.updateCoreConfig { it.copy(fsrSharpness = clamped) }
+                                    },
+                                    enabled = !interlock.fsrParamsLocked,
+                                    valueRange = 0f..100f,
+                                    colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
+                                )
                             }
-                            Slider(
-                                value = fsrSharpnessSlider,
-                                onValueChange = { v -> fsrSharpnessSlider = v },
-                                onValueChangeFinished = {
-                                    val clamped = fsrSharpnessSlider.roundToInt().coerceIn(0, 100)
-                                    fsrSharpnessSlider = clamped.toFloat()
-                                    GbcaPrefs.updateCoreConfig { it.copy(fsrSharpness = clamped) }
-                                },
-                                valueRange = 0f..100f,
-                                colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
-                            )
 
+                            val frameGenEnabled = !interlock.frameGenLocked
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable {
+                                    .alpha(if (frameGenEnabled) 1f else 0.48f)
+                                    .clickable(enabled = frameGenEnabled) {
                                         GbcaPrefs.updateCoreConfig { it.copy(frameGenerationEnabled = !cfg.frameGenerationEnabled) }
                                     }
                                     .padding(vertical = 4.dp),
                             ) {
                                 Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                                     Text(stringResource(R.string.vid_frame_gen_title), color = colors.text, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
-                                    Text(stringResource(R.string.vid_frame_gen_sub), color = colors.text2, fontSize = 11.sp)
+                                    Text(
+                                        text = stringResource(
+                                            if (interlock.frameGenLocked) R.string.video_interlock_frame_gen_locked_max_perf
+                                            else R.string.vid_frame_gen_sub
+                                        ),
+                                        color = if (interlock.frameGenLocked) Color(0xFFF59E0B) else colors.text2,
+                                        fontSize = 11.sp,
+                                    )
                                 }
                                 WatermelonSwitch(
-                                    checked = cfg.frameGenerationEnabled,
+                                    checked = cfg.frameGenerationEnabled && frameGenEnabled,
+                                    enabled = frameGenEnabled,
                                     onCheckedChange = { c ->
                                         GbcaPrefs.updateCoreConfig { it.copy(frameGenerationEnabled = c) }
                                     },
+                                )
+                            }
+                            if (interlock.showVulkanLowHzWarning) {
+                                InterlockInlineHint(
+                                    message = stringResource(R.string.video_interlock_frame_gen_vulkan_hz_warn),
+                                    isWarning = true,
                                 )
                             }
                         }
@@ -924,15 +1021,32 @@ private fun SettingsScreen(
                             }
 
                             val activeShaderPath = when (shaderTabSystem) {
-                                ConsoleSystem.GB -> GbcaPrefs.gbOverlayState.value.retroArchShaderPath
-                                ConsoleSystem.GBC -> GbcaPrefs.gbcOverlayState.value.retroArchShaderPath
-                                ConsoleSystem.GBA -> GbcaPrefs.gbaOverlayState.value.retroArchShaderPath
+                                ConsoleSystem.GB -> gbOverlay.retroArchShaderPath
+                                ConsoleSystem.GBC -> gbcOverlay.retroArchShaderPath
+                                ConsoleSystem.GBA -> gbaOverlay.retroArchShaderPath
                             }
+                            val shaderTabInterlock = computeVideoInterlockState(
+                                cfg = cfg,
+                                activeSlangpPath = activeShaderPath,
+                                effectiveFilter = cfg.videoFilter,
+                                isVulkan = cfg.graphicsBackend == 1,
+                                displayRefreshHz = displayRefreshHz,
+                            )
+                            VideoInterlockBanner(
+                                state = shaderTabInterlock,
+                                compact = true,
+                                onClearSlangp = {
+                                    GbcaPrefs.updateOverlayProfile(shaderTabSystem) { it.copy(retroArchShaderPath = "") }
+                                    runCatching { NativeCore.nativeSetRetroArchShader("") }
+                                },
+                                onSwitchToBalanced = { applyBalancedProfile() },
+                            )
                             shaderPresets.chunked(2).forEach { pair ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                     pair.forEach { preset ->
                                         GridSelectChip(preset.name, activeShaderPath == preset.path, Modifier.weight(1f)) {
                                             GbcaPrefs.updateOverlayProfile(shaderTabSystem) { it.copy(retroArchShaderPath = preset.path) }
+                                            runCatching { NativeCore.nativeSetRetroArchShader(preset.path) }
                                         }
                                     }
                                     if (pair.size == 1) Spacer(Modifier.weight(1f))

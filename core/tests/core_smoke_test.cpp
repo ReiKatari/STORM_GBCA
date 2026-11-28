@@ -35,8 +35,14 @@ static std::vector<uint8_t> make_synthetic_gb_rom(bool gbc) {
     rom[0x014D] = chk;
 
     // Tiny SM83 program at 0x0150:
-    // Write a non-zero audio note on CH1 + write WRAM byte + loop forever
+    // Configure non-black BG palette (DMG + CGB) with LCD enabled, trigger CH1 audio, write WRAM marker, loop
     const uint8_t prog[] = {
+        0x3E, 0x00, 0xE0, 0x40, // LCDC = 0x00 (LCD off for safe palette init)
+        0x3E, 0xE4, 0xE0, 0x47, // BGP  = 0xE4
+        0x3E, 0x80, 0xE0, 0x68, // BCPS = 0x80 (auto-inc BG palette 0)
+        0x3E, 0xFF, 0xE0, 0x69, // BCPD = 0xFF
+        0x3E, 0x7F, 0xE0, 0x69, // BCPD = 0x7F (0x7FFF white)
+        0x3E, 0x91, 0xE0, 0x40, // LCDC = 0x91 (LCD on, BG on)
         0x3E, 0x80, 0xE0, 0x26, // NR52 = 0x80 (APU on)
         0x3E, 0xFF, 0xE0, 0x25, // NR51 = 0xFF
         0x3E, 0x77, 0xE0, 0x24, // NR50 = 0x77
@@ -203,6 +209,10 @@ int main() {
                 storm_gbca_version(),
                 storm_gbca_get_dmg_palette_count(),
                 storm_gbca_get_dmg_palette_name(0));
+    if (std::strcmp(storm_gbca_version(), "1.9.2") != 0) {
+        std::printf("[FAIL] Expected core version 1.9.2, got %s\n", storm_gbca_version());
+        return 1;
+    }
 
     StormGbcaContext* ctx = storm_gbca_create();
     if (!ctx) {
@@ -220,6 +230,58 @@ int main() {
     ok &= test_system(ctx, "GBC-mGBA",    gbc_rom, "test.gbc", 160, 144, STORM_CORE_MGBA,    STORM_PLATFORM_GBC);
     ok &= test_system(ctx, "GBC-SameBoy", gbc_rom, "test.gbc", 160, 144, STORM_CORE_SAMEBOY, STORM_PLATFORM_GBC);
     ok &= test_system(ctx, "GBA-mGBA",    gba_rom, "test.gba", 240, 160, STORM_CORE_MGBA,    STORM_PLATFORM_GBA);
+
+    // Explicit mGBA GB/GBC multi-row framebuffer stride sanity check (160x144, no 96px SGB stride gap)
+    {
+        auto verify_gb_stride = [&](const char* tag, const std::vector<uint8_t>& rom, const char* vname, int run_ahead) -> bool {
+            StormGbcaConfig cfg{};
+            storm_gbca_get_default_config(&cfg);
+            cfg.preferred_core_gb = STORM_CORE_MGBA;
+            cfg.preferred_core_gbc = STORM_CORE_MGBA;
+            cfg.run_ahead_frames = run_ahead;
+            if (storm_gbca_set_config(ctx, &cfg) != 0) return false;
+            if (storm_gbca_load_rom_buffer(ctx, rom.data(), rom.size(), vname) != 0) return false;
+            for (int f = 0; f < 4; ++f) {
+                if (storm_gbca_run_frame(ctx) != 0) return false;
+            }
+            const uint32_t* raw = nullptr;
+            int rw = 0, rh = 0;
+            if (storm_gbca_get_raw_frame_rgba(ctx, &raw, &rw, &rh) != 0 || !raw || rw != 160 || rh != 144) {
+                std::printf("[FAIL] %s (ra=%d): raw size mismatch %dx%d\n", tag, run_ahead, rw, rh);
+                return false;
+            }
+            std::vector<uint32_t> rgba(160u * 144u, 0);
+            if (storm_gbca_copy_frame(ctx, rgba.data(), 160, STORM_PIXEL_FORMAT_RGBA8888) != 0) {
+                std::printf("[FAIL] %s (ra=%d): copy_frame failed\n", tag, run_ahead);
+                return false;
+            }
+            const int check_rows[4] = {0, 1, 72, 143};
+            for (int r_idx = 0; r_idx < 4; ++r_idx) {
+                const int y = check_rows[r_idx];
+                for (int x = 0; x < 160; ++x) {
+                    const uint32_t rpx = raw[y * 160 + x];
+                    const uint32_t cpx = rgba[y * 160 + x];
+                    if ((rpx & 0x00FFFFFFu) == 0 || (cpx >> 24) != 0xFFu || (cpx & 0x00FFFFFFu) == 0) {
+                        std::printf("[FAIL] %s (ra=%d): stride gap/black pixel at (%d,%d) raw=0x%08X copy=0x%08X\n",
+                                    tag, run_ahead, x, y, rpx, cpx);
+                        return false;
+                    }
+                }
+            }
+            storm_gbca_unload_rom(ctx);
+            return true;
+        };
+        bool stride_ok = true;
+        stride_ok &= verify_gb_stride("GB-Stride",  gb_rom,  "stride_gb.gb",   0);
+        stride_ok &= verify_gb_stride("GB-Stride",  gb_rom,  "stride_gb.gb",   1);
+        stride_ok &= verify_gb_stride("GBC-Stride", gbc_rom, "stride_gbc.gbc", 0);
+        stride_ok &= verify_gb_stride("GBC-Stride", gbc_rom, "stride_gbc.gbc", 1);
+        if (!stride_ok) {
+            ok = false;
+        } else {
+            std::printf("[PASS] GB/GBC-Stride  | 160x144 rows (0,1,72,143) opaque + zero 96px stride gaps (ra=0,1)\n");
+        }
+    }
 
     // Quick IPS patcher test
     const uint8_t ips_patch[] = {

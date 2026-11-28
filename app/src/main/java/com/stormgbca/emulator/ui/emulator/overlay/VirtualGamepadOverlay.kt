@@ -16,8 +16,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.Icon
@@ -55,8 +57,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -65,6 +67,7 @@ import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -173,7 +176,18 @@ fun VirtualGamepadOverlay(
         val isLandscape = w > h
         val activeControls = if (isLandscape) profile.landscapeControls else profile.portraitControls
 
-        val rects = remember(w, h, isLandscape, preset, profile, baseScale, activeControls) {
+        val density = LocalDensity.current
+        val layoutDirection = LocalLayoutDirection.current
+        val safeDrawing = WindowInsets.safeDrawing
+        val safeLeftPx = safeDrawing.getLeft(density, layoutDirection).toFloat()
+        val safeTopPx = safeDrawing.getTop(density).toFloat()
+        val safeRightPx = safeDrawing.getRight(density, layoutDirection).toFloat()
+        val safeBottomPx = safeDrawing.getBottom(density).toFloat()
+
+        val rects = remember(
+            w, h, isLandscape, preset, profile, baseScale, activeControls,
+            safeLeftPx, safeTopPx, safeRightPx, safeBottomPx,
+        ) {
             val minDim = minOf(w, h)
             val dpadR = (minDim * 0.155f * baseScale).coerceIn(84f, 180f)
             val abR = (minDim * 0.080f * baseScale).coerceIn(46f, 95f)
@@ -248,9 +262,14 @@ fun VirtualGamepadOverlay(
                 btnA = Offset(clampedBaseX + dx, (abBase.y - dy).coerceIn(abR + 8f, h - abR - 8f))
             }
 
+            val minQuickX = safeLeftPx + qBtnR + 6f
+            val maxQuickX = (w - safeRightPx - qBtnR - 6f).coerceAtLeast(minQuickX)
+            val minQuickY = safeTopPx + qBtnR + 6f
+            val maxQuickY = (h - safeBottomPx - qBtnR - 6f).coerceAtLeast(minQuickY)
+
             fun clampQuick(xf: Float, yf: Float): Offset = Offset(
-                (w * xf).coerceIn(qBtnR + 6f, (w - qBtnR - 6f).coerceAtLeast(qBtnR + 6f)),
-                (h * yf).coerceIn(qBtnR + 6f, (h - qBtnR - 6f).coerceAtLeast(qBtnR + 6f)),
+                (w * xf).coerceIn(minQuickX, maxQuickX),
+                (h * yf).coerceIn(minQuickY, maxQuickY),
             )
 
             ResolvedControlRects(
@@ -695,6 +714,59 @@ fun VirtualGamepadOverlay(
     }
 }
 
+private fun buildUnifiedCrossPath(
+    cx: Float,
+    cy: Float,
+    armWidth: Float,
+    armLen: Float,
+    outerCornerRadius: Float,
+    innerFilletRadius: Float,
+): Path {
+    val hw = armWidth * 0.5f
+    val hl = armLen * 0.5f
+    val maxCorner = (hl - hw) * 0.45f
+    val rOut = outerCornerRadius.coerceIn(1f, minOf(hw * 0.85f, maxCorner))
+    val rIn = innerFilletRadius.coerceIn(1f, (hl - hw - rOut).coerceAtLeast(1f))
+
+    val x0 = cx - hl
+    val x1 = cx - hw
+    val x2 = cx + hw
+    val x3 = cx + hl
+    val y0 = cy - hl
+    val y1 = cy - hw
+    val y2 = cy + hw
+    val y3 = cy + hl
+
+    return Path().apply {
+        moveTo(x1 + rOut, y0)
+        lineTo(x2 - rOut, y0)
+        quadraticTo(x2, y0, x2, y0 + rOut)
+        lineTo(x2, y1 - rIn)
+        quadraticTo(x2, y1, x2 + rIn, y1)
+        lineTo(x3 - rOut, y1)
+        quadraticTo(x3, y1, x3, y1 + rOut)
+        lineTo(x3, y2 - rOut)
+        quadraticTo(x3, y2, x3 - rOut, y2)
+        lineTo(x2 + rIn, y2)
+        quadraticTo(x2, y2, x2, y2 + rIn)
+        lineTo(x2, y3 - rOut)
+        quadraticTo(x2, y3, x2 - rOut, y3)
+        lineTo(x1 + rOut, y3)
+        quadraticTo(x1, y3, x1, y3 - rOut)
+        lineTo(x1, y2 + rIn)
+        quadraticTo(x1, y2, x1 - rIn, y2)
+        lineTo(x0 + rOut, y2)
+        quadraticTo(x0, y2, x0, y2 - rOut)
+        lineTo(x0, y1 + rOut)
+        quadraticTo(x0, y1, x0 + rOut, y1)
+        lineTo(x1 - rIn, y1)
+        quadraticTo(x1, y1, x1, y1 - rIn)
+        lineTo(x1, y0 + rOut)
+        quadraticTo(x1, y0, x1 + rOut, y0)
+        close()
+    }
+}
+
 @Composable
 private fun Modern3DDpad(
     center: Offset,
@@ -702,12 +774,13 @@ private fun Modern3DDpad(
     style: GbcaButtonStyle,
     touchMaskProvider: () -> Int,
 ) {
+    val density = LocalDensity.current
     val upPressed by remember { derivedStateOf { (touchMaskProvider() and NativeCore.KEY_UP) != 0 } }
     val downPressed by remember { derivedStateOf { (touchMaskProvider() and NativeCore.KEY_DOWN) != 0 } }
     val leftPressed by remember { derivedStateOf { (touchMaskProvider() and NativeCore.KEY_LEFT) != 0 } }
     val rightPressed by remember { derivedStateOf { (touchMaskProvider() and NativeCore.KEY_RIGHT) != 0 } }
 
-    val dpadSpring = remember { spring<Float>(stiffness = 850f, dampingRatio = 0.72f) }
+    val dpadSpring = remember { spring<Float>(stiffness = 900f, dampingRatio = 0.70f) }
     val upAnim by animateFloatAsState(if (upPressed) 1f else 0f, dpadSpring, label = "dpadUp")
     val downAnim by animateFloatAsState(if (downPressed) 1f else 0f, dpadSpring, label = "dpadDown")
     val leftAnim by animateFloatAsState(if (leftPressed) 1f else 0f, dpadSpring, label = "dpadLeft")
@@ -716,7 +789,13 @@ private fun Modern3DDpad(
     val wellR = radius * 1.04f
     val armWidth = radius * 0.56f
     val armLen = radius * 1.78f
-    val crossCorner = CornerRadius(armWidth * 0.22f, armWidth * 0.22f)
+    val outerCornerR = armWidth * 0.22f
+    val innerFilletR = armWidth * 0.16f
+    val centerDimpleRadius = armWidth * 0.34f
+    val crossBoxHalf = radius * 1.15f
+    val crossBoxDp = with(density) { (crossBoxHalf * 2f).toDp() }
+    val normalStrokePx = with(density) { 1.5.dp.toPx() }
+    val pressedStrokePx = with(density) { 2.4.dp.toPx() }
 
     val wellBrush = remember(center, wellR, style) {
         Brush.radialGradient(
@@ -729,21 +808,34 @@ private fun Modern3DDpad(
             radius = wellR,
         )
     }
-    val crossBodyBrush = remember(center, armLen, style) {
+    val crossBodyBrush = remember(crossBoxHalf, armLen, style) {
         Brush.verticalGradient(
             colors = listOf(style.dpadBgTop, style.dpadBgBottom),
-            startY = center.y - armLen * 0.5f,
-            endY = center.y + armLen * 0.5f,
+            startY = crossBoxHalf - armLen * 0.5f,
+            endY = crossBoxHalf + armLen * 0.5f,
         )
     }
-    val centerDimpleRadius = armWidth * 0.34f
-    val baseArrowColor = remember(style) { style.labelColor.copy(alpha = 0.42f) }
+    val crossPathLocal = remember(crossBoxHalf, armWidth, armLen, outerCornerR, innerFilletR) {
+        buildUnifiedCrossPath(
+            cx = crossBoxHalf,
+            cy = crossBoxHalf,
+            armWidth = armWidth,
+            armLen = armLen,
+            outerCornerRadius = outerCornerR,
+            innerFilletRadius = innerFilletR,
+        )
+    }
+    val baseChevronColor = remember(style) { style.labelColor.copy(alpha = 0.44f) }
 
+    // 1. Grounded circular housing well + dynamic contact shadow shifting opposite pressed direction
     Canvas(modifier = Modifier.fillMaxSize()) {
-        // 1. Recessed circular housing well + bevel ring
+        val tiltX = rightAnim - leftAnim
+        val tiltY = downAnim - upAnim
+        val press = maxOf(upAnim, downAnim, leftAnim, rightAnim)
+
         drawCircle(brush = wellBrush, radius = wellR, center = center)
         drawCircle(
-            color = style.dpadBorder.copy(alpha = 0.48f),
+            color = lerp(style.dpadBorder.copy(alpha = 0.48f), style.glow.copy(alpha = 0.72f), press * 0.45f),
             radius = wellR,
             center = center,
             style = Stroke(width = 2.4f),
@@ -755,158 +847,243 @@ private fun Modern3DDpad(
             style = Stroke(width = 1.2f),
         )
 
-        // 2. Directional 3D tilt offsets
-        val tiltX = (rightAnim - leftAnim) * 4.5f
-        val tiltY = (downAnim - upAnim) * 4.5f
-        val bodyCenter = Offset(center.x + tiltX * 0.38f, center.y + tiltY * 0.38f)
-        val shadowCenter = Offset(center.x + tiltX * 0.90f, center.y + 4f + tiltY * 0.90f)
+        // Contact shadow shifts opposite the depressed side (tighter under pressed arm, deeper under lifted arm)
+        val shadowOffset = Offset(
+            x = -tiltX * 3.4f,
+            y = 4.2f * (1f - 0.35f * press) - tiltY * 2.6f,
+        )
+        val shadowPath = buildUnifiedCrossPath(
+            cx = center.x + shadowOffset.x,
+            cy = center.y + shadowOffset.y,
+            armWidth = armWidth,
+            armLen = armLen,
+            outerCornerRadius = outerCornerR,
+            innerFilletRadius = innerFilletR,
+        )
+        drawPath(
+            path = shadowPath,
+            color = Color.Black.copy(alpha = 0.58f - 0.10f * press),
+        )
+    }
 
-        // 3. Bottom 3D extrusion drop shadow
-        val shadowCol = Color.Black.copy(alpha = 0.55f)
-        drawRoundRect(
-            color = shadowCol,
-            topLeft = Offset(shadowCenter.x - armWidth * 0.5f, shadowCenter.y - armLen * 0.5f),
-            size = Size(armWidth, armLen),
-            cornerRadius = crossCorner,
-        )
-        drawRoundRect(
-            color = shadowCol,
-            topLeft = Offset(shadowCenter.x - armLen * 0.5f, shadowCenter.y - armWidth * 0.5f),
-            size = Size(armLen, armWidth),
-            cornerRadius = crossCorner,
-        )
-
-        // 4. Sculpted 3D cross body
-        val vTopLeft = Offset(bodyCenter.x - armWidth * 0.5f, bodyCenter.y - armLen * 0.5f)
-        val hTopLeft = Offset(bodyCenter.x - armLen * 0.5f, bodyCenter.y - armWidth * 0.5f)
-        drawRoundRect(
-            brush = crossBodyBrush,
-            topLeft = vTopLeft,
-            size = Size(armWidth, armLen),
-            cornerRadius = crossCorner,
-        )
-        drawRoundRect(
-            brush = crossBodyBrush,
-            topLeft = hTopLeft,
-            size = Size(armLen, armWidth),
-            cornerRadius = crossCorner,
-        )
-
-        // Crisp top-edge specular rim highlights
-        val rimColor = Color.White.copy(alpha = 0.24f)
-        drawLine(
-            color = rimColor,
-            start = Offset(vTopLeft.x + armWidth * 0.18f, vTopLeft.y + 2f),
-            end = Offset(vTopLeft.x + armWidth * 0.82f, vTopLeft.y + 2f),
-            strokeWidth = 2f,
-            cap = StrokeCap.Round,
-        )
-        drawLine(
-            color = rimColor,
-            start = Offset(hTopLeft.x + armWidth * 0.16f, hTopLeft.y + 2f),
-            end = Offset(hTopLeft.x + armLen - armWidth * 0.16f, hTopLeft.y + 2f),
-            strokeWidth = 1.6f,
-            cap = StrokeCap.Round,
-        )
-
-        // Subtle outer border on cross
-        val crossOutline = style.dpadBorder.copy(alpha = 0.55f)
-        drawRoundRect(
-            color = crossOutline,
-            topLeft = vTopLeft,
-            size = Size(armWidth, armLen),
-            cornerRadius = crossCorner,
-            style = Stroke(width = 1.5f),
-        )
-        drawRoundRect(
-            color = crossOutline,
-            topLeft = hTopLeft,
-            size = Size(armLen, armWidth),
-            cornerRadius = crossCorner,
-            style = Stroke(width = 1.5f),
-        )
-
-        // 5. Per-arm neon radial press bloom + etched triangle arrows
-        val armDist = armLen * 0.34f
-        val bloomR = armWidth * 0.62f
-        val arrowSize = armWidth * 0.22f
-
-        fun drawArmBloomAndArrow(
-            anim: Float,
-            armOffset: Offset,
-            dirX: Float,
-            dirY: Float,
-        ) {
-            if (anim > 0.01f) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(style.glow.copy(alpha = 0.50f * anim), Color.Transparent),
-                        center = armOffset,
-                        radius = bloomR * (0.9f + 0.2f * anim),
-                    ),
-                    radius = bloomR * (0.9f + 0.2f * anim),
-                    center = armOffset,
+    // 2. Physical 3D rocking cross body
+    Box(
+        modifier = Modifier
+            .offset {
+                IntOffset(
+                    (center.x - crossBoxHalf).roundToInt(),
+                    (center.y - crossBoxHalf).roundToInt(),
                 )
             }
-            val arrowColor = lerp(baseArrowColor, style.glow, anim)
-            drawEtchedTriangle(
-                tipCenter = armOffset,
-                dirX = dirX,
-                dirY = dirY,
-                size = arrowSize,
-                color = arrowColor,
+            .size(crossBoxDp)
+            .graphicsLayer {
+                val press = maxOf(upAnim, downAnim, leftAnim, rightAnim)
+                cameraDistance = 12f * this.density
+                rotationX = (upAnim - downAnim) * 12f
+                rotationY = (rightAnim - leftAnim) * 12f
+                val s = 1f - 0.045f * press
+                scaleX = s
+                scaleY = s
+                translationX = (rightAnim - leftAnim) * 2.5f
+                translationY = 2.4f * press + (downAnim - upAnim) * 2.5f
+            },
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val c = Offset(crossBoxHalf, crossBoxHalf)
+            val tiltX = rightAnim - leftAnim
+            val tiltY = downAnim - upAnim
+            val press = maxOf(upAnim, downAnim, leftAnim, rightAnim)
+            val halfArmL = armLen * 0.5f
+            val armDist = armLen * 0.33f
+            val chevronWidth = armWidth * 0.30f
+            val chevronDepth = armWidth * 0.16f
+
+            clipPath(crossPathLocal) {
+                // Unified cross body fill
+                drawPath(path = crossPathLocal, brush = crossBodyBrush)
+
+                // Dynamic rocker tilt shading: lifted edge highlight + depressed side darkening
+                if (press > 0.005f) {
+                    val vecMag = hypot(tiltX, tiltY).coerceAtLeast(0.001f)
+                    val nx = tiltX / vecMag
+                    val ny = tiltY / vecMag
+                    val span = halfArmL * 0.92f
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.16f * press),
+                                Color.Transparent,
+                                Color.Black.copy(alpha = 0.24f * press),
+                            ),
+                            start = Offset(c.x - nx * span, c.y - ny * span),
+                            end = Offset(c.x + nx * span, c.y + ny * span),
+                        ),
+                        size = size,
+                    )
+
+                    // Smooth directional & diagonal accent glow sweeping along pressed arm(s)
+                    val glowCenter = Offset(
+                        c.x + tiltX * halfArmL * 0.56f,
+                        c.y + tiltY * halfArmL * 0.56f,
+                    )
+                    val glowR = armLen * 0.58f
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                style.glow.copy(alpha = 0.44f * press),
+                                style.glow.copy(alpha = 0.14f * press),
+                                Color.Transparent,
+                            ),
+                            center = glowCenter,
+                            radius = glowR,
+                        ),
+                        radius = glowR,
+                        center = glowCenter,
+                    )
+                }
+
+                // Per-arm subtle depression tint for crisp cardinal & diagonal feedback
+                fun drawArmDepression(anim: Float, armCenter: Offset) {
+                    if (anim <= 0.005f) return
+                    val r = armWidth * 0.72f
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                style.glow.copy(alpha = 0.24f * anim),
+                                Color.Transparent,
+                            ),
+                            center = armCenter,
+                            radius = r,
+                        ),
+                        radius = r,
+                        center = armCenter,
+                    )
+                }
+                drawArmDepression(upAnim, Offset(c.x, c.y - armDist))
+                drawArmDepression(downAnim, Offset(c.x, c.y + armDist))
+                drawArmDepression(leftAnim, Offset(c.x - armDist, c.y))
+                drawArmDepression(rightAnim, Offset(c.x + armDist, c.y))
+
+                // Specular rim lines along top and horizontal shoulders (brighter on lifted side)
+                val topRimAlpha = (0.24f + 0.12f * downAnim - 0.10f * upAnim).coerceIn(0.08f, 0.36f)
+                drawLine(
+                    color = Color.White.copy(alpha = topRimAlpha),
+                    start = Offset(c.x - armWidth * 0.32f, c.y - halfArmL + 2f),
+                    end = Offset(c.x + armWidth * 0.32f, c.y - halfArmL + 2f),
+                    strokeWidth = 2f,
+                    cap = StrokeCap.Round,
+                )
+                drawLine(
+                    color = Color.White.copy(alpha = (0.18f + 0.08f * rightAnim).coerceAtMost(0.28f)),
+                    start = Offset(c.x - halfArmL + armWidth * 0.16f, c.y - armWidth * 0.5f + 2f),
+                    end = Offset(c.x - armWidth * 0.5f - innerFilletR, c.y - armWidth * 0.5f + 2f),
+                    strokeWidth = 1.6f,
+                    cap = StrokeCap.Round,
+                )
+                drawLine(
+                    color = Color.White.copy(alpha = (0.18f + 0.08f * leftAnim).coerceAtMost(0.28f)),
+                    start = Offset(c.x + armWidth * 0.5f + innerFilletR, c.y - armWidth * 0.5f + 2f),
+                    end = Offset(c.x + halfArmL - armWidth * 0.16f, c.y - armWidth * 0.5f + 2f),
+                    strokeWidth = 1.6f,
+                    cap = StrokeCap.Round,
+                )
+            }
+
+            // Unified outer cross border transitioning smoothly from dpadBorder -> glow
+            val borderCol = lerp(style.dpadBorder.copy(alpha = 0.62f), style.glow, press)
+            val borderW = normalStrokePx + (pressedStrokePx - normalStrokePx) * press
+            drawPath(
+                path = crossPathLocal,
+                color = borderCol,
+                style = Stroke(width = borderW, join = StrokeJoin.Round),
+            )
+
+            // Molded directional chevron ribs integrated on each arm
+            fun drawMoldedChevron(anim: Float, armCenter: Offset, dirX: Float, dirY: Float) {
+                val px = -dirY
+                val py = dirX
+                val recessedCenter = Offset(
+                    armCenter.x + dirX * (1.2f * anim),
+                    armCenter.y + dirY * (1.2f * anim) + 1.1f * anim,
+                )
+                val tip = Offset(recessedCenter.x + dirX * chevronDepth, recessedCenter.y + dirY * chevronDepth)
+                val leftWing = Offset(
+                    recessedCenter.x - dirX * chevronDepth * 0.55f + px * chevronWidth * 0.5f,
+                    recessedCenter.y - dirY * chevronDepth * 0.55f + py * chevronWidth * 0.5f,
+                )
+                val rightWing = Offset(
+                    recessedCenter.x - dirX * chevronDepth * 0.55f - px * chevronWidth * 0.5f,
+                    recessedCenter.y - dirY * chevronDepth * 0.55f - py * chevronWidth * 0.5f,
+                )
+                val ribPath = Path().apply {
+                    moveTo(leftWing.x, leftWing.y)
+                    lineTo(tip.x, tip.y)
+                    lineTo(rightWing.x, rightWing.y)
+                }
+                // Subtle etched groove shadow
+                val shadowPath = Path().apply {
+                    moveTo(leftWing.x, leftWing.y + 1.2f)
+                    lineTo(tip.x, tip.y + 1.2f)
+                    lineTo(rightWing.x, rightWing.y + 1.2f)
+                }
+                drawPath(
+                    path = shadowPath,
+                    color = Color.Black.copy(alpha = 0.42f * (1f - 0.35f * anim)),
+                    style = Stroke(width = 2.4f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                )
+                drawPath(
+                    path = ribPath,
+                    color = lerp(baseChevronColor, style.glow, anim),
+                    style = Stroke(width = 2.1f + 0.7f * anim, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                )
+            }
+
+            drawMoldedChevron(upAnim, Offset(c.x, c.y - armDist), 0f, -1f)
+            drawMoldedChevron(downAnim, Offset(c.x, c.y + armDist), 0f, 1f)
+            drawMoldedChevron(leftAnim, Offset(c.x - armDist, c.y), -1f, 0f)
+            drawMoldedChevron(rightAnim, Offset(c.x + armDist, c.y), 1f, 0f)
+
+            // Sculpted concave center thumb pivot dimple with specular highlight shifting with (tiltX, tiltY)
+            val dimpleFocus = Offset(
+                c.x - tiltX * centerDimpleRadius * 0.22f,
+                c.y + 1.5f - tiltY * centerDimpleRadius * 0.22f,
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color.Black.copy(alpha = 0.48f),
+                        style.dpadBgBottom.copy(alpha = 0.76f),
+                    ),
+                    center = dimpleFocus,
+                    radius = centerDimpleRadius,
+                ),
+                radius = centerDimpleRadius,
+                center = c,
+            )
+            val specOffset = Offset(
+                c.x + tiltX * centerDimpleRadius * 0.26f,
+                c.y - centerDimpleRadius * 0.22f + tiltY * centerDimpleRadius * 0.26f,
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.20f + 0.08f * press),
+                        Color.Transparent,
+                    ),
+                    center = specOffset,
+                    radius = centerDimpleRadius * 0.75f,
+                ),
+                radius = centerDimpleRadius,
+                center = c,
+            )
+            drawCircle(
+                color = lerp(Color.White.copy(alpha = 0.14f), style.glow.copy(alpha = 0.36f), press * 0.5f),
+                radius = centerDimpleRadius,
+                center = c,
+                style = Stroke(width = 1.2f),
             )
         }
-
-        drawArmBloomAndArrow(upAnim, Offset(bodyCenter.x, bodyCenter.y - armDist), 0f, -1f)
-        drawArmBloomAndArrow(downAnim, Offset(bodyCenter.x, bodyCenter.y + armDist), 0f, 1f)
-        drawArmBloomAndArrow(leftAnim, Offset(bodyCenter.x - armDist, bodyCenter.y), -1f, 0f)
-        drawArmBloomAndArrow(rightAnim, Offset(bodyCenter.x + armDist, bodyCenter.y), 1f, 0f)
-
-        // 6. Sculpted concave center dimple
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    Color.Black.copy(alpha = 0.45f),
-                    style.dpadBgBottom.copy(alpha = 0.72f),
-                ),
-                center = Offset(bodyCenter.x, bodyCenter.y + 1.5f),
-                radius = centerDimpleRadius,
-            ),
-            radius = centerDimpleRadius,
-            center = bodyCenter,
-        )
-        drawCircle(
-            color = Color.White.copy(alpha = 0.14f),
-            radius = centerDimpleRadius,
-            center = bodyCenter,
-            style = Stroke(width = 1.2f),
-        )
     }
-}
-
-private fun DrawScope.drawEtchedTriangle(
-    tipCenter: Offset,
-    dirX: Float,
-    dirY: Float,
-    size: Float,
-    color: Color,
-) {
-    // Perpendicular vector
-    val px = -dirY
-    val py = dirX
-    val tip = Offset(tipCenter.x + dirX * size * 0.65f, tipCenter.y + dirY * size * 0.65f)
-    val baseCenter = Offset(tipCenter.x - dirX * size * 0.50f, tipCenter.y - dirY * size * 0.50f)
-    val leftCorner = Offset(baseCenter.x + px * size * 0.72f, baseCenter.y + py * size * 0.72f)
-    val rightCorner = Offset(baseCenter.x - px * size * 0.72f, baseCenter.y - py * size * 0.72f)
-
-    val path = Path().apply {
-        moveTo(tip.x, tip.y)
-        lineTo(leftCorner.x, leftCorner.y)
-        lineTo(rightCorner.x, rightCorner.y)
-        close()
-    }
-    drawPath(path = path, color = color, style = Fill)
 }
 
 @Composable

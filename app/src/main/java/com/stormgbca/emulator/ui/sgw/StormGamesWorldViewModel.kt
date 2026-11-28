@@ -1,0 +1,208 @@
+package com.stormgbca.emulator.ui.sgw
+
+import android.app.Application
+import android.net.Uri
+import android.os.SystemClock
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.stormgbca.emulator.R
+import com.stormgbca.emulator.data.GbcaPrefs
+import com.stormgbca.emulator.model.RomEntry
+import com.stormgbca.emulator.sgw.SgwCatalogRepository
+import com.stormgbca.emulator.sgw.SgwCatalogSnapshot
+import com.stormgbca.emulator.sgw.SgwDownloadProgress
+import com.stormgbca.emulator.sgw.SgwGameEntry
+import com.stormgbca.emulator.sgw.SgwReplaceResult
+import com.stormgbca.emulator.sgw.SgwUpdateCandidate
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.atomic.AtomicBoolean
+
+enum class SgwStoreTab {
+    GB,
+    GBC,
+    GBA,
+    TRANSLATIONS,
+    UPDATES,
+}
+
+class StormGamesWorldViewModel(application: Application) : AndroidViewModel(application) {
+    val snapshot: StateFlow<SgwCatalogSnapshot> = SgwCatalogRepository.snapshot
+    val isLoading: StateFlow<Boolean> = SgwCatalogRepository.isLoading
+
+    private val _selectedTab = MutableStateFlow(SgwStoreTab.GBA)
+    val selectedTab: StateFlow<SgwStoreTab> = _selectedTab.asStateFlow()
+
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    private val _downloadProgress = MutableStateFlow<SgwDownloadProgress?>(null)
+    val downloadProgress: StateFlow<SgwDownloadProgress?> = _downloadProgress.asStateFlow()
+
+    private val _isBusy = MutableStateFlow(false)
+    val isBusy: StateFlow<Boolean> = _isBusy.asStateFlow()
+
+    private val _highlightedRomUri = MutableStateFlow<String?>(null)
+    val highlightedRomUri: StateFlow<String?> = _highlightedRomUri.asStateFlow()
+
+    private val _lastReplaceResult = MutableStateFlow<SgwReplaceResult?>(null)
+    val lastReplaceResult: StateFlow<SgwReplaceResult?> = _lastReplaceResult.asStateFlow()
+
+    private val _installedRoms = MutableStateFlow<List<RomEntry>>(GbcaPrefs.getCachedRoms())
+    val installedRoms: StateFlow<List<RomEntry>> = _installedRoms.asStateFlow()
+
+    private val _installedMetaByUri = MutableStateFlow(GbcaPrefs.getSgwInstalledMeta())
+    val installedMetaByUri = _installedMetaByUri.asStateFlow()
+
+    private var activeJob: Job? = null
+    private val operationMutex = Mutex()
+    private val cancelRequested = AtomicBoolean(false)
+
+    init {
+        refreshCatalog(force = false)
+    }
+
+    fun selectTab(tab: SgwStoreTab) {
+        _selectedTab.value = tab
+    }
+
+    fun updateSearchQuery(query: String) {
+        _searchQuery.value = query
+    }
+
+    fun setHighlightedRomUri(uri: String?) {
+        _highlightedRomUri.value = uri
+    }
+
+    fun clearLastResult() {
+        _lastReplaceResult.value = null
+    }
+
+    fun refreshCatalog(force: Boolean = true) {
+        viewModelScope.launch {
+            val localRoms = GbcaPrefs.getCachedRoms()
+            _installedRoms.value = localRoms
+            _installedMetaByUri.value = GbcaPrefs.getSgwInstalledMeta()
+            SgwCatalogRepository.refreshCatalog(localRoms, forceRefresh = force)
+        }
+    }
+
+    fun downloadGame(entry: SgwGameEntry) {
+        if (_isBusy.value || operationMutex.isLocked || activeJob?.isActive == true) return
+        val app = getApplication<Application>()
+        cancelRequested.set(false)
+        activeJob = viewModelScope.launch {
+            operationMutex.withLock {
+                _isBusy.value = true
+                try {
+                    val statusText = app.getString(R.string.sgw_downloading_status)
+                    _downloadProgress.value = SgwDownloadProgress(
+                        entryId = entry.id,
+                        title = entry.title,
+                        downloadedBytes = 0L,
+                        totalBytes = entry.fileSizeBytes,
+                        statusText = statusText,
+                    )
+                    var lastProgressMs = 0L
+                    val result = SgwCatalogRepository.downloadEntry(
+                        context = app,
+                        entry = entry,
+                        onProgress = { dl, total ->
+                            val now = SystemClock.elapsedRealtime()
+                            if ((total > 0L && dl >= total) || now - lastProgressMs >= 100L) {
+                                lastProgressMs = now
+                                _downloadProgress.value = SgwDownloadProgress(
+                                    entryId = entry.id,
+                                    title = entry.title,
+                                    downloadedBytes = dl,
+                                    totalBytes = total,
+                                    statusText = statusText,
+                                )
+                            }
+                        },
+                        isCancelled = { cancelRequested.get() },
+                    )
+                    _downloadProgress.value = null
+                    _lastReplaceResult.value = result
+                    if (result.success) {
+                        val localRoms = GbcaPrefs.getCachedRoms()
+                        _installedRoms.value = localRoms
+                        _installedMetaByUri.value = GbcaPrefs.getSgwInstalledMeta()
+                        SgwCatalogRepository.recomputeUpdates(localRoms)
+                    }
+                } finally {
+                    _downloadProgress.value = null
+                    _isBusy.value = false
+                }
+            }
+        }
+    }
+
+    fun updateInstalledRom(candidate: SgwUpdateCandidate) {
+        if (_isBusy.value || operationMutex.isLocked || activeJob?.isActive == true) return
+        val app = getApplication<Application>()
+        cancelRequested.set(false)
+        activeJob = viewModelScope.launch {
+            operationMutex.withLock {
+                _isBusy.value = true
+                try {
+                    val statusText = app.getString(R.string.sgw_updating_migrating_status)
+                    _downloadProgress.value = SgwDownloadProgress(
+                        entryId = candidate.remoteEntry.id,
+                        title = candidate.remoteEntry.title,
+                        downloadedBytes = 0L,
+                        totalBytes = candidate.remoteEntry.fileSizeBytes,
+                        statusText = statusText,
+                    )
+                    var lastProgressMs = 0L
+                    val result = SgwCatalogRepository.updateLocalRom(
+                        context = app,
+                        candidate = candidate,
+                        onProgress = { dl, total ->
+                            val now = SystemClock.elapsedRealtime()
+                            if ((total > 0L && dl >= total) || now - lastProgressMs >= 100L) {
+                                lastProgressMs = now
+                                _downloadProgress.value = SgwDownloadProgress(
+                                    entryId = candidate.remoteEntry.id,
+                                    title = candidate.remoteEntry.title,
+                                    downloadedBytes = dl,
+                                    totalBytes = total,
+                                    statusText = statusText,
+                                )
+                            }
+                        },
+                        isCancelled = { cancelRequested.get() },
+                    )
+                    _downloadProgress.value = null
+                    _lastReplaceResult.value = result
+                    if (result.success) {
+                        val localRoms = GbcaPrefs.getCachedRoms()
+                        _installedRoms.value = localRoms
+                        _installedMetaByUri.value = GbcaPrefs.getSgwInstalledMeta()
+                        SgwCatalogRepository.recomputeUpdates(localRoms)
+                    }
+                } finally {
+                    _downloadProgress.value = null
+                    _isBusy.value = false
+                }
+            }
+        }
+    }
+
+    fun cancelDownload() {
+        cancelRequested.set(true)
+        activeJob?.cancel()
+        _downloadProgress.value = null
+    }
+
+    override fun onCleared() {
+        cancelRequested.set(true)
+        activeJob?.cancel()
+        super.onCleared()
+    }
+}

@@ -81,6 +81,7 @@ public sealed class StormGbcaUiState
     public event Action<string>? StatusNotification;
     public event Action? RomUpdatesChanged;
     public event Action<int>? SettingsTabRequested;
+    public event Action? CatalogUpdatesRequested;
 
     private StormGbcaUiState()
     {
@@ -382,6 +383,11 @@ public sealed class StormGbcaUiState
     }
 
     public void RequestUpdateCheck(bool manual = true) => UpdateCheckRequested?.Invoke(manual);
+    public void RequestCatalogUpdates()
+    {
+        SetNavSection(NavSectionKind.Catalog);
+        CatalogUpdatesRequested?.Invoke();
+    }
     public void RequestRomModal(GbcaRomRecord rom, int tabIndex = 0) => RomModalRequested?.Invoke(rom, tabIndex);
     public void RequestCoverViewer(GbcaRomRecord rom) => CoverViewerRequested?.Invoke(rom);
 

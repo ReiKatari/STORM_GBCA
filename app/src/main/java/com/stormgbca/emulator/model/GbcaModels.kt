@@ -76,7 +76,7 @@ data class OrientationControlsLayout(
     companion object {
         @Suppress("UNUSED_PARAMETER")
         fun defaultPortrait(hasShoulders: Boolean = true): OrientationControlsLayout {
-            val qy = 0.048f
+            val qy = 0.052f
             return OrientationControlsLayout(
                 dpadPos = CustomControlPos(0.185f, 0.745f, 1.0f),
                 abPos = CustomControlPos(0.815f, 0.745f, 1.0f),
@@ -84,8 +84,8 @@ data class OrientationControlsLayout(
                 btnBPos = CustomControlPos(0.705f, 0.802f, 1.0f),
                 selectPos = CustomControlPos(0.335f, 0.922f, 1.0f),
                 startPos = CustomControlPos(0.665f, 0.922f, 1.0f),
-                lPos = CustomControlPos(0.185f, 0.565f, 1.0f),
-                rPos = CustomControlPos(0.815f, 0.565f, 1.0f),
+                lPos = CustomControlPos(0.185f, 0.595f, 1.0f),
+                rPos = CustomControlPos(0.815f, 0.595f, 1.0f),
                 rewindBtnPos = CustomControlPos(0.120f, qy, 1.0f),
                 fastForwardBtnPos = CustomControlPos(0.310f, qy, 1.0f),
                 menuBtnPos = CustomControlPos(0.500f, qy, 1.0f),
@@ -103,11 +103,11 @@ data class OrientationControlsLayout(
             startPos = CustomControlPos(0.900f, 0.905f, 1.0f),
             lPos = CustomControlPos(0.100f, 0.340f, 1.0f),
             rPos = CustomControlPos(0.895f, 0.340f, 1.0f),
-            rewindBtnPos = CustomControlPos(0.055f, 0.090f, 1.0f),
-            fastForwardBtnPos = CustomControlPos(0.138f, 0.090f, 1.0f),
-            quickSaveBtnPos = CustomControlPos(0.862f, 0.090f, 1.0f),
-            quickLoadBtnPos = CustomControlPos(0.945f, 0.090f, 1.0f),
-            menuBtnPos = CustomControlPos(0.500f, 0.068f, 1.0f),
+            menuBtnPos = CustomControlPos(0.052f, 0.115f, 1.0f),
+            rewindBtnPos = CustomControlPos(0.114f, 0.115f, 1.0f),
+            fastForwardBtnPos = CustomControlPos(0.176f, 0.115f, 1.0f),
+            quickSaveBtnPos = CustomControlPos(0.858f, 0.115f, 1.0f),
+            quickLoadBtnPos = CustomControlPos(0.942f, 0.115f, 1.0f),
         )
     }
 }
@@ -127,7 +127,7 @@ data class ScreenRectConfig(
 
 @Serializable
 data class SystemOverlayProfile(
-    val layoutVersion: Int = 1, // 2 = 1.4.0 separate orientation controls + individual quick action buttons
+    val layoutVersion: Int = 5, // 5 = portrait bezel clearance + landscape margin quick buttons
     val layoutPreset: String = OverlayLayoutPreset.CLASSIC_HANDHELD.key,
     val buttonStyle: String = "storm_neon",
     val uiThemeKey: String = "", // "" = follow app theme, or any Theme.preferenceValue per GB/GBC/GBA!
@@ -148,7 +148,7 @@ data class SystemOverlayProfile(
     val abSpacingPercent: Int = 150, // 100..180% gap multiplier so A and B never overlap
     val useAnalogStick: Boolean = false,
     val portraitScreen: ScreenRectConfig = ScreenRectConfig(
-        useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.28f, widthFraction = 0.94f, heightFraction = 0.46f, aspectMode = 0, rotationDeg = 0,
+        useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.32f, widthFraction = 0.94f, heightFraction = 0.46f, aspectMode = 0, rotationDeg = 0,
     ),
     val landscapeScreen: ScreenRectConfig = ScreenRectConfig(
         useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.50f, widthFraction = 0.64f, heightFraction = 0.88f, aspectMode = 0, rotationDeg = 0,

@@ -14,6 +14,7 @@ using Storm.AuroraFluid.Kit.Services;
 using Storm.AuroraFluid.Kit.Themes;
 using StormGbca.Core.Library;
 using StormGbca.Core.Configuration;
+using StormGbca.Core.Localization;
 using StormGbca.UI.Common;
 
 namespace StormGbca.UI.Views.Bento;
@@ -28,6 +29,9 @@ public class BentoWorkspaceView : Grid
     private readonly TextBlock _viewToggleLabel;
     private readonly Border _scanBtn;
     private readonly TextBlock _scanLabel;
+    private readonly Border _sgwUpdatesBanner;
+    private readonly TextBlock _sgwUpdatesBannerText;
+    private readonly TextBlock _sgwUpdatesOpenLabel;
     private readonly List<(GbcaPlatformFilter Filter, Color Accent, Border Chip, TextBlock Label)> _chips = [];
 
     public BentoWorkspaceView()
@@ -80,7 +84,64 @@ public class BentoWorkspaceView : Grid
         _romsWrapPanel = new WrapPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
         _collectorTable = new CollectorTableView { IsVisible = false, MinHeight = 340 };
 
+        _sgwUpdatesBannerText = new TextBlock
+        {
+            FontSize = 12,
+            FontWeight = FontWeight.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextWrapping = TextWrapping.Wrap
+        };
+        _sgwUpdatesOpenLabel = new TextBlock
+        {
+            Text = GbcaLoc.T("CatalogBannerOpenUpdates"),
+            FontSize = 11.5,
+            FontWeight = FontWeight.Bold,
+            Foreground = Brushes.White,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        var openUpdatesBtn = new Border
+        {
+            Padding = new Thickness(12, 5),
+            CornerRadius = new CornerRadius(8),
+            Background = new SolidColorBrush(Color.Parse("#10B981")),
+            Cursor = new Cursor(StandardCursorType.Hand),
+            Child = _sgwUpdatesOpenLabel
+        };
+        openUpdatesBtn.PointerPressed += (_, _) =>
+        {
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            StormGbcaUiState.Instance.RequestCatalogUpdates();
+        };
+        var bannerGrid = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"),
+            ColumnSpacing = 10
+        };
+        bannerGrid.Children.Add(new AuroraVectorIcon
+        {
+            Kind = AuroraIconKind.UpdateRocket,
+            Size = 18,
+            CustomColorOverride = new SolidColorBrush(Color.Parse("#10B981")),
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        bannerGrid.Children.Add(_sgwUpdatesBannerText);
+        Grid.SetColumn(_sgwUpdatesBannerText, 1);
+        bannerGrid.Children.Add(openUpdatesBtn);
+        Grid.SetColumn(openUpdatesBtn, 2);
+        _sgwUpdatesBanner = new Border
+        {
+            IsVisible = false,
+            Margin = new Thickness(0, 0, 0, 8),
+            Padding = new Thickness(12, 8),
+            CornerRadius = new CornerRadius(10),
+            Background = new SolidColorBrush(Color.FromArgb(28, 16, 185, 129)),
+            BorderBrush = new SolidColorBrush(Color.Parse("#10B981")),
+            BorderThickness = new Thickness(1),
+            Child = bannerGrid
+        };
+
         var workspaceStack = new StackPanel { Spacing = 4 };
+        workspaceStack.Children.Add(_sgwUpdatesBanner);
         workspaceStack.Children.Add(topBento);
         workspaceStack.Children.Add(_romsWrapPanel);
         workspaceStack.Children.Add(_collectorTable);
@@ -126,16 +187,20 @@ public class BentoWorkspaceView : Grid
         StormGbcaUiState.Instance.SettingsSaved += RefreshGrid;
         StormGbcaUiState.Instance.EmulationStopped += RefreshGrid;
         StormGbcaUiState.Instance.StateChanged += RefreshGrid;
+        StormGbcaUiState.Instance.RomUpdatesChanged += () => Dispatcher.UIThread.Post(RefreshUpdateBanner);
         StormGbcaUiState.Instance.RomSelected += UpdateSelectionVisual;
+        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(RefreshUpdateBanner);
         StormThemeBrushes.BindTheme(this, () =>
         {
             UpdateChipStyles();
             UpdateActionButtonBrushes();
+            RefreshUpdateBanner();
             RefreshGrid();
         });
 
         UpdateChipStyles();
         UpdateActionButtonBrushes();
+        RefreshUpdateBanner();
         RefreshGrid();
     }
 
@@ -206,6 +271,21 @@ public class BentoWorkspaceView : Grid
             onClick();
         };
         return (btn, tb);
+    }
+
+    private void RefreshUpdateBanner()
+    {
+        int count = StormGbcaUiState.Instance.AvailableRomUpdates.Count;
+        _sgwUpdatesBanner.IsVisible = count > 0;
+        if (count > 0)
+        {
+            _sgwUpdatesBannerText.Foreground = StormThemeBrushes.PrimaryText;
+            _sgwUpdatesBannerText.Text = string.Format(
+                System.Globalization.CultureInfo.InvariantCulture,
+                GbcaLoc.T("CatalogBannerUpdatesFmt"),
+                count);
+            _sgwUpdatesOpenLabel.Text = GbcaLoc.T("CatalogBannerOpenUpdates");
+        }
     }
 
     private void UpdateActionButtonBrushes()

@@ -5,7 +5,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -179,14 +181,90 @@ public sealed record AuroraUpdateCheckResult(
 /// </summary>
 public sealed class AuroraDualMirrorUpdater
 {
-    private static readonly HttpClient s_httpClient = new()
-    {
-        Timeout = TimeSpan.FromSeconds(30)
-    };
+    private const string SgwHost = "stormgamesworld.ru";
+    private const string SgwFallbackIp = "87.255.6.63";
 
-    static AuroraDualMirrorUpdater()
+    private static readonly HttpClient s_httpClient = CreateResilientHttpClient();
+
+    private static HttpClient CreateResilientHttpClient()
     {
-        s_httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM_GBCA-AuroraFluid-Updater/1.9.1 (Windows; Android; Linux)");
+        var handler = new SocketsHttpHandler
+        {
+            ConnectCallback = ConnectWithSgwFailoverAsync,
+            ConnectTimeout = TimeSpan.FromSeconds(15),
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+            AllowAutoRedirect = true,
+        };
+        var client = new HttpClient(handler)
+        {
+            Timeout = TimeSpan.FromSeconds(30),
+            DefaultRequestVersion = HttpVersion.Version11,
+            DefaultVersionPolicy = HttpVersionPolicy.RequestVersionExact,
+        };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("STORM_GBCA-AuroraFluid-Updater/1.9.2 (Windows; Android; Linux)");
+        return client;
+    }
+
+    private static async ValueTask<Stream> ConnectWithSgwFailoverAsync(
+        SocketsHttpConnectionContext context,
+        CancellationToken ct)
+    {
+        string host = context.DnsEndPoint.Host;
+        int port = context.DnsEndPoint.Port;
+        bool isSgw = host.Equals(SgwHost, StringComparison.OrdinalIgnoreCase) ||
+                     host.EndsWith("." + SgwHost, StringComparison.OrdinalIgnoreCase);
+        var candidates = new List<IPAddress>();
+
+        try
+        {
+            using var dnsCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            dnsCts.CancelAfter(TimeSpan.FromSeconds(4));
+            var resolved = await Dns.GetHostAddressesAsync(host, dnsCts.Token).ConfigureAwait(false);
+            foreach (var ip in resolved)
+            {
+                if (IPAddress.IsLoopback(ip) || ip.Equals(IPAddress.Any) || ip.Equals(IPAddress.IPv6Any)) continue;
+                if (!candidates.Contains(ip)) candidates.Add(ip);
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+        }
+
+        if (isSgw)
+        {
+            var fb = IPAddress.Parse(SgwFallbackIp);
+            if (!candidates.Contains(fb)) candidates.Add(fb);
+        }
+
+        if (candidates.Count == 0) throw new SocketException((int)SocketError.HostNotFound);
+
+        Exception? lastEx = null;
+        foreach (var ip in candidates)
+        {
+            ct.ThrowIfCancellationRequested();
+            var socket = new Socket(ip.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+            try
+            {
+                await socket.ConnectAsync(new IPEndPoint(ip, port), ct).ConfigureAwait(false);
+                return new NetworkStream(socket, ownsSocket: true);
+            }
+            catch (OperationCanceledException)
+            {
+                socket.Dispose();
+                throw;
+            }
+            catch (Exception ex)
+            {
+                socket.Dispose();
+                lastEx = ex;
+            }
+        }
+
+        throw lastEx ?? new SocketException((int)SocketError.ConnectionRefused);
     }
 
     public const string DefaultGitHubOwner = "ReiKatari";
@@ -478,9 +556,7 @@ public sealed class AuroraDualMirrorUpdater
         string[] mirrorUrls =
         {
             $"https://stormgamesworld.ru/api/programs/releases?repo={githubRepo}",
-            $"https://stormgamesworld.ru/api/programs?repo={githubRepo}",
-            $"https://storm-games.world/api/programs/releases?repo={githubRepo}",
-            $"https://storm-games.world/api/programs?repo={githubRepo}"
+            $"https://stormgamesworld.ru/api/programs?repo={githubRepo}"
         };
 
         bool anyOk = false;
@@ -490,8 +566,7 @@ public sealed class AuroraDualMirrorUpdater
         {
             try
             {
-                bool isAlt = mirrorUrl.Contains("storm-games.world", StringComparison.OrdinalIgnoreCase);
-                string host = isAlt ? "https://storm-games.world" : "https://stormgamesworld.ru";
+                const string host = "https://stormgamesworld.ru";
 
                 using var req = new HttpRequestMessage(HttpMethod.Get, mirrorUrl);
                 using var resp = await s_httpClient.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
@@ -652,9 +727,7 @@ public sealed class AuroraDualMirrorUpdater
         if (!string.IsNullOrWhiteSpace(githubRepo) && !string.IsNullOrWhiteSpace(fileName))
         {
             string sgw1 = $"https://stormgamesworld.ru/uploads/programs/{githubRepo}/{fileName}";
-            string sgw2 = $"https://storm-games.world/uploads/programs/{githubRepo}/{fileName}";
             if (!candidateUrls.Any(u => string.Equals(u, sgw1, StringComparison.OrdinalIgnoreCase))) candidateUrls.Add(sgw1);
-            if (!candidateUrls.Any(u => string.Equals(u, sgw2, StringComparison.OrdinalIgnoreCase))) candidateUrls.Add(sgw2);
         }
 
         var tempPath = destinationFilePath + ".tmp";

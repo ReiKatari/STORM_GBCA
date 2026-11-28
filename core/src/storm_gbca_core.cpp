@@ -370,8 +370,10 @@ struct StormGbcaContext {
     // mGBA backend
     struct mCore* mgba = nullptr;
     std::vector<mColor> mgba_fb;
+    mutable std::vector<uint32_t> mgba_packed_fb;
     int mgba_w = 240;
     int mgba_h = 160;
+    int mgba_stride = 240;
     float mgba_fps = 59.7275f;
     bool mgba_sram_dirty = false;
     std::vector<uint8_t> mgba_last_sram;
@@ -450,6 +452,56 @@ static StormGbcaAudioConfig make_audio_cfg(const StormGbcaConfig& c) {
     return ac;
 }
 
+static void sync_mgba_video_buffer(StormGbcaContext* ctx) {
+    if (!ctx || !ctx->mgba) return;
+    struct mCore* core = ctx->mgba;
+    unsigned bw = 0, bh = 0;
+    core->baseVideoSize(core, &bw, &bh);
+    unsigned cw = bw, ch = bh;
+    core->currentVideoSize(core, &cw, &ch);
+    if (cw == 0) cw = bw;
+    if (ch == 0) ch = bh;
+    const unsigned max_w = std::max(bw, cw);
+    const unsigned max_h = std::max(bh, ch);
+    const size_t needed = static_cast<size_t>(max_w) * static_cast<size_t>(max_h);
+    if (ctx->mgba_fb.size() < needed) {
+        ctx->mgba_fb.assign(needed, 0);
+    }
+    ctx->mgba_w = static_cast<int>(cw);
+    ctx->mgba_h = static_cast<int>(ch);
+    ctx->mgba_stride = static_cast<int>(cw);
+    core->setVideoBuffer(core, ctx->mgba_fb.data(), cw);
+}
+
+static const uint32_t* get_packed_mgba_frame(const StormGbcaContext* ctx, int* out_w, int* out_h) {
+    if (!ctx || !ctx->mgba) return nullptr;
+    unsigned w = static_cast<unsigned>(ctx->mgba_w);
+    unsigned h = static_cast<unsigned>(ctx->mgba_h);
+    ctx->mgba->currentVideoSize(ctx->mgba, &w, &h);
+    const int iw = static_cast<int>(w);
+    const int ih = static_cast<int>(h);
+    if (out_w) *out_w = iw;
+    if (out_h) *out_h = ih;
+    if (iw <= 0 || ih <= 0) return nullptr;
+
+    const int stride = (ctx->mgba_stride > 0) ? ctx->mgba_stride : iw;
+    const size_t required = static_cast<size_t>(ih - 1) * static_cast<size_t>(stride) + static_cast<size_t>(iw);
+    if (ctx->mgba_fb.size() < required) {
+        return nullptr;
+    }
+    if (stride == iw) {
+        return reinterpret_cast<const uint32_t*>(ctx->mgba_fb.data());
+    }
+    ctx->mgba_packed_fb.resize(static_cast<size_t>(iw) * static_cast<size_t>(ih));
+    const uint32_t* src = reinterpret_cast<const uint32_t*>(ctx->mgba_fb.data());
+    for (int y = 0; y < ih; ++y) {
+        std::memcpy(ctx->mgba_packed_fb.data() + static_cast<size_t>(y) * static_cast<size_t>(iw),
+                    src + static_cast<size_t>(y) * static_cast<size_t>(stride),
+                    static_cast<size_t>(iw) * sizeof(uint32_t));
+    }
+    return ctx->mgba_packed_fb.data();
+}
+
 static void apply_mgba_config(StormGbcaContext* ctx) {
     if (!ctx->mgba) return;
     struct mCore* core = ctx->mgba;
@@ -503,6 +555,7 @@ static void apply_mgba_config(StormGbcaContext* ctx) {
     }
 
     core->loadConfig(core, &core->config);
+    sync_mgba_video_buffer(ctx);
 
     // Channel enable/disable via mGBA core API (volumes < 0.01 mute channel)
     if (core->enableAudioChannel) {
@@ -578,6 +631,7 @@ static void unload_active_cores(StormGbcaContext* ctx) {
     ctx->audio_dsp.reset();
     ctx->rewind.reset();
     ctx->mgba_last_sram.clear();
+    ctx->mgba_packed_fb.clear();
     ctx->mgba_sram_dirty = false;
 }
 
@@ -639,12 +693,7 @@ static int init_core_with_loaded_rom(StormGbcaContext* ctx) {
             return -1;
         }
 
-        unsigned w = 240, h = 160;
-        core->baseVideoSize(core, &w, &h);
-        ctx->mgba_w = static_cast<int>(w);
-        ctx->mgba_h = static_cast<int>(h);
-        ctx->mgba_fb.assign(static_cast<size_t>(w) * static_cast<size_t>(h), 0);
-        core->setVideoBuffer(core, ctx->mgba_fb.data(), w);
+        sync_mgba_video_buffer(ctx);
         core->setAudioBufferSize(core, 2048);
 
         core->setPeripheral(core, mPERIPH_ROTATION, &ctx->rot_periph.d);
@@ -656,9 +705,7 @@ static int init_core_with_loaded_rom(StormGbcaContext* ctx) {
 
         core->reset(core);
 
-        core->currentVideoSize(core, &w, &h);
-        ctx->mgba_w = static_cast<int>(w);
-        ctx->mgba_h = static_cast<int>(h);
+        sync_mgba_video_buffer(ctx);
         int32_t freq = core->frequency(core);
         int32_t fcyc = core->frameCycles(core);
         ctx->mgba_fps = (fcyc > 0) ? (static_cast<float>(freq) / static_cast<float>(fcyc)) : 59.7275f;
@@ -732,8 +779,19 @@ static void run_single_core_frame(StormGbcaContext* ctx, bool collect_audio) {
         }
     } else {
         if (!ctx->mgba) return;
+        unsigned cw = static_cast<unsigned>(ctx->mgba_w);
+        unsigned ch = static_cast<unsigned>(ctx->mgba_h);
+        ctx->mgba->currentVideoSize(ctx->mgba, &cw, &ch);
+        if (static_cast<int>(cw) != ctx->mgba_w || static_cast<int>(ch) != ctx->mgba_h ||
+            ctx->mgba_stride != static_cast<int>(cw)) {
+            sync_mgba_video_buffer(ctx);
+        }
         ctx->mgba->setKeys(ctx->mgba, map_storm_keys_to_mgba(keys));
         ctx->mgba->runFrame(ctx->mgba);
+        ctx->mgba->currentVideoSize(ctx->mgba, &cw, &ch);
+        if (static_cast<int>(cw) != ctx->mgba_w || static_cast<int>(ch) != ctx->mgba_h) {
+            sync_mgba_video_buffer(ctx);
+        }
         struct mAudioBuffer* ab = ctx->mgba->getAudioBuffer(ctx->mgba);
         if (ab) {
             size_t avail = mAudioBufferAvailable(ab);
@@ -823,6 +881,7 @@ STORM_GBCA_API void storm_gbca_reset(StormGbcaContext* ctx) {
         storm_sb_reset(ctx->sb);
     } else if (ctx->mgba) {
         ctx->mgba->reset(ctx->mgba);
+        sync_mgba_video_buffer(ctx);
     }
     ctx->rewind.reset();
     {
@@ -1013,12 +1072,7 @@ STORM_GBCA_API int storm_gbca_run_frame(StormGbcaContext* ctx) {
                 storm_sb_get_video_size(ctx->sb, &sw, &sh, nullptr);
                 spec_ptr = storm_sb_get_pixels(ctx->sb);
             } else if (ctx->mgba) {
-                unsigned uw = static_cast<unsigned>(ctx->mgba_w);
-                unsigned uh = static_cast<unsigned>(ctx->mgba_h);
-                ctx->mgba->currentVideoSize(ctx->mgba, &uw, &uh);
-                sw = static_cast<int>(uw);
-                sh = static_cast<int>(uh);
-                spec_ptr = reinterpret_cast<const uint32_t*>(ctx->mgba_fb.data());
+                spec_ptr = get_packed_mgba_frame(ctx, &sw, &sh);
             }
             if (spec_ptr && sw > 0 && sh > 0) {
                 size_t count = static_cast<size_t>(sw) * static_cast<size_t>(sh);
@@ -1085,12 +1139,9 @@ STORM_GBCA_API int storm_gbca_get_raw_frame_rgba(const StormGbcaContext* ctx, co
         return *out_ptr ? 0 : -1;
     }
     if (!ctx->mgba) return -1;
-    unsigned w = static_cast<unsigned>(ctx->mgba_w);
-    unsigned h = static_cast<unsigned>(ctx->mgba_h);
-    ctx->mgba->currentVideoSize(ctx->mgba, &w, &h);
-    if (out_w) *out_w = static_cast<int>(w);
-    if (out_h) *out_h = static_cast<int>(h);
-    *out_ptr = reinterpret_cast<const uint32_t*>(ctx->mgba_fb.data());
+    const uint32_t* ptr = get_packed_mgba_frame(ctx, out_w, out_h);
+    if (!ptr) return -1;
+    *out_ptr = ptr;
     return 0;
 }
 

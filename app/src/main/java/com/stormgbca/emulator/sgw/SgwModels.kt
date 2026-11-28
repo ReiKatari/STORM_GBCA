@@ -1,0 +1,142 @@
+package com.stormgbca.emulator.sgw
+
+import android.net.Uri
+import com.stormgbca.emulator.model.ConsoleSystem
+import com.stormgbca.emulator.model.RomEntry
+import kotlinx.serialization.Serializable
+import ru.stormgames.gbca.NativeCore
+
+enum class SgwPlatform(val platformId: Int, val label: String) {
+    GB(190, "Game Boy"),
+    GBC(192, "Game Boy Color"),
+    GBA(191, "Game Boy Advance");
+
+    fun toConsoleSystem(): ConsoleSystem = when (this) {
+        GB -> ConsoleSystem.GB
+        GBC -> ConsoleSystem.GBC
+        GBA -> ConsoleSystem.GBA
+    }
+
+    companion object {
+        fun fromPlatformId(id: Int): SgwPlatform? = when (id) {
+            190 -> GB
+            192 -> GBC
+            191 -> GBA
+            else -> null
+        }
+
+        fun fromConsoleSystem(system: ConsoleSystem): SgwPlatform = when (system) {
+            ConsoleSystem.GB -> GB
+            ConsoleSystem.GBC -> GBC
+            ConsoleSystem.GBA -> GBA
+        }
+
+        fun fromNativePlatform(platform: Int): SgwPlatform = when (platform) {
+            NativeCore.PLATFORM_GBC -> GBC
+            NativeCore.PLATFORM_GBA -> GBA
+            else -> GB
+        }
+    }
+}
+
+enum class SgwSourceKind {
+    MAIN_CATALOG,
+    TRANSLATION,
+}
+
+data class SgwTranslationRelease(
+    val id: Int,
+    val gameId: Int,
+    val version: String,
+    val translatorTeam: String,
+    val notes: String,
+    val fileUrl: String,
+    val fileSizeBytes: Long,
+    val updatedAt: String,
+    val translationType: String? = null,
+    val progress: Int? = null,
+    val fileName: String? = null,
+)
+
+data class SgwGameEntry(
+    val id: Int,
+    val title: String,
+    val normalizedTitle: String,
+    val platform: SgwPlatform,
+    val version: String,
+    val releaseYear: Int?,
+    val fileSizeBytes: Long,
+    val coverUrl: String?,
+    val downloadUrl: String,
+    val fallbackDownloadUrl: String?,
+    val sourceKind: SgwSourceKind,
+    val hasTranslation: Boolean = false,
+    val translatorTeam: String? = null,
+    val translationReleaseId: Int? = null,
+    val isStormTeam: Boolean = false,
+    val regions: List<String> = emptyList(),
+    val codeName: String? = null,
+    val serialId: String? = null,
+    val translationVersion: String? = null,
+    val translationType: String? = null,
+    val translationProgress: Int? = null,
+    val translationNotes: String? = null,
+    val fallbackDownloadUrls: List<String> = emptyList(),
+    val md5: String? = null,
+    val crc: String? = null,
+    val fileName: String? = null,
+)
+
+data class SgwUpdateCandidate(
+    val localRom: RomEntry,
+    val localVersion: String?,
+    val remoteEntry: SgwGameEntry,
+    val updateReason: SgwUpdateReason,
+)
+
+enum class SgwUpdateReason {
+    NEWER_VERSION,
+    RUSSIAN_TRANSLATION_AVAILABLE,
+    TRANSLATION_UPDATE,
+}
+
+data class SgwCatalogSnapshot(
+    val gbGames: List<SgwGameEntry> = emptyList(),
+    val gbcGames: List<SgwGameEntry> = emptyList(),
+    val gbaGames: List<SgwGameEntry> = emptyList(),
+    val translations: List<SgwGameEntry> = emptyList(),
+    val updates: List<SgwUpdateCandidate> = emptyList(),
+    val fetchedAtEpochMs: Long = 0L,
+    val errorMessage: String? = null,
+)
+
+data class SgwDownloadProgress(
+    val entryId: Int,
+    val title: String,
+    val downloadedBytes: Long,
+    val totalBytes: Long,
+    val statusText: String,
+    val isCompleted: Boolean = false,
+    val isError: Boolean = false,
+)
+
+data class SgwReplaceResult(
+    val success: Boolean,
+    val newRomUri: Uri? = null,
+    val newFileName: String? = null,
+    val migratedSavesCount: Int = 0,
+    val migratedStatesCount: Int = 0,
+    val errorMessage: String? = null,
+    val httpStatusCode: Int? = null,
+)
+
+@Serializable
+data class SgwInstalledMeta(
+    val uriString: String,
+    val gameId: Int,
+    val releaseId: Int,
+    val version: String,
+    val internalBuild: Int,
+    val md5: String,
+    val isRussian: Boolean,
+)
