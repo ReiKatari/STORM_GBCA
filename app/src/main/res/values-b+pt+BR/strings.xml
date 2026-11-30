@@ -436,7 +436,7 @@
     <string name="about_privacy_policy_sub">Ver politica de privacidade do STORM GBCA no GitHub</string>
     <string name="about_third_party_licenses">Licencas de Terceiros (FOSS)</string>
     <string name="about_third_party_licenses_sub">Licencas de mGBA, SameBoy, rcheevos, librashader e Oboe</string>
-    <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1.0 (EASU + RCAS)</string>
+    <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + RCAS)</string>
     <string name="shader_desc_fsr3">AMD FidelityFX Super Resolution 3 (Temporal + RCAS)</string>
     <string name="filter_fsr1">AMD FSR 1 (EASU + RCAS)</string>
     <string name="filter_fsr3">AMD FSR 3 (Temporal + RCAS)</string>
@@ -449,12 +449,12 @@
     <string name="vid_driver_active_system">Ativo: Padrão do sistema</string>
     <string name="vid_driver_active_custom_fmt">Ativo: %s</string>
     <string name="vid_fsr_section">AMD FSR e geração de quadros</string>
-    <string name="vid_fsr_quality">Modo de qualidade FSR</string>
+    <string name="vid_fsr_quality">Modo de qualidade AMD FSR</string>
     <string name="vid_fsr_q_quality">Qualidade (67% - 1.5x)</string>
     <string name="vid_fsr_q_balanced">Equilibrado (59% - 1.7x)</string>
     <string name="vid_fsr_q_performance">Desempenho (50% - 2.0x)</string>
     <string name="vid_fsr_q_ultra">Ultradesempenho (33% - 3.0x)</string>
-    <string name="vid_fsr_sharpness">Nitidez FSR RCAS</string>
+    <string name="vid_fsr_sharpness">Nitidez AMD FSR RCAS</string>
     <string name="vid_frame_gen_title">Geração de quadros (60 -&gt; 120 FPS)</string>
     <string name="vid_frame_gen_sub">Interpolação por fluxo óptico para telas de 120 Hz (adiciona ~16.7 ms de latência)</string>
     <string name="vk_mgr_title">Gerenciador de drivers GPU</string>
@@ -743,4 +743,6 @@
     <string name="v870_rom_header_sav_status">STATUS .SAV</string>
     <string name="v870_rom_header_saves_label">Saves</string>
     <string name="v870_rom_header_view_cover">Ver capa</string>
+    <string name="rom_filter_mods_all">Todos os MODs</string>
+    <string name="rom_filter_mod_empty">Nenhum jogo encontrado para o filtro MOD selecionado.</string>
 </resources>

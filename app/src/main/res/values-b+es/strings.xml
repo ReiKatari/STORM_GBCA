@@ -436,7 +436,7 @@
     <string name="about_privacy_policy_sub">Ver politica de privacidad de STORM GBCA en GitHub</string>
     <string name="about_third_party_licenses">Licencias de terceros (FOSS)</string>
     <string name="about_third_party_licenses_sub">Licencias de mGBA, SameBoy, rcheevos, librashader y Oboe</string>
-    <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1.0 (EASU + RCAS)</string>
+    <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + RCAS)</string>
     <string name="shader_desc_fsr3">AMD FidelityFX Super Resolution 3 (Temporal + RCAS)</string>
     <string name="filter_fsr1">AMD FSR 1 (EASU + RCAS)</string>
     <string name="filter_fsr3">AMD FSR 3 (Temporal + RCAS)</string>
@@ -449,12 +449,12 @@
     <string name="vid_driver_active_system">Activo: Predeterminado del sistema</string>
     <string name="vid_driver_active_custom_fmt">Activo: %s</string>
     <string name="vid_fsr_section">AMD FSR y generación de fotogramas</string>
-    <string name="vid_fsr_quality">Modo de calidad FSR</string>
+    <string name="vid_fsr_quality">Modo de calidad AMD FSR</string>
     <string name="vid_fsr_q_quality">Calidad (67% - 1.5x)</string>
     <string name="vid_fsr_q_balanced">Equilibrado (59% - 1.7x)</string>
     <string name="vid_fsr_q_performance">Rendimiento (50% - 2.0x)</string>
     <string name="vid_fsr_q_ultra">Ultra rendimiento (33% - 3.0x)</string>
-    <string name="vid_fsr_sharpness">Nitidez FSR RCAS</string>
+    <string name="vid_fsr_sharpness">Nitidez AMD FSR RCAS</string>
     <string name="vid_frame_gen_title">Generación de fotogramas (60 -&gt; 120 FPS)</string>
     <string name="vid_frame_gen_sub">Interpolación de flujo óptico para pantallas de 120 Hz (añade ~16.7 ms de latencia)</string>
     <string name="vk_mgr_title">Gestor de controladores GPU</string>
@@ -743,4 +743,6 @@
     <string name="v870_rom_header_sav_status">ESTADO .SAV</string>
     <string name="v870_rom_header_saves_label">Guardados</string>
     <string name="v870_rom_header_view_cover">Ver carátula</string>
+    <string name="rom_filter_mods_all">Todos los MOD</string>
+    <string name="rom_filter_mod_empty">No se encontraron juegos con el filtro MOD seleccionado.</string>
 </resources>

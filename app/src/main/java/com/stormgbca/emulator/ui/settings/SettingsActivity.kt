@@ -834,6 +834,8 @@ private fun SettingsScreen(
                         effectiveFilter = cfg.videoFilter,
                         isVulkan = cfg.graphicsBackend == 1,
                         displayRefreshHz = displayRefreshHz,
+                        fsrQualityMode = cfg.fsrQualityMode,
+                        fsrSharpness = cfg.fsrSharpness,
                     )
 
                     WatermelonSectionLabel(stringResource(R.string.vid_fsr_section))
@@ -1063,6 +1065,8 @@ private fun SettingsScreen(
                                 effectiveFilter = cfg.videoFilter,
                                 isVulkan = cfg.graphicsBackend == 1,
                                 displayRefreshHz = displayRefreshHz,
+                                fsrQualityMode = cfg.fsrQualityMode,
+                                fsrSharpness = cfg.fsrSharpness,
                             )
                             VideoInterlockBanner(
                                 state = shaderTabInterlock,

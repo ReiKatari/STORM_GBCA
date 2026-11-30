@@ -52,6 +52,8 @@ data class VideoInterlockState(
     val isFsrFilter: Boolean,
     val isVulkan: Boolean,
     val displayRefreshHz: Float,
+    val fsrQualityMode: Int = 0,
+    val fsrSharpness: Int = 65,
 ) {
     val builtinFiltersLocked: Boolean get() = hasActiveSlangp
     val fsr3Locked: Boolean get() = hasActiveSlangp || isMaxPerformance
@@ -66,6 +68,8 @@ fun computeVideoInterlockState(
     effectiveFilter: Int,
     isVulkan: Boolean,
     displayRefreshHz: Float,
+    fsrQualityMode: Int = cfg.fsrQualityMode,
+    fsrSharpness: Int = cfg.fsrSharpness,
 ): VideoInterlockState {
     val hasSlangp = activeSlangpPath.isNotBlank()
     val slangpName = activeSlangpPath.substringAfterLast('/').substringAfterLast('\\').trim()
@@ -80,7 +84,25 @@ fun computeVideoInterlockState(
         isFsrFilter = isFsr,
         isVulkan = isVulkan,
         displayRefreshHz = displayRefreshHz,
+        fsrQualityMode = fsrQualityMode.coerceIn(0, 3),
+        fsrSharpness = fsrSharpness.coerceIn(0, 100),
     )
+}
+
+@Composable
+private fun formatFsrActiveSummary(state: VideoInterlockState): String {
+    val modeLabel = stringResource(
+        if (state.effectiveFilter == NativeCore.FILTER_FSR3) R.string.filter_fsr3 else R.string.filter_fsr1,
+    )
+    val qualityRes = when (state.fsrQualityMode.coerceIn(0, 3)) {
+        NativeCore.FSR_QUALITY_BALANCED -> R.string.vid_fsr_q_balanced
+        NativeCore.FSR_QUALITY_PERFORMANCE -> R.string.vid_fsr_q_performance
+        NativeCore.FSR_QUALITY_ULTRA_PERFORMANCE -> R.string.vid_fsr_q_ultra
+        else -> R.string.vid_fsr_q_quality
+    }
+    val qualityLabel = stringResource(qualityRes)
+    val sharpness = state.fsrSharpness.coerceIn(0, 100)
+    return "$modeLabel - $qualityLabel, $sharpness%"
 }
 
 fun readDisplayRefreshHz(context: Context): Float = runCatching {
@@ -131,7 +153,7 @@ fun VideoInterlockBanner(
     onSwitchToBalanced: () -> Unit,
 ) {
     val colors = watermelon
-    val fsrShortName = if (state.effectiveFilter == NativeCore.FILTER_FSR3) "AMD FSR 3" else "AMD FSR 1"
+    val fsrSummary = formatFsrActiveSummary(state)
     val (accent, icon, message, actionLabel, onAction) = when {
         state.hasActiveSlangp -> {
             val baseMsg = stringResource(R.string.video_interlock_banner_slangp)
@@ -158,14 +180,14 @@ fun VideoInterlockBanner(
         state.isFsrFilter && state.isVulkan -> BannerSpec(
             accent = InterlockAmber,
             icon = Icons.Filled.Warning,
-            message = stringResource(R.string.video_interlock_banner_fsr_vulkan_fmt, fsrShortName),
+            message = stringResource(R.string.video_interlock_banner_fsr_vulkan_fmt, fsrSummary),
             actionLabel = null,
             onAction = null,
         )
         state.isFsrFilter -> BannerSpec(
             accent = colors.green,
             icon = Icons.Filled.CheckCircle,
-            message = stringResource(R.string.video_interlock_banner_fsr_gles_fmt, fsrShortName),
+            message = stringResource(R.string.video_interlock_banner_fsr_gles_fmt, fsrSummary),
             actionLabel = null,
             onAction = null,
         )
@@ -236,7 +258,7 @@ fun VideoInterlockCompactLine(
     onClick: () -> Unit,
 ) {
     val colors = watermelon
-    val fsrShortName = if (state.effectiveFilter == NativeCore.FILTER_FSR3) "AMD FSR 3" else "AMD FSR 1"
+    val fsrSummary = formatFsrActiveSummary(state)
     val (accent, icon, text) = when {
         state.hasActiveSlangp -> {
             val baseMsg = stringResource(R.string.video_interlock_banner_slangp)
@@ -259,12 +281,12 @@ fun VideoInterlockCompactLine(
         state.isFsrFilter && state.isVulkan -> Triple(
             InterlockAmber,
             Icons.Filled.Warning,
-            stringResource(R.string.video_interlock_banner_fsr_vulkan_fmt, fsrShortName),
+            stringResource(R.string.video_interlock_banner_fsr_vulkan_fmt, fsrSummary),
         )
         state.isFsrFilter -> Triple(
             colors.green,
             Icons.Filled.CheckCircle,
-            stringResource(R.string.video_interlock_banner_fsr_gles_fmt, fsrShortName),
+            stringResource(R.string.video_interlock_banner_fsr_gles_fmt, fsrSummary),
         )
         else -> Triple(
             colors.text2,

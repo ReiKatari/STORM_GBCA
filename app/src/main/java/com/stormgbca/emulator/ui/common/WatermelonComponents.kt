@@ -26,12 +26,9 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
@@ -218,16 +215,12 @@ fun stormTopSystemBarInsets(): WindowInsets =
         .union(WindowInsets.statusBars)
         .union(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun stormBottomSystemBarInsets(): WindowInsets =
-    WindowInsets.navigationBarsIgnoringVisibility
-        .union(WindowInsets.navigationBars)
-        .union(WindowInsets.displayCutout.only(WindowInsetsSides.Bottom))
+fun stormBottomSystemBarInsets(): WindowInsets = WindowInsets(0, 0, 0, 0)
 
 @Composable
 fun stormHorizontalSafeInsets(): WindowInsets =
-    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+    WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
 
 @Composable
 fun stormAllSystemBarsInsets(): WindowInsets =
@@ -296,7 +289,7 @@ fun StormBottomBackBar(
                 .fillMaxWidth()
                 .stormHorizontalSafePadding()
                 .let { if (applyNavigationBarPadding) it.stormBottomSystemBarPadding() else it }
-                .padding(top = 10.dp, bottom = 14.dp),
+                .padding(top = 8.dp, bottom = 10.dp),
             contentAlignment = Alignment.Center,
         ) {
             UnifiedBackButton(onClick = onBack, size = size, iconSize = iconSize)
@@ -329,7 +322,7 @@ fun StormModalDialog(
                     onClick = onDismissRequest,
                 )
                 .stormAllSystemBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center,
         ) {
             Column(

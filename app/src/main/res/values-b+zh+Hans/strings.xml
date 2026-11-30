@@ -436,7 +436,7 @@
     <string name="about_privacy_policy_sub">在 GitHub 查看 STORM GBCA 隐私政策</string>
     <string name="about_third_party_licenses">第三方开源许可 (FOSS)</string>
     <string name="about_third_party_licenses_sub">mGBA, SameBoy, rcheevos, librashader, Oboe 等开源许可</string>
-    <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1.0 (EASU + RCAS)</string>
+    <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + RCAS)</string>
     <string name="shader_desc_fsr3">AMD FidelityFX Super Resolution 3 (Temporal + RCAS)</string>
     <string name="filter_fsr1">AMD FSR 1 (EASU + RCAS)</string>
     <string name="filter_fsr3">AMD FSR 3 (Temporal + RCAS)</string>
@@ -449,12 +449,12 @@
     <string name="vid_driver_active_system">当前: 系统默认驱动</string>
     <string name="vid_driver_active_custom_fmt">当前: %s</string>
     <string name="vid_fsr_section">AMD FSR 与帧生成</string>
-    <string name="vid_fsr_quality">FSR 质量模式</string>
+    <string name="vid_fsr_quality">AMD FSR 质量模式</string>
     <string name="vid_fsr_q_quality">质量 (67% - 1.5x)</string>
     <string name="vid_fsr_q_balanced">平衡 (59% - 1.7x)</string>
     <string name="vid_fsr_q_performance">性能 (50% - 2.0x)</string>
     <string name="vid_fsr_q_ultra">超高性能 (33% - 3.0x)</string>
-    <string name="vid_fsr_sharpness">FSR RCAS 锐化</string>
+    <string name="vid_fsr_sharpness">AMD FSR RCAS 锐化强度</string>
     <string name="vid_frame_gen_title">帧生成 (60 -&gt; 120 FPS)</string>
     <string name="vid_frame_gen_sub">适用于 120 Hz 屏幕的光流帧插值 (会增加约 16.7 ms 输入延迟)</string>
     <string name="vk_mgr_title">GPU 驱动管理器</string>
@@ -743,4 +743,6 @@
     <string name="v870_rom_header_sav_status">存档状态</string>
     <string name="v870_rom_header_saves_label">存档</string>
     <string name="v870_rom_header_view_cover">查看封面</string>
+    <string name="rom_filter_mods_all">全部 MOD</string>
+    <string name="rom_filter_mod_empty">未找到符合所选 MOD 筛选条件的游戏。</string>
 </resources>

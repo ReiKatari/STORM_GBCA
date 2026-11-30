@@ -1,3 +1,79 @@
+# STORM GBCA 1.9.5
+
+## Русский
+- **Бейджи и фильтры MOD по стандарту STORM DS 9.0.1 (Android и Windows):** добавлено извлечение MOD-тегов (`[MOD - M. RUS]`, `[MOD - 60FPS]`, `[MOD - D-Pad Controls]` и др.), плашки `StormCoverModPill` на карточках сетки и `64.dp` обложках списка, а также отдельный ряд чипов быстрого фильтра `Все MOD (N)` + по каждому тегу под основной панелью фильтров.
+- **Удалён лишний отступ от нижней системной панели во всех окнах Android:** исправлен `stormBottomSystemBarInsets()` и убрано резервирование скрытой навигационной панели в библиотеке, настройках, диалогах, карточке игры, паузе и наэкранном управлении при сохранении верхнего отступа статус-бара и выреза.
+- **Единое отображение AMD FSR и режимов качества на Android и Windows:** унифицированы подписи фильтров `AMD FSR 1 (EASU + RCAS)` / `AMD FSR 3 (Temporal + RCAS)`, 4 пресета качества (`67% - 1.5x`, `59% - 1.7x`, `50% - 2.0x`, `33% - 3.0x`), резкость `AMD FSR RCAS`, генерация кадров `(60 -> 120 FPS)` и информационный баннер активного режима во всех локализациях; в настройках скинов на Windows убран вывод сырых имён enum.
+- **Исправлено определение установленных игр и обновлений в STORM GAMES WORLD:** исправлено сопоставление локальных ROM `[MOD - M. RUS]` / `[RUS]` без явного текста `STORM TEAM` в имени файла и ROM Game Boy без указанного региона, добавлены дедупликация каталога и постраничное чтение `/api/games`, нормализация апострофов и проверка MD5/размера при сканировании, а также JUnit4-тесты.
+
+## English
+- **STORM DS 9.0.1 MOD Badges & Quick Filter Row (Android & Windows):** added `RomModTagExtractor` (`[MOD - M. RUS]`, `[MOD - 60FPS]`, etc.), emerald/amber `StormCoverModPill` cover badges, redesigned grid/list badges with `64.dp` list cover art, and a dynamic `All MODs (N)` quick filter row directly under the main filter chips.
+- **Removed Unnecessary Bottom System Bar Inset Across All Android Screens:** fixed `stormBottomSystemBarInsets()` and removed hidden navigation bar padding across Library, Settings, Game Details, Pause Menu, dialogs, and virtual gamepad overlays while preserving top status-bar and cutout clearance.
+- **100% Uniform AMD FSR & Quality Mode Labels (Android & Windows):** unified `AMD FSR 1 (EASU + RCAS)`, `AMD FSR 3 (Temporal + RCAS)`, all 4 quality presets (`67% - 1.5x`, `59% - 1.7x`, `50% - 2.0x`, `33% - 3.0x`), `AMD FSR RCAS` sharpness, `Frame Generation (60 -> 120 FPS)`, and active status banners across all 10 Android locales and 11 Windows languages.
+- **Fixed STORM GAMES WORLD Installed & Update Detection:** fixed matching for pre-existing translated ROMs (`[MOD - M. RUS]`/`[RUS]`) without `STORM TEAM` in filename and regionless GB ROMs, ported catalog deduplication and paginated `/api/games` fetching, added apostrophe normalization, size/MD5 rescan validation, and JUnit4 unit tests while keeping strict original vs. translation track isolation.
+
+## Deutsch
+- **MOD-Badges & Schnellfilterleiste wie in STORM DS 9.0.1 (Android & Windows):** `RomModTagExtractor` für `[MOD - M. RUS]` u. a., smaragdgrüne/bernsteinfarbene `StormCoverModPill`-Cover-Badges, `64.dp`-Listencover sowie eine dynamische `Alle MODs (N)`-Filterzeile hinzugefügt.
+- **Unnötigen unteren Systemleisten-Abstand auf allen Android-Fenstern entfernt:** `stormBottomSystemBarInsets()` bereinigt, sodass bei ausgeblendeter Navigationsleiste kein leerer Rand mehr entsteht, während oberer Statusleisten- und Cutout-Schutz erhalten bleibt.
+- **Einheitliche AMD FSR- & Qualitätsmodus-Anzeige (Android & Windows):** Bezeichnungen für `AMD FSR 1/3`, alle 4 Qualitätsstufen (`67% - 1.5x` bis `33% - 3.0x`), `AMD FSR RCAS`-Schärfe, Frame-Generierung `(60 -> 120 FPS)` und Statusbanner über alle Sprachen vereinheitlicht.
+- **Erkennung installierter Spiele & Updates in STORM GAMES WORLD korrigiert:** Erkennung vorhandener `[MOD - M. RUS]`/`[RUS]`-ROMs und GB-ROMs ohne Regions-Tag behoben, Katalog-Deduplizierung, paginierten Abruf und JUnit4-Tests ergänzt.
+
+## Español
+- **Insignias MOD y barra de filtros rápidos estilo STORM DS 9.0.1 (Android y Windows):** se añadieron `RomModTagExtractor`, las etiquetas `StormCoverModPill`, carátulas de lista de `64.dp` y una fila dinámica de chips `Todos los MOD (N)`.
+- **Eliminado el margen inferior innecesario de la barra del sistema en Android:** `stormBottomSystemBarInsets()` ya no reserva espacio vacío cuando la barra de navegación está oculta en ninguna ventana ni diálogo.
+- **Textos uniformes de AMD FSR y modos de calidad en todas las pantallas:** unificados `AMD FSR 1/3`, los 4 preajustes (`67% - 1.5x` a `33% - 3.0x`), nitidez `AMD FSR RCAS`, generación de fotogramas y el banner de estado activo en Android y Windows.
+- **Detección corregida de juegos instalados y actualizaciones en STORM GAMES WORLD:** corregida la coincidencia de ROMs `[MOD - M. RUS]`/`[RUS]` y ROMs GB sin etiqueta de región, con deduplicación del catálogo y pruebas JUnit4.
+
+## Français
+- **Badges MOD et barre de filtres rapides façon STORM DS 9.0.1 (Android et Windows) :** ajout de `RomModTagExtractor`, des pastilles `StormCoverModPill`, des pochettes de liste `64.dp` et de la ligne de filtres `Tous les MOD (N)`.
+- **Suppression de la marge inférieure inutile sur toutes les fenêtres Android :** correction de `stormBottomSystemBarInsets()` pour éliminer la bande vide en bas de l'écran en mode plein écran immersif.
+- **Affichage uniforme d'AMD FSR et des modes de qualité :** harmonisation d'`AMD FSR 1/3`, des 4 préréglages (`67% - 1.5x` à `33% - 3.0x`), de la netteté `AMD FSR RCAS`, de la génération d'images et de la bannière de statut sur Android et Windows.
+- **Détection corrigée des jeux installés et mises à jour STORM GAMES WORLD :** détection fiable des ROMs `[MOD - M. RUS]`/`[RUS]` et des ROMs GB sans région explicite, déduplication du catalogue, pagination API et tests JUnit4.
+
+## Bahasa Indonesia
+- **Lencana MOD & Bar Filter Cepat Gaya STORM DS 9.0.1 (Android & Windows):** menambahkan `RomModTagExtractor`, lencana sampul `StormCoverModPill`, sampul daftar `64.dp`, dan baris chip `Semua MOD (N)` di bawah filter utama.
+- **Menghapus Jarak Panel Sistem Bawah yang Tidak Perlu di Semua Layar Android:** memperbaiki `stormBottomSystemBarInsets()` agar tidak menyisakan ruang kosong di bagian bawah saat mode layar penuh aktif.
+- **Tampilan AMD FSR & Mode Kualitas Seragam di Semua Menu:** menyeragamkan label `AMD FSR 1/3`, 4 preset kualitas (`67% - 1.5x` hingga `33% - 3.0x`), ketajaman `AMD FSR RCAS`, dan Frame Generation di Android maupun Windows.
+- **Perbaikan Deteksi Game Terpasang & Pembaruan STORM GAMES WORLD:** memperbaiki pencocokan ROM `[MOD - M. RUS]`/`[RUS]` serta ROM GB tanpa tag wilayah, menambahkan deduplikasi katalog dan uji unit JUnit4.
+
+## Italiano
+- **Badge MOD e barra filtri rapidi stile STORM DS 9.0.1 (Android e Windows):** aggiunti `RomModTagExtractor`, pillole copertina `StormCoverModPill`, copertine elenco da `64.dp` e riga filtri `Tutti i MOD (N)`.
+- **Rimosso lo spazio inferiore inutile della barra di sistema in tutte le finestre Android:** corretto `stormBottomSystemBarInsets()` mantenendo intatta la protezione superiore per status bar e cutout.
+- **Etichette AMD FSR e modalità qualità uniformi ovunque:** allineati `AMD FSR 1/3`, i 4 preset (`67% - 1.5x` - `33% - 3.0x`), nitidezza `AMD FSR RCAS`, generazione fotogrammi e banner di stato su Android e Windows.
+- **Risolto il rilevamento dei giochi installati e degli aggiornamenti su STORM GAMES WORLD:** corretto il matching per ROM `[MOD - M. RUS]`/`[RUS]` e ROM GB senza tag regione, con deduplicazione catalogo e test JUnit4.
+
+## 日本語
+- **STORM DS 9.0.1 準拠の MOD バッジとフィルター行を追加 (Android / Windows):** `RomModTagExtractor`、`StormCoverModPill`、`64.dp` リストカバー、`すべてのMOD (N)` フィルターチップを実装しました。
+- **全 Android 画面の下部システムバー余白を削除:** `stormBottomSystemBarInsets()` を修正し、没入型フルスクリーン時の不要な下部余白を撤廃しました。
+- **AMD FSR と品質モード表記の全画面統一:** `AMD FSR 1/3`、4種類の品質プリセット (`67% - 1.5x` 〜 `33% - 3.0x`)、`AMD FSR RCAS` シャープネス、フレーム生成およびステータス表示を Android / Windows の全言語で統一しました。
+- **STORM GAMES WORLD の所持ゲーム・アップデート判定を修正:** `[MOD - M. RUS]` / `[RUS]` ROM やリージョンタグ無し GB ROM の照合、カタログ重複排除、API ページングおよび JUnit4 テストを追加しました。
+
+## Português
+- **Emblemas MOD e filtros rápidos no padrão STORM DS 9.0.1 (Android e Windows):** adicionados `RomModTagExtractor`, emblemas `StormCoverModPill`, capas de `64.dp` na lista e linha de chips `Todos os MODs (N)`.
+- **Removido o espaçamento inferior desnecessário da barra do sistema no Android:** corrigido `stormBottomSystemBarInsets()` em todas as telas, diálogos e controles na tela mantendo a proteção superior.
+- **Exibição uniforme do AMD FSR e modos de qualidade (Android e Windows):** padronizados `AMD FSR 1/3`, os 4 presets (`67% - 1.5x` a `33% - 3.0x`), nitidez `AMD FSR RCAS` e geração de quadros em todos os idiomas.
+- **Detecção corrigida de jogos instalados e atualizações no STORM GAMES WORLD:** corrigida a correspondência para ROMs `[MOD - M. RUS]`/`[RUS]` e ROMs GB sem tag de região, com deduplicação do catálogo e testes JUnit4.
+
+## 简体中文
+- **同步 STORM DS 9.0.1 MOD 徽章与快速筛选栏 (Android 与 Windows):** 新增 `RomModTagExtractor`、`StormCoverModPill` 封面徽章、`64.dp` 列表封面以及位于主筛选栏下方的 `全部 MOD (N)` 筛选芯片行。
+- **移除全部 Android 窗口底部多余系统栏留白:** 修复 `stormBottomSystemBarInsets()`，在保留顶部状态栏与刘海避让的同时消除全屏模式下的底部黑边留白。
+- **统一 Android 与 Windows 的 AMD FSR 及画质模式说明:** 在全部语言中统一 `AMD FSR 1/3`、4 档画质预设 (`67% - 1.5x` 至 `33% - 3.0x`)、`AMD FSR RCAS` 锐化与帧生成标签及状态横幅。
+- **修复 STORM GAMES WORLD 已安装游戏与更新识别:** 修复 `[MOD - M. RUS]`/`[RUS]` 汉化/俄化 ROM 与无地区标识 GB ROM 的匹配问题，补充目录去重、分页加载与 JUnit4 单元测试。
+
+## 한국어
+- **STORM DS 9.0.1 스타일 MOD 배지 및 필터 행 추가 (Android 및 Windows):** `RomModTagExtractor`, `StormCoverModPill` 커버 배지, `64.dp` 목록 커버 및 `모든 MOD (N)` 빠른 필터 행을 추가했습니다.
+- **모든 Android 창 하단의 불필요한 시스템 바 여백 제거:** `stormBottomSystemBarInsets()`를 수정하여 상단 상태 바 및 노치 보호는 유지하면서 하단 빈 여백을 제거했습니다.
+- **모든 화면의 AMD FSR 및 품질 모드 표기 통합:** Android 및 Windows 전 언어에서 `AMD FSR 1/3`, 4가지 품질 프리셋(`67% - 1.5x` ~ `33% - 3.0x`), `AMD FSR RCAS` 선명도, 프레임 생성 및 상태 배너를 통일했습니다.
+- **STORM GAMES WORLD 보유 게임 및 업데이트 감지 수정:** `[MOD - M. RUS]`/`[RUS]` ROM과 지역 태그가 없는 GB ROM 매칭을 수정하고, 카탈로그 중복 제거, 페이지네이션 및 JUnit4 테스트를 추가했습니다.
+
+## हिन्दी
+- **STORM DS 9.0.1 शैली MOD बैज और फ़िल्टर पंक्ति (Android और Windows):** `RomModTagExtractor`, `StormCoverModPill` कवर बैज, `64.dp` सूची कवर और `सभी MOD (N)` क्विक फ़िल्टर चिप्स जोड़े गए।
+- **सभी Android विंडो से नीचे का अनावश्यक सिस्टम बार स्पेस हटाया गया:** `stormBottomSystemBarInsets()` को ठीक करके ऊपरी स्टेटस बार और कटआउट सुरक्षा बनाए रखते हुए नीचे का खाली अंतराल समाप्त किया गया।
+- **हर जगह समान AMD FSR और क्वालिटी मोड जानकारी:** Android और Windows की सभी भाषाओं में `AMD FSR 1/3`, 4 क्वालिटी प्रीसेट (`67% - 1.5x` से `33% - 3.0x`), `AMD FSR RCAS` शार्पनेस और फ़्रेम जनरेशन लेबल एकसमान किए गए।
+- **STORM GAMES WORLD इंस्टॉल गेम और अपडेट पहचान ठीक की गई:** `[MOD - M. RUS]`/`[RUS]` ROM और बिना रीजन टैग वाले GB ROM की मिलान समस्या ठीक की गई, साथ ही कैटलॉग डीडुप्लिकेशन और JUnit4 यूनिट टेस्ट जोड़े गए।
+
+---
+
 # STORM GBCA 1.9.4
 
 ## Русский

@@ -7,6 +7,7 @@ object SgwVersionMatcher {
     private val PAREN_OR_BRACKET = Regex("""\([^)]*\)|\[[^\]]*]""")
     private val PAREN_OR_BRACKET_CAPTURE = Regex("""\(([^)]+)\)|\[([^\]]+)\]""")
     private val EM_EN_DASH_REGEX = Regex("""[\u2012\u2013\u2014\u2015]""")
+    private val APOSTROPHE_REGEX = Regex("""['\u2018\u2019`]""")
     private val LEADING_V_PREFIX_REGEX = Regex("""^[vV]+(?:\s+|\.(?=\d)|(?=\d))""")
     private val DATE_DD_MM_YYYY_REGEX = Regex("""\b\d{1,2}\.\d{1,2}\.\d{4}\b""")
     private val DATE_YYYY_MM_DD_REGEX = Regex("""\b\d{4}\.\d{2}\.\d{2}\b""")
@@ -27,11 +28,43 @@ object SgwVersionMatcher {
     private val TRANSLATION_TAG_REGEX = Regex(
         """(?i)(?:^|[\s._\-\[\(\{+,/])(?:rus|ru|russian|rusub|перевод|русификатор|storm[\s._-]*team)(?:$|[\s._\-\]\)\}+,/])"""
     )
+    private val MOD_RUS_TAG_REGEX = Regex(
+        """(?i)[\[\(]\s*MOD\s*-\s*(?:M\.\s*)?RUS\b"""
+    )
     private val STORM_TEAM_TAG_REGEX = Regex(
         """(?i)(?:^|[\s._\-\[\(\{+,/])storm[\s._-]*team(?:$|[\s._\-\]\)\}+,/])"""
     )
+    private val PRODUCT_CODE_REGION_REGEX = Regex(
+        """(?:^|[^A-Za-z0-9])(?:DMG|CGB|AGB|SGB|NTR|TWL|USG)-[A-Za-z0-9]{3,5}-(USA|EUR|JPN|AUS|WLD)\b""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val SUFFIX_REGION_IN_CODE_REGEX = Regex(
+        """-(USA|EUR|JPN|AUS|WLD)\b""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val REGION_SPLIT_REGEX = Regex("""[,/|+;]+""")
     private val CYRILLIC_REGEX = Regex("""[\u0400-\u04FF]""")
     private val FOUR_CHAR_GAME_CODE_REGEX = Regex("""(?:^|-)\s*([A-Z0-9]{4})\s*(?:-|$)""")
+
+    private val KNOWN_THIRD_PARTY_TEAMS: List<Pair<Regex, String>> = listOf(
+        Regex("""(?i)(?:^|[\s._\-\[\(\{+,/])shedevr(?:$|[\s._\-\]\)\}+,/])""") to "Shedevr",
+        Regex("""(?i)(?:^|[\s._\-\[\(\{+,/])chief[\s._-]*net(?:$|[\s._\-\]\)\}+,/])""") to "Chief-NET",
+        Regex("""(?i)(?:^|[\s._\-\[\(\{+,/])magic[\s._-]*team(?:$|[\s._\-\]\)\}+,/])""") to "Magic Team",
+        Regex("""(?i)(?:^|[\s._\-\[\(\{+,/])kudos(?:$|[\s._\-\]\)\}+,/])""") to "Kudos",
+        Regex("""(?i)(?:^|[\s._\-\[\(\{+,/])vector(?:$|[\s._\-\]\)\}+,/])""") to "Vector",
+        Regex("""(?i)(?:^|[\s._\-\[\(\{+,/])paradox(?:$|[\s._\-\]\)\}+,/])""") to "Paradox",
+        Regex("""(?i)(?:^|[\s._\-\[\(\{+,/])rgr(?:$|[\s._\-\]\)\}+,/])""") to "RGR",
+        Regex("""(?i)(?:^|[\s._\-\[\(\{+,/])lupus(?:$|[\s._\-\]\)\}+,/])""") to "Lupus",
+        Regex("""(?i)(?:^|[\s._\-\[\(\{+,/])griever(?:$|[\s._\-\]\)\}+,/])""") to "Griever",
+        Regex("""(?i)(?:^|[\s._\-\[\(\{+,/])golden[\s._-]*leon(?:$|[\s._\-\]\)\}+,/])""") to "Golden Leon",
+        Regex("""(?i)(?:^|[\s._\-\[\(\{+,/])new[\s._-]*game(?:$|[\s._\-\]\)\}+,/])""") to "NewGame",
+        Regex("""(?i)(?:^|[\s._\-\[\(\{+,/])russian[\s._-]*studio(?:$|[\s._\-\]\)\}+,/])""") to "Russian Studio",
+        Regex("""(?i)(?:^|[\s._\-\[\(\{+,/])pilgrim(?:$|[\s._\-\]\)\}+,/])""") to "Pilgrim",
+        Regex("""(?i)(?:^|[\s._\-\[\(\{+,/])siberian(?:$|[\s._\-\]\)\}+,/])""") to "Siberian",
+        Regex("""(?i)(?:^|[\s._\-\[\(\{+,/])guyver(?:$|[\s._\-\]\)\}+,/])""") to "Guyver",
+        Regex("""(?i)(?:^|[\s._\-\[\(\{+,/])gbatemp(?:$|[\s._\-\]\)\}+,/])""") to "GBAtemp",
+        Regex("""(?i)(?:^|[\s._\-\[\(\{+,/])exclusive(?:$|[\s._\-\]\)\}+,/])""") to "Exclusive",
+    )
 
     fun stripVersionPrefix(raw: String?): String {
         if (raw.isNullOrBlank()) return ""
@@ -43,7 +76,9 @@ object SgwVersionMatcher {
         val withoutExt = rawTitle.replace(Regex("""(?i)\.(gb|gbc|gba|sgb|zip|7z|rar)$"""), "")
         val strippedMeta = PAREN_OR_BRACKET.replace(withoutExt, " ")
         val withoutVer = EXPLICIT_VERSION_REGEX.replace(strippedMeta, " ")
-        return withoutVer
+        val withoutApostrophes = APOSTROPHE_REGEX.replace(withoutVer, "")
+        val normalizedAmp = withoutApostrophes.replace("&", " and ")
+        return normalizedAmp
             .lowercase(Locale.ROOT)
             .replace(Regex("""[^\p{L}\p{N}]+"""), " ")
             .trim()
@@ -87,7 +122,44 @@ object SgwVersionMatcher {
 
     fun hasTranslationMarker(raw: String?): Boolean {
         if (raw.isNullOrBlank()) return false
-        return TRANSLATION_TAG_REGEX.containsMatchIn(raw) || CYRILLIC_REGEX.containsMatchIn(raw)
+        return MOD_RUS_TAG_REGEX.containsMatchIn(raw) ||
+            TRANSLATION_TAG_REGEX.containsMatchIn(raw) ||
+            CYRILLIC_REGEX.containsMatchIn(raw)
+    }
+
+    fun isTranslatedCatalogEntry(entry: SgwGameEntry): Boolean {
+        return entry.hasTranslation ||
+            entry.sourceKind == SgwSourceKind.TRANSLATION ||
+            !entry.translationVersion.isNullOrBlank() ||
+            !entry.translatorTeam.isNullOrBlank()
+    }
+
+    fun baseGameVersion(entry: SgwGameEntry): String {
+        return stripVersionPrefix(entry.gameVersion)
+            .ifBlank { stripVersionPrefix(entry.version) }
+    }
+
+    fun effectiveVersion(entry: SgwGameEntry): String {
+        return if (isTranslatedCatalogEntry(entry)) {
+            stripVersionPrefix(entry.translationVersion)
+                .ifBlank { stripVersionPrefix(entry.version) }
+        } else {
+            baseGameVersion(entry)
+        }
+    }
+
+    internal fun normalizeRegionTag(raw: String): String? {
+        val u = raw.trim().uppercase(Locale.ROOT)
+        if (u.isBlank()) return null
+        return when {
+            u == "US" || u == "USA" || u == "U" || "USA" in u -> "US"
+            u == "EU" || u == "EUR" || u == "EUROPE" || u == "E" || "EUROPE" in u -> "EU"
+            u == "JP" || u == "JPN" || u == "JAPAN" || u == "J" || "JAPAN" in u -> "JP"
+            u == "WW" || u == "WORLD" || u == "W" || u == "WLD" || "WORLD" in u -> "WW"
+            u == "AU" || u == "AUS" || u == "AUSTRALIA" || "AUSTRALIA" in u -> "AU"
+            u == "RU" || u == "RUS" || u == "RUSSIA" || "RUSSIA" in u -> "RU"
+            else -> null
+        }
     }
 
     fun extractRegionsFromRom(gameCode: String?, fileName: String?, displayName: String?): List<String> {
@@ -96,15 +168,25 @@ object SgwVersionMatcher {
             if (source.isBlank()) continue
             for (match in PAREN_OR_BRACKET_CAPTURE.findAll(source)) {
                 val inner = match.groupValues[1].ifBlank { match.groupValues[2] }
-                for (token in inner.split(Regex("""[,/|]+"""))) {
-                    mapExplicitRegionToken(token)?.let(out::add)
+                for (token in inner.split(REGION_SPLIT_REGEX)) {
+                    val trimmedToken = token.trim()
+                    if (trimmedToken.isBlank()) continue
+                    mapExplicitRegionToken(trimmedToken)?.let(out::add)
+                    for (codeMatch in PRODUCT_CODE_REGION_REGEX.findAll(trimmedToken)) {
+                        mapExplicitRegionToken(codeMatch.groupValues[1])?.let(out::add)
+                    }
+                    for (suffixMatch in SUFFIX_REGION_IN_CODE_REGEX.findAll(trimmedToken)) {
+                        mapExplicitRegionToken(suffixMatch.groupValues[1])?.let(out::add)
+                    }
                 }
             }
         }
         if (out.isEmpty()) {
-            val code = gameCode?.trim()?.uppercase(Locale.ROOT).orEmpty()
-            if (code.length == 4) {
-                val codeRegion = when (code[3]) {
+            val cleanCode = gameCode?.trim()?.uppercase(Locale.ROOT).orEmpty()
+            val code4 = FOUR_CHAR_GAME_CODE_REGEX.find(cleanCode)?.groupValues?.getOrNull(1)
+                ?: cleanCode.takeIf { it.length == 4 }
+            if (code4 != null && code4.length == 4) {
+                val codeRegion = when (code4[3]) {
                     'E' -> "US"
                     'P', 'D', 'F', 'I', 'S', 'U', 'X', 'Y', 'H', 'V' -> "EU"
                     'J' -> "JP"
@@ -117,11 +199,6 @@ object SgwVersionMatcher {
             }
         }
         return out.toList()
-    }
-
-    fun effectiveVersion(entry: SgwGameEntry): String {
-        return stripVersionPrefix(entry.translationVersion)
-            .ifBlank { stripVersionPrefix(entry.version) }
     }
 
     fun compareVersions(a: String?, b: String?): Int {
@@ -155,11 +232,23 @@ object SgwVersionMatcher {
     }
 
     fun findMatchingUpdate(entry: SgwGameEntry, updates: List<SgwUpdateCandidate>): SgwUpdateCandidate? {
+        val entryTranslated = isTranslatedCatalogEntry(entry)
         return updates.firstOrNull { candidate ->
             val remote = candidate.remoteEntry
-            remote.platform == entry.platform &&
-                remote.id == entry.id &&
-                (remote.translationReleaseId == entry.translationReleaseId || remote.sourceKind == entry.sourceKind)
+            if (remote.platform != entry.platform || remote.id != entry.id) {
+                return@firstOrNull false
+            }
+            if (isTranslatedCatalogEntry(remote) != entryTranslated) {
+                return@firstOrNull false
+            }
+            if (entryTranslated &&
+                entry.translationReleaseId != null &&
+                remote.translationReleaseId != null &&
+                remote.translationReleaseId != entry.translationReleaseId
+            ) {
+                return@firstOrNull false
+            }
+            true
         }
     }
 
@@ -170,13 +259,21 @@ object SgwVersionMatcher {
     ): RomEntry? {
         if (localRoms.isEmpty()) return null
 
+        val isTranslatedEntry = isTranslatedCatalogEntry(entry)
         val entryTargetVer = effectiveVersion(entry)
         val entryRegions = normalizeRegions(entry.regions)
         val metaByFileName = buildMetaByFileName(installedMetaByUri)
+        val remoteMd5 = entry.md5?.trim()?.lowercase(Locale.ROOT).orEmpty()
 
         for (rom in localRoms) {
             val romPlatform = SgwPlatform.fromNativePlatform(rom.platform)
             if (romPlatform != entry.platform) continue
+
+            // Exact MD5 match proves identical ROM payload
+            val localMd5 = rom.md5.trim().lowercase(Locale.ROOT)
+            if (localMd5.isNotBlank() && remoteMd5.isNotBlank() && localMd5 == remoteMd5) {
+                return rom
+            }
 
             val exactMeta = installedMetaByUri[rom.uriString]
             val meta = (exactMeta ?: metaByFileName[rom.fileName.lowercase(Locale.ROOT)])
@@ -184,10 +281,21 @@ object SgwVersionMatcher {
 
             // Check A: recorded SgwInstalledMeta
             if (meta != null && meta.gameId > 0) {
-                if (meta.gameId == entry.id && meta.releaseId == (entry.translationReleaseId ?: 0)) {
-                    val metaEffectiveVer = metaEffectiveVersion(meta)
-                    if (!isRemoteNewer(metaEffectiveVer, entryTargetVer)) {
-                        return rom
+                if (meta.gameId == entry.id && meta.isTranslated == isTranslatedEntry) {
+                    val sameRelease = !isTranslatedEntry ||
+                        meta.releaseId <= 0 ||
+                        entry.translationReleaseId == null ||
+                        entry.translationReleaseId <= 0 ||
+                        meta.releaseId == entry.translationReleaseId
+                    if (sameRelease) {
+                        val metaEffectiveVer = if (isTranslatedEntry) {
+                            metaEffectiveVersion(meta)
+                        } else {
+                            stripVersionPrefix(meta.version)
+                        }
+                        if (!isRemoteNewer(metaEffectiveVer, entryTargetVer)) {
+                            return rom
+                        }
                     }
                 }
                 if (exactMeta != null && exactMeta.gameId > 0 && exactMeta.gameId != entry.id) {
@@ -197,13 +305,11 @@ object SgwVersionMatcher {
 
             // Check B: pre-existing local ROM without matching SGW meta
             val localTranslated = isRomTranslated(rom, meta)
-            if (localTranslated != entry.hasTranslation) continue
+            if (localTranslated != isTranslatedEntry) continue
             if (localTranslated && !translatorsCompatible(rom, meta, entry)) continue
 
-            // Exact MD5 match proves identical ROM payload (not base-ROM CRC32 alone)
-            val localMd5 = rom.md5.trim().lowercase(Locale.ROOT)
-            val remoteMd5 = entry.md5?.trim()?.lowercase(Locale.ROOT).orEmpty()
-            if (localMd5.isNotBlank() && remoteMd5.isNotBlank() && localMd5 == remoteMd5) {
+            // Exact downloadable file hash match (md5 or crc, never serialId)
+            if (matchesExactFileHash(rom, entry)) {
                 return rom
             }
 
@@ -232,6 +338,7 @@ object SgwVersionMatcher {
         findInstalledRomForEntry(entry, localRoms, installedMetaByUri)?.let { return it }
         if (localRoms.isEmpty()) return null
 
+        val isTranslatedEntry = isTranslatedCatalogEntry(entry)
         val entryRegions = normalizeRegions(entry.regions)
         val targetFileName = entry.fileName?.trim().orEmpty()
         val metaByFileName = buildMetaByFileName(installedMetaByUri)
@@ -257,7 +364,7 @@ object SgwVersionMatcher {
             if (!regionsCompatibleForExactMatch(localRegions, entryRegions)) continue
 
             val localTranslated = isRomTranslated(rom, meta)
-            if (localTranslated != entry.hasTranslation) continue
+            if (localTranslated != isTranslatedEntry) continue
             if (localTranslated && !translatorsCompatible(rom, meta, entry)) continue
             return rom
         }
@@ -287,7 +394,7 @@ object SgwVersionMatcher {
     ): List<SgwUpdateCandidate> {
         if (localRoms.isEmpty()) return emptyList()
 
-        val allTransPool = (translationEntries + mainEntries.filter { it.hasTranslation })
+        val allTransPool = (translationEntries + mainEntries.filter(::isTranslatedCatalogEntry))
             .distinctBy { it.entryKey }
 
         val mainByPlatformId = mainEntries.groupBy { it.platform to it.id }
@@ -333,7 +440,7 @@ object SgwVersionMatcher {
                     byCode = transByPlatformCode,
                     byHash = transByPlatformHash,
                 ).filter { entry ->
-                    entry.hasTranslation && translatorsCompatible(rom, localMeta, entry)
+                    isTranslatedCatalogEntry(entry) && translatorsCompatible(rom, localMeta, entry)
                 }
             } else {
                 emptyList()
@@ -350,7 +457,7 @@ object SgwVersionMatcher {
                     byTitle = mainByPlatformTitle,
                     byCode = mainByPlatformCode,
                     byHash = mainByPlatformHash,
-                ).filter { entry -> !entry.hasTranslation }
+                ).filter { entry -> !isTranslatedCatalogEntry(entry) }
             } else {
                 emptyList()
             }
@@ -389,8 +496,24 @@ object SgwVersionMatcher {
         if (localMeta != null && localMeta.gameId > 0) {
             byId[platform to localMeta.gameId].orEmpty().forEach { raw[it.entryKey] = it }
         }
-        if (key.length >= 2) {
-            byTitle[platform to key].orEmpty().forEach { raw[it.entryKey] = it }
+        val exactTitleHits = if (key.length >= 2) byTitle[platform to key].orEmpty() else emptyList()
+        exactTitleHits.forEach { raw[it.entryKey] = it }
+        if (exactTitleHits.isEmpty() && localCode.length == 4) {
+            val variantKeys = linkedSetOf(
+                normalizeTitle(rom.cleanTitleBeforeYear),
+                key.replace(Regex("""\s+(?:19|20)\d{2}$"""), "").trim(),
+                normalizeTitle(rom.displayTitle.substringBefore(" - ")),
+                normalizeTitle(rom.displayTitle.substringBefore(": ")),
+            )
+            for (variant in variantKeys) {
+                if (variant.length >= 2 && variant != key) {
+                    byTitle[platform to variant].orEmpty().forEach { entry ->
+                        if (entry.codeName.isNullOrBlank() || entry.codeName.contains(localCode, ignoreCase = true)) {
+                            raw[entry.entryKey] = entry
+                        }
+                    }
+                }
+            }
         }
         if (localCode.length == 4) {
             byCode[platform to localCode].orEmpty().forEach { raw[it.entryKey] = it }
@@ -431,6 +554,10 @@ object SgwVersionMatcher {
             val bIdMatch = if (localMeta != null && localMeta.gameId > 0 && localMeta.gameId == b.id) 1 else 0
             if (aIdMatch != bIdMatch) return@maxWithOrNull aIdMatch.compareTo(bIdMatch)
 
+            val aHashMatch = if (matchesExactFileHash(rom, a)) 1 else 0
+            val bHashMatch = if (matchesExactFileHash(rom, b)) 1 else 0
+            if (aHashMatch != bHashMatch) return@maxWithOrNull aHashMatch.compareTo(bHashMatch)
+
             val aCodeMatch = if (localCode.length == 4 && a.codeName?.contains(localCode, ignoreCase = true) == true) 1 else 0
             val bCodeMatch = if (localCode.length == 4 && b.codeName?.contains(localCode, ignoreCase = true) == true) 1 else 0
             if (aCodeMatch != bCodeMatch) return@maxWithOrNull aCodeMatch.compareTo(bCodeMatch)
@@ -440,6 +567,10 @@ object SgwVersionMatcher {
             val aRegScore = regionMatchScore(localRegions, aRegs)
             val bRegScore = regionMatchScore(localRegions, bRegs)
             if (aRegScore != bRegScore) return@maxWithOrNull aRegScore.compareTo(bRegScore)
+
+            val aStorm = if (a.isStormTeam) 1 else 0
+            val bStorm = if (b.isStormTeam) 1 else 0
+            if (aStorm != bStorm) return@maxWithOrNull aStorm.compareTo(bStorm)
 
             compareVersions(effectiveVersion(a), effectiveVersion(b))
         }
@@ -461,13 +592,9 @@ object SgwVersionMatcher {
         mainMatch: SgwGameEntry?,
         transMatch: SgwGameEntry?,
     ): SgwUpdateCandidate? {
-        // Strict same-track rule:
-        // - Original ROMs can ONLY update to newer original ROMs (never cross-update to translations).
-        // - Translated ROMs can ONLY update to newer versions on the same translation track
-        //   (STORM TEAM -> STORM TEAM only; third-party -> same third-party track only).
         if (localTranslated) {
             if (transMatch != null &&
-                transMatch.hasTranslation &&
+                isTranslatedCatalogEntry(transMatch) &&
                 translatorsCompatible(rom, localMeta, transMatch) &&
                 !isAlreadyUpToDate(rom, localMeta, localVer, true, transMatch)
             ) {
@@ -480,7 +607,7 @@ object SgwVersionMatcher {
         }
 
         if (mainMatch != null &&
-            !mainMatch.hasTranslation &&
+            !isTranslatedCatalogEntry(mainMatch) &&
             !isAlreadyUpToDate(rom, localMeta, localVer, false, mainMatch)
         ) {
             val remoteVer = effectiveVersion(mainMatch)
@@ -498,20 +625,30 @@ object SgwVersionMatcher {
         localTranslated: Boolean,
         match: SgwGameEntry,
     ): Boolean {
+        val matchTranslated = isTranslatedCatalogEntry(match)
         val targetVer = effectiveVersion(match)
-        if (localMeta != null && localMeta.gameId == match.id && localMeta.releaseId == (match.translationReleaseId ?: 0)) {
-            val metaEffectiveVer = metaEffectiveVersion(localMeta)
+        if (localMeta != null && localMeta.gameId == match.id && localMeta.isTranslated == matchTranslated &&
+            (!matchTranslated || localMeta.releaseId <= 0 || match.translationReleaseId == null || match.translationReleaseId <= 0 || localMeta.releaseId == match.translationReleaseId)
+        ) {
+            val metaEffectiveVer = if (matchTranslated) {
+                metaEffectiveVersion(localMeta)
+            } else {
+                stripVersionPrefix(localMeta.version)
+            }
             if (!isRemoteNewer(metaEffectiveVer, targetVer)) {
                 return true
             }
         }
+        if (localVer.isNullOrBlank() && (targetVer.isBlank() || compareVersions("1.0", targetVer) == 0)) {
+            return true
+        }
         if (rom.romSize > 0L && match.fileSizeBytes > 0L && rom.romSize == match.fileSizeBytes &&
             compareVersions(localVer ?: "1.0", targetVer.ifBlank { "1.0" }) == 0 &&
-            localTranslated == match.hasTranslation
+            localTranslated == matchTranslated
         ) {
             return true
         }
-        if (localTranslated == match.hasTranslation && matchesExactFileHash(rom, match)) {
+        if (localTranslated == matchTranslated && matchesExactFileHash(rom, match)) {
             return true
         }
         return false
@@ -553,9 +690,6 @@ object SgwVersionMatcher {
     }
 
     private fun regionsCompatibleForExactMatch(localRegions: List<String>, entryRegions: List<String>): Boolean {
-        if (localRegions.isEmpty() && entryRegions.isNotEmpty()) {
-            return false
-        }
         if (entryRegions == listOf("WW") && localRegions.any { it != "WW" }) {
             return false
         }
@@ -571,32 +705,54 @@ object SgwVersionMatcher {
             (meta?.isStormTeam == true) ||
             rom.region.equals("Russia", ignoreCase = true) ||
             hasTranslationMarker(rom.fileName) ||
+            hasTranslationMarker(rom.displayTitle) ||
             hasTranslationMarker(rom.internalTitle) ||
             rom.softPatchUri.isNotBlank()
     }
 
-    private fun isRomStormTeam(rom: RomEntry, meta: SgwInstalledMeta?): Boolean {
-        if (meta != null) {
-            if (meta.isStormTeam) return true
-            if (meta.translatorTeam?.contains("STORM", ignoreCase = true) == true) return true
-            if (!meta.translatorTeam.isNullOrBlank()) return false
+    private fun mentionsStormTeam(vararg sources: String?): Boolean {
+        return sources.any { !it.isNullOrBlank() && STORM_TEAM_TAG_REGEX.containsMatchIn(it) }
+    }
+
+    private fun extractKnownThirdPartyTeam(vararg sources: String?): String? {
+        for (source in sources) {
+            if (source.isNullOrBlank()) continue
+            for ((regex, canonical) in KNOWN_THIRD_PARTY_TEAMS) {
+                if (regex.containsMatchIn(source)) {
+                    return canonical
+                }
+            }
         }
-        return STORM_TEAM_TAG_REGEX.containsMatchIn(rom.fileName) ||
-            STORM_TEAM_TAG_REGEX.containsMatchIn(rom.displayTitle) ||
-            STORM_TEAM_TAG_REGEX.containsMatchIn(rom.internalTitle)
+        return null
     }
 
     private fun translatorsCompatible(rom: RomEntry, meta: SgwInstalledMeta?, entry: SgwGameEntry): Boolean {
-        if (!entry.hasTranslation) return false
-        val localStorm = isRomStormTeam(rom, meta)
-        if (localStorm != entry.isStormTeam) return false
-        if (!localStorm) {
-            val localTeam = meta?.translatorTeam?.trim().orEmpty()
-            val remoteTeam = entry.translatorTeam?.trim().orEmpty()
-            if (localTeam.isNotBlank() && remoteTeam.isNotBlank()) {
-                return localTeam.equals(remoteTeam, ignoreCase = true)
+        if (!isTranslatedCatalogEntry(entry)) return false
+
+        if (meta != null && (meta.isStormTeam || !meta.translatorTeam.isNullOrBlank())) {
+            val localStorm = meta.isStormTeam || meta.translatorTeam?.contains("STORM", ignoreCase = true) == true
+            if (localStorm != entry.isStormTeam) return false
+            if (!localStorm && !meta.translatorTeam.isNullOrBlank() && !entry.translatorTeam.isNullOrBlank()) {
+                return meta.translatorTeam.trim().equals(entry.translatorTeam.trim(), ignoreCase = true)
             }
+            return true
         }
+
+        if (mentionsStormTeam(rom.fileName, rom.displayTitle, rom.internalTitle)) {
+            return entry.isStormTeam || entry.translatorTeam.isNullOrBlank()
+        }
+
+        val rivalTeam = extractKnownThirdPartyTeam(rom.fileName, rom.displayTitle, rom.internalTitle)
+        if (rivalTeam != null) {
+            if (entry.isStormTeam) return false
+            val remoteTeam = entry.translatorTeam?.trim().orEmpty()
+            if (remoteTeam.isNotBlank()) {
+                return remoteTeam.contains(rivalTeam, ignoreCase = true) ||
+                    rivalTeam.contains(remoteTeam, ignoreCase = true)
+            }
+            return true
+        }
+
         return true
     }
 
@@ -670,7 +826,7 @@ object SgwVersionMatcher {
     internal fun normalizeRegions(regions: List<String>): List<String> {
         val out = LinkedHashSet<String>()
         for (item in regions) {
-            for (part in item.split(Regex("""[,/|]+"""))) {
+            for (part in item.split(REGION_SPLIT_REGEX)) {
                 mapExplicitRegionToken(part)?.let(out::add)
             }
         }
@@ -682,7 +838,7 @@ object SgwVersionMatcher {
             "US", "USA", "U" -> "US"
             "EU", "EUR", "EUROPE", "E" -> "EU"
             "JP", "JPN", "JAPAN", "J" -> "JP"
-            "WW", "WORLD", "W" -> "WW"
+            "WW", "WORLD", "W", "WLD" -> "WW"
             "AU", "AUS", "AUSTRALIA" -> "AU"
             "RU", "RUS", "RUSSIA" -> "RU"
             else -> null

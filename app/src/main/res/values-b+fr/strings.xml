@@ -436,7 +436,7 @@
     <string name="about_privacy_policy_sub">Voir la politique de confidentialite STORM GBCA sur GitHub</string>
     <string name="about_third_party_licenses">Licences tierces (FOSS)</string>
     <string name="about_third_party_licenses_sub">Licences mGBA, SameBoy, rcheevos, librashader et Oboe</string>
-    <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1.0 (EASU + RCAS)</string>
+    <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + RCAS)</string>
     <string name="shader_desc_fsr3">AMD FidelityFX Super Resolution 3 (Temporal + RCAS)</string>
     <string name="filter_fsr1">AMD FSR 1 (EASU + RCAS)</string>
     <string name="filter_fsr3">AMD FSR 3 (Temporal + RCAS)</string>
@@ -449,12 +449,12 @@
     <string name="vid_driver_active_system">Actif : Pilote système</string>
     <string name="vid_driver_active_custom_fmt">Actif : %s</string>
     <string name="vid_fsr_section">AMD FSR et génération d\'images</string>
-    <string name="vid_fsr_quality">Mode de qualité FSR</string>
+    <string name="vid_fsr_quality">Mode de qualité AMD FSR</string>
     <string name="vid_fsr_q_quality">Qualité (67% - 1.5x)</string>
     <string name="vid_fsr_q_balanced">Équilibré (59% - 1.7x)</string>
     <string name="vid_fsr_q_performance">Performance (50% - 2.0x)</string>
     <string name="vid_fsr_q_ultra">Ultra performance (33% - 3.0x)</string>
-    <string name="vid_fsr_sharpness">Netteté FSR RCAS</string>
+    <string name="vid_fsr_sharpness">Netteté AMD FSR RCAS</string>
     <string name="vid_frame_gen_title">Génération d\'images (60 -&gt; 120 FPS)</string>
     <string name="vid_frame_gen_sub">Interpolation par flux optique pour écrans 120 Hz (ajoute ~16.7 ms de latence)</string>
     <string name="vk_mgr_title">Gestionnaire de pilotes GPU</string>
@@ -743,4 +743,6 @@
     <string name="v870_rom_header_sav_status">STATUT .SAV</string>
     <string name="v870_rom_header_saves_label">Sauvegardes</string>
     <string name="v870_rom_header_view_cover">Voir la pochette</string>
+    <string name="rom_filter_mods_all">Tous les MOD</string>
+    <string name="rom_filter_mod_empty">Aucun jeu ne correspond au filtre MOD sélectionné.</string>
 </resources>

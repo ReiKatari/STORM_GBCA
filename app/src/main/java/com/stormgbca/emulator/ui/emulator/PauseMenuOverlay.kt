@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -634,6 +633,8 @@ fun PauseMenuOverlay(
                 effectiveFilter = pauseOverlayProf.shaderOverlay,
                 isVulkan = isVulkanActive,
                 displayRefreshHz = pauseRefreshHz,
+                fsrQualityMode = cfg.fsrQualityMode,
+                fsrSharpness = cfg.fsrSharpness,
             )
             VideoInterlockCompactLine(
                 state = pauseVideoInterlock,
@@ -1154,6 +1155,8 @@ private fun VideoSettingsDialog(
         effectiveFilter = activeFilter,
         isVulkan = isVulkanActive,
         displayRefreshHz = displayRefreshHz,
+        fsrQualityMode = cfg.fsrQualityMode,
+        fsrSharpness = cfg.fsrSharpness,
     )
     val clearSlangp: () -> Unit = {
         GbcaPrefs.updateOverlayProfile(system) { it.copy(retroArchShaderPath = "") }

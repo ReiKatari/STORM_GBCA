@@ -436,7 +436,7 @@
     <string name="about_privacy_policy_sub">GitHub에서 STORM GBCA 개인정보 처리방침 보기</string>
     <string name="about_third_party_licenses">오픈소스 라이선스 (FOSS)</string>
     <string name="about_third_party_licenses_sub">mGBA, SameBoy, rcheevos, librashader, Oboe 라이선스</string>
-    <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1.0 (EASU + RCAS)</string>
+    <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + RCAS)</string>
     <string name="shader_desc_fsr3">AMD FidelityFX Super Resolution 3 (Temporal + RCAS)</string>
     <string name="filter_fsr1">AMD FSR 1 (EASU + RCAS)</string>
     <string name="filter_fsr3">AMD FSR 3 (Temporal + RCAS)</string>
@@ -449,12 +449,12 @@
     <string name="vid_driver_active_system">활성: 시스템 기본값</string>
     <string name="vid_driver_active_custom_fmt">활성: %s</string>
     <string name="vid_fsr_section">AMD FSR 및 프레임 생성</string>
-    <string name="vid_fsr_quality">FSR 품질 모드</string>
+    <string name="vid_fsr_quality">AMD FSR 품질 모드</string>
     <string name="vid_fsr_q_quality">품질 (67% - 1.5x)</string>
     <string name="vid_fsr_q_balanced">균형 (59% - 1.7x)</string>
     <string name="vid_fsr_q_performance">성능 (50% - 2.0x)</string>
     <string name="vid_fsr_q_ultra">울트라 성능 (33% - 3.0x)</string>
-    <string name="vid_fsr_sharpness">FSR RCAS 선명도</string>
+    <string name="vid_fsr_sharpness">AMD FSR RCAS 선명도</string>
     <string name="vid_frame_gen_title">프레임 생성 (60 -&gt; 120 FPS)</string>
     <string name="vid_frame_gen_sub">120 Hz 화면용 광학 흐름 프레임 보간 (~16.7 ms 입력 지연 추가)</string>
     <string name="vk_mgr_title">GPU 드라이버 관리자</string>
@@ -743,4 +743,6 @@
     <string name="v870_rom_header_sav_status">저장 상태</string>
     <string name="v870_rom_header_saves_label">세이브</string>
     <string name="v870_rom_header_view_cover">커버 보기</string>
+    <string name="rom_filter_mods_all">모든 MOD</string>
+    <string name="rom_filter_mod_empty">선택한 MOD 필터와 일치하는 게임이 없습니다.</string>
 </resources>

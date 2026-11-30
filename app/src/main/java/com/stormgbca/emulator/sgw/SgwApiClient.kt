@@ -16,13 +16,14 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.net.URLDecoder
+import java.net.URLEncoder
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
 object SgwApiClient {
     const val BASE_URL = "https://stormgamesworld.ru"
-    private const val USER_AGENT = "STORM-GBCA/1.9.4 (Android)"
+    private const val USER_AGENT = "STORM-GBCA/1.9.5 (Android)"
 
     private val REGION_TAG_REGEX = Regex("""\[(US|EU|JP|WW|AU|RU)\]""", RegexOption.IGNORE_CASE)
     private val COVER_BRACKET_GROUP_REGEX = Regex("""\[([^\]]+)\]""")
@@ -327,9 +328,26 @@ object SgwApiClient {
 
     suspend fun fetchGames(platform: SgwPlatform): Result<List<SgwGameEntry>> = withContext(Dispatchers.IO) {
         runCatching {
-            val url = "$BASE_URL/api/games?platformId=${platform.platformId}"
-            val body = executeGetString(url)
-            parseGamesResponse(body, platform, SgwSourceKind.MAIN_CATALOG)
+            val collected = ArrayList<SgwGameEntry>()
+            var cursor: String? = null
+            val seenCursors = HashSet<String>()
+            for (page in 0 until 25) {
+                val url = buildString {
+                    append("$BASE_URL/api/games?platformId=${platform.platformId}")
+                    if (!cursor.isNullOrBlank()) {
+                        append("&cursor=")
+                        append(URLEncoder.encode(cursor, "UTF-8"))
+                    }
+                }
+                val body = executeGetString(url)
+                val (pageEntries, nextCursor) = parseGamesPageResponse(body, platform, SgwSourceKind.MAIN_CATALOG)
+                collected.addAll(pageEntries)
+                if (nextCursor.isNullOrBlank() || !seenCursors.add(nextCursor)) {
+                    break
+                }
+                cursor = nextCursor
+            }
+            collected
         }
     }
 
@@ -372,8 +390,11 @@ object SgwApiClient {
                 val bestVersion = stripVersionPrefix(best.version)
                 val resolvedTranslator = best.translatorTeam.ifBlank { baseGame.translatorTeam.orEmpty() }
                     .takeIf { it.isNotBlank() }
+                val preservedGameVersion = baseGame.gameVersion?.takeIf { it.isNotBlank() }
+                    ?: baseGame.version.takeIf { it.isNotBlank() }
                 baseGame.copy(
-                    version = baseGame.version,
+                    version = preservedGameVersion ?: baseGame.version,
+                    gameVersion = preservedGameVersion,
                     fileSizeBytes = if (best.fileSizeBytes > 0L) best.fileSizeBytes else baseGame.fileSizeBytes,
                     downloadUrl = primaryDl,
                     fallbackDownloadUrl = combinedFallbacks.firstOrNull(),
@@ -687,14 +708,31 @@ object SgwApiClient {
         }
     }
 
-    private fun parseGamesResponse(raw: String, platform: SgwPlatform, sourceKind: SgwSourceKind): List<SgwGameEntry> {
-        val arr = extractArray(raw, "games", "items", "data")
+    private fun parseGamesPageResponse(
+        raw: String,
+        platform: SgwPlatform,
+        sourceKind: SgwSourceKind,
+    ): Pair<List<SgwGameEntry>, String?> {
+        val trimmed = raw.trim()
+        val arr: JSONArray
+        var nextCursor: String? = null
+        if (trimmed.startsWith("[")) {
+            arr = JSONArray(trimmed)
+        } else if (trimmed.startsWith("{")) {
+            val obj = JSONObject(trimmed)
+            arr = extractArrayFromObject(obj, "games", "items", "data")
+            nextCursor = obj.optCleanString("nextCursor")
+                .ifBlank { obj.optJSONObject("pagination")?.optCleanString("nextCursor").orEmpty() }
+                .takeIf { it.isNotBlank() }
+        } else {
+            throw IOException("Unexpected non-JSON SGW response")
+        }
         val out = ArrayList<SgwGameEntry>(arr.length())
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
             parseGameObject(o, platform, sourceKind)?.let(out::add)
         }
-        return out
+        return out to nextCursor
     }
 
     private fun parseGameObject(o: JSONObject, platform: SgwPlatform, sourceKind: SgwSourceKind): SgwGameEntry? {
@@ -724,6 +762,9 @@ object SgwApiClient {
             ?.takeUnless { isCoverConflictingWithRegions(it, regions) }
 
         val version = stripVersionPrefix(o.optCleanString("version"))
+        val gameVersion = stripVersionPrefix(o.optCleanString("gameVersion"))
+            .ifBlank { version }
+            .takeIf { it.isNotBlank() }
 
         val size = o.optLong("fileSize", 0L).takeIf { it > 0L }
             ?: o.optLong("sizeBytes", 0L).takeIf { it > 0L }
@@ -744,13 +785,15 @@ object SgwApiClient {
             .takeIf { it.isNotBlank() }
             ?: modTranslation.version
 
+        val hasRusTextLang = hasRussianTextLang(o.optJSONArray("textLangs"))
         val hasModTranslation = modTranslation.translator != null ||
             modTranslation.version != null ||
             !modTranslation.rawInfo.isNullOrBlank()
         val hasTrans = o.optBoolean("hasTranslation", false) ||
             sourceKind == SgwSourceKind.TRANSLATION ||
             translator != null ||
-            hasModTranslation
+            hasModTranslation ||
+            hasRusTextLang
 
         val releaseId = o.optInt("latestReleaseId", o.optInt("releaseId", 0)).takeIf { it > 0 }
         val fallbackStatic = o.optCleanString("fileUrl")
@@ -791,7 +834,7 @@ object SgwApiClient {
             normalizedTitle = SgwVersionMatcher.normalizeTitle(title),
             platform = platform,
             version = version,
-            releaseYear = o.optInt("year", 0).takeIf { it > 1985 },
+            releaseYear = extractReleaseYear(o, finalTitle),
             fileSizeBytes = size,
             coverUrl = coverUrl,
             downloadUrl = primaryDl,
@@ -809,6 +852,7 @@ object SgwApiClient {
             md5 = md5,
             crc = crc,
             fileName = fileName,
+            gameVersion = gameVersion,
         )
     }
 
@@ -858,16 +902,58 @@ object SgwApiClient {
         }
     }
 
+    private fun hasRussianTextLang(arr: JSONArray?): Boolean {
+        if (arr == null || arr.length() == 0) return false
+        for (i in 0 until arr.length()) {
+            val lang = arr.optString(i, "").trim().uppercase(Locale.ROOT)
+            if (lang == "RUS" || lang == "RU" || lang == "RUSSIAN") {
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun extractReleaseYear(o: JSONObject, finalTitle: String): Int? {
+        val directYear = o.optInt("year", 0)
+        if (directYear in 1985..2099) return directYear
+
+        val releaseDate = o.optCleanString("releaseDate")
+        if (releaseDate.isNotBlank()) {
+            val m = Regex("""\b((?:19|20)\d{2})\b""").find(releaseDate)
+            val parsed = m?.groupValues?.getOrNull(1)?.toIntOrNull()
+            if (parsed != null && parsed in 1985..2099) return parsed
+        }
+
+        if (finalTitle.isNotBlank()) {
+            val m = Regex("""\(((?:19|20)\d{2})\)""").find(finalTitle)
+                ?: Regex("""\[((?:19|20)\d{2})\]""").find(finalTitle)
+            val parsed = m?.groupValues?.getOrNull(1)?.toIntOrNull()
+            if (parsed != null && parsed in 1985..2099) return parsed
+        }
+        return null
+    }
+
+    private fun extractArrayFromObject(obj: JSONObject, vararg keys: String): JSONArray {
+        for (k in keys) {
+            val arr = obj.optJSONArray(k)
+            if (arr != null) return arr
+        }
+        for (nestedKey in arrayOf("data", "result")) {
+            val nested = obj.optJSONObject(nestedKey) ?: continue
+            for (k in keys) {
+                val arr = nested.optJSONArray(k)
+                if (arr != null) return arr
+            }
+        }
+        return JSONArray()
+    }
+
     private fun extractArray(raw: String, vararg keys: String): JSONArray {
         val trimmed = raw.trim()
         if (trimmed.startsWith("[")) return JSONArray(trimmed)
         if (trimmed.startsWith("{")) {
             val obj = JSONObject(trimmed)
-            for (k in keys) {
-                val arr = obj.optJSONArray(k)
-                if (arr != null) return arr
-            }
-            return JSONArray()
+            return extractArrayFromObject(obj, *keys)
         }
         throw IOException("Unexpected non-JSON SGW response")
     }

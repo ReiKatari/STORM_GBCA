@@ -45,6 +45,7 @@ public sealed class StormGbcaUiState
 
     public NavSectionKind ActiveNavSection { get; private set; } = NavSectionKind.Library;
     public GbcaPlatformFilter ActiveFilter { get; private set; } = GbcaPlatformFilter.All;
+    public string? ActiveModFilter { get; private set; }
     public GbcaSortMode ActiveSort { get; private set; } = GbcaSortMode.Title;
     public GbcaViewMode ActiveViewMode { get; private set; } = GbcaViewMode.BentoCards;
     public string SearchQuery { get; private set; } = string.Empty;
@@ -224,6 +225,19 @@ public sealed class StormGbcaUiState
     public void SetFilter(GbcaPlatformFilter filter)
     {
         ActiveFilter = filter;
+        if (filter == GbcaPlatformFilter.All)
+        {
+            ActiveModFilter = null;
+        }
+        FilterChanged?.Invoke();
+        StateChanged?.Invoke();
+    }
+
+    public void SetModFilter(string? modFilter)
+    {
+        ActiveModFilter = string.Equals(ActiveModFilter, modFilter, StringComparison.OrdinalIgnoreCase)
+            ? null
+            : (string.IsNullOrWhiteSpace(modFilter) ? null : modFilter);
         FilterChanged?.Invoke();
         StateChanged?.Invoke();
     }
@@ -461,9 +475,16 @@ public sealed class StormGbcaUiState
         return res;
     }
 
+    public (int TotalModCount, List<(string Tag, int Count)> Options) GetAvailableModOptions()
+        => RomModTagExtractor.CollectAvailableModOptions(Library.AllRoms);
+
     public IReadOnlyList<GbcaRomRecord> GetFilteredRoms()
     {
         var list = Library.Query(SearchQuery, ActiveFilter, ActiveSort);
+        if (!string.IsNullOrWhiteSpace(ActiveModFilter))
+        {
+            list = list.Where(r => RomModTagExtractor.MatchesFilter(r.FileName, r.Title, ActiveModFilter)).ToList();
+        }
         if (ActiveNavSection == NavSectionKind.Favorites)
         {
             return list.Where(r => r.IsFavorite).ToList();

@@ -11,6 +11,7 @@ using Storm.AuroraFluid.Kit.Controls;
 using Storm.AuroraFluid.Kit.Icons;
 using Storm.AuroraFluid.Kit.Services;
 using StormGbca.Core.Configuration;
+using StormGbca.Core.Localization;
 using StormGbca.Core.Native;
 using StormGbca.UI.Common;
 using StormGbca.UI.Views.Emulation;
@@ -247,7 +248,18 @@ public class GbcaSkinAndOverlayViews : Grid
             UpdateOverlayPreview(plat, prof);
         }));
 
-        controlsCol.Children.Add(CreateCombo("LCD-фильтр системы:", Enum.GetNames<StormVideoFilter>(), (int)prof.LcdFilter, idx =>
+        controlsCol.Children.Add(CreateCombo(GbcaLoc.T("SystemLcdFilterLabel"),
+        [
+            GbcaLoc.T("FilterNearest"),
+            GbcaLoc.T("FilterBilinear"),
+            GbcaLoc.T("FilterLcdGrid"),
+            GbcaLoc.T("FilterRgbSubpixel"),
+            GbcaLoc.T("FilterXbrzLite"),
+            GbcaLoc.T("FilterCrtScanlines"),
+            GbcaLoc.T("FilterSharpBilinear"),
+            GbcaLoc.T("FilterFsr1"),
+            GbcaLoc.T("FilterFsr3")
+        ], (int)prof.LcdFilter, idx =>
         {
             prof.LcdFilter = (StormVideoFilter)idx;
             s.VideoFilter = prof.LcdFilter;

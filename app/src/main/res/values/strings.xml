@@ -436,7 +436,7 @@
     <string name="about_privacy_policy_sub">View STORM GBCA privacy policy on GitHub</string>
     <string name="about_third_party_licenses">Third-Party Licenses (FOSS)</string>
     <string name="about_third_party_licenses_sub">mGBA, SameBoy, rcheevos, librashader, Oboe and open-source licenses</string>
-    <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1.0 (EASU + RCAS)</string>
+    <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + RCAS)</string>
     <string name="shader_desc_fsr3">AMD FidelityFX Super Resolution 3 (Temporal + RCAS)</string>
     <string name="filter_fsr1">AMD FSR 1 (EASU + RCAS)</string>
     <string name="filter_fsr3">AMD FSR 3 (Temporal + RCAS)</string>
@@ -449,12 +449,12 @@
     <string name="vid_driver_active_system">Active: System Default</string>
     <string name="vid_driver_active_custom_fmt">Active: %s</string>
     <string name="vid_fsr_section">AMD FSR &amp; Frame Generation</string>
-    <string name="vid_fsr_quality">FSR Quality Mode</string>
+    <string name="vid_fsr_quality">AMD FSR Quality Mode</string>
     <string name="vid_fsr_q_quality">Quality (67% - 1.5x)</string>
     <string name="vid_fsr_q_balanced">Balanced (59% - 1.7x)</string>
     <string name="vid_fsr_q_performance">Performance (50% - 2.0x)</string>
     <string name="vid_fsr_q_ultra">Ultra Performance (33% - 3.0x)</string>
-    <string name="vid_fsr_sharpness">FSR RCAS Sharpness</string>
+    <string name="vid_fsr_sharpness">AMD FSR RCAS Sharpness</string>
     <string name="vid_frame_gen_title">Frame Generation (60 -&gt; 120 FPS)</string>
     <string name="vid_frame_gen_sub">Optical-flow frame interpolation for 120 Hz screens (adds ~16.7 ms input latency)</string>
     <string name="vk_mgr_title">GPU Driver Manager</string>
@@ -743,4 +743,6 @@
     <string name="v870_rom_header_sav_status">SAVE STATUS</string>
     <string name="v870_rom_header_saves_label">Saves</string>
     <string name="v870_rom_header_view_cover">View Cover</string>
+    <string name="rom_filter_mods_all">All MODs</string>
+    <string name="rom_filter_mod_empty">No games match the selected MOD filter.</string>
 </resources>

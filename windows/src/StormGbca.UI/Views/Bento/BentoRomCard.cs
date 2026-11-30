@@ -142,7 +142,16 @@ public class BentoRomCard : AuroraGlassCard
         _raPill.Margin = new Thickness(0, 0, 7, 7);
         artLayer.Children.Add(_raPill);
 
-        // Bottom-left SGW Update / Translation Badge (shown automatically when update is available)
+        // Bottom-left stack: SGW Update Badge + Cover MOD Badge (non-overlapping)
+        var bottomLeftStack = new StackPanel
+        {
+            Orientation = Orientation.Vertical,
+            Spacing = 3,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(8, 0, 0, 7)
+        };
+
         _updatePillText = new TextBlock
         {
             Text = "UPD",
@@ -159,11 +168,34 @@ public class BentoRomCard : AuroraGlassCard
             CornerRadius = new CornerRadius(5),
             Padding = new Thickness(6, 1),
             HorizontalAlignment = HorizontalAlignment.Left,
-            VerticalAlignment = VerticalAlignment.Bottom,
-            Margin = new Thickness(8, 0, 0, 7),
             Child = _updatePillText
         };
-        artLayer.Children.Add(_updatePill);
+        bottomLeftStack.Children.Add(_updatePill);
+
+        string? modTag = RomModTagExtractor.PrimaryModTag(rom.FileName, rom.Title);
+        if (!string.IsNullOrEmpty(modTag))
+        {
+            bool isRusMod = RomModTagExtractor.IsRussianModTag(modTag);
+            var modBadge = new Border
+            {
+                Background = new SolidColorBrush(isRusMod ? Color.FromArgb(230, 4, 120, 87) : Color.FromArgb(230, 180, 83, 9)),
+                BorderBrush = new SolidColorBrush(isRusMod ? Color.Parse("#34D399") : Color.Parse("#FBBF24")),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(5, 1),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Child = new TextBlock
+                {
+                    Text = modTag,
+                    FontSize = 8.5,
+                    FontWeight = FontWeight.Bold,
+                    Foreground = Brushes.White
+                }
+            };
+            bottomLeftStack.Children.Add(modBadge);
+        }
+
+        artLayer.Children.Add(bottomLeftStack);
 
         // Top-right Favorite Star
         _starIcon = new AuroraVectorIcon

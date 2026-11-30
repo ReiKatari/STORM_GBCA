@@ -44,6 +44,8 @@ import com.stormgbca.emulator.data.RomSaveFileManager
 import com.stormgbca.emulator.data.ShaderRepository
 import com.stormgbca.emulator.model.RomEntry
 import com.stormgbca.emulator.model.RomFilter
+import com.stormgbca.emulator.model.RomModFilter
+import com.stormgbca.emulator.model.RomModTagExtractor
 import com.stormgbca.emulator.model.RomSortMode
 import com.stormgbca.emulator.model.RomViewMode
 import com.stormgbca.emulator.sgw.SgwCatalogRepository
@@ -86,6 +88,7 @@ class MainActivity : AppCompatActivity() {
     private val boxArtMap = mutableStateMapOf<String, String>()
     private val confirmedRaHashesState = mutableStateOf<Set<String>>(emptySet())
     private val filterState = mutableStateOf(RomFilter.ALL)
+    private val modFilterState = mutableStateOf<RomModFilter>(RomModFilter.NONE)
     private val sortModeState = mutableStateOf(RomSortMode.TITLE)
     private val sortAscendingState = mutableStateOf(true)
     private val viewModeState = mutableStateOf(RomViewMode.GRID)
@@ -199,9 +202,13 @@ class MainActivity : AppCompatActivity() {
                         .sortedByDescending { it.lastPlayedEpochMs }
                         .take(10)
                 }
+                val (availableModOptions, totalModRomsCount) = remember(romsState.value) {
+                    RomModTagExtractor.collectAvailableModOptions(romsState.value)
+                }
                 val filteredRoms = remember(
                     romsState.value,
                     filterState.value,
+                    modFilterState.value,
                     sortModeState.value,
                     sortAscendingState.value,
                     searchQueryState.value,
@@ -227,11 +234,12 @@ class MainActivity : AppCompatActivity() {
                                     installedMetaByUriState.value[rom.uriString]?.isRussian == true
                                 RomFilter.RETRO_ACHIEVEMENTS -> rom.md5.lowercase() in confirmedRaHashesState.value
                             }
+                            val matchesMod = RomModTagExtractor.matchesModFilter(rom, modFilterState.value)
                             val matchesQuery = q.isEmpty() ||
                                 rom.displayTitle.lowercase().contains(q) ||
                                 rom.internalTitle.lowercase().contains(q) ||
                                 rom.gameCode.lowercase().contains(q)
-                            matchesFilter && matchesQuery
+                            matchesFilter && matchesMod && matchesQuery
                         }
                         .let { list ->
                             val sorted = when (sortModeState.value) {
@@ -304,6 +312,9 @@ class MainActivity : AppCompatActivity() {
                     confirmedRaHashes = confirmedRaHashesState.value,
                     gameUpdatesMap = sgwUpdatesMap,
                     filter = filterState.value,
+                    modFilter = modFilterState.value,
+                    availableModOptions = availableModOptions,
+                    totalModRomsCount = totalModRomsCount,
                     sortMode = sortModeState.value,
                     sortAscending = sortAscendingState.value,
                     viewMode = viewModeState.value,
@@ -314,6 +325,12 @@ class MainActivity : AppCompatActivity() {
                     onFilterChange = { f ->
                         filterState.value = f
                         GbcaPrefs.setRomFilter(f)
+                        if (f == RomFilter.ALL) {
+                            modFilterState.value = RomModFilter.NONE
+                        }
+                    },
+                    onModFilterChange = { sel ->
+                        modFilterState.value = if (modFilterState.value == sel) RomModFilter.NONE else sel
                     },
                     onSortChange = { m ->
                         if (m == sortModeState.value) {
@@ -340,7 +357,7 @@ class MainActivity : AppCompatActivity() {
                     },
                     onAddFolder = { folderPicker.launch(null) },
                     onOpenSingleFile = { singleFilePicker.launch(arrayOf("*/*")) },
-                    onRefresh = { rescanLibrary() },
+                    onRefresh = { rescanLibrary(forceRescan = true) },
                     onCheckUpdates = {
                         lifecycleScope.launch {
                             val cfg = GbcaPrefs.coreConfigState.value
@@ -551,8 +568,16 @@ class MainActivity : AppCompatActivity() {
             romsState.value = cached
             val cfg = GbcaPrefs.coreConfigState.value
             preloadCovers(cached, cfg.showLibretroCovers, cfg.showRaCovers)
-            if (cfg.autoCheckGameUpdates) {
-                lifecycleScope.launch { SgwCatalogRepository.recomputeUpdates(cached) }
+            if (cfg.autoCheckGameUpdates && cached.isNotEmpty()) {
+                lifecycleScope.launch {
+                    if (SgwCatalogRepository.snapshot.value.fetchedAtEpochMs == 0L) {
+                        SgwCatalogRepository.refreshCatalog(cached, forceRefresh = false)
+                    } else {
+                        SgwCatalogRepository.recomputeUpdates(cached)
+                    }
+                }
+            } else if (cfg.autoCheckGameUpdates) {
+                lifecycleScope.launch { SgwCatalogRepository.recomputeUpdates(emptyList()) }
             }
         }
     }
@@ -585,7 +610,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun rescanLibrary() {
+    private fun rescanLibrary(forceRescan: Boolean = false) {
         if (GbcaPrefs.getRomFolders().isEmpty() && !RomRepository.hasLocalFallbackRoms(this)) {
             GbcaPrefs.saveCachedRoms(emptyList())
             romsState.value = emptyList()
@@ -595,7 +620,7 @@ class MainActivity : AppCompatActivity() {
         }
         lifecycleScope.launch {
             isScanningState.value = true
-            val scanned = RomRepository.scanFolders(this@MainActivity)
+            val scanned = RomRepository.scanFolders(this@MainActivity, forceRescan = forceRescan)
             romsState.value = scanned
             isScanningState.value = false
             checkSgwGameUpdates(scanned)

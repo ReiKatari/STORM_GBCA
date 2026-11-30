@@ -406,7 +406,7 @@ public class EmulationPauseOverlay : Border
             if (s.ResolutionScale > 1 && s.UpscaleMode == StormUpscaleMode.None) s.UpscaleMode = StormUpscaleMode.Xbrz;
             StormGbcaUiState.Instance.SaveSettings();
         }));
-        _bodyPanel.Children.Add(CreateCombo("Алгоритм апскейлинга:", ["Nearest", "xBRZ HD", "Scale2x / EPX", "MMPX Sharp", "LCD Subpixel HD", "CRT Scanlines HD"], (int)s.UpscaleMode, idx =>
+        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("UpscalingAlgorithmLabel"), ["Nearest", "xBRZ HD", "Scale2x / EPX", "MMPX Sharp", "LCD Subpixel HD", "CRT Scanlines HD"], (int)s.UpscaleMode, idx =>
         {
             s.UpscaleMode = (StormUpscaleMode)idx;
             if (s.UpscaleMode == StormUpscaleMode.None) s.ResolutionScale = 1;
@@ -456,7 +456,7 @@ public class EmulationPauseOverlay : Border
         bool isFsrFilter = s.VideoFilter is StormVideoFilter.Fsr1 or StormVideoFilter.Fsr3;
         bool canTuneFsr = isFsrFilter && !hasCustomShader;
 
-        _bodyPanel.Children.Add(BuildVideoInterlockNote(s, activeProf, isLiteProfile, activeShaderPath, canTuneFsr));
+        _bodyPanel.Children.Add(BuildVideoInterlockNote(s, activeProf, isLiteProfile, activeShaderPath, canTuneFsr, out var interlockSummaryText));
 
         string fsr3OptionLabel = isLiteProfile
             ? $"{GbcaLoc.T("FilterFsr3")} [{GbcaLoc.T("FsrInterlockLockedTag")}]"
@@ -464,13 +464,13 @@ public class EmulationPauseOverlay : Border
 
         _bodyPanel.Children.Add(CreateCombo("Видеофильтр:",
         [
-            "Nearest",
-            "Bilinear",
-            "LCD Grid",
-            "RGB Subpixel",
-            "xBRZ Lite",
-            "CRT Scanlines",
-            "Sharp Bilinear",
+            GbcaLoc.T("FilterNearest"),
+            GbcaLoc.T("FilterBilinear"),
+            GbcaLoc.T("FilterLcdGrid"),
+            GbcaLoc.T("FilterRgbSubpixel"),
+            GbcaLoc.T("FilterXbrzLite"),
+            GbcaLoc.T("FilterCrtScanlines"),
+            GbcaLoc.T("FilterSharpBilinear"),
             GbcaLoc.T("FilterFsr1"),
             fsr3OptionLabel
         ], (int)s.VideoFilter, idx =>
@@ -515,6 +515,10 @@ public class EmulationPauseOverlay : Border
         {
             s.FsrQualityMode = idx;
             StormGbcaUiState.Instance.SaveSettings();
+            if (canTuneFsr && interlockSummaryText != null)
+            {
+                interlockSummaryText.Text = FormatActiveFsrSummary(s);
+            }
         });
         fsrQualityRow.IsEnabled = canTuneFsr;
         fsrQualityRow.Opacity = canTuneFsr ? 1.0 : 0.48;
@@ -524,6 +528,10 @@ public class EmulationPauseOverlay : Border
         {
             s.FsrSharpness = Math.Clamp((int)Math.Round(v), 0, 100);
             StormGbcaUiState.Instance.SaveSettings();
+            if (canTuneFsr && interlockSummaryText != null)
+            {
+                interlockSummaryText.Text = FormatActiveFsrSummary(s);
+            }
         });
         fsrSharpnessRow.IsEnabled = canTuneFsr;
         fsrSharpnessRow.Opacity = canTuneFsr ? 1.0 : 0.48;
@@ -598,8 +606,21 @@ public class EmulationPauseOverlay : Border
     }
 
 
-    private Border BuildVideoInterlockNote(GbcaAppSettings s, SystemOverlayProfile activeProf, bool isLiteProfile, string activeShaderPath, bool canTuneFsr)
+    private static string FormatActiveFsrSummary(GbcaAppSettings s)
     {
+        string baseText = s.VideoFilter == StormVideoFilter.Fsr3
+            ? GbcaLoc.T("FsrInterlockActiveFsr3")
+            : GbcaLoc.T("FsrInterlockActiveFsr1");
+        string qualityLabel = GbcaLoc.T($"FsrQuality{Math.Clamp(s.FsrQualityMode, 0, 3)}");
+        string summary = $"{baseText} | {qualityLabel} | {s.FsrSharpness}%";
+        return s.FrameGeneration
+            ? $"{summary} + {GbcaLoc.T("FsrInterlockFrameGenActive")}"
+            : summary;
+    }
+
+    private Border BuildVideoInterlockNote(GbcaAppSettings s, SystemOverlayProfile activeProf, bool isLiteProfile, string activeShaderPath, bool canTuneFsr, out TextBlock? summaryText)
+    {
+        summaryText = null;
         bool hasCustomShader = !string.IsNullOrWhiteSpace(activeShaderPath);
         Color borderColor;
         Color bgColor;
@@ -645,12 +666,7 @@ public class EmulationPauseOverlay : Border
             borderColor = Color.Parse("#10B981");
             bgColor = Color.FromArgb(38, 16, 185, 129);
             textBrush = new SolidColorBrush(StormThemeBrushes.IsDark ? Color.Parse("#34D399") : Color.Parse("#047857"));
-            string baseText = s.VideoFilter == StormVideoFilter.Fsr3
-                ? GbcaLoc.T("FsrInterlockActiveFsr3")
-                : GbcaLoc.T("FsrInterlockActiveFsr1");
-            message = s.FrameGeneration
-                ? $"{baseText} + {GbcaLoc.T("FsrInterlockFrameGenActive")}"
-                : baseText;
+            message = FormatActiveFsrSummary(s);
         }
         else
         {
@@ -672,7 +688,7 @@ public class EmulationPauseOverlay : Border
         }
 
         var rowPanel = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 10 };
-        rowPanel.Children.Add(new TextBlock
+        summaryText = new TextBlock
         {
             Text = message,
             FontSize = 11,
@@ -680,7 +696,8 @@ public class EmulationPauseOverlay : Border
             Foreground = textBrush,
             TextWrapping = TextWrapping.Wrap,
             VerticalAlignment = VerticalAlignment.Center
-        });
+        };
+        rowPanel.Children.Add(summaryText);
         if (!string.IsNullOrEmpty(actionLabel) && actionCallback != null)
         {
             var btn = CreateMiniBtn(actionLabel, borderColor, actionCallback);

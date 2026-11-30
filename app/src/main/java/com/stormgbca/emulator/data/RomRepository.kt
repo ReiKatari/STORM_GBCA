@@ -28,7 +28,7 @@ object RomRepository {
         } == true
     }
 
-    suspend fun scanFolders(context: Context): List<RomEntry> = withContext(Dispatchers.IO) {
+    suspend fun scanFolders(context: Context, forceRescan: Boolean = false): List<RomEntry> = withContext(Dispatchers.IO) {
         val existingByUri = GbcaPrefs.getCachedRoms().associateBy { it.uriString }
         val result = mutableListOf<RomEntry>()
         val folders = GbcaPrefs.getRomFolders()
@@ -37,17 +37,17 @@ object RomRepository {
             val treeUri = runCatching { Uri.parse(folderStr) }.getOrNull() ?: continue
             if (treeUri.scheme == "file") {
                 val dir = treeUri.path?.let { File(it) } ?: continue
-                if (dir.isDirectory) scanLocalDir(context, dir, existingByUri, result, depth = 0)
+                if (dir.isDirectory) scanLocalDir(context, dir, existingByUri, result, depth = 0, forceRescan = forceRescan)
                 continue
             }
             val rootDoc = DocumentFile.fromTreeUri(context, treeUri) ?: continue
             if (!rootDoc.exists() || !rootDoc.isDirectory) continue
-            scanDocumentDir(context, rootDoc, existingByUri, result, depth = 0)
+            scanDocumentDir(context, rootDoc, existingByUri, result, depth = 0, forceRescan = forceRescan)
         }
 
         val fallbackDir = File(context.getExternalFilesDir(null) ?: context.filesDir, "roms")
         if (fallbackDir.isDirectory) {
-            scanLocalDir(context, fallbackDir, existingByUri, result, depth = 0)
+            scanLocalDir(context, fallbackDir, existingByUri, result, depth = 0, forceRescan = forceRescan)
         }
 
         val deduped = result.distinctBy { it.uriString }
@@ -61,12 +61,13 @@ object RomRepository {
         existingByUri: Map<String, RomEntry>,
         out: MutableList<RomEntry>,
         depth: Int,
+        forceRescan: Boolean,
     ) {
         if (depth > 8) return
         val children = dir.listFiles() ?: return
         for (child in children) {
             if (child.isDirectory) {
-                scanLocalDir(context, child, existingByUri, out, depth + 1)
+                scanLocalDir(context, child, existingByUri, out, depth + 1, forceRescan)
                 continue
             }
             val name = child.name
@@ -74,12 +75,27 @@ object RomRepository {
             if (ext !in ROM_EXTENSIONS && ext !in ARCHIVE_EXTENSIONS) continue
             val uri = Uri.fromFile(child)
             val uriStr = uri.toString()
+            val isArchive = ext in ARCHIVE_EXTENSIONS
+            val childSize = child.length()
             val prev = existingByUri[uriStr]
-            if (prev != null) {
+            if (!forceRescan && prev != null && prev.md5.isNotBlank() && (isArchive || childSize <= 0L || prev.romSize == childSize)) {
                 out.add(prev)
                 continue
             }
-            val inspected = inspectUri(context, uri, name)
+            val inspected = inspectUri(context, uri, name)?.let { fresh ->
+                if (prev != null) {
+                    fresh.copy(
+                        isFavorite = prev.isFavorite,
+                        coreOverride = prev.coreOverride,
+                        softPatchUri = prev.softPatchUri,
+                        customName = prev.customName,
+                        lastPlayedEpochMs = prev.lastPlayedEpochMs,
+                        totalPlaySeconds = prev.totalPlaySeconds,
+                    )
+                } else {
+                    fresh
+                }
+            }
             if (inspected != null) {
                 out.add(inspected)
             }
@@ -92,12 +108,13 @@ object RomRepository {
         existingByUri: Map<String, RomEntry>,
         out: MutableList<RomEntry>,
         depth: Int,
+        forceRescan: Boolean,
     ) {
         if (depth > 8) return
         val children = dir.listFiles()
         for (child in children) {
             if (child.isDirectory) {
-                scanDocumentDir(context, child, existingByUri, out, depth + 1)
+                scanDocumentDir(context, child, existingByUri, out, depth + 1, forceRescan)
                 continue
             }
             val name = child.name ?: continue
@@ -105,13 +122,28 @@ object RomRepository {
             if (ext !in ROM_EXTENSIONS && ext !in ARCHIVE_EXTENSIONS) continue
 
             val uriStr = child.uri.toString()
+            val isArchive = ext in ARCHIVE_EXTENSIONS
+            val childSize = child.length()
             val prev = existingByUri[uriStr]
-            if (prev != null) {
+            if (!forceRescan && prev != null && prev.md5.isNotBlank() && (isArchive || childSize <= 0L || prev.romSize == childSize)) {
                 out.add(prev)
                 continue
             }
 
-            val inspected = inspectUri(context, child.uri, name)
+            val inspected = inspectUri(context, child.uri, name)?.let { fresh ->
+                if (prev != null) {
+                    fresh.copy(
+                        isFavorite = prev.isFavorite,
+                        coreOverride = prev.coreOverride,
+                        softPatchUri = prev.softPatchUri,
+                        customName = prev.customName,
+                        lastPlayedEpochMs = prev.lastPlayedEpochMs,
+                        totalPlaySeconds = prev.totalPlaySeconds,
+                    )
+                } else {
+                    fresh
+                }
+            }
             if (inspected != null) {
                 out.add(inspected)
             }

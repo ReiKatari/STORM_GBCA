@@ -676,7 +676,7 @@ public class SettingsView : Grid
         gpuRow.Children.Add(rendererTitle);
         gpuRow.Children.Add(new TextBlock
         {
-            Text = $"{GbcaLoc.T("GpuMinReqLabel")} | SkiaSharp 3.119.4 GPU SkSL (FSR 1 EASU+RCAS / FSR 3 Temporal+RCAS / Frame Generation)",
+            Text = $"{GbcaLoc.T("GpuMinReqLabel")} | SkiaSharp 3.119.4 GPU SkSL (AMD FSR 1 (EASU + RCAS) / AMD FSR 3 (Temporal + RCAS) / Frame Generation)",
             FontSize = 11,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap
@@ -701,7 +701,7 @@ public class SettingsView : Grid
             }
         }, reloadAfter: true));
 
-        p.Children.Add(CreateCombo("Алгоритм апскейлинга изображения:",
+        p.Children.Add(CreateCombo(GbcaLoc.T("UpscalingAlgorithmLabel"),
         [
             "Nearest (Без сглаживания)",
             "xBRZ HD (Сглаживание диагоналей)",
@@ -768,7 +768,7 @@ public class SettingsView : Grid
         bool isFsrFilter = s.VideoFilter is StormVideoFilter.Fsr1 or StormVideoFilter.Fsr3;
         bool canTuneFsr = isFsrFilter && !hasCustomShader;
 
-        p.Children.Add(BuildVideoInterlockBanner(s, isLiteProfile, activeShaderPath, canTuneFsr));
+        p.Children.Add(BuildVideoInterlockBanner(s, isLiteProfile, activeShaderPath, canTuneFsr, out var interlockBannerText));
 
         string fsr3OptionLabel = isLiteProfile
             ? $"{GbcaLoc.T("FilterFsr3")} [{GbcaLoc.T("FsrInterlockLockedTag")}]"
@@ -776,13 +776,13 @@ public class SettingsView : Grid
 
         p.Children.Add(CreateCombo("Видеофильтр экрана:",
         [
-            "Четкий пиксель (Nearest)",
-            "Билинейное сглаживание (Bilinear)",
-            "Сетка пикселей LCD (LCD Grid)",
-            "Субпиксельная матрица (RGB Subpixel)",
-            "Улучшение деталей (xBRZ Lite)",
-            "Строки развертки (CRT Scanlines)",
-            "Резкое сглаживание (Sharp Bilinear)",
+            GbcaLoc.T("FilterNearest"),
+            GbcaLoc.T("FilterBilinear"),
+            GbcaLoc.T("FilterLcdGrid"),
+            GbcaLoc.T("FilterRgbSubpixel"),
+            GbcaLoc.T("FilterXbrzLite"),
+            GbcaLoc.T("FilterCrtScanlines"),
+            GbcaLoc.T("FilterSharpBilinear"),
             GbcaLoc.T("FilterFsr1"),
             fsr3OptionLabel
         ], (int)s.VideoFilter, i =>
@@ -823,12 +823,26 @@ public class SettingsView : Grid
             GbcaLoc.T("FsrQuality1"),
             GbcaLoc.T("FsrQuality2"),
             GbcaLoc.T("FsrQuality3")
-        ], Math.Clamp(s.FsrQualityMode, 0, 3), i => s.FsrQualityMode = i);
+        ], Math.Clamp(s.FsrQualityMode, 0, 3), i =>
+        {
+            s.FsrQualityMode = i;
+            if (canTuneFsr && interlockBannerText != null)
+            {
+                interlockBannerText.Text = FormatActiveFsrBanner(s);
+            }
+        });
         fsrQualityRow.IsEnabled = canTuneFsr;
         fsrQualityRow.Opacity = canTuneFsr ? 1.0 : 0.48;
         p.Children.Add(fsrQualityRow);
 
-        var fsrSharpnessRow = CreateSlider(GbcaLoc.T("FsrSharpnessLabel"), 0, 100, s.FsrSharpness, "%", v => s.FsrSharpness = Math.Clamp((int)Math.Round(v), 0, 100));
+        var fsrSharpnessRow = CreateSlider(GbcaLoc.T("FsrSharpnessLabel"), 0, 100, s.FsrSharpness, "%", v =>
+        {
+            s.FsrSharpness = Math.Clamp((int)Math.Round(v), 0, 100);
+            if (canTuneFsr && interlockBannerText != null)
+            {
+                interlockBannerText.Text = FormatActiveFsrBanner(s);
+            }
+        });
         fsrSharpnessRow.IsEnabled = canTuneFsr;
         fsrSharpnessRow.Opacity = canTuneFsr ? 1.0 : 0.48;
         p.Children.Add(fsrSharpnessRow);
@@ -904,8 +918,21 @@ public class SettingsView : Grid
         return string.Empty;
     }
 
-    private Border BuildVideoInterlockBanner(GbcaAppSettings s, bool isLiteProfile, string activeShaderPath, bool canTuneFsr)
+    private static string FormatActiveFsrBanner(GbcaAppSettings s)
     {
+        string baseText = s.VideoFilter == StormVideoFilter.Fsr3
+            ? GbcaLoc.T("FsrInterlockActiveFsr3")
+            : GbcaLoc.T("FsrInterlockActiveFsr1");
+        string qualityLabel = GbcaLoc.T($"FsrQuality{Math.Clamp(s.FsrQualityMode, 0, 3)}");
+        string summary = $"{baseText} | {qualityLabel} | {s.FsrSharpness}%";
+        return s.FrameGeneration
+            ? $"{summary} + {GbcaLoc.T("FsrInterlockFrameGenActive")}"
+            : summary;
+    }
+
+    private Border BuildVideoInterlockBanner(GbcaAppSettings s, bool isLiteProfile, string activeShaderPath, bool canTuneFsr, out TextBlock? bannerText)
+    {
+        bannerText = null;
         bool hasCustomShader = !string.IsNullOrWhiteSpace(activeShaderPath);
         Color borderColor;
         Color bgColor;
@@ -960,12 +987,7 @@ public class SettingsView : Grid
             borderColor = Color.Parse("#10B981");
             bgColor = Color.FromArgb(40, 16, 185, 129);
             textBrush = GetSuccessTextBrush();
-            string baseText = s.VideoFilter == StormVideoFilter.Fsr3
-                ? GbcaLoc.T("FsrInterlockActiveFsr3")
-                : GbcaLoc.T("FsrInterlockActiveFsr1");
-            message = s.FrameGeneration
-                ? $"{baseText} + {GbcaLoc.T("FsrInterlockFrameGenActive")}"
-                : baseText;
+            message = FormatActiveFsrBanner(s);
         }
         else
         {
@@ -988,7 +1010,7 @@ public class SettingsView : Grid
         }
 
         var rowPanel = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 12 };
-        rowPanel.Children.Add(new TextBlock
+        bannerText = new TextBlock
         {
             Text = message,
             FontSize = 11.5,
@@ -996,7 +1018,8 @@ public class SettingsView : Grid
             Foreground = textBrush,
             TextWrapping = TextWrapping.Wrap,
             VerticalAlignment = VerticalAlignment.Center
-        });
+        };
+        rowPanel.Children.Add(bannerText);
         if (!string.IsNullOrEmpty(actionLabel) && actionCallback != null)
         {
             var btn = new AuroraVolumetricButton

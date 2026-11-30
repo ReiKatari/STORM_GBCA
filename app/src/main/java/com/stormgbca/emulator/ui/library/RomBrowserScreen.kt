@@ -47,7 +47,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -146,6 +145,9 @@ import com.stormgbca.emulator.R
 import com.stormgbca.emulator.data.GbcaPrefs
 import com.stormgbca.emulator.model.RomEntry
 import com.stormgbca.emulator.model.RomFilter
+import com.stormgbca.emulator.model.RomModFilter
+import com.stormgbca.emulator.model.RomModFilterOption
+import com.stormgbca.emulator.model.RomModTagExtractor
 import com.stormgbca.emulator.model.RomSortMode
 import com.stormgbca.emulator.model.RomViewMode
 import com.stormgbca.emulator.sgw.SgwInstalledMeta
@@ -185,6 +187,9 @@ fun RomBrowserScreen(
     confirmedRaHashes: Set<String> = emptySet(),
     gameUpdatesMap: Map<String, SgwUpdateCandidate> = emptyMap(),
     filter: RomFilter,
+    modFilter: RomModFilter = RomModFilter.NONE,
+    availableModOptions: List<RomModFilterOption> = emptyList(),
+    totalModRomsCount: Int = 0,
     sortMode: RomSortMode,
     sortAscending: Boolean = true,
     viewMode: RomViewMode,
@@ -193,6 +198,7 @@ fun RomBrowserScreen(
     hasUpdateAvailable: Boolean,
     onSearchQueryChange: (String) -> Unit,
     onFilterChange: (RomFilter) -> Unit,
+    onModFilterChange: (RomModFilter) -> Unit = {},
     onSortChange: (RomSortMode) -> Unit,
     onToggleViewMode: () -> Unit,
     onOpenCatalog: (openUpdates: Boolean) -> Unit = {},
@@ -236,12 +242,12 @@ fun RomBrowserScreen(
     }
     val showAlphabetBar = sortMode == RomSortMode.TITLE && roms.isNotEmpty() && alphabetIndex.isNotEmpty()
 
-    LaunchedEffect(filter, sortMode, sortAscending, searchQuery) {
+    LaunchedEffect(filter, modFilter, sortMode, sortAscending, searchQuery) {
         gridState.scrollToItem(0)
         listState.scrollToItem(0)
     }
 
-    val showContinueShelf = !searchOpen && searchQuery.isBlank() && filter == RomFilter.ALL && continuePlayingRoms.isNotEmpty()
+    val showContinueShelf = !searchOpen && searchQuery.isBlank() && filter == RomFilter.ALL && modFilter == RomModFilter.NONE && continuePlayingRoms.isNotEmpty()
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
 
@@ -379,8 +385,18 @@ fun RomBrowserScreen(
                         FilterChipsRow(
                             selected = filter,
                             onFilterSelected = onFilterChange,
+                            hasActiveModFilter = modFilter != RomModFilter.NONE,
                             contentPadding = PaddingValues(start = 6.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
                         )
+                        if (availableModOptions.isNotEmpty()) {
+                            ModFilterChipsRow(
+                                selected = modFilter,
+                                totalModCount = totalModRomsCount,
+                                options = availableModOptions,
+                                onModFilterSelected = onModFilterChange,
+                                contentPadding = PaddingValues(start = 6.dp, end = 8.dp, top = 2.dp, bottom = 4.dp),
+                            )
+                        }
                         if (!searchOpen) {
                             LibrarySectionHeader(
                                 title = stringResource(R.string.library_all_games),
@@ -405,7 +421,8 @@ fun RomBrowserScreen(
                             showAlphabetBar = showAlphabetBar,
                             alphabetIndex = alphabetIndex,
                             isScanning = isScanning,
-                            hasActiveSearchOrFilter = searchQuery.isNotBlank() || filter != RomFilter.ALL,
+                            hasActiveSearchOrFilter = searchQuery.isNotBlank() || filter != RomFilter.ALL || modFilter != RomModFilter.NONE,
+                            emptyModFilterActive = modFilter != RomModFilter.NONE && filter == RomFilter.ALL && searchQuery.isBlank(),
                             onLaunchRom = onLaunchRom,
                             onLongPressRom = { contextRom = it },
                             onOpenDetailsRom = onOpenRomDetails,
@@ -430,7 +447,16 @@ fun RomBrowserScreen(
                 FilterChipsRow(
                     selected = filter,
                     onFilterSelected = onFilterChange,
+                    hasActiveModFilter = modFilter != RomModFilter.NONE,
                 )
+                if (availableModOptions.isNotEmpty()) {
+                    ModFilterChipsRow(
+                        selected = modFilter,
+                        totalModCount = totalModRomsCount,
+                        options = availableModOptions,
+                        onModFilterSelected = onModFilterChange,
+                    )
+                }
                 if (showContinueShelf) {
                     ContinuePlayingShelf(
                         roms = continuePlayingRoms,
@@ -465,7 +491,8 @@ fun RomBrowserScreen(
                     showAlphabetBar = showAlphabetBar,
                     alphabetIndex = alphabetIndex,
                     isScanning = isScanning,
-                    hasActiveSearchOrFilter = searchQuery.isNotBlank() || filter != RomFilter.ALL,
+                    hasActiveSearchOrFilter = searchQuery.isNotBlank() || filter != RomFilter.ALL || modFilter != RomModFilter.NONE,
+                    emptyModFilterActive = modFilter != RomModFilter.NONE && filter == RomFilter.ALL && searchQuery.isBlank(),
                     onLaunchRom = onLaunchRom,
                     onLongPressRom = { contextRom = it },
                     onOpenDetailsRom = onOpenRomDetails,
@@ -550,6 +577,7 @@ private fun LibraryItemsArea(
     alphabetIndex: Map<Char, Int>,
     isScanning: Boolean,
     hasActiveSearchOrFilter: Boolean,
+    emptyModFilterActive: Boolean = false,
     onLaunchRom: (RomEntry) -> Unit,
     onLongPressRom: (RomEntry) -> Unit,
     onOpenDetailsRom: (RomEntry) -> Unit,
@@ -571,7 +599,7 @@ private fun LibraryItemsArea(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = stringResource(R.string.no_roms_found),
+                        text = stringResource(if (emptyModFilterActive) R.string.rom_filter_mod_empty else R.string.no_roms_found),
                         color = colors.text2,
                         textAlign = TextAlign.Center,
                     )
@@ -904,9 +932,10 @@ private fun WatermelonChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     selectedBg: Color = watermelon.red,
-    fontSize: TextUnit = 10.5.sp,
+    unselectedBorderColor: Color? = null,
+    fontSize: TextUnit = 11.5.sp,
     cornerRadius: Dp = 20.dp,
-    horizontalPadding: Dp = 13.dp,
+    horizontalPadding: Dp = 14.dp,
     verticalPadding: Dp = 7.dp,
 ) {
     val colors = watermelon
@@ -935,6 +964,7 @@ private fun WatermelonChip(
             }
             .clip(shape)
             .background(bgColor)
+            .let { if (!selected && unselectedBorderColor != null && !isFocused) it.border(0.8.dp, unselectedBorderColor, shape) else it }
             .let { if (isFocused) it.border(1.dp, colors.red, shape) else it }
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
     ) {
@@ -958,6 +988,7 @@ private fun FilterChipsRow(
     selected: RomFilter,
     onFilterSelected: (RomFilter) -> Unit,
     modifier: Modifier = Modifier,
+    hasActiveModFilter: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp),
 ) {
     val items = remember {
@@ -993,11 +1024,68 @@ private fun FilterChipsRow(
                 RomFilter.RUS_TRANSLATIONS -> "🇷🇺 ${stringResource(R.string.library_filter_rus)}"
                 RomFilter.RETRO_ACHIEVEMENTS -> "🏆 ${stringResource(R.string.library_filter_ra)}"
             }
+            val isSelected = if (filter == RomFilter.ALL) {
+                selected == RomFilter.ALL && !hasActiveModFilter
+            } else {
+                filter == selected
+            }
             WatermelonChip(
                 label = displayText,
-                selected = filter == selected,
+                selected = isSelected,
                 selectedBg = accentColor,
                 onClick = { onFilterSelected(filter) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ModFilterChipsRow(
+    selected: RomModFilter,
+    totalModCount: Int,
+    options: List<RomModFilterOption>,
+    onModFilterSelected: (RomModFilter) -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
+) {
+    if (options.isEmpty()) return
+    val rusSelectedBg = Color(0xFF059669)
+    val rusBorderColor = Color(0x6610B981)
+    val otherSelectedBg = Color(0xFFD97706)
+    val otherBorderColor = Color(0x66F59E0B)
+    val allModsLabel = stringResource(R.string.rom_filter_mods_all)
+
+    LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = contentPadding,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        item(key = "mod_all") {
+            WatermelonChip(
+                label = "🧩 $allModsLabel ($totalModCount)",
+                selected = selected == RomModFilter.ANY_MOD,
+                selectedBg = rusSelectedBg,
+                unselectedBorderColor = rusBorderColor,
+                fontSize = 9.5.sp,
+                cornerRadius = 16.dp,
+                horizontalPadding = 10.dp,
+                verticalPadding = 5.5.dp,
+                onClick = { onModFilterSelected(RomModFilter.ANY_MOD) },
+            )
+        }
+        items(options, key = { it.tag }) { option ->
+            val isRus = RomModTagExtractor.isRussianModTag(option.tag)
+            val isSelected = selected is RomModFilter.SPECIFIC && selected.tag.equals(option.tag, ignoreCase = true)
+            WatermelonChip(
+                label = "${option.tag} (${option.count})",
+                selected = isSelected,
+                selectedBg = if (isRus) rusSelectedBg else otherSelectedBg,
+                unselectedBorderColor = if (isRus) rusBorderColor else otherBorderColor,
+                fontSize = 9.5.sp,
+                cornerRadius = 16.dp,
+                horizontalPadding = 10.dp,
+                verticalPadding = 5.5.dp,
+                onClick = { onModFilterSelected(RomModFilter.SPECIFIC(option.tag)) },
             )
         }
     }

@@ -22,6 +22,7 @@ namespace StormGbca.UI.Views.Bento;
 public class BentoWorkspaceView : Grid
 {
     private readonly WrapPanel _chipsPanel;
+    private readonly WrapPanel _modChipsPanel;
     private readonly WrapPanel _romsWrapPanel;
     private readonly ScrollViewer _workspaceScroll;
     private readonly StackPanel _workspaceStack;
@@ -39,6 +40,8 @@ public class BentoWorkspaceView : Grid
     private readonly TextBlock _quickJumpBubbleText;
     private readonly List<(string Bucket, BentoRomCard FirstCard, Border ItemBorder, TextBlock ItemLabel)> _quickJumpItems = [];
     private readonly List<(GbcaPlatformFilter Filter, Color Accent, Border Chip, TextBlock Label)> _chips = [];
+    private readonly List<(string ModFilter, Border Chip, TextBlock Label)> _modChips = [];
+    private string _lastModChipsKey = string.Empty;
     private DispatcherTimer? _smoothScrollTimer;
     private double _scrollStartY;
     private double _scrollTargetY;
@@ -49,7 +52,7 @@ public class BentoWorkspaceView : Grid
     public BentoWorkspaceView()
     {
         Margin = new Thickness(16, 0, 16, 0);
-        RowDefinitions = new RowDefinitions("Auto,*");
+        RowDefinitions = new RowDefinitions("Auto,Auto,*");
 
         var controlsBar = new Grid
         {
@@ -80,6 +83,17 @@ public class BentoWorkspaceView : Grid
         Grid.SetColumn(rightStack, 1);
 
         Children.Add(controlsBar);
+        Grid.SetRow(controlsBar, 0);
+
+        _modChipsPanel = new WrapPanel
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 0, 4),
+            IsVisible = false
+        };
+        Children.Add(_modChipsPanel);
+        Grid.SetRow(_modChipsPanel, 1);
 
         var topBento = new Grid
         {
@@ -219,7 +233,7 @@ public class BentoWorkspaceView : Grid
         Grid.SetColumn(_quickJumpRail, 1);
 
         Children.Add(workspaceBodyGrid);
-        Grid.SetRow(workspaceBodyGrid, 1);
+        Grid.SetRow(workspaceBodyGrid, 2);
 
         PropertyChanged += (_, ch) =>
         {
@@ -255,7 +269,12 @@ public class BentoWorkspaceView : Grid
         StormGbcaUiState.Instance.StateChanged += RefreshGrid;
         StormGbcaUiState.Instance.RomUpdatesChanged += () => Dispatcher.UIThread.Post(RefreshUpdateBanner);
         StormGbcaUiState.Instance.RomSelected += UpdateSelectionVisual;
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(RefreshUpdateBanner);
+        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() =>
+        {
+            RefreshUpdateBanner();
+            RebuildModChipsIfNeeded();
+            UpdateChipStyles();
+        });
         StormThemeBrushes.BindTheme(this, () =>
         {
             UpdateChipStyles();
@@ -301,9 +320,10 @@ public class BentoWorkspaceView : Grid
     private void UpdateChipStyles()
     {
         var active = StormGbcaUiState.Instance.ActiveFilter;
+        string? activeMod = StormGbcaUiState.Instance.ActiveModFilter;
         foreach (var item in _chips)
         {
-            bool sel = item.Filter == active;
+            bool sel = item.Filter == active && (item.Filter != GbcaPlatformFilter.All || string.IsNullOrEmpty(activeMod));
             item.Chip.Background = sel
                 ? new SolidColorBrush(Color.FromArgb(80, item.Accent.R, item.Accent.G, item.Accent.B))
                 : StormThemeBrushes.RowSurface;
@@ -312,6 +332,78 @@ public class BentoWorkspaceView : Grid
                 : StormThemeBrushes.SubtleBorder;
             item.Label.Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.BodyText;
         }
+
+        foreach (var item in _modChips)
+        {
+            bool sel = string.Equals(item.ModFilter, activeMod, StringComparison.OrdinalIgnoreCase);
+            bool isRus = item.ModFilter == RomModTagExtractor.AnyModSentinel || RomModTagExtractor.IsRussianModTag(item.ModFilter);
+            Color modAccent = isRus ? Color.Parse("#10B981") : Color.Parse("#F59E0B");
+            item.Label.Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.BodyText;
+            item.Chip.Background = sel
+                ? new SolidColorBrush(Color.FromArgb(80, modAccent.R, modAccent.G, modAccent.B))
+                : StormThemeBrushes.RowSurface;
+            item.Chip.BorderBrush = sel
+                ? new SolidColorBrush(modAccent)
+                : new SolidColorBrush(Color.FromArgb(100, modAccent.R, modAccent.G, modAccent.B));
+        }
+    }
+
+    private void RebuildModChipsIfNeeded()
+    {
+        var (totalModCount, options) = StormGbcaUiState.Instance.GetAvailableModOptions();
+        string key = $"{GbcaLoc.CurrentLanguage}|{totalModCount}|{string.Join(",", options.Select(o => $"{o.Tag}:{o.Count}"))}";
+        if (key == _lastModChipsKey) return;
+        _lastModChipsKey = key;
+
+        _modChipsPanel.Children.Clear();
+        _modChips.Clear();
+
+        if (options.Count == 0)
+        {
+            _modChipsPanel.IsVisible = false;
+            return;
+        }
+
+        _modChipsPanel.IsVisible = true;
+        AddModChip(RomModTagExtractor.AnyModSentinel, $"{GbcaLoc.T("ModFilterAll")} ({totalModCount})");
+        foreach (var (tag, count) in options)
+        {
+            AddModChip(tag, $"{tag} ({count})");
+        }
+    }
+
+    private void AddModChip(string modFilter, string label)
+    {
+        var chip = new Border
+        {
+            Height = 28,
+            Padding = new Thickness(10, 3),
+            Margin = new Thickness(0, 0, 8, 4),
+            CornerRadius = new CornerRadius(14),
+            Background = StormThemeBrushes.RowSurface,
+            BorderBrush = StormThemeBrushes.SubtleBorder,
+            BorderThickness = new Thickness(1),
+            Cursor = new Cursor(StandardCursorType.Hand)
+        };
+        var tb = new TextBlock
+        {
+            Text = label,
+            FontSize = 11,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = StormThemeBrushes.BodyText,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        chip.Child = tb;
+
+        chip.PointerPressed += (_, _) =>
+        {
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            StormGbcaUiState.Instance.SetModFilter(modFilter);
+            UpdateChipStyles();
+        };
+
+        _modChipsPanel.Children.Add(chip);
+        _modChips.Add((modFilter, chip, tb));
     }
 
     private static (Border Button, TextBlock Label) CreateActionButton(AuroraIconKind icon, string label, Action onClick)
@@ -419,6 +511,7 @@ public class BentoWorkspaceView : Grid
             Dispatcher.UIThread.Post(RefreshGrid);
             return;
         }
+        RebuildModChipsIfNeeded();
         UpdateChipStyles();
         bool isTable = StormGbcaUiState.Instance.ActiveViewMode == GbcaViewMode.CollectorTable;
         _viewToggleLabel.Text = isTable ? "Сетка" : "Таблица";

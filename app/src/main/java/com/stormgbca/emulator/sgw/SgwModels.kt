@@ -91,6 +91,7 @@ data class SgwGameEntry(
     val md5: String? = null,
     val crc: String? = null,
     val fileName: String? = null,
+    val gameVersion: String? = null,
 ) {
     val entryKey: String
         get() = "${platform.name}_${sourceKind.name}_${id}_${translationReleaseId ?: 0}"

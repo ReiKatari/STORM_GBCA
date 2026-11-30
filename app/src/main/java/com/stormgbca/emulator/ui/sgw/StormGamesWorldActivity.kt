@@ -79,6 +79,9 @@ class StormGamesWorldActivity : AppCompatActivity() {
         super.onResume()
         supportActionBar?.hide()
         AppThemeManager.applyImmersiveFullscreen(this)
+        if (!viewModel.isLoading.value) {
+            viewModel.refreshCatalog(force = false)
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

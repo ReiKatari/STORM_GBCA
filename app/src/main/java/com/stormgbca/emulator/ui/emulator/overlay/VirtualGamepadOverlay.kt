@@ -17,9 +17,9 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.Icon
@@ -178,7 +178,7 @@ fun VirtualGamepadOverlay(
 
         val density = LocalDensity.current
         val layoutDirection = LocalLayoutDirection.current
-        val safeDrawing = WindowInsets.safeDrawing
+        val safeDrawing = WindowInsets.displayCutout
         val safeLeftPx = safeDrawing.getLeft(density, layoutDirection).toFloat()
         val safeTopPx = safeDrawing.getTop(density).toFloat()
         val safeRightPx = safeDrawing.getRight(density, layoutDirection).toFloat()

@@ -188,7 +188,7 @@ public sealed class SgwCatalogService
     public const string PrimaryHost = "https://stormgamesworld.ru";
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-GBCA/1.9.4 (Windows)";
+    public const string UserAgentHeader = "STORM-GBCA/1.9.5 (Windows)";
     public const int FallbackGbPlatformId = 190;
     public const int FallbackGbcPlatformId = 192;
     public const int FallbackGbaPlatformId = 191;
@@ -230,6 +230,11 @@ public sealed class SgwCatalogService
     private static readonly Regex s_numericEntityDecRegex = new(@"&#(\d+);", RegexOptions.Compiled);
     private static readonly Regex s_numericEntityHexRegex = new(@"&#[xX]([0-9A-Fa-f]+);", RegexOptions.Compiled);
     private static readonly Regex s_dashNormalizeRegex = new(@"[\u2012\u2013\u2014\u2015]", RegexOptions.Compiled);
+    private static readonly Regex s_thirdPartyTeamRegex = new(
+        @"\b(Shedevr|Chief-NET|Magic Team|Kudos|Vector|Paradox|RGR|Lupus|Griever|Golden Leon|NewGame|Russian Studio|Pilgrim|Siberian|Guyver|GBAtemp|Exclusive)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex s_bracketGroupRegex = new(@"\[([^\]]+)\]|\(([^)]+)\)", RegexOptions.Compiled);
+    private static readonly Regex s_productRegionSuffixRegex = new(@"-(USA|EUR|JPN|AUS|WLD)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private readonly HttpClient _jsonHttp;
     private readonly HttpClient _dlHttp;
@@ -1399,6 +1404,12 @@ public sealed class SgwCatalogService
         {
             if (!IsPlatformCompatible(rom.Platform, game.Platform)) continue;
 
+            if (!string.IsNullOrWhiteSpace(rom.Md5) && !string.IsNullOrWhiteSpace(game.Md5) &&
+                string.Equals(rom.Md5.Trim(), game.Md5.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                return SgwEntryStatus.Installed;
+            }
+
             var meta = ResolveInstalledMeta(rom, metaMap);
             bool localTranslated = HasRussianTranslationMarker(rom, meta);
             if (localTranslated == gameIsTranslated &&
@@ -1467,8 +1478,11 @@ public sealed class SgwCatalogService
         if (string.Equals(rom.Region, "Russia", StringComparison.OrdinalIgnoreCase)) return true;
         string name = rom.FileName ?? string.Empty;
         string title = rom.Title ?? string.Empty;
-        string upper = name.ToUpperInvariant();
-        if (upper.Contains("[RUS]") || upper.Contains("[M. RUS]") || upper.Contains("(RU)") || upper.Contains("[RU]") || upper.Contains("(RUS)"))
+        string upper = s_dashNormalizeRegex.Replace(name, "-").ToUpperInvariant();
+        string upperTitle = s_dashNormalizeRegex.Replace(title, "-").ToUpperInvariant();
+        if (upper.Contains("[RUS]") || upper.Contains("[M. RUS]") || upper.Contains("(RU)") || upper.Contains("[RU]") || upper.Contains("(RUS)") ||
+            upper.Contains("MOD - M. RUS") || upper.Contains("MOD - RUS") || upper.Contains("MOD-RUS") ||
+            upperTitle.Contains("MOD - M. RUS") || upperTitle.Contains("MOD - RUS") || upperTitle.Contains("MOD-RUS"))
         {
             return true;
         }
@@ -1499,15 +1513,32 @@ public sealed class SgwCatalogService
     {
         bool gameIsTranslated = game.IsTranslationRelease || game.HasTranslation || game.IsRussianTranslation;
         if (!gameIsTranslated) return false;
-        if (localStormTeam != game.IsStormTeam) return false;
-        if (!localStormTeam && meta != null && !string.IsNullOrWhiteSpace(meta.TranslatorTeam))
+        if (localStormTeam) return game.IsStormTeam;
+
+        string remoteTeam = game.EffectiveTranslator?.Trim() ?? string.Empty;
+        if (meta != null && !string.IsNullOrWhiteSpace(meta.TranslatorTeam))
         {
-            string remoteTeam = game.EffectiveTranslator?.Trim() ?? string.Empty;
+            if (game.IsStormTeam) return false;
             if (!string.IsNullOrWhiteSpace(remoteTeam))
             {
                 return string.Equals(meta.TranslatorTeam.Trim(), remoteTeam, StringComparison.OrdinalIgnoreCase);
             }
+            return true;
         }
+
+        string nameAndTitle = $"{rom.FileName} {rom.Title}";
+        Match thirdPartyMatch = s_thirdPartyTeamRegex.Match(nameAndTitle);
+        if (thirdPartyMatch.Success)
+        {
+            if (game.IsStormTeam) return false;
+            if (!string.IsNullOrWhiteSpace(remoteTeam))
+            {
+                return remoteTeam.Contains(thirdPartyMatch.Groups[1].Value, StringComparison.OrdinalIgnoreCase);
+            }
+            return true;
+        }
+
+        // Pre-existing [MOD - M. RUS] / [RUS] / (RUS) ROM without explicit team tag can match STORM TEAM translations
         return true;
     }
 
@@ -2457,6 +2488,7 @@ public sealed class SgwCatalogService
         string localCode = (rom.GameCode ?? string.Empty).Trim().ToUpperInvariant();
         if (localCode.Length < 4 || string.IsNullOrWhiteSpace(game.CodeName)) return false;
         if (!game.CodeName.Contains(localCode, StringComparison.OrdinalIgnoreCase)) return false;
+        if (localCode.Length == 4) return true;
 
         string localNorm = NormalizeTitle(rom.GetCleanTitleBeforeYear());
         string gameNorm = NormalizeTitle(FirstNonEmpty(game.Title, game.OriginalTitle));
@@ -2522,12 +2554,25 @@ public sealed class SgwCatalogService
             }
         }
 
-        string upper = (rom.FileName ?? string.Empty).ToUpperInvariant();
-        if (upper.Contains("[US]") || upper.Contains("(USA") || upper.Contains("(U)") || upper.Contains("[U]")) Add("US");
-        if (upper.Contains("[EU]") || upper.Contains("(EUROPE") || upper.Contains("(EUR") || upper.Contains("(E)") || upper.Contains("[E]")) Add("EU");
-        if (upper.Contains("[JP]") || upper.Contains("(JAPAN") || upper.Contains("(JPN") || upper.Contains("(J)") || upper.Contains("[J]")) Add("JP");
-        if (upper.Contains("[AU]") || upper.Contains("(AUSTRALIA")) Add("AU");
-        if (upper.Contains("[WW]") || upper.Contains("(WORLD")) Add("WW");
+        string fileName = rom.FileName ?? string.Empty;
+        foreach (Match m in s_bracketGroupRegex.Matches(fileName))
+        {
+            string inner = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
+            foreach (string rawTok in inner.Split([',', '/', '|', '+', ';'], StringSplitOptions.RemoveEmptyEntries))
+            {
+                string tok = rawTok.Trim();
+                if (tok.Length == 0) continue;
+                string norm = NormalizeRegionTag(tok);
+                if (norm is "US" or "EU" or "JP" or "AU" or "WW")
+                {
+                    Add(norm);
+                }
+            }
+            foreach (Match pm in s_productRegionSuffixRegex.Matches(inner))
+            {
+                Add(pm.Groups[1].Value);
+            }
+        }
 
         string romReg = NormalizeRegionTag(rom.Region);
         if (!string.IsNullOrEmpty(romReg) && romReg != "WW" && romReg != "RU") Add(romReg);
@@ -2574,7 +2619,7 @@ public sealed class SgwCatalogService
         }
         if (localSpecific.Count == 0 && remoteSpecific.Count > 0)
         {
-            return false;
+            return true;
         }
         return true;
     }
@@ -2760,7 +2805,12 @@ public sealed class SgwCatalogService
             if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
                 sb.Append(c);
         }
-        string s = sb.ToString().ToLowerInvariant().Replace("&", " and ");
+        string s = sb.ToString()
+            .Replace("'", string.Empty, StringComparison.Ordinal)
+            .Replace("\u2019", string.Empty, StringComparison.Ordinal)
+            .Replace("`", string.Empty, StringComparison.Ordinal)
+            .ToLowerInvariant()
+            .Replace("&", " and ");
         s = s_nonAlnumRegex.Replace(s, " ").Trim();
         return s;
     }
@@ -2773,7 +2823,7 @@ public sealed class SgwCatalogService
         if (u is "EUROPE" or "EU" or "EUR" or "E") return "EU";
         if (u is "JAPAN" or "JP" or "JPN" or "J") return "JP";
         if (u is "AUSTRALIA" or "AU" or "AUS") return "AU";
-        if (u is "WORLD" or "WW" or "W") return "WW";
+        if (u is "WORLD" or "WW" or "WLD" or "W") return "WW";
         if (u is "RUSSIA" or "RU" or "RUS" or "R") return "RU";
         return u;
     }

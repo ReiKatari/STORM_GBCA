@@ -436,7 +436,7 @@
     <string name="about_privacy_policy_sub">GitHubでSTORM GBCAプライバシーポリシーを表示</string>
     <string name="about_third_party_licenses">サードパーティライセンス (FOSS)</string>
     <string name="about_third_party_licenses_sub">mGBA, SameBoy, rcheevos, librashader, Oboe などのライセンス</string>
-    <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1.0 (EASU + RCAS)</string>
+    <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + RCAS)</string>
     <string name="shader_desc_fsr3">AMD FidelityFX Super Resolution 3 (Temporal + RCAS)</string>
     <string name="filter_fsr1">AMD FSR 1 (EASU + RCAS)</string>
     <string name="filter_fsr3">AMD FSR 3 (Temporal + RCAS)</string>
@@ -449,12 +449,12 @@
     <string name="vid_driver_active_system">有効: システム標準</string>
     <string name="vid_driver_active_custom_fmt">有効: %s</string>
     <string name="vid_fsr_section">AMD FSR・フレーム生成</string>
-    <string name="vid_fsr_quality">FSR品質モード</string>
+    <string name="vid_fsr_quality">AMD FSR 品質モード</string>
     <string name="vid_fsr_q_quality">品質 (67% - 1.5x)</string>
     <string name="vid_fsr_q_balanced">バランス (59% - 1.7x)</string>
     <string name="vid_fsr_q_performance">パフォーマンス (50% - 2.0x)</string>
     <string name="vid_fsr_q_ultra">ウルトラパフォーマンス (33% - 3.0x)</string>
-    <string name="vid_fsr_sharpness">FSR RCASシャープネス</string>
+    <string name="vid_fsr_sharpness">AMD FSR RCAS シャープネス</string>
     <string name="vid_frame_gen_title">フレーム生成 (60 -&gt; 120 FPS)</string>
     <string name="vid_frame_gen_sub">120 Hz画面向けオプティカルフロー補間 (約16.7 msの入力遅延が追加されます)</string>
     <string name="vk_mgr_title">GPUドライバーマネージャー</string>
@@ -743,4 +743,6 @@
     <string name="v870_rom_header_sav_status">セーブ状態</string>
     <string name="v870_rom_header_saves_label">セーブ</string>
     <string name="v870_rom_header_view_cover">カバーを表示</string>
+    <string name="rom_filter_mods_all">すべてのMOD</string>
+    <string name="rom_filter_mod_empty">選択したMODフィルターに一致するゲームが見つかりません。</string>
 </resources>

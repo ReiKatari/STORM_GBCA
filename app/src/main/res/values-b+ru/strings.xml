@@ -436,7 +436,7 @@
     <string name="about_privacy_policy_sub">Открыть политику конфиденциальности STORM GBCA на GitHub</string>
     <string name="about_third_party_licenses">Лицензии открытого ПО (FOSS)</string>
     <string name="about_third_party_licenses_sub">mGBA, SameBoy, rcheevos, librashader, Oboe и другие лицензии</string>
-    <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1.0 (EASU + RCAS)</string>
+    <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + RCAS)</string>
     <string name="shader_desc_fsr3">AMD FidelityFX Super Resolution 3 (Temporal + RCAS)</string>
     <string name="filter_fsr1">AMD FSR 1 (EASU + RCAS)</string>
     <string name="filter_fsr3">AMD FSR 3 (Temporal + RCAS)</string>
@@ -449,12 +449,12 @@
     <string name="vid_driver_active_system">Активен: системный драйвер</string>
     <string name="vid_driver_active_custom_fmt">Активен: %s</string>
     <string name="vid_fsr_section">AMD FSR и генерация кадров</string>
-    <string name="vid_fsr_quality">Режим качества FSR</string>
+    <string name="vid_fsr_quality">Режим качества AMD FSR</string>
     <string name="vid_fsr_q_quality">Качество (67% - 1.5x)</string>
     <string name="vid_fsr_q_balanced">Баланс (59% - 1.7x)</string>
     <string name="vid_fsr_q_performance">Производительность (50% - 2.0x)</string>
     <string name="vid_fsr_q_ultra">Ультра-производительность (33% - 3.0x)</string>
-    <string name="vid_fsr_sharpness">Резкость FSR RCAS</string>
+    <string name="vid_fsr_sharpness">Резкость AMD FSR RCAS</string>
     <string name="vid_frame_gen_title">Генерация кадров (60 -&gt; 120 FPS)</string>
     <string name="vid_frame_gen_sub">Интерполяция кадров по оптическому потоку для экранов 120 Гц (добавляет ~16.7 мс задержки ввода)</string>
     <string name="vk_mgr_title">Менеджер драйверов GPU</string>
@@ -743,4 +743,6 @@
     <string name="v870_rom_header_sav_status">СТАТУС .SAV</string>
     <string name="v870_rom_header_saves_label">Сохранения</string>
     <string name="v870_rom_header_view_cover">Открыть обложку</string>
+    <string name="rom_filter_mods_all">Все MOD</string>
+    <string name="rom_filter_mod_empty">Игры с выбранным MOD не найдены.</string>
 </resources>
