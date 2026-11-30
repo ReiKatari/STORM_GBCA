@@ -1899,9 +1899,27 @@ private fun platformShortBadge(platform: SgwPlatform, @Suppress("UNUSED_PARAMETE
 }
 
 @Composable
-private fun formatTranslationType(raw: String): String = when (raw.trim().lowercase(Locale.ROOT)) {
-    "full" -> "100%"
-    "text" -> stringResource(R.string.sgw_trans_type_text)
-    "voice" -> stringResource(R.string.sgw_trans_type_voice)
-    else -> raw.trim()
+private fun formatTranslationType(raw: String): String {
+    val normalized = raw.trim().uppercase(Locale.ROOT).replace('-', '_').replace(' ', '_')
+    return when (normalized) {
+        "TEXT_AND_TEXTURES" -> stringResource(R.string.sgw_trans_type_text_and_textures)
+        "TEXT_ONLY", "TEXT" -> stringResource(R.string.sgw_trans_type_text_only)
+        "TEXT_AND_VOICE" -> stringResource(R.string.sgw_trans_type_text_and_voice)
+        "FULL", "TEXT_TEXTURES_VOICE" -> stringResource(R.string.sgw_trans_type_full)
+        "VOICE", "VOICE_ONLY" -> stringResource(R.string.sgw_trans_type_voice)
+        "SUBTITLES" -> stringResource(R.string.sgw_trans_type_subtitles)
+        else -> {
+            val locale = Locale.getDefault()
+            raw.trim()
+                .replace('_', ' ')
+                .lowercase(locale)
+                .split(Regex("""\s+"""))
+                .filter { it.isNotBlank() }
+                .joinToString(" ") { word ->
+                    word.replaceFirstChar { ch ->
+                        if (ch.isLowerCase()) ch.titlecase(locale) else ch.toString()
+                    }
+                }
+        }
+    }
 }

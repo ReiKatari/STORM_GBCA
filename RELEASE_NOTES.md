@@ -1,3 +1,55 @@
+# STORM GBCA 1.9.6
+
+## Русский
+- **Полноценные релизы на STORM GAMES WORLD и автообновление с сайта:** исправлен парсер `/api/programs/releases` в клиенте автообновлений Windows (`AuroraDualMirrorUpdater.cs`) и Android (`StormUpdateMirrorClient.kt`, нормализация относительных и локальных URL, фильтрация предрелизов), чтобы оба приложения видели и скачивали обновления напрямую с `https://stormgamesworld.ru/programs?repo=STORM_GBCA`.
+- **Читаемые локализованные типы переводов как в STORM DS:** исправлена функция `formatTranslationType()` на экране `STORM GAMES WORLD` для кодов `TEXT_AND_TEXTURES`, `TEXT_ONLY`, `TEXT_AND_VOICE`, `FULL` / `TEXT_TEXTURES_VOICE`, `VOICE_ONLY` и `SUBTITLES` - вместо сырого `TEXT_AND_TEXTURES 100%` теперь выводится локализованное `Текст и текстуры · 100%` (и аналогично на всех 10 языках).
+
+## English
+- **Full STORM GAMES WORLD Releases & Website Auto-Updates:** fixed `/api/programs/releases` parsing in Windows (`AuroraDualMirrorUpdater.cs`) and Android (`StormUpdateMirrorClient.kt`) updaters with URL normalization and prerelease filtering so both clients detect and download updates directly from STORM GAMES WORLD.
+- **Localized Translation Types matching STORM DS:** updated `formatTranslationType()` in Android `StormGamesWorldScreen.kt` so `TEXT_AND_TEXTURES`, `TEXT_ONLY`, `TEXT_AND_VOICE`, `FULL`, `VOICE_ONLY`, and `SUBTITLES` display localized strings (`Text & Textures`, etc.) instead of raw enum codes.
+
+## Deutsch
+- **Vollständige STORM GAMES WORLD-Releases & Auto-Updates von der Website:** Parser für `/api/programs/releases` in Windows (`AuroraDualMirrorUpdater.cs`) und Android (`StormUpdateMirrorClient.kt`) korrigiert, damit Updates direkt über `stormgamesworld.ru` erkannt und geladen werden.
+- **Lokalisierte Übersetzungstypen wie in STORM DS:** `formatTranslationType()` in Android übersetzt nun `TEXT_AND_TEXTURES`, `TEXT_ONLY`, `TEXT_AND_VOICE`, `FULL`, `VOICE_ONLY` und `SUBTITLES` sauber in die aktive Sprache (`Text und Texturen` usw.).
+
+## Español
+- **Lanzamientos completos en STORM GAMES WORLD y actualizaciones desde la web:** corregido el análisis de `/api/programs/releases` en Windows (`AuroraDualMirrorUpdater.cs`) y Android (`StormUpdateMirrorClient.kt`) para detectar y descargar actualizaciones directamente desde el portal.
+- **Tipos de traducción localizados como en STORM DS:** `formatTranslationType()` ahora muestra `Texto y texturas` y el resto de tipos localizados en lugar de cadenas sin procesar como `TEXT_AND_TEXTURES`.
+
+## Français
+- **Versions complètes sur STORM GAMES WORLD et mise à jour depuis le site :** correction de l'analyse `/api/programs/releases` dans les modules de mise à jour Windows (`AuroraDualMirrorUpdater.cs`) et Android (`StormUpdateMirrorClient.kt`).
+- **Types de traduction localisés façon STORM DS :** `formatTranslationType()` affiche désormais `Texte et textures`, `Texte uniquement`, etc. au lieu de `TEXT_AND_TEXTURES`.
+
+## Bahasa Indonesia
+- **Rilis Penuh di STORM GAMES WORLD & Pembaruan Otomatis dari Situs:** memperbaiki parser `/api/programs/releases` di pembaru Windows (`AuroraDualMirrorUpdater.cs`) dan Android (`StormUpdateMirrorClient.kt`) untuk mengunduh langsung dari situs.
+- **Jenis Terjemahan Terlokalisasi seperti di STORM DS:** `formatTranslationType()` kini menampilkan label terjemahan yang rapi (`Teks & Tekstur`, dll.) alih-alih kode mentah `TEXT_AND_TEXTURES`.
+
+## Italiano
+- **Rilasci completi su STORM GAMES WORLD e aggiornamenti automatici dal sito:** corretto il parser `/api/programs/releases` negli updater Windows (`AuroraDualMirrorUpdater.cs`) e Android (`StormUpdateMirrorClient.kt`).
+- **Tipi di traduzione localizzati come in STORM DS:** `formatTranslationType()` ora mostra correttamente `Testo e texture` e gli altri tipi tradotti anziché `TEXT_AND_TEXTURES`.
+
+## 日本語
+- **STORM GAMES WORLD への正式リリース掲載とサイト経由の自動アップデート:** Windows (`AuroraDualMirrorUpdater.cs`) と Android (`StormUpdateMirrorClient.kt`) の `/api/programs/releases` 解析およびダウンロード URL 正規化を修正しました。
+- **STORM DS 準拠の翻訳種別ローカライズ:** `formatTranslationType()` を修正し、`TEXT_AND_TEXTURES` などの生コードではなくシステム言語の表記（「テキストとテクスチャ」等）を表示するようにしました。
+
+## Português
+- **Lançamentos completos no STORM GAMES WORLD e atualização pelo site:** corrigido o parser de `/api/programs/releases` nos atualizadores Windows (`AuroraDualMirrorUpdater.cs`) e Android (`StormUpdateMirrorClient.kt`).
+- **Tipos de tradução localizados como no STORM DS:** `formatTranslationType()` agora exibe rótulos traduzidos (`Texto e texturas`, etc.) no lugar de `TEXT_AND_TEXTURES`.
+
+## 简体中文
+- **完善 STORM GAMES WORLD 版本发布与网站自动更新:** 修复 Windows (`AuroraDualMirrorUpdater.cs`) 与 Android (`StormUpdateMirrorClient.kt`) 更新器对 `/api/programs/releases` 的解析及下载地址规范化，实现从官网直接检测并下载更新。
+- **与 STORM DS 一致的本地化翻译类型显示:** 修复 Android 端 `formatTranslationType()`，将 `TEXT_AND_TEXTURES` 等字段完整本地化为「文本和贴图」等对应语言文本。
+
+## 한국어
+- **STORM GAMES WORLD 정식 릴리스 게시 및 웹사이트 자동 업데이트:** Windows(`AuroraDualMirrorUpdater.cs`) 및 Android(`StormUpdateMirrorClient.kt`) 업데이터의 `/api/programs/releases` 파싱과 URL 정규화를 수정했습니다.
+- **STORM DS와 동일한 번역 유형 현지화:** Android `formatTranslationType()`을 수정해 `TEXT_AND_TEXTURES` 같은 원시 코드 대신 시스템 언어로 현지화된 문구(`텍스트 및 텍스처` 등)를 표시합니다.
+
+## हिन्दी
+- **STORM GAMES WORLD पर पूर्ण रिलीज़ और वेबसाइट से ऑटो-अपडेट:** Windows (`AuroraDualMirrorUpdater.cs`) और Android (`StormUpdateMirrorClient.kt`) अपडेटर में `/api/programs/releases` पार्सिंग और डाउनलोड URL को ठीक किया गया।
+- **STORM DS के समान स्थानीयकृत अनुवाद प्रकार:** `formatTranslationType()` को अपडेट किया गया ताकि कच्चे `TEXT_AND_TEXTURES` कोड के बजाय सिस्टम भाषा में सही लेबल दिखे।
+
+---
+
 # STORM GBCA 1.9.5
 
 ## Русский

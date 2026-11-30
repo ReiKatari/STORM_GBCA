@@ -66,6 +66,9 @@ public sealed class StormMirrorAssetItem
     [JsonPropertyName("downloadUrl")]
     public string DownloadUrl { get; set; } = string.Empty;
 
+    [JsonPropertyName("browser_download_url")]
+    public string BrowserDownloadUrl { get; set; } = string.Empty;
+
     [JsonPropertyName("size")]
     public long Size { get; set; }
 
@@ -112,7 +115,7 @@ public sealed class StormMirrorReleasesResponse
     public List<StormMirrorReleaseItem>? Releases { get; set; }
 
     [JsonPropertyName("repository")]
-    public StormMirrorRepositoryBlock? Repository { get; set; }
+    public JsonElement? Repository { get; set; }
 
     // Legacy single-release mirror payload fields
     [JsonPropertyName("version")]
@@ -133,7 +136,9 @@ public sealed class StormMirrorReleasesResponse
 [JsonSerializable(typeof(StormMirrorReleasesResponse))]
 [JsonSerializable(typeof(StormMirrorRepositoryBlock))]
 [JsonSerializable(typeof(StormMirrorReleaseItem))]
+[JsonSerializable(typeof(List<StormMirrorReleaseItem>))]
 [JsonSerializable(typeof(StormMirrorAssetItem))]
+[JsonSerializable(typeof(JsonElement))]
 internal partial class AuroraUpdateJsonContext : JsonSerializerContext
 {
 }
@@ -201,7 +206,7 @@ public sealed class AuroraDualMirrorUpdater
             DefaultRequestVersion = HttpVersion.Version11,
             DefaultVersionPolicy = HttpVersionPolicy.RequestVersionExact,
         };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("STORM_GBCA-AuroraFluid-Updater/1.9.5 (Windows; Android; Linux)");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("STORM_GBCA-AuroraFluid-Updater/1.9.6 (Windows; Android; Linux)");
         return client;
     }
 
@@ -577,7 +582,14 @@ public sealed class AuroraDualMirrorUpdater
                 var data = await JsonSerializer.DeserializeAsync(stream, AuroraUpdateJsonContext.Default.StormMirrorReleasesResponse, ct).ConfigureAwait(false);
                 if (data == null) continue;
 
-                var list = data.Repository?.Releases ?? data.Releases;
+                List<StormMirrorReleaseItem>? list = data.Releases;
+                if ((list == null || list.Count == 0) &&
+                    data.Repository is JsonElement repoEl &&
+                    repoEl.ValueKind == JsonValueKind.Object &&
+                    repoEl.TryGetProperty("releases", out var relsProp))
+                {
+                    list = JsonSerializer.Deserialize(relsProp.GetRawText(), AuroraUpdateJsonContext.Default.ListStormMirrorReleaseItem);
+                }
                 if (list != null && list.Count > 0)
                 {
                     foreach (var item in list.Where(r => !r.IsPrerelease))
@@ -587,7 +599,11 @@ public sealed class AuroraDualMirrorUpdater
                         var mappedAssets = (item.Assets ?? []).Select(a => new GitHubAssetInfo
                         {
                             Name = a.Name,
-                            DownloadUrl = NormalizeMirrorDownloadUrl(a.DownloadUrl, a.Name, host, githubRepo),
+                            DownloadUrl = NormalizeMirrorDownloadUrl(
+                                !string.IsNullOrWhiteSpace(a.DownloadUrl) ? a.DownloadUrl : a.BrowserDownloadUrl,
+                                a.Name,
+                                host,
+                                githubRepo),
                             Size = a.Size
                         }).ToList();
 
@@ -671,6 +687,9 @@ public sealed class AuroraDualMirrorUpdater
         {
             return $"{host}/uploads/programs/{repo}/{fileName}";
         }
+        trimmed = trimmed
+            .Replace("https://0.0.0.0:4000", host, StringComparison.OrdinalIgnoreCase)
+            .Replace("http://0.0.0.0:4000", host, StringComparison.OrdinalIgnoreCase);
         if (trimmed.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
             trimmed.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
         {

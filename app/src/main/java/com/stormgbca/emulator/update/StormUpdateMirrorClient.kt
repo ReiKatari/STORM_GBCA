@@ -67,7 +67,7 @@ object StormUpdateMirrorClient {
         val includePrerelease = updateChannel.equals("beta", ignoreCase = true)
         coroutineScope {
             val ghTask = async { fetchGitHubReleases(includePrerelease) }
-            val sgwTask = async { fetchSgwReleases() }
+            val sgwTask = async { fetchSgwReleases(includePrerelease) }
 
             val ghReleases = ghTask.await().filter { it.apkAsset != null && compareVersions(it.version, BuildConfig.VERSION_NAME) > 0 }
             val sgwReleases = sgwTask.await().filter { it.apkAsset != null && compareVersions(it.version, BuildConfig.VERSION_NAME) > 0 }
@@ -145,17 +145,29 @@ object StormUpdateMirrorClient {
         }.getOrDefault(emptyList())
     }
 
-    private fun fetchSgwReleases(): List<UpdateReleaseInfo> {
+    private fun sanitizeSgwUrl(raw: String): String {
+        val trimmed = raw.trim()
+        if (trimmed.isBlank()) return ""
+        val fixedHost = trimmed
+            .replace("https://0.0.0.0:4000", "https://stormgamesworld.ru")
+            .replace("http://0.0.0.0:4000", "https://stormgamesworld.ru")
+        return if (fixedHost.startsWith("/")) "https://stormgamesworld.ru$fixedHost" else fixedHost
+    }
+
+    private fun fetchSgwReleases(includePrerelease: Boolean = false): List<UpdateReleaseInfo> {
         return runCatching {
             val req = Request.Builder().url(SGW_API).header("User-Agent", USER_AGENT).build()
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@use emptyList()
                 val root = JSONObject(resp.body?.string() ?: "{}")
-                val repo = root.optJSONObject("repository") ?: root
-                val arr = repo.optJSONArray("releases") ?: return@use emptyList()
+                val repoObj = root.optJSONObject("repository")
+                val arr = root.optJSONArray("releases")
+                    ?: repoObj?.optJSONArray("releases")
+                    ?: return@use emptyList()
                 val out = mutableListOf<UpdateReleaseInfo>()
                 for (i in 0 until arr.length()) {
                     val rel = arr.optJSONObject(i) ?: continue
+                    if (!includePrerelease && rel.optBoolean("isPrerelease", false)) continue
                     val ver = rel.optString("version", "").trim().removePrefix("v").removePrefix("V")
                     if (ver.isBlank()) continue
                     val assetsArr = rel.optJSONArray("assets")
@@ -165,10 +177,13 @@ object StormUpdateMirrorClient {
                             val a = assetsArr.optJSONObject(j) ?: continue
                             val name = a.optString("name", "")
                             if (name.endsWith(".apk", ignoreCase = true)) {
-                                var dlUrl = a.optString("downloadUrl", "")
-                                if (dlUrl.startsWith("/")) dlUrl = "https://stormgamesworld.ru$dlUrl"
-                                apk = UpdateAsset(name, dlUrl, a.optLong("size", 0L))
-                                break
+                                val rawDl = a.optString("downloadUrl", "")
+                                    .ifBlank { a.optString("browser_download_url", "") }
+                                val dlUrl = sanitizeSgwUrl(rawDl)
+                                if (dlUrl.isNotBlank()) {
+                                    apk = UpdateAsset(name, dlUrl, a.optLong("size", 0L))
+                                    break
+                                }
                             }
                         }
                     }
