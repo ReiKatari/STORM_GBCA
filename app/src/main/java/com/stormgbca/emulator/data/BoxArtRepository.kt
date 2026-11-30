@@ -35,7 +35,7 @@ import java.util.concurrent.TimeUnit
  */
 object BoxArtRepository {
     private const val TAG = "BoxArtRepository"
-    private const val USER_AGENT = "STORM-GBCA/1.9.3 (Android)"
+    private const val USER_AGENT = "STORM-GBCA/1.9.4 (Android)"
     private const val FUZZY_MATCH_THRESHOLD = 0.58
 
     private const val REPO_GB = "Nintendo_-_Game_Boy"
@@ -254,9 +254,19 @@ object BoxArtRepository {
     fun getCustomCoverFile(context: Context, rom: RomEntry): File =
         File(customDir(context), "${coverKey(rom)}.png")
 
+    fun hasCustomCover(context: Context, rom: RomEntry): Boolean {
+        val custom = getCustomCoverFile(context, rom)
+        return custom.isFile && custom.length() > 128L
+    }
+
     fun getCustomCoverPath(context: Context, rom: RomEntry): String? {
         val custom = getCustomCoverFile(context, rom)
         return if (custom.isFile && custom.length() > 128L) custom.absolutePath else null
+    }
+
+    fun clearCustomCover(context: Context, rom: RomEntry): Boolean {
+        val custom = getCustomCoverFile(context, rom)
+        return custom.exists() && custom.delete()
     }
 
     suspend fun saveCustomCover(context: Context, rom: RomEntry, uri: Uri): String? = withContext(Dispatchers.IO) {

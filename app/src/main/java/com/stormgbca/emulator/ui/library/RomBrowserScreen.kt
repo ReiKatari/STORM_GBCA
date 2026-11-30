@@ -81,18 +81,17 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -121,6 +120,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -150,11 +150,16 @@ import com.stormgbca.emulator.model.RomSortMode
 import com.stormgbca.emulator.model.RomViewMode
 import com.stormgbca.emulator.sgw.SgwInstalledMeta
 import com.stormgbca.emulator.sgw.SgwUpdateCandidate
+import com.stormgbca.emulator.ui.common.StormBoxArtAspectRatio
+import com.stormgbca.emulator.ui.common.StormCoverPlatformPill
 import com.stormgbca.emulator.ui.common.StormModalDialog
 import com.stormgbca.emulator.ui.common.UnifiedBackButton
 import com.stormgbca.emulator.ui.common.WatermelonMark
 import com.stormgbca.emulator.ui.common.WatermelonRowSeparator
+import com.stormgbca.emulator.ui.common.platformCoverPillColor
 import com.stormgbca.emulator.ui.common.stormAllSystemBarsPadding
+import com.stormgbca.emulator.ui.romdetails.FullScreenCoverDialog
+import androidx.preference.PreferenceManager
 import com.stormgbca.emulator.ui.theme.AppThemeManager
 import com.stormgbca.emulator.ui.theme.Manrope
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
@@ -173,6 +178,8 @@ import java.util.Locale
 fun RomBrowserScreen(
     roms: List<RomEntry>,
     continuePlayingRoms: List<RomEntry> = emptyList(),
+    quickResumeHasSave: Boolean = false,
+    quickResumeSaveTimestampMs: Long? = null,
     boxArtMap: Map<String, String>,
     installedMetaByUri: Map<String, SgwInstalledMeta> = emptyMap(),
     confirmedRaHashes: Set<String> = emptySet(),
@@ -197,19 +204,20 @@ fun RomBrowserScreen(
     onOpenSettings: () -> Unit,
     onOpenUpdateDialog: () -> Unit,
     onLaunchRom: (RomEntry) -> Unit,
+    onOpenRomDetails: (RomEntry) -> Unit = {},
     onToggleFavorite: (RomEntry) -> Unit,
-    onSetCoreOverride: (RomEntry, Int) -> Unit,
-    onPickSoftPatch: (RomEntry) -> Unit,
-    onRefreshBoxArt: (RomEntry) -> Unit,
+    onSendSaveFile: (RomEntry) -> Unit = {},
+    onImportSaveFile: (RomEntry) -> Unit = {},
     onPickCustomCover: (RomEntry) -> Unit,
-    onViewRomAchievements: (RomEntry) -> Unit = {},
+    onClearCustomCover: (RomEntry) -> Unit = {},
+    hasCustomCover: (RomEntry) -> Boolean = { false },
 ) {
     val colors = watermelon
     val cfg = GbcaPrefs.coreConfigState.value
     val useHeaderTitle = cfg.romDisplayNameMode == 1
     var searchOpen by remember { mutableStateOf(false) }
     var contextRom by remember { mutableStateOf<RomEntry?>(null) }
-    var fullscreenCoverRom by remember { mutableStateOf<Pair<RomEntry, String>?>(null) }
+    var fullscreenCoverRom by remember { mutableStateOf<RomEntry?>(null) }
     var infoRom by remember { mutableStateOf<RomEntry?>(null) }
 
     val gridState = rememberLazyGridState()
@@ -332,6 +340,8 @@ fun RomBrowserScreen(
                             ContinuePlayingLandscapeColumn(
                                 roms = continuePlayingRoms,
                                 boxArtMap = boxArtMap,
+                                quickResumeHasSave = quickResumeHasSave,
+                                quickResumeSaveTimestampMs = quickResumeSaveTimestampMs,
                                 onRomClicked = onLaunchRom,
                                 onRomLongPressed = { contextRom = it },
                             )
@@ -398,6 +408,7 @@ fun RomBrowserScreen(
                             hasActiveSearchOrFilter = searchQuery.isNotBlank() || filter != RomFilter.ALL,
                             onLaunchRom = onLaunchRom,
                             onLongPressRom = { contextRom = it },
+                            onOpenDetailsRom = onOpenRomDetails,
                             onUpdateRomFromSgw = onUpdateRomFromSgw,
                             onAddFolder = onAddFolder,
                             onOpenSingleFile = onOpenSingleFile,
@@ -424,6 +435,8 @@ fun RomBrowserScreen(
                     ContinuePlayingShelf(
                         roms = continuePlayingRoms,
                         boxArtMap = boxArtMap,
+                        quickResumeHasSave = quickResumeHasSave,
+                        quickResumeSaveTimestampMs = quickResumeSaveTimestampMs,
                         onRomClicked = onLaunchRom,
                         onRomLongPressed = { contextRom = it },
                         horizontalPadding = 16.dp,
@@ -455,6 +468,7 @@ fun RomBrowserScreen(
                     hasActiveSearchOrFilter = searchQuery.isNotBlank() || filter != RomFilter.ALL,
                     onLaunchRom = onLaunchRom,
                     onLongPressRom = { contextRom = it },
+                    onOpenDetailsRom = onOpenRomDetails,
                     onUpdateRomFromSgw = onUpdateRomFromSgw,
                     onAddFolder = onAddFolder,
                     onOpenSingleFile = onOpenSingleFile,
@@ -475,9 +489,11 @@ fun RomBrowserScreen(
 
     contextRom?.let { rom ->
         val ctxUpdate = gameUpdatesMap[rom.uriString]
+        val isCustom = hasCustomCover(rom)
         RomContextDialog(
             rom = rom,
             boxArtPath = boxArtMap[rom.uriString],
+            hasCustomCover = isCustom,
             gameUpdate = ctxUpdate,
             onDismiss = { contextRom = null },
             onLaunch = { contextRom = null; onLaunchRom(rom) },
@@ -486,40 +502,30 @@ fun RomBrowserScreen(
                 if (ctxUpdate != null) onUpdateRomFromSgw(ctxUpdate)
             },
             onToggleFavorite = { onToggleFavorite(rom); contextRom = null },
-            onSetCoreOverride = { ov -> onSetCoreOverride(rom, ov); contextRom = null },
-            onPickSoftPatch = { onPickSoftPatch(rom); contextRom = null },
-            onRefreshBoxArt = { onRefreshBoxArt(rom); contextRom = null },
+            onOpenDetails = { contextRom = null; onOpenRomDetails(rom) },
+            onSendSaveFile = { contextRom = null; onSendSaveFile(rom) },
+            onImportSaveFile = { contextRom = null; onImportSaveFile(rom) },
             onPickCustomCover = { onPickCustomCover(rom); contextRom = null },
-            onViewCover = { path -> contextRom = null; fullscreenCoverRom = rom to path },
-            onViewAchievements = { contextRom = null; onViewRomAchievements(rom) },
+            onClearCustomCover = { onClearCustomCover(rom); contextRom = null },
+            onViewCover = { contextRom = null; fullscreenCoverRom = rom },
             onShowInfo = { contextRom = null; infoRom = rom },
         )
     }
 
-    fullscreenCoverRom?.let { (rom, path) ->
-        StormModalDialog(
-            onDismissRequest = { fullscreenCoverRom = null },
-            showBottomBackButton = true,
-            maxWidth = 520.dp,
-        ) {
-            val ctx = LocalContext.current
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = colors.surface,
-                modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(16.dp)),
-            ) {
-                Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    AsyncImage(
-                        model = ImageRequest.Builder(ctx).data(File(path)).build(),
-                        contentDescription = rom.displayTitle,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxWidth().height(340.dp).clip(RoundedCornerShape(12.dp)),
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(rom.displayTitle, color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                }
-            }
-        }
+    fullscreenCoverRom?.let { rom ->
+        FullScreenCoverDialog(
+            rom = rom,
+            boxArtPath = boxArtMap[rom.uriString],
+            hasCustomCover = hasCustomCover(rom),
+            onPickCustomCover = {
+                fullscreenCoverRom = null
+                onPickCustomCover(rom)
+            },
+            onResetCustomCover = {
+                onClearCustomCover(rom)
+            },
+            onDismiss = { fullscreenCoverRom = null },
+        )
     }
 
     infoRom?.let { rom ->
@@ -546,6 +552,7 @@ private fun LibraryItemsArea(
     hasActiveSearchOrFilter: Boolean,
     onLaunchRom: (RomEntry) -> Unit,
     onLongPressRom: (RomEntry) -> Unit,
+    onOpenDetailsRom: (RomEntry) -> Unit,
     onUpdateRomFromSgw: (SgwUpdateCandidate) -> Unit,
     onAddFolder: () -> Unit,
     onOpenSingleFile: () -> Unit,
@@ -644,6 +651,7 @@ private fun LibraryItemsArea(
                                     onSgwBadgeClick = upd?.let { cand -> { onUpdateRomFromSgw(cand) } },
                                     onClick = { onLaunchRom(rom) },
                                     onLongPress = { onLongPressRom(rom) },
+                                    onOpenDetails = { onOpenDetailsRom(rom) },
                                 )
                             }
                         }
@@ -918,6 +926,7 @@ private fun WatermelonChip(
         targetValue = if (selected) selectedBg else if (colors.isDark) colors.surface2 else colors.surface3,
         label = "chip_bg",
     )
+    val selectedContentColor = if (selectedBg.luminance() > 0.5f) Color(0xFF05060A) else Color.White
     Box(
         modifier = modifier
             .graphicsLayer {
@@ -931,7 +940,7 @@ private fun WatermelonChip(
     ) {
         Text(
             text = label,
-            color = if (selected) Color.White else colors.text2,
+            color = if (selected) selectedContentColor else colors.text2,
             fontFamily = SpaceGrotesk,
             fontSize = fontSize,
             lineHeight = fontSize,
@@ -1089,20 +1098,29 @@ private fun LibrarySectionHeader(
 private fun ContinuePlayingShelf(
     roms: List<RomEntry>,
     boxArtMap: Map<String, String>,
+    quickResumeHasSave: Boolean = false,
+    quickResumeSaveTimestampMs: Long? = null,
     onRomClicked: (RomEntry) -> Unit,
     onRomLongPressed: (RomEntry) -> Unit,
     horizontalPadding: Dp = 16.dp,
 ) {
     if (roms.isEmpty()) return
     val colors = watermelon
-    var isCollapsed by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
+    var isCollapsed by remember { mutableStateOf(prefs.getBoolean("continue_playing_shelf_collapsed", false)) }
 
-    Column(modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)) {
+    Column(modifier = Modifier.padding(top = 14.dp, bottom = 4.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { isCollapsed = !isCollapsed }
-                .padding(start = horizontalPadding, end = horizontalPadding, top = 4.dp, bottom = 6.dp),
+                .clip(RoundedCornerShape(8.dp))
+                .clickable {
+                    val next = !isCollapsed
+                    isCollapsed = next
+                    prefs.edit().putBoolean("continue_playing_shelf_collapsed", next).apply()
+                }
+                .padding(start = horizontalPadding, end = horizontalPadding, top = 4.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -1111,7 +1129,7 @@ private fun ContinuePlayingShelf(
                     text = stringResource(R.string.library_continue_playing),
                     color = colors.text,
                     fontFamily = SpaceGrotesk,
-                    fontSize = 15.sp,
+                    fontSize = 15.5.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.width(6.dp))
@@ -1132,6 +1150,7 @@ private fun ContinuePlayingShelf(
             }
             Box(
                 modifier = Modifier
+                    .padding(end = 12.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(colors.surface2)
                     .border(1.dp, colors.line, RoundedCornerShape(8.dp))
@@ -1140,7 +1159,7 @@ private fun ContinuePlayingShelf(
             ) {
                 Icon(
                     imageVector = if (isCollapsed) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
-                    contentDescription = null,
+                    contentDescription = stringResource(if (isCollapsed) R.string.v870_action_expand else R.string.v870_action_collapse),
                     tint = colors.text2,
                     modifier = Modifier.size(18.dp),
                 )
@@ -1151,19 +1170,194 @@ private fun ContinuePlayingShelf(
             enter = expandVertically() + fadeIn(),
             exit = shrinkVertically() + fadeOut(),
         ) {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = horizontalPadding),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                items(roms, key = { it.uriString }) { rom ->
-                    ContinuePlayingCard(
-                        rom = rom,
-                        boxArtPath = boxArtMap[rom.uriString],
-                        onClick = { onRomClicked(rom) },
-                        onLongPress = { onRomLongPressed(rom) },
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val topRom = roms.firstOrNull()
+                if (topRom != null) {
+                    QuickResumeBannerCard(
+                        rom = topRom,
+                        boxArtPath = boxArtMap[topRom.uriString],
+                        hasQuickSave = quickResumeHasSave,
+                        quickSaveTimestampMs = quickResumeSaveTimestampMs,
+                        onQuickResume = { onRomClicked(topRom) },
+                        onLongPress = { onRomLongPressed(topRom) },
+                        modifier = Modifier.padding(horizontal = horizontalPadding),
                     )
                 }
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = horizontalPadding),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(roms, key = { it.uriString }) { rom ->
+                        ContinuePlayingCard(
+                            rom = rom,
+                            boxArtPath = boxArtMap[rom.uriString],
+                            onClick = { onRomClicked(rom) },
+                            onLongPress = { onRomLongPressed(rom) },
+                        )
+                    }
+                }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun QuickResumeBannerCard(
+    rom: RomEntry,
+    boxArtPath: String?,
+    hasQuickSave: Boolean = false,
+    quickSaveTimestampMs: Long? = null,
+    onQuickResume: () -> Unit,
+    onLongPress: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = watermelon
+    val context = LocalContext.current
+    val cfg = GbcaPrefs.coreConfigState.value
+    val title = rom.formattedTitle(cfg.romDisplayNameMode == 1)
+    val accentColor = Color(AppThemeManager.getAccentColor())
+    val onAccentColor = if (accentColor.red * 0.299f + accentColor.green * 0.587f + accentColor.blue * 0.114f > 0.55f) {
+        Color.Black
+    } else {
+        Color.White
+    }
+    val shape = RoundedCornerShape(14.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.97f else 1f,
+        label = "quick_resume_press",
+    )
+    val saveDateFormat = remember { SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()) }
+
+    val subtitleText = if (hasQuickSave) {
+        if (quickSaveTimestampMs != null && quickSaveTimestampMs > 0L) {
+            stringResource(R.string.feature_quick_resume_from_save, saveDateFormat.format(Date(quickSaveTimestampMs)))
+        } else {
+            stringResource(R.string.feature_quick_resume_from_save_ready)
+        }
+    } else {
+        val lastPlayedLabel = if (rom.lastPlayedEpochMs > 0L) {
+            DateUtils.getRelativeTimeSpanString(
+                rom.lastPlayedEpochMs,
+                System.currentTimeMillis(),
+                DateUtils.MINUTE_IN_MILLIS,
+            ).toString()
+        } else {
+            null
+        }
+        if (lastPlayedLabel != null) {
+            stringResource(R.string.feature_quick_resume_last_played, lastPlayedLabel)
+        } else {
+            stringResource(R.string.feature_quick_resume_no_save_hint)
+        }
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .clip(shape)
+            .background(Brush.horizontalGradient(listOf(colors.surface2, colors.surface)))
+            .border(
+                width = if (isFocused) 2.dp else 1.dp,
+                color = if (isFocused) accentColor else accentColor.copy(alpha = 0.45f),
+                shape = shape,
+            )
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onQuickResume,
+                onLongClick = onLongPress,
+            )
+            .padding(10.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .width(56.dp)
+                .aspectRatio(StormBoxArtAspectRatio)
+                .clip(RoundedCornerShape(8.dp))
+                .background(remember(title) { fallbackGradient(title) }),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (!boxArtPath.isNullOrBlank()) {
+                AsyncImage(
+                    model = ImageRequest.Builder(context).data(File(boxArtPath)).size(200, 200).allowRgb565(true).build(),
+                    contentDescription = title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Text(rom.platformLabel, color = Color.White, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        Spacer(Modifier.width(12.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PlatformBadge(platform = rom.platform, label = rom.platformLabel, fontSize = 8.sp)
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.feature_quick_resume_continue),
+                    color = accentColor,
+                    fontFamily = WatermelonMono,
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                )
+            }
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = title,
+                color = colors.text,
+                fontFamily = SpaceGrotesk,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = subtitleText,
+                color = if (hasQuickSave) colors.green else colors.text3,
+                fontFamily = WatermelonMono,
+                fontSize = 9.5.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        Spacer(Modifier.width(8.dp))
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .clip(RoundedCornerShape(20.dp))
+                .background(accentColor)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Filled.PlayArrow,
+                contentDescription = null,
+                tint = onAccentColor,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = stringResource(R.string.feature_quick_resume_continue),
+                color = onAccentColor,
+                fontFamily = SpaceGrotesk,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
         }
     }
 }
@@ -1181,25 +1375,46 @@ private fun ContinuePlayingCard(
     val cfg = GbcaPrefs.coreConfigState.value
     val title = rom.formattedTitle(cfg.romDisplayNameMode == 1)
     val shape = RoundedCornerShape(8.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.95f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "press",
+    )
 
     Column(
         modifier = Modifier
-            .width(106.dp)
-            .combinedClickable(onClick = onClick, onLongClick = onLongPress),
+            .width(116.dp)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+                onLongClick = onLongPress,
+            ),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(1f)
-                .shadow(5.dp, shape)
+                .aspectRatio(StormBoxArtAspectRatio)
+                .shadow(6.dp, shape)
                 .clip(shape)
-                .background(remember(title) { fallbackGradient(title) }),
+                .background(remember(title) { fallbackGradient(title) })
+                .then(if (isFocused) Modifier.border(3.dp, colors.red, shape) else Modifier),
         ) {
             if (!boxArtPath.isNullOrBlank()) {
                 AsyncImage(
                     model = ImageRequest.Builder(context)
                         .data(File(boxArtPath))
-                        .size(200, 200)
+                        .size(220, 220)
                         .allowRgb565(true)
                         .build(),
                     contentDescription = title,
@@ -1207,24 +1422,24 @@ private fun ContinuePlayingCard(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            PlatformBadge(
-                platform = rom.platform,
-                label = rom.platformLabel,
-                fontSize = 8.sp,
-                modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
+            StormCoverPlatformPill(
+                text = rom.platformLabel,
+                accent = platformCoverPillColor(rom.platform),
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 6.dp),
             )
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f))))
-                    .padding(start = 7.dp, end = 28.dp, top = 10.dp, bottom = 6.dp),
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f))))
+                    .padding(start = 8.dp, end = 28.dp, top = 9.dp, bottom = 7.dp),
             ) {
                 Text(
                     text = title,
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp,
+                    fontSize = 10.5.sp,
+                    lineHeight = 12.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1232,10 +1447,10 @@ private fun ContinuePlayingCard(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(5.dp)
-                    .size(21.dp)
+                    .padding(end = 6.dp, bottom = 7.dp)
+                    .size(22.dp)
                     .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.45f))
+                    .background(Color.Black.copy(alpha = 0.4f))
                     .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
@@ -1249,13 +1464,14 @@ private fun ContinuePlayingCard(
                 DateUtils.MINUTE_IN_MILLIS,
             ).toString()
             Text(
-                text = rel,
+                text = stringResource(R.string.rom_last_played_format, rel),
                 color = colors.text3,
                 fontFamily = WatermelonMono,
-                fontSize = 8.5.sp,
+                fontSize = 9.sp,
+                lineHeight = 11.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(start = 1.dp, top = 5.dp),
             )
         }
     }
@@ -1266,6 +1482,8 @@ private fun ContinuePlayingCard(
 private fun ContinuePlayingLandscapeColumn(
     roms: List<RomEntry>,
     boxArtMap: Map<String, String>,
+    quickResumeHasSave: Boolean = false,
+    quickResumeSaveTimestampMs: Long? = null,
     onRomClicked: (RomEntry) -> Unit,
     onRomLongPressed: (RomEntry) -> Unit,
 ) {
@@ -1278,7 +1496,7 @@ private fun ContinuePlayingLandscapeColumn(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 10.dp),
+                .padding(bottom = 8.dp),
         ) {
             Icon(
                 imageVector = Icons.Filled.PlayArrow,
@@ -1315,6 +1533,18 @@ private fun ContinuePlayingLandscapeColumn(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth().weight(1f),
         ) {
+            roms.firstOrNull()?.let { topRom ->
+                item(key = "qr_${topRom.uriString}") {
+                    QuickResumeBannerCard(
+                        rom = topRom,
+                        boxArtPath = boxArtMap[topRom.uriString],
+                        hasQuickSave = quickResumeHasSave,
+                        quickSaveTimestampMs = quickResumeSaveTimestampMs,
+                        onQuickResume = { onRomClicked(topRom) },
+                        onLongPress = { onRomLongPressed(topRom) },
+                    )
+                }
+            }
             items(roms, key = { it.uriString }) { rom ->
                 val title = rom.formattedTitle(cfg.romDisplayNameMode == 1)
                 val boxArtPath = boxArtMap[rom.uriString]
@@ -1937,21 +2167,24 @@ private fun TechInfoRow(
 private fun RomContextDialog(
     rom: RomEntry,
     boxArtPath: String?,
+    hasCustomCover: Boolean,
     gameUpdate: SgwUpdateCandidate? = null,
     onDismiss: () -> Unit,
     onLaunch: () -> Unit,
     onUpdateFromSgw: () -> Unit = {},
     onToggleFavorite: () -> Unit,
-    onSetCoreOverride: (Int) -> Unit,
-    onPickSoftPatch: () -> Unit,
-    onRefreshBoxArt: () -> Unit,
+    onOpenDetails: () -> Unit,
+    onSendSaveFile: () -> Unit,
+    onImportSaveFile: () -> Unit,
     onPickCustomCover: () -> Unit,
-    onViewCover: (String) -> Unit,
-    onViewAchievements: () -> Unit,
+    onClearCustomCover: () -> Unit,
+    onViewCover: () -> Unit,
     onShowInfo: () -> Unit,
 ) {
     val colors = watermelon
     val context = LocalContext.current
+    val cfg = GbcaPrefs.coreConfigState.value
+    val title = rom.formattedTitle(cfg.romDisplayNameMode == 1)
     val hoursUnit = stringResource(R.string.unit_hours_short)
     val minutesUnit = stringResource(R.string.unit_minutes_short)
     val pt = formatPlayTime(rom.totalPlaySeconds, hoursUnit, minutesUnit)
@@ -1984,7 +2217,8 @@ private fun RomContextDialog(
                             .size(40.dp)
                             .clip(RoundedCornerShape(9.dp))
                             .background(colors.surface2)
-                            .border(1.dp, colors.line, RoundedCornerShape(9.dp)),
+                            .border(1.dp, colors.line, RoundedCornerShape(9.dp))
+                            .clickable(onClick = onViewCover),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (!boxArtPath.isNullOrBlank()) {
@@ -2006,7 +2240,7 @@ private fun RomContextDialog(
                     Spacer(Modifier.width(11.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = rom.displayTitle,
+                            text = title,
                             color = colors.text,
                             fontFamily = SpaceGrotesk,
                             fontSize = 15.sp,
@@ -2033,13 +2267,13 @@ private fun RomContextDialog(
                 WatermelonRowSeparator()
                 Spacer(Modifier.height(6.dp))
 
-                // Group 1: Launch and Game Profile
-                ContextMenuGroup(title = stringResource(R.string.ctx_group_launch)) {
+                // Group 1: Launch and Game Profile (1:1 STORM DS)
+                ContextMenuGroup(title = stringResource(R.string.v870_ctx_group_launch)) {
                     ContextMenuItem(
                         icon = Icons.Filled.PlayArrow,
                         iconTint = colors.red,
-                        label = stringResource(R.string.ctx_launch),
-                        subtitle = stringResource(R.string.ctx_sub_launch),
+                        label = stringResource(R.string.play),
+                        subtitle = stringResource(R.string.v870_ctx_sub_launch),
                         onClick = onLaunch,
                     )
                     if (gameUpdate != null) {
@@ -2054,83 +2288,64 @@ private fun RomContextDialog(
                     ContextMenuItem(
                         icon = if (rom.isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
                         iconTint = if (rom.isFavorite) WatermelonColors.favoriteStar else colors.text2,
-                        label = stringResource(if (rom.isFavorite) R.string.ctx_fav_remove else R.string.ctx_fav_add),
-                        subtitle = stringResource(R.string.ctx_sub_pin),
+                        label = stringResource(if (rom.isFavorite) R.string.rom_action_unfavorite else R.string.rom_action_favorite),
+                        subtitle = stringResource(R.string.v870_ctx_sub_pin),
                         onClick = onToggleFavorite,
                     )
                     ContextMenuItem(
-                        icon = Icons.Filled.EmojiEvents,
-                        iconTint = Color(0xFFFACC15),
-                        label = stringResource(R.string.ctx_achievements),
-                        subtitle = "RetroAchievements",
-                        onClick = onViewAchievements,
+                        icon = Icons.Filled.Info,
+                        iconTint = colors.green,
+                        label = stringResource(R.string.rom_action_details),
+                        subtitle = stringResource(R.string.v870_ctx_sub_config),
+                        onClick = onOpenDetails,
                     )
-                    if (rom.platform != NativeCore.PLATFORM_GBA) {
-                        val nextCore = when (rom.coreOverride) {
-                            -1 -> NativeCore.CORE_MGBA
-                            NativeCore.CORE_MGBA -> NativeCore.CORE_SAMEBOY
-                            else -> -1
-                        }
-                        val curLabel = when (rom.coreOverride) {
-                            NativeCore.CORE_MGBA -> "mGBA"
-                            NativeCore.CORE_SAMEBOY -> "SameBoy"
-                            else -> stringResource(R.string.auto)
-                        }
-                        ContextMenuItem(
-                            icon = Icons.Filled.Memory,
-                            iconTint = colors.green,
-                            label = stringResource(R.string.ctx_core_fmt, curLabel),
-                            subtitle = "mGBA / SameBoy",
-                            onClick = { onSetCoreOverride(nextCore) },
-                        )
-                    }
                 }
 
                 Spacer(Modifier.height(4.dp))
 
-                // Group 2: Cover and Game Data
-                ContextMenuGroup(title = stringResource(R.string.ctx_group_data)) {
+                // Group 2: Cover and Save Data (1:1 STORM DS)
+                ContextMenuGroup(title = stringResource(R.string.v870_ctx_group_data)) {
                     ContextMenuItem(
-                        icon = Icons.Filled.Tune,
+                        icon = Icons.Filled.Share,
                         iconTint = colors.text2,
-                        label = stringResource(R.string.ctx_patch),
-                        subtitle = ".ips / .ups / .bps",
-                        onClick = onPickSoftPatch,
+                        label = stringResource(R.string.rom_action_send_save_file),
+                        subtitle = stringResource(R.string.v870_ctx_sub_backup_sav),
+                        onClick = onSendSaveFile,
                     )
                     ContextMenuItem(
-                        icon = Icons.Filled.Refresh,
+                        icon = Icons.Filled.Download,
                         iconTint = colors.text2,
-                        label = stringResource(R.string.ctx_refresh_cover),
-                        subtitle = stringResource(R.string.ctx_sub_refresh_cover),
-                        onClick = onRefreshBoxArt,
+                        label = stringResource(R.string.rom_action_import_save_file),
+                        subtitle = stringResource(R.string.v870_ctx_sub_restore_sav),
+                        onClick = onImportSaveFile,
                     )
                     ContextMenuItem(
                         icon = Icons.Filled.Image,
                         iconTint = colors.text2,
-                        label = stringResource(R.string.ctx_custom_cover),
-                        subtitle = stringResource(R.string.ctx_sub_set_cover),
+                        label = stringResource(R.string.custom_cover_pick),
+                        subtitle = stringResource(R.string.v870_ctx_sub_set_cover),
                         onClick = onPickCustomCover,
                     )
-                    if (!boxArtPath.isNullOrBlank()) {
+                    if (hasCustomCover) {
                         ContextMenuItem(
-                            icon = Icons.Filled.Image,
-                            iconTint = colors.green,
-                            label = stringResource(R.string.ctx_view_cover),
-                            subtitle = null,
-                            onClick = { onViewCover(boxArtPath) },
+                            icon = Icons.Filled.Delete,
+                            iconTint = colors.red,
+                            label = stringResource(R.string.custom_cover_reset),
+                            subtitle = stringResource(R.string.v870_ctx_sub_reset_cover),
+                            onClick = onClearCustomCover,
                         )
                     }
                 }
 
                 Spacer(Modifier.height(4.dp))
 
-                // Group 3: Technical Specs
-                ContextMenuGroup(title = stringResource(R.string.ctx_group_tech)) {
+                // Group 3: Technical Specs (1:1 STORM DS)
+                ContextMenuGroup(title = stringResource(R.string.v870_ctx_group_tech)) {
                     ContextMenuItem(
                         icon = Icons.Filled.Info,
                         iconTint = colors.green,
                         label = stringResource(R.string.rom_technical_info_title),
-                        subtitle = stringResource(R.string.ctx_sub_tech),
+                        subtitle = stringResource(R.string.v870_ctx_sub_tech),
                         onClick = onShowInfo,
                     )
                 }
@@ -2181,16 +2396,24 @@ private fun ContextMenuItem(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+            .padding(horizontal = 12.dp, vertical = 7.dp),
     ) {
-        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(12.dp))
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(colors.surface2),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
+        }
+        Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
                 color = colors.text,
                 fontFamily = SpaceGrotesk,
-                fontSize = 13.5.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -2200,7 +2423,8 @@ private fun ContextMenuItem(
                     text = subtitle,
                     color = colors.text3,
                     fontFamily = Manrope,
-                    fontSize = 11.sp,
+                    fontSize = 10.5.sp,
+                    lineHeight = 12.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

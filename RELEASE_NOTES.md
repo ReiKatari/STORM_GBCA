@@ -1,3 +1,91 @@
+# STORM GBCA 1.9.4
+
+## Русский
+- **Полный 1:1 визуальный паритет главного экрана со STORM DS:** приведены к эталону `STORM DS` карточка быстрого продолжения `QuickResumeBannerCard` в портретном и альбомном режимах, полка недавних игр, контрастные бейджи и плашки платформ `StormCoverPlatformPill` (`GBA`, `GBC`, `GB`, `SGB`) и единая цветовая иерархия всех 9 тем.
+- **Обновлённые карточки сетки и строки списка ROM:** карточки переведены на пропорции `512:458`, чистую обложку без перекрытия текста при загруженном арте, верхний правый стек из звезды избранного, циановой версии и золотого бейджа `RA`; строки списка получили `54.dp` обложку с угловыми иконками, правый стек цветных пилюль `StormColorPill` и кнопку прямого перехода в карточку игры.
+- **Новый экран информации об игре с 5 вкладками (`RomDetailsActivity`):** добавлены компактная шапка с кнопкой быстрого запуска, вкладки `Обзор` (`HeroShowcaseCard`, `Play`, `Сохранения`, `Обложка`, `Избранное` и технический паспорт), `Конфигурация` (своё имя, выбор ядра `mGBA`/`SameBoy`, мягкие патчи, сброс статистики), `Читы` (полное управление локальными чит-кодами), `Достижения` (список и фильтры RetroAchievements) и `Офлайн` (очередь синхронизации).
+- **Полноэкранный просмотр и экспорт обложек (`FullScreenCoverDialog`):** масштабирование щипком и двойным нажатием, сохранение обложки в `PNG`/`JPG`/`WEBP` в `Pictures/STORM_GBCA`, выбор и сброс пользовательской обложки, а также экспорт и импорт `.sav` из меню долгого нажатия и карточки игры.
+- **Меню долгого нажатия по игре и витрина STORM GAMES WORLD в стиле STORM DS:** переработано контекстное меню (`32.dp` иконки в скруглённых контейнерах и 3 структурированных блока), а карточки и панель деталей в `STORM GAMES WORLD` полностью выровнены по пропорциям и цветным плашкам `STORM DS`.
+
+## English
+- **Full 1:1 STORM DS Visual Parity on Main Screen:** aligned `QuickResumeBannerCard` across portrait and landscape shelves, recent games shelf styling, high-contrast solid `StormCoverPlatformPill` platform badges (`GBA`, `GBC`, `GB`, `SGB`), and exact text/surface contrast hierarchy across all 9 themes.
+- **Updated ROM Grid Cards & List Rows:** switched grid cards to `512:458` box-art aspect ratio, clean artwork without dark bottom text overlays when cover art is loaded, and top-right star, cyan version, and gold `RA` stack; updated list rows with `54.dp` corner-badged covers, stacked `StormColorPill` metadata, and direct `MoreVert` entry to Game Details.
+- **New 5-Tab Game Details Screen (`RomDetailsActivity`):** added compact quick-launch top bar, `Overview` tab (`HeroShowcaseCard`, `Play`, `Saves`, `Cover`, `Favorites`, and collapsible tech passport), `Configuration` tab (custom display title, per-ROM `mGBA`/`SameBoy` override, soft patches, stats reset), `Cheats` tab, `Achievements` tab (RetroAchievements progress & filters), and `Offline` sync queue tab.
+- **Full-Screen Cover Viewer & Save File Management (`FullScreenCoverDialog`):** added pinch-to-zoom cover viewer with `PNG`/`JPG`/`WEBP` export to `Pictures/STORM_GBCA`, custom cover picker/reset, and direct `.sav` export and validated import from both the long-press context menu and Game Details.
+- **STORM DS-Style Context Menu & STORM GAMES WORLD Polish:** reworked `RomContextDialog` into 3 bordered groups with `32.dp` rounded icon tiles and aligned `STORM GAMES WORLD` cover aspect ratio and platform pill styling with `STORM DS`.
+
+## Deutsch
+- **Vollständige 1:1-UI-Parität des Hauptbildschirms mit STORM DS:** `QuickResumeBannerCard` für Hoch- und Querformat, die Leiste „Weiterspielen“, kontraststarke `StormCoverPlatformPill`-Plattform-Badges (`GBA`, `GBC`, `GB`, `SGB`) und die Farbhierarchie aller 9 Designs wurden exakt an `STORM DS` angeglichen.
+- **Überarbeitete ROM-Karten & Listenansicht:** Rasterkarten nutzen jetzt das `512:458`-Cover-Format ohne störenden Textbalken bei geladenem Cover sowie Stern, cyanfarbene Version und goldenes `RA`-Abzeichen oben rechts; Listeneinträge bieten `54.dp`-Cover, gestapelte `StormColorPill`-Metadaten und direkten Zugriff auf die Spieldetails.
+- **Neuer Bildschirm für Spieldetails mit 5 Tabs (`RomDetailsActivity`):** Übersicht (`HeroShowcaseCard`, Spielen, Speicherstände, Cover, Favoriten, technischer Pass), Konfiguration (eigener Name, Kern-Auswahl `mGBA`/`SameBoy`, Soft-Patch, Statistik-Reset), Cheats, RetroAchievements-Erfolge mit Filtern und Offline-Warteschlange.
+- **Vollbild-Cover-Betrachter & `.sav`-Verwaltung (`FullScreenCoverDialog`):** Zoom per Geste/Doppeltipp, Export als `PNG`/`JPG`/`WEBP` nach `Pictures/STORM_GBCA`, eigenes Cover wählen/zurücksetzen sowie `.sav`-Export und -Import direkt im Kontextmenü und in den Spieldetails.
+- **Kontextmenü & STORM GAMES WORLD im STORM DS-Look:** `RomContextDialog` mit 3 gerahmten Gruppen und `32.dp`-Icon-Feldern neu aufgebaut; Seitenverhältnis und Plattform-Pills in `STORM GAMES WORLD` exakt an `STORM DS` angepasst.
+
+## Español
+- **Paridad visual 1:1 con STORM DS en la pantalla principal:** tarjeta `QuickResumeBannerCard` en vertical y horizontal, estante de juego reciente, insignias sólidas `StormCoverPlatformPill` (`GBA`, `GBC`, `GB`, `SGB`) y jerarquía exacta de contraste en los 9 temas.
+- **Tarjetas y filas ROM actualizadas:** proporción `512:458` en cuadrícula con carátula limpia sin banda oscura inferior cuando hay imagen cargada, pila superior derecha (favorito, versión cian, trofeo `RA`) y filas de lista con carátula de `54.dp`, píldoras `StormColorPill` y botón directo a Detalles del juego.
+- **Nueva pantalla de detalles del juego con 5 pestañas (`RomDetailsActivity`):** barra superior compacta y pestañas `Resumen` (`HeroShowcaseCard`, Jugar, Guardados, Carátula, Favoritos y ficha técnica), `Configuración` (nombre personalizado, núcleo `mGBA`/`SameBoy`, parches, reinicio de estadísticas), `Trucos`, `Logros` (RetroAchievements) y `Sin conexión`.
+- **Visor de carátula a pantalla completa y gestión `.sav` (`FullScreenCoverDialog`):** zoom táctil, guardado en `PNG`/`JPG`/`WEBP` en `Pictures/STORM_GBCA`, carátula personalizada y exportación/importación `.sav` desde menú largo y Detalles.
+- **Menú contextual y STORM GAMES WORLD estilo STORM DS:** menú `RomContextDialog` en 3 bloques con cajas de iconos de `32.dp` y ajuste de proporciones e insignias en `STORM GAMES WORLD`.
+
+## Français
+- **Parité visuelle 1:1 avec STORM DS sur l'écran principal :** ajout de `QuickResumeBannerCard` en portrait et paysage, étagère de reprise, pastilles `StormCoverPlatformPill` (`GBA`, `GBC`, `GB`, `SGB`) et hiérarchie de contraste alignée sur les 9 thèmes.
+- **Cartes en grille et lignes de liste ROM refondues :** format `512:458` avec jaquette épurée sans bande sombre lorsque l'image est chargée, pile en haut à droite (favori, version cyan, trophée `RA`) et lignes de liste avec jaquette `54.dp`, pastilles `StormColorPill` et accès direct aux détails du jeu.
+- **Nouvel écran Détails du jeu à 5 onglets (`RomDetailsActivity`) :** barre supérieure compacte et onglets `Aperçu` (`HeroShowcaseCard`, Jouer, Sauvegardes, Pochette, Favoris, passeport technique), `Configuration` (titre personnalisé, cœur `mGBA`/`SameBoy`, patchs, réinitialisation stats), `Codes`, `Succès` (RetroAchievements) et `Hors ligne`.
+- **Visionneuse de jaquette plein écran et gestion `.sav` (`FullScreenCoverDialog`) :** zoom par pincement, export `PNG`/`JPG`/`WEBP` vers `Pictures/STORM_GBCA`, jaquette personnalisée et partage/import `.sav` depuis le menu contextuel et les Détails.
+- **Menu contextuel et STORM GAMES WORLD façon STORM DS :** `RomContextDialog` réorganisé en 3 groupes encadrés avec icônes `32.dp` et alignement complet des ratios et pastilles de `STORM GAMES WORLD`.
+
+## Bahasa Indonesia
+- **Kesetaraan Visual 1:1 dengan STORM DS di Layar Utama:** menyelaraskan `QuickResumeBannerCard` di mode potret & lanskap, rak lanjutkan bermain, lencana platform `StormCoverPlatformPill` (`GBA`, `GBC`, `GB`, `SGB`), dan kontras di seluruh 9 tema.
+- **Kartu Grid & Baris Daftar ROM Baru:** rasio sampul `512:458` yang bersih tanpa bilah teks gelap saat gambar sampul dimuat, tumpukan bintang favorit, versi cyan, dan `RA` emas di kanan atas, serta baris daftar dengan sampul `54.dp` dan tombol langsung ke Detail Game.
+- **Layar Detail Game 5 Tab Baru (`RomDetailsActivity`):** bilah atas ringkas plus tab `Ringkasan` (`HeroShowcaseCard`, Main, Save, Sampul, Favorit, paspor teknis), `Konfigurasi` (judul kustom, inti `mGBA`/`SameBoy`, patch, reset statistik), `Cheat`, `Pencapaian` (RetroAchievements), dan antrean sinkronisasi `Offline`.
+- **Penampil Sampul Layar Penuh & Pengelola `.sav` (`FullScreenCoverDialog`):** zoom sentuh, ekspor gambar `PNG`/`JPG`/`WEBP` ke `Pictures/STORM_GBCA`, ganti/reset sampul kustom, serta ekspor/impor `.sav` langsung dari menu tekan lama dan Detail Game.
+- **Menu Konteks & STORM GAMES WORLD Gaya STORM DS:** `RomContextDialog` ditata ulang dalam 3 grup berbingkai dengan kotak ikon `32.dp`, serta rasio dan lencana `STORM GAMES WORLD` disamakan penuh dengan `STORM DS`.
+
+## Italiano
+- **Parità visiva 1:1 con STORM DS nella schermata principale:** allineati `QuickResumeBannerCard` in verticale e orizzontale, ripiano Continua a giocare, badge solidi `StormCoverPlatformPill` (`GBA`, `GBC`, `GB`, `SGB`) e gerarchia cromatica su tutti i 9 temi.
+- **Schede griglia e righe elenco ROM rinnovate:** proporzioni `512:458` con copertina pulita senza barra scura inferiore a immagine caricata, pila in alto a destra (preferiti, versione ciano, trofeo `RA`) e righe elenco con copertina `54.dp`, pillole `StormColorPill` e apertura diretta dei Dettagli gioco.
+- **Nuova schermata Dettagli gioco a 5 schede (`RomDetailsActivity`):** barra compatta con avvio rapido e schede `Panoramica` (`HeroShowcaseCard`, Gioca, Salvataggi, Copertina, Preferiti, passaporto tecnico), `Configurazione` (nome personalizzato, core `mGBA`/`SameBoy`, patch, reset statistiche), `Trucchi`, `Obiettivi` (RetroAchievements) e `Offline`.
+- **Visualizzatore copertina a schermo intero e gestione `.sav` (`FullScreenCoverDialog`):** pinch-to-zoom, esportazione `PNG`/`JPG`/`WEBP` in `Pictures/STORM_GBCA`, scelta/ripristino copertina personalizzata ed esportazione/importazione `.sav` dal menu contestuale e dai Dettagli.
+- **Menu contestuale e STORM GAMES WORLD stile STORM DS:** `RomContextDialog` riorganizzato in 3 gruppi con riquadri icona da `32.dp` e allineamento di proporzioni e pillole piattaforma in `STORM GAMES WORLD`.
+
+## 日本語
+- **メイン画面の STORM DS 完全 1:1 ビジュアル統一:** 縦向き・横向き両対応の `QuickResumeBannerCard`、最近遊んだゲーム棚、高コントラストな `StormCoverPlatformPill`（`GBA`, `GBC`, `GB`, `SGB`）、全9テーマの配色階層を `STORM DS` と統一しました。
+- **ROM グリッドカードとリスト行の刷新:** ボックスアートを読み込んだカードは `512:458` 比率で下部の黒い文字帯を出さず綺麗にアートワークを表示し、右上にお気に入り星・シアン版数・金色 `RA` バッジを配置。リスト行は `54.dp` カバーと `StormColorPill`、詳細画面への直接ボタンを備えます。
+- **5タブ対応ゲーム詳細画面 (`RomDetailsActivity`) を新設:** クイック起動バー付きトップバーに加え、「概要」「設定」「チート」「実績 (RetroAchievements)」「オフライン同期キュー」の5タブを実装しました。
+- **フルスクリーンカバー表示と `.sav` 管理 (`FullScreenCoverDialog`):** ピンチ拡大縮小、`PNG`/`JPG`/`WEBP` での `Pictures/STORM_GBCA` への保存、カスタムカバー変更/初期化、長押しメニューおよび詳細画面からの `.sav` エクスポート・インポートに対応しました。
+- **コンテキストメニューと STORM GAMES WORLD の STORM DS 準拠仕上げ:** `32.dp` 角丸アイコンボックス付き3グループ構成の `RomContextDialog` を実装し、`STORM GAMES WORLD` のカバー比率とプラットフォームピルも `STORM DS` と統一しました。
+
+## Português
+- **Paridade visual 1:1 com STORM DS na tela inicial:** cartão `QuickResumeBannerCard` em retrato e paisagem, prateleira de jogos recentes, emblemas sólidos `StormCoverPlatformPill` (`GBA`, `GBC`, `GB`, `SGB`) e hierarquia de contraste em todos os 9 temas.
+- **Cartões de grade e linhas da lista ROM atualizados:** proporção `512:458` com capa limpa sem tarja escura ao carregar a arte, pilha no canto superior direito (favorito, versão ciano, troféu `RA`) e linhas de lista com capa `54.dp`, pílulas `StormColorPill` e acesso direto aos Detalhes do jogo.
+- **Nova tela de Detalhes do jogo com 5 abas (`RomDetailsActivity`):** barra superior compacta e abas `Visão geral` (`HeroShowcaseCard`, Jogar, Saves, Capa, Favoritos e ficha técnica), `Configuração` (título personalizado, núcleo `mGBA`/`SameBoy`, patches, zerar estatísticas), `Trapaças`, `Conquistas` (RetroAchievements) e `Offline`.
+- **Visualizador de capa em tela cheia e saves `.sav` (`FullScreenCoverDialog`):** zoom por pinça, salvar em `PNG`/`JPG`/`WEBP` em `Pictures/STORM_GBCA`, capa personalizada e exportar/importar `.sav` pelo menu de toque longo e Detalhes.
+- **Menu de contexto e STORM GAMES WORLD no padrão STORM DS:** `RomContextDialog` reestruturado em 3 grupos com caixas de ícone de `32.dp` e proporções/emblemas de plataforma do `STORM GAMES WORLD` idênticos ao `STORM DS`.
+
+## 简体中文
+- **主界面与 STORM DS 1:1 视觉对齐:** 在竖屏与横屏下统一接入 `QuickResumeBannerCard` 快速继续卡片、最近游玩列表、高对比度 `StormCoverPlatformPill` 平台徽章（`GBA`、`GBC`、`GB`、`SGB`）以及全部 9 套主题的文字与背景对比层级。
+- **焕新 ROM 网格卡片与列表行:** 网格卡片采用 `512:458` 比例，加载封面后保持画面纯净无底部黑条遮挡，右上角纵向排列收藏星标、青色版本号与金色 `RA` 徽章；列表行配备 `54.dp` 带角标封面、`StormColorPill` 彩色标签及直达游戏详情按钮。
+- **全新 5 标签页游戏详情界面 (`RomDetailsActivity`):** 顶部配备快捷启动栏，内含 `概览`（`HeroShowcaseCard`、启动、存档、封面、收藏与技术护照）、`配置`（自定义名称、`mGBA`/`SameBoy` 核心覆写、软补丁、重置统计）、`作弊码`、`成就`（RetroAchievements 进度与筛选）和 `离线队列` 五大标签页。
+- **全屏封面查看器与 `.sav` 存档管理 (`FullScreenCoverDialog`):** 支持双指缩放与双击放大，可保存 `PNG`/`JPG`/`WEBP` 至 `Pictures/STORM_GBCA`，支持更换/重置自定义封面，并在长按菜单与详情页直接导出或校验导入 `.sav` 存档。
+- **STORM DS 风格长按菜单与 STORM GAMES WORLD 细节统一:** `RomContextDialog` 重构为带 `32.dp` 圆角图标底框的三组卡片结构，同时将 `STORM GAMES WORLD` 的封面比例与平台角标统一至 `STORM DS` 规范。
+
+## 한국어
+- **메인 화면과 STORM DS 1:1 완벽 시각 동기화:** 세로·가로 모드 모두에서 `QuickResumeBannerCard` 빠른 이어하기 카드, 최근 플레이 선반, 고대비 `StormCoverPlatformPill` 플랫폼 배지(`GBA`, `GBC`, `GB`, `SGB`), 9개 테마의 명암 계층을 `STORM DS`와 1:1로 맞췄습니다.
+- **개편된 ROM 그리드 카드 및 목록 행:** 표지가 로드된 그리드 카드는 하단 검은 텍스트 바 없이 `512:458` 비율의 깔끔한 아트워크를 유지하며 우측 상단에 즐겨찾기 별·청록 버전·금색 `RA` 배지를 배치했고, 목록 행은 `54.dp` 코너 배지 표지와 `StormColorPill` 정보, 상세 화면 바로가기 버튼을 제공합니다.
+- **새로운 5탭 게임 상세 화면 (`RomDetailsActivity`):** 빠른 실행 상단 바 및 `개요`(`HeroShowcaseCard`, 실행, 세이브, 커버, 즐겨찾기, 기술 여권), `설정`(사용자 이름, `mGBA`/`SameBoy` 코어, 패치, 통계 초기화), `치트`, `업적`(RetroAchievements), `오프라인` 대기열 탭을 추가했습니다.
+- **전체 화면 커버 뷰어 및 `.sav` 관리 (`FullScreenCoverDialog`):** 핀치 줌 확대·축소, `Pictures/STORM_GBCA` 폴더에 `PNG`/`JPG`/`WEBP` 저장, 사용자 지정 커버 선택/초기화, 길게 누르기 메뉴와 상세 화면에서 `.sav` 내보내기 및 검증 가져오기를 지원합니다.
+- **STORM DS 스타일 컨텍스트 메뉴 및 STORM GAMES WORLD 정밀 마감:** `32.dp` 둥근 아이콘 박스가 적용된 3개 그룹형 `RomContextDialog`와 `STORM GAMES WORLD` 커버 비율·플랫폼 배지를 `STORM DS` 규격에 맞게 통일했습니다.
+
+## हिन्दी
+- **मुख्य स्क्रीन का STORM DS के साथ 1:1 विज़ुअल सामंजस्य:** पोर्ट्रेट और लैंडस्केप में `QuickResumeBannerCard`, हाल ही में खेले गए गेम्स शेल्फ़, उच्च-कंट्रास्ट `StormCoverPlatformPill` बैज (`GBA`, `GBC`, `GB`, `SGB`) और सभी 9 थीम का रंग पदानुक्रम `STORM DS` जैसा बनाया गया।
+- **नए ROM ग्रिड कार्ड और लिस्ट पंक्तियाँ:** `512:458` अनुपात में कवर लोड होने पर बिना नीचे काली पट्टी के साफ कवर आर्ट, शीर्ष-दाएँ में पसंदीदा तारा, सियान संस्करण और गोल्ड `RA` बैज; लिस्ट पंक्तियों में `54.dp` कवर, `StormColorPill` मेटाडेटा और गेम विवरण का सीधा बटन जोड़ा गया।
+- **5-टैब वाली नई गेम विवरण स्क्रीन (`RomDetailsActivity`):** क्विक-लॉन्च टॉप बार और `सारांश` (`HeroShowcaseCard`, प्ले, सेव, कवर, पसंदीदा, तकनीकी पासपोर्ट), `कॉन्फ़िगरेशन` (कस्टम नाम, `mGBA`/`SameBoy` कोर, सॉफ्ट पैच, आँकड़े रीसेट), `चीट्स`, `उपलब्धियाँ` (RetroAchievements) और `ऑफ़लाइन` सिंक कतार टैब जोड़े गए।
+- **फ़ुल-स्क्रीन कवर व्यूअर और `.sav` प्रबंधन (`FullScreenCoverDialog`):** पिंच-टू-ज़ूम, `Pictures/STORM_GBCA` में `PNG`/`JPG`/`WEBP` सेव, कस्टम कवर चुनना/रीसेट करना और लॉन्ग-प्रेस मेनू व विवरण से `.sav` एक्सपोर्ट/इम्पोर्ट जोड़ा गया।
+- **STORM DS-शैली संदर्भ मेनू और STORM GAMES WORLD पॉलिश:** `32.dp` गोलाकार आइकन बॉक्स वाले 3-समूह `RomContextDialog` और `STORM GAMES WORLD` के कवर अनुपात व प्लेटफ़ॉर्म पिल `STORM DS` के अनुरूप किए गए।
+
+---
+
 # STORM GBCA 1.9.3
 
 ## Русский

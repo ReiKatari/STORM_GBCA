@@ -197,6 +197,7 @@ data class RomEntry(
     val isFavorite: Boolean = false,
     val coreOverride: Int = -1, // -1 = auto/global, 0 = mGBA, 1 = SameBoy
     val softPatchUri: String = "",
+    val customName: String = "",
     val lastPlayedEpochMs: Long = 0L,
     val totalPlaySeconds: Long = 0L,
 ) {
@@ -233,7 +234,9 @@ data class RomEntry(
     }
 
     fun formattedTitle(useInternalTitle: Boolean): String =
-        if (useInternalTitle && internalTitle.isNotBlank()) internalTitle else displayTitle
+        customName.trim().ifBlank {
+            if (useInternalTitle && internalTitle.isNotBlank()) internalTitle else displayTitle
+        }
 
     val hasRtc: Boolean get() = (hwFlags and NativeCore.HW_RTC) != 0
     val hasRumble: Boolean get() = (hwFlags and NativeCore.HW_RUMBLE) != 0

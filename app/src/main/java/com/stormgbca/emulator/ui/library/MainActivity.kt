@@ -7,12 +7,32 @@ import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.Surface
+import androidx.compose.material.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.stormgbca.emulator.R
 import com.stormgbca.emulator.data.BoxArtRepository
@@ -20,6 +40,7 @@ import com.stormgbca.emulator.data.GbcaPrefs
 import com.stormgbca.emulator.data.RaGameSession
 import com.stormgbca.emulator.data.RetroAchievementsClient
 import com.stormgbca.emulator.data.RomRepository
+import com.stormgbca.emulator.data.RomSaveFileManager
 import com.stormgbca.emulator.data.ShaderRepository
 import com.stormgbca.emulator.model.RomEntry
 import com.stormgbca.emulator.model.RomFilter
@@ -28,14 +49,19 @@ import com.stormgbca.emulator.model.RomViewMode
 import com.stormgbca.emulator.sgw.SgwCatalogRepository
 import com.stormgbca.emulator.sgw.SgwInstalledMeta
 import com.stormgbca.emulator.sgw.SgwVersionMatcher
+import com.stormgbca.emulator.ui.common.StormModalDialog
 import com.stormgbca.emulator.ui.emulator.EmulatorActivity
 import com.stormgbca.emulator.ui.ra.GameAchievementsDialog
 import com.stormgbca.emulator.ui.ra.RetroAchievementsAccountDialog
+import com.stormgbca.emulator.ui.romdetails.RomDetailsActivity
 import com.stormgbca.emulator.ui.settings.SettingsActivity
 import com.stormgbca.emulator.ui.sgw.SgwStoreTab
 import com.stormgbca.emulator.ui.sgw.StormGamesWorldActivity
 import com.stormgbca.emulator.ui.theme.AppThemeManager
+import com.stormgbca.emulator.ui.theme.Manrope
+import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.StormWatermelonTheme
+import com.stormgbca.emulator.ui.theme.watermelon
 import com.stormgbca.emulator.update.StormUpdateDialog
 import com.stormgbca.emulator.update.StormUpdateMirrorClient
 import com.stormgbca.emulator.update.UpdateCheckResult
@@ -77,6 +103,10 @@ class MainActivity : AppCompatActivity() {
     private var sgwUpdateCheckJob: Job? = null
     private var pendingPatchRom: RomEntry? = null
     private var pendingCoverRom: RomEntry? = null
+    private var pendingImportSaveTargetRom: RomEntry? = null
+    private val pendingImportSaveConfirmState = mutableStateOf<Pair<RomEntry, Uri>?>(null)
+    private val quickResumeHasSaveState = mutableStateOf(false)
+    private val quickResumeTimestampState = mutableStateOf<Long?>(null)
 
     private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -119,8 +149,19 @@ class MainActivity : AppCompatActivity() {
                 val saved = BoxArtRepository.saveCustomCover(this@MainActivity, rom, uri)
                 if (saved != null) {
                     boxArtMap[rom.uriString] = saved
+                    Toast.makeText(this@MainActivity, getString(R.string.custom_cover_updated), Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this@MainActivity, getString(R.string.custom_cover_error), Toast.LENGTH_SHORT).show()
                 }
             }
+        }
+    }
+
+    private val saveImportPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val rom = pendingImportSaveTargetRom ?: return@registerForActivityResult
+        pendingImportSaveTargetRom = null
+        if (uri != null) {
+            pendingImportSaveConfirmState.value = rom to uri
         }
     }
 
@@ -210,15 +251,40 @@ class MainActivity : AppCompatActivity() {
                     preloadCovers(romsState.value, coreCfg.showLibretroCovers, coreCfg.showRaCovers)
                 }
 
-                // Refresh local saves/states index for HAS_SAVES filter
-                LaunchedEffect(romsState.value) {
-                    val savedUris = withContext(Dispatchers.IO) {
-                        romsState.value.filter { rom ->
+                // Refresh local saves/states index for HAS_SAVES filter + Quick Resume card metadata
+                LaunchedEffect(romsState.value, continuePlayingRoms) {
+                    val (savedUris, qrHasSave, qrTimestamp) = withContext(Dispatchers.IO) {
+                        val set = romsState.value.filter { rom ->
                             RomRepository.getSramFile(this@MainActivity, rom).exists() ||
                                 (0..10).any { slot -> RomRepository.getStateFile(this@MainActivity, rom, slot).exists() }
                         }.mapTo(HashSet()) { it.uriString }
+
+                        val topRom = continuePlayingRoms.firstOrNull()
+                        var hasQuickSave = false
+                        var quickTs: Long? = null
+                        if (topRom != null) {
+                            val activeSlot = GbcaPrefs.getActiveQuickSlot()
+                            val candidateFiles = listOf(
+                                RomRepository.getStateFile(this@MainActivity, topRom, 0),
+                                RomRepository.getStateFile(this@MainActivity, topRom, activeSlot),
+                            ).filter { it.isFile && it.length() > 0L }
+                            val newest = candidateFiles.maxByOrNull { it.lastModified() }
+                            if (newest != null) {
+                                hasQuickSave = true
+                                quickTs = newest.lastModified()
+                            } else {
+                                val sram = RomRepository.getSramFile(this@MainActivity, topRom)
+                                if (sram.isFile && sram.length() > 0L) {
+                                    hasQuickSave = true
+                                    quickTs = sram.lastModified()
+                                }
+                            }
+                        }
+                        Triple(set, hasQuickSave, quickTs)
                     }
                     romsWithSavesState.value = savedUris
+                    quickResumeHasSaveState.value = qrHasSave
+                    quickResumeTimestampState.value = qrTimestamp
                 }
 
                 // Verify real RetroAchievements game support per ROM when RA badge or RA filter is used
@@ -231,6 +297,8 @@ class MainActivity : AppCompatActivity() {
                 RomBrowserScreen(
                     roms = filteredRoms,
                     continuePlayingRoms = continuePlayingRoms,
+                    quickResumeHasSave = quickResumeHasSaveState.value,
+                    quickResumeSaveTimestampMs = quickResumeTimestampState.value,
                     boxArtMap = boxArtMap,
                     installedMetaByUri = installedMetaByUriState.value,
                     confirmedRaHashes = confirmedRaHashesState.value,
@@ -292,6 +360,9 @@ class MainActivity : AppCompatActivity() {
                     onOpenSettings = { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) },
                     onOpenUpdateDialog = { showUpdateDialogState.value = true },
                     onLaunchRom = { launchRom(it) },
+                    onOpenRomDetails = { rom ->
+                        startActivity(RomDetailsActivity.createIntent(this@MainActivity, rom))
+                    },
                     onToggleFavorite = { rom ->
                         val updated = romsState.value.map {
                             if (it.uriString == rom.uriString) it.copy(isFavorite = !it.isFavorite) else it
@@ -299,42 +370,115 @@ class MainActivity : AppCompatActivity() {
                         romsState.value = updated
                         GbcaPrefs.saveCachedRoms(updated)
                     },
-                    onSetCoreOverride = { rom, ov ->
-                        val updated = romsState.value.map {
-                            if (it.uriString == rom.uriString) it.copy(coreOverride = ov) else it
-                        }
-                        romsState.value = updated
-                        GbcaPrefs.saveCachedRoms(updated)
+                    onSendSaveFile = { rom ->
+                        RomSaveFileManager.shareSaveFile(this@MainActivity, rom)
                     },
-                    onPickSoftPatch = { rom ->
-                        pendingPatchRom = rom
-                        patchPicker.launch(arrayOf("*/*"))
-                    },
-                    onRefreshBoxArt = { rom ->
-                        lifecycleScope.launch {
-                            val path = BoxArtRepository.fetchOrGetBoxArt(
-                                this@MainActivity,
-                                rom,
-                                useLibretro = true,
-                                useRa = GbcaPrefs.coreConfigState.value.showRaCovers,
-                                forceRefresh = true,
-                            )
-                            if (path != null) {
-                                boxArtMap[rom.uriString] = path
-                                Toast.makeText(this@MainActivity, getString(R.string.toast_cover_updated), Toast.LENGTH_SHORT).show()
-                            } else {
-                                Toast.makeText(this@MainActivity, getString(R.string.toast_cover_not_found), Toast.LENGTH_SHORT).show()
-                            }
-                        }
+                    onImportSaveFile = { rom ->
+                        pendingImportSaveTargetRom = rom
+                        saveImportPicker.launch(arrayOf("*/*"))
                     },
                     onPickCustomCover = { rom ->
                         pendingCoverRom = rom
                         coverPicker.launch(arrayOf("image/*"))
                     },
-                    onViewRomAchievements = { rom ->
-                        openRomAchievements(rom)
+                    onClearCustomCover = { rom ->
+                        lifecycleScope.launch {
+                            val removed = withContext(Dispatchers.IO) {
+                                BoxArtRepository.clearCustomCover(this@MainActivity, rom)
+                            }
+                            val cfg = GbcaPrefs.coreConfigState.value
+                            val fallback = withContext(Dispatchers.IO) {
+                                BoxArtRepository.getCachedBoxArtPath(
+                                    this@MainActivity,
+                                    rom,
+                                    allowLibretro = cfg.showLibretroCovers,
+                                    allowRa = cfg.showRaCovers,
+                                )
+                            }
+                            if (fallback != null) {
+                                boxArtMap[rom.uriString] = fallback
+                            } else {
+                                boxArtMap.remove(rom.uriString)
+                            }
+                            if (removed) {
+                                Toast.makeText(this@MainActivity, getString(R.string.custom_cover_removed), Toast.LENGTH_SHORT).show()
+                            }
+                        }
                     },
+                    hasCustomCover = { rom -> BoxArtRepository.hasCustomCover(this@MainActivity, rom) },
                 )
+
+                pendingImportSaveConfirmState.value?.let { (targetRom, importUri) ->
+                    val colors = watermelon
+                    val title = targetRom.formattedTitle(coreCfg.romDisplayNameMode == 1)
+                    StormModalDialog(
+                        onDismissRequest = { pendingImportSaveConfirmState.value = null },
+                        showBottomBackButton = true,
+                        maxWidth = 390.dp,
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = colors.surface,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .border(1.dp, colors.line, RoundedCornerShape(16.dp)),
+                        ) {
+                            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(
+                                    text = stringResource(R.string.rom_save_file_import_title),
+                                    color = colors.text,
+                                    fontFamily = SpaceGrotesk,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    text = stringResource(R.string.rom_save_file_import_message, title),
+                                    color = colors.text2,
+                                    fontFamily = Manrope,
+                                    fontSize = 13.sp,
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(colors.surface2)
+                                            .clickable { pendingImportSaveConfirmState.value = null }
+                                            .padding(vertical = 10.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(stringResource(R.string.cancel), color = colors.text2, fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold)
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(colors.red)
+                                            .clickable {
+                                                pendingImportSaveConfirmState.value = null
+                                                lifecycleScope.launch {
+                                                    val res = RomSaveFileManager.validateAndImportSaveFile(this@MainActivity, targetRom, importUri)
+                                                    val msgRes = when (res) {
+                                                        RomSaveFileManager.ImportResult.SUCCESS -> {
+                                                            romsWithSavesState.value = romsWithSavesState.value + targetRom.uriString
+                                                            R.string.rom_save_file_import_success
+                                                        }
+                                                        RomSaveFileManager.ImportResult.INVALID_FILE -> R.string.rom_save_file_import_invalid
+                                                        RomSaveFileManager.ImportResult.FAILED -> R.string.rom_save_file_import_failed
+                                                    }
+                                                    Toast.makeText(this@MainActivity, getString(msgRes), Toast.LENGTH_SHORT).show()
+                                                }
+                                            }
+                                            .padding(vertical = 10.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(stringResource(R.string.ok), color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
 
                 if (showRaAccountDialogState.value) {
                     RetroAchievementsAccountDialog(
@@ -405,7 +549,9 @@ class MainActivity : AppCompatActivity() {
         } else {
             val cached = GbcaPrefs.getCachedRoms()
             romsState.value = cached
-            if (GbcaPrefs.coreConfigState.value.autoCheckGameUpdates) {
+            val cfg = GbcaPrefs.coreConfigState.value
+            preloadCovers(cached, cfg.showLibretroCovers, cfg.showRaCovers)
+            if (cfg.autoCheckGameUpdates) {
                 lifecycleScope.launch { SgwCatalogRepository.recomputeUpdates(cached) }
             }
         }

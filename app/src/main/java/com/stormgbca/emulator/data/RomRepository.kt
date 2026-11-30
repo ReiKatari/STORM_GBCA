@@ -240,6 +240,15 @@ object RomRepository {
     fun getStateThumbFile(context: Context, rom: RomEntry, slot: Int): File =
         File(getStateDir(context), "${getRomStorageKey(rom)}_slot$slot.png")
 
+    fun updateRomInCache(uriString: String, transform: (RomEntry) -> RomEntry): List<RomEntry> {
+        val current = GbcaPrefs.getCachedRoms()
+        val updated = current.map { entry ->
+            if (entry.uriString == uriString) transform(entry) else entry
+        }
+        GbcaPrefs.saveCachedRoms(updated)
+        return updated
+    }
+
     private fun detectRegionFallback(fileName: String): String {
         val u = fileName.uppercase()
         return when {

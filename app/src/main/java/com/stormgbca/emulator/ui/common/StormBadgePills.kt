@@ -128,27 +128,35 @@ fun StormColorPill(
     }
 }
 
+const val StormBoxArtAspectRatio = 512f / 458f
+
+fun platformCoverPillColor(platform: Int): Color = when (platform) {
+    ru.stormgames.gbca.NativeCore.PLATFORM_GBA -> Color(0xD90284C7)
+    ru.stormgames.gbca.NativeCore.PLATFORM_GBC -> Color(0xD97C3AED)
+    ru.stormgames.gbca.NativeCore.PLATFORM_SGB -> Color(0xD9D97706)
+    else -> Color(0xD9059669)
+}
+
 @Composable
 fun StormCoverPlatformPill(
     text: String,
     accent: Color,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(4.dp)
+    val bgColor = if (accent.alpha >= 0.8f) accent else accent.copy(alpha = 0.85f)
     Box(
         modifier = modifier
-            .clip(shape)
-            .background(Color(0xD90A101C))
-            .border(0.75.dp, accent.copy(alpha = 0.85f), shape)
-            .padding(horizontal = 4.dp, vertical = 1.dp),
+            .clip(RoundedCornerShape(5.dp))
+            .background(bgColor)
+            .padding(horizontal = 5.dp, vertical = 1.dp),
     ) {
         Text(
             text = text,
-            color = accent,
-            fontFamily = WatermelonMono,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 8.sp,
-            lineHeight = 9.5.sp,
+            color = Color.White,
+            fontFamily = Manrope,
+            fontWeight = FontWeight.Bold,
+            fontSize = 8.5.sp,
+            lineHeight = 10.sp,
             maxLines = 1,
         )
     }

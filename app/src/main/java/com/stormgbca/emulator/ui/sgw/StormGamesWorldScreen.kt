@@ -94,6 +94,7 @@ import com.stormgbca.emulator.sgw.SgwUpdateCandidate
 import com.stormgbca.emulator.sgw.SgwUpdateReason
 import com.stormgbca.emulator.sgw.SgwVersionMatcher
 import com.stormgbca.emulator.ui.common.StormBottomBackBar
+import com.stormgbca.emulator.ui.common.StormBoxArtAspectRatio
 import com.stormgbca.emulator.ui.common.StormColorPill
 import com.stormgbca.emulator.ui.common.StormCoverPlatformPill
 import com.stormgbca.emulator.ui.common.StormModalDialog
@@ -991,7 +992,7 @@ private fun SgwGameCard(
         Box(
             modifier = Modifier
                 .width(64.dp)
-                .aspectRatio(1f),
+                .aspectRatio(StormBoxArtAspectRatio),
         ) {
             SgwEntryCoverBox(
                 entry = entry,
@@ -1289,7 +1290,7 @@ private fun SgwSelectedDetailsCard(
             Box(
                 modifier = Modifier
                     .width(72.dp)
-                    .aspectRatio(1f),
+                    .aspectRatio(StormBoxArtAspectRatio),
             ) {
                 SgwEntryCoverBox(
                     entry = entry,
@@ -1891,10 +1892,10 @@ private fun SgwEmptyState(
     }
 }
 
-private fun platformShortBadge(platform: SgwPlatform, pills: StormPillPalette): Pair<String, Color> = when (platform) {
-    SgwPlatform.GB -> "GB" to Color(0xFF84CC16)
-    SgwPlatform.GBC -> "GBC" to pills.purpleText
-    SgwPlatform.GBA -> "GBA" to pills.cyanText
+private fun platformShortBadge(platform: SgwPlatform, @Suppress("UNUSED_PARAMETER") pills: StormPillPalette): Pair<String, Color> = when (platform) {
+    SgwPlatform.GB -> "GB" to Color(0xD9059669)
+    SgwPlatform.GBC -> "GBC" to Color(0xD97C3AED)
+    SgwPlatform.GBA -> "GBA" to Color(0xD90284C7)
 }
 
 @Composable

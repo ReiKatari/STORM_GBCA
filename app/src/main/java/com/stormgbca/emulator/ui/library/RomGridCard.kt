@@ -14,8 +14,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -38,7 +36,9 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SystemUpdateAlt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,6 +64,11 @@ import com.stormgbca.emulator.sgw.SgwInstalledMeta
 import com.stormgbca.emulator.sgw.SgwUpdateCandidate
 import com.stormgbca.emulator.sgw.SgwUpdateReason
 import com.stormgbca.emulator.sgw.SgwVersionMatcher
+import com.stormgbca.emulator.ui.common.StormBoxArtAspectRatio
+import com.stormgbca.emulator.ui.common.StormColorPill
+import com.stormgbca.emulator.ui.common.StormCoverPlatformPill
+import com.stormgbca.emulator.ui.common.platformCoverPillColor
+import com.stormgbca.emulator.ui.common.rememberStormPillPalette
 import com.stormgbca.emulator.ui.theme.AppThemeManager
 import com.stormgbca.emulator.ui.theme.Manrope
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
@@ -75,11 +81,11 @@ import java.util.Locale
 import kotlin.math.absoluteValue
 
 fun platformBadgeColors(platform: Int): Pair<Color, Color> = when (platform) {
-    NativeCore.PLATFORM_GB -> Color(0xFF8BAC0F) to Color(0xFF0F1704)
-    NativeCore.PLATFORM_GBC -> Color(0xFF7B42F6) to Color(0xFFFFFFFF)
-    NativeCore.PLATFORM_GBA -> Color(0xFF4F46E5) to Color(0xFFFFFFFF)
-    NativeCore.PLATFORM_SGB -> Color(0xFFF59E0B) to Color(0xFF140C02)
-    else -> Color(0xFF8BAC0F) to Color(0xFF0F1704)
+    NativeCore.PLATFORM_GB -> Color(0xFF059669) to Color.White
+    NativeCore.PLATFORM_GBC -> Color(0xFF7C3AED) to Color.White
+    NativeCore.PLATFORM_GBA -> Color(0xFF0284C7) to Color.White
+    NativeCore.PLATFORM_SGB -> Color(0xFFD97706) to Color.White
+    else -> Color(0xFF059669) to Color.White
 }
 
 fun resolveRomRegionBadge(rom: RomEntry): Pair<String, String> {
@@ -125,7 +131,7 @@ fun formatPlayTime(
     return if (hours > 0L) "${hours}${hoursUnit} ${remMins}${minutesUnit}" else "${remMins}${minutesUnit}"
 }
 
-private fun resolveRomVersionLabel(rom: RomEntry, installedMeta: SgwInstalledMeta?): String {
+fun resolveRomVersionLabel(rom: RomEntry, installedMeta: SgwInstalledMeta?): String {
     val transVer = installedMeta?.translationVersion
         ?.let(SgwVersionMatcher::stripVersionPrefix)
         ?.takeIf { it.isNotBlank() }
@@ -150,23 +156,23 @@ fun RegionBadge(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .clip(RoundedCornerShape(4.dp))
-            .background(Color.Black.copy(alpha = 0.68f))
-            .padding(horizontal = 4.5.dp, vertical = 2.dp),
+            .background(Color.Black.copy(alpha = 0.40f))
+            .padding(horizontal = 4.dp, vertical = 1.5.dp),
     ) {
         Text(
             text = flag,
-            fontSize = 10.sp,
-            lineHeight = 11.sp,
+            fontSize = 10.5.sp,
+            lineHeight = 11.5.sp,
         )
-        Spacer(Modifier.width(2.5.dp))
+        Spacer(Modifier.width(2.dp))
         Text(
             text = code,
-            color = Color(0xFFE2E8F0),
+            color = Color.White,
             fontFamily = WatermelonMono,
             fontSize = 8.sp,
             lineHeight = 9.sp,
             fontWeight = FontWeight.Bold,
-            letterSpacing = 0.4.sp,
+            letterSpacing = 0.5.sp,
         )
     }
 }
@@ -178,16 +184,16 @@ fun PlatformBadge(
     modifier: Modifier = Modifier,
     fontSize: TextUnit = 8.5.sp,
 ) {
-    val (platBg, platFg) = platformBadgeColors(platform)
+    val bgColor = platformCoverPillColor(platform)
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(4.dp))
-            .background(platBg)
+            .background(bgColor)
             .padding(horizontal = 5.dp, vertical = 2.dp),
     ) {
         Text(
             text = label,
-            color = platFg,
+            color = Color.White,
             fontFamily = WatermelonMono,
             fontSize = fontSize,
             lineHeight = fontSize * 1.15f,
@@ -197,17 +203,17 @@ fun PlatformBadge(
 }
 
 @Composable
-private fun RaTrophyBadge(
+fun RaTrophyBadge(
     modifier: Modifier = Modifier,
     fontSize: TextUnit = 8.sp,
-    iconSize: androidx.compose.ui.unit.Dp = 10.dp,
+    iconSize: Dp = 10.dp,
 ) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(4.dp))
-            .background(Color(0xFF0F172A).copy(alpha = 0.85f))
-            .border(0.7.dp, WatermelonColors.gold.copy(alpha = 0.75f), RoundedCornerShape(4.dp))
-            .padding(horizontal = 4.dp, vertical = 2.dp),
+            .background(Color(0xD90F172A))
+            .border(0.7.dp, WatermelonColors.gold.copy(alpha = 0.8f), RoundedCornerShape(4.dp))
+            .padding(horizontal = 4.dp, vertical = 1.5.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
@@ -229,31 +235,12 @@ private fun RaTrophyBadge(
 }
 
 @Composable
-private fun RusTranslatedBadge(modifier: Modifier = Modifier) {
-    val colors = watermelon
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(4.dp))
-            .background(colors.green)
-            .padding(horizontal = 4.5.dp, vertical = 2.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.sgw_badge_rus),
-            color = Color(0xFF05060A),
-            fontFamily = WatermelonMono,
-            fontSize = 8.sp,
-            fontWeight = FontWeight.ExtraBold,
-        )
-    }
-}
-
-@Composable
-private fun HardwarePill(tag: String) {
+private fun CoverHardwareChip(tag: String) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(3.dp))
-            .background(Color(0xCC0F172A))
-            .border(0.7.dp, Color(0xFF00E5FF), RoundedCornerShape(3.dp))
+            .clip(RoundedCornerShape(4.dp))
+            .background(Color(0xD90F172A))
+            .border(0.7.dp, Color(0x9900E5FF), RoundedCornerShape(4.dp))
             .padding(horizontal = 4.dp, vertical = 1.dp),
     ) {
         Text(
@@ -266,7 +253,7 @@ private fun HardwarePill(tag: String) {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun RomGridCard(
     rom: RomEntry,
@@ -286,17 +273,26 @@ fun RomGridCard(
     val title = rom.formattedTitle(cfg.romDisplayNameMode == 1)
 
     val corner = when (cardStyle) {
-        "3d_boxart" -> 6.dp
-        "flat_minimal" -> 3.dp
+        "3d_boxart" -> 5.dp
+        "flat_minimal" -> 2.dp
         else -> 14.dp
     }
     val shape = RoundedCornerShape(corner)
+    val shadowElev = when (cardStyle) {
+        "3d_boxart" -> 12.dp
+        "flat_minimal" -> 0.dp
+        else -> 6.dp
+    }
+
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val focused by interaction.collectIsFocusedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed) 0.94f else if (focused) 1.03f else 1f,
-        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
         label = "card_scale",
     )
 
@@ -314,14 +310,17 @@ fun RomGridCard(
         }
     }
 
+    var artLoaded by remember(boxArtPath) { mutableStateOf(false) }
     val bgGradient = remember(title) { fallbackGradient(title) }
+    val showUpdateBadge = gameUpdate != null && gameUpdate.updateReason != SgwUpdateReason.RUSSIAN_TRANSLATION_AVAILABLE
+    val topBadgeGap = if (showUpdateBadge) 21.dp else 6.dp
 
     Box(
         modifier = modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .fillMaxWidth()
-            .aspectRatio(1f)
-            .shadow(if (cardStyle == "flat_minimal") 0.dp else 10.dp, shape)
+            .aspectRatio(StormBoxArtAspectRatio)
+            .shadow(shadowElev, shape)
             .clip(shape)
             .background(bgGradient)
             .combinedClickable(
@@ -335,7 +334,7 @@ fun RomGridCard(
             val imageRequest = remember(boxArtPath) {
                 ImageRequest.Builder(context)
                     .data(File(boxArtPath))
-                    .size(240, 240)
+                    .size(400, 400)
                     .allowRgb565(true)
                     .crossfade(false)
                     .build()
@@ -344,90 +343,116 @@ fun RomGridCard(
                 model = imageRequest,
                 contentDescription = title,
                 contentScale = ContentScale.Crop,
+                onSuccess = { artLoaded = true },
+                onError = { artLoaded = false },
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
             val initials = title.split(' ', '-', '_').filter { it.isNotBlank() }.take(2)
-                .joinToString("") { it.take(1).uppercase() }.ifBlank { "GB" }
+                .joinToString("") { it.take(1).uppercase() }.ifBlank { rom.platformLabel }
             Text(
                 text = initials,
                 color = Color.White.copy(alpha = 0.28f),
                 fontFamily = SpaceGrotesk,
-                fontSize = 42.sp,
+                fontSize = 36.sp,
                 fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier.align(Alignment.Center),
             )
         }
 
-        if (cardStyle == "3d_boxart") {
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .width(9.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(
-                                Color.Black.copy(alpha = 0.62f),
-                                Color.White.copy(alpha = 0.30f),
-                                Color.Transparent,
+        // 3D Box Art Spine + Top Gloss / Glassmorphism Sheen / Flat Minimal Border
+        when (cardStyle) {
+            "3d_boxart" -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .width(10.dp)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    Color.Black.copy(alpha = 0.65f),
+                                    Color.White.copy(alpha = 0.35f),
+                                    Color.Transparent,
+                                )
                             )
-                        )
-                    ),
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(28.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.White.copy(alpha = 0.25f), Color.Transparent)
-                        )
-                    ),
-            )
+                        ),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(32.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.White.copy(alpha = 0.28f), Color.Transparent)
+                            )
+                        ),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .border(
+                            width = if (focused) 2.5.dp else 1.dp,
+                            color = if (focused) colors.red else Color.White.copy(alpha = 0.22f),
+                            shape = shape,
+                        ),
+                )
+            }
+            "glassmorphism" -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(24.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.White.copy(alpha = 0.16f), Color.Transparent)
+                            )
+                        ),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .border(
+                            width = if (focused) 2.5.dp else 1.dp,
+                            color = if (focused) colors.red else Color.White.copy(alpha = 0.25f),
+                            shape = shape,
+                        ),
+                )
+            }
+            else -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .border(
+                            width = if (focused) 2.5.dp else 1.dp,
+                            color = if (focused) colors.red else colors.line,
+                            shape = shape,
+                        ),
+                )
+            }
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .border(if (focused) 2.5.dp else 1.2.dp, if (focused) colors.red else Color.White.copy(alpha = 0.24f), shape),
-        )
-
-        val showUpdateBadge = gameUpdate != null && gameUpdate.updateReason != SgwUpdateReason.RUSSIAN_TRANSLATION_AVAILABLE
-        val topBadgeGap = if (showUpdateBadge) 22.dp else 7.dp
-
-        // Top-Start Informational Badges (Region, Platform, RUS, RA, HW)
-        val hasTopStartBadges = cfg.showRegionBadge ||
-            cfg.showPlatformBadge ||
-            isTranslated ||
-            (cfg.showRaBadge && hasRaAchievements) ||
-            (cfg.showHardwareBadges && hwTags.isNotEmpty())
-        if (hasTopStartBadges) {
-            FlowRow(
+        // Top-Start: Translucent Platform Pill + Region Badge (1:1 STORM DS)
+        if (cfg.showPlatformBadge || cfg.showRegionBadge) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(start = 7.dp, top = topBadgeGap, end = 30.dp),
+                    .padding(start = 6.dp, top = topBadgeGap, end = 48.dp),
             ) {
+                if (cfg.showPlatformBadge) {
+                    StormCoverPlatformPill(
+                        text = rom.platformLabel,
+                        accent = platformCoverPillColor(rom.platform),
+                    )
+                }
                 if (cfg.showRegionBadge) {
                     RegionBadge(flag = regFlag, code = regCode)
-                }
-                if (cfg.showPlatformBadge) {
-                    PlatformBadge(platform = rom.platform, label = rom.platformLabel)
-                }
-                if (isTranslated) {
-                    RusTranslatedBadge()
-                }
-                if (cfg.showRaBadge && hasRaAchievements) {
-                    RaTrophyBadge()
-                }
-                if (cfg.showHardwareBadges && hwTags.isNotEmpty()) {
-                    hwTags.forEach { tag -> HardwarePill(tag) }
                 }
             }
         }
 
-        // Top-Center Attached Update Tab (100% STORM DS RomGridCard parity)
+        // Top-Center: Attached SGW Update Tab
         if (showUpdateBadge) {
             val badgeShape = RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp)
             Box(
@@ -461,56 +486,115 @@ fun RomGridCard(
             }
         }
 
-        // Top-End Favorite Star
-        if (rom.isFavorite) {
-            Box(
+        // Top-End: Favorite Star + Cyan Version Pill + Gold RA Trophy (1:1 STORM DS)
+        val hasTopEnd = rom.isFavorite || versionLabel.isNotBlank() || (cfg.showRaBadge && hasRaAchievements)
+        if (hasTopEnd) {
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(start = 7.dp, end = 7.dp, top = topBadgeGap, bottom = 7.dp),
+                    .padding(end = 6.dp, top = topBadgeGap),
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Star,
-                    contentDescription = null,
-                    tint = WatermelonColors.favoriteStar,
-                    modifier = Modifier.size(15.dp),
-                )
+                if (rom.isFavorite) {
+                    Icon(
+                        imageVector = Icons.Filled.Star,
+                        contentDescription = null,
+                        tint = WatermelonColors.favoriteStar,
+                        modifier = Modifier.size(13.dp),
+                    )
+                }
+                if (versionLabel.isNotBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color(0xD90F172A))
+                            .border(0.7.dp, Color(0x9900E5FF), RoundedCornerShape(4.dp))
+                            .padding(horizontal = 4.dp, vertical = 1.dp),
+                    ) {
+                        Text(
+                            text = versionLabel,
+                            color = Color(0xFF00E5FF),
+                            fontFamily = WatermelonMono,
+                            fontSize = 8.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                        )
+                    }
+                }
+                if (cfg.showRaBadge && hasRaAchievements) {
+                    RaTrophyBadge()
+                }
             }
         }
 
-        // Bottom Title & Version / Playtime Strip
         val hoursUnit = stringResource(R.string.unit_hours_short)
         val minutesUnit = stringResource(R.string.unit_minutes_short)
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.90f))))
-                .padding(start = 8.dp, end = 8.dp, top = 22.dp, bottom = 7.dp),
-        ) {
-            Text(
-                text = title,
-                color = Color.White,
-                fontFamily = SpaceGrotesk,
-                fontSize = 11.5.sp,
-                lineHeight = 14.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val pt = formatPlayTime(rom.totalPlaySeconds, hoursUnit, minutesUnit)
-            val metaStrip = listOfNotNull(
-                versionLabel.takeIf { it.isNotEmpty() },
-                pt.takeIf { it.isNotEmpty() },
-            ).joinToString(" | ")
-            if (metaStrip.isNotEmpty()) {
+
+        // When art is loaded: keep cover unobstructed like STORM DS, showing only subtle RUS / HW pills at BottomStart if applicable.
+        // When art is missing: show STORM DS gradient footer with title + playtime.
+        if (!artLoaded) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.88f))))
+                    .padding(start = 8.dp, end = 8.dp, top = 22.dp, bottom = 7.dp),
+            ) {
+                if (isTranslated || (cfg.showHardwareBadges && hwTags.isNotEmpty())) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier.padding(bottom = 3.dp),
+                    ) {
+                        if (isTranslated) {
+                            StormCoverPlatformPill(
+                                text = stringResource(R.string.sgw_badge_rus),
+                                accent = Color(0xD9059669),
+                            )
+                        }
+                        if (cfg.showHardwareBadges) {
+                            hwTags.forEach { tag -> CoverHardwareChip(tag) }
+                        }
+                    }
+                }
                 Text(
-                    text = metaStrip,
-                    color = Color.White.copy(alpha = 0.85f),
-                    fontFamily = WatermelonMono,
-                    fontSize = 8.5.sp,
-                    maxLines = 1,
+                    text = title,
+                    color = Color.White,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 11.5.sp,
+                    lineHeight = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                val pt = formatPlayTime(rom.totalPlaySeconds, hoursUnit, minutesUnit)
+                if (pt.isNotEmpty()) {
+                    Text(
+                        text = pt,
+                        color = Color.White.copy(alpha = 0.80f),
+                        fontFamily = WatermelonMono,
+                        fontSize = 8.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        } else if (isTranslated || (cfg.showHardwareBadges && hwTags.isNotEmpty())) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 6.dp, bottom = 6.dp),
+            ) {
+                if (isTranslated) {
+                    StormCoverPlatformPill(
+                        text = stringResource(R.string.sgw_badge_rus),
+                        accent = Color(0xD9059669),
+                    )
+                }
+                if (cfg.showHardwareBadges) {
+                    hwTags.forEach { tag -> CoverHardwareChip(tag) }
+                }
             }
         }
     }
@@ -527,9 +611,11 @@ fun RomListRow(
     onSgwBadgeClick: (() -> Unit)? = null,
     onClick: () -> Unit,
     onLongPress: () -> Unit,
+    onOpenDetails: () -> Unit = onLongPress,
     modifier: Modifier = Modifier,
 ) {
     val colors = watermelon
+    val pills = rememberStormPillPalette()
     val context = LocalContext.current
     val cfg = GbcaPrefs.coreConfigState.value
     val title = rom.formattedTitle(cfg.romDisplayNameMode == 1)
@@ -549,15 +635,16 @@ fun RomListRow(
 
     val hoursUnit = stringResource(R.string.unit_hours_short)
     val minutesUnit = stringResource(R.string.unit_minutes_short)
+    val playTime = remember(rom.totalPlaySeconds, hoursUnit, minutesUnit) {
+        formatPlayTime(rom.totalPlaySeconds, hoursUnit, minutesUnit)
+    }
     val showUpdateBadge = gameUpdate != null && gameUpdate.updateReason != SgwUpdateReason.RUSSIAN_TRANSLATION_AVAILABLE
-    val subtitle = remember(rom.gameCode, rom.fileName, rom.totalPlaySeconds, versionLabel, hoursUnit, minutesUnit) {
-        val pt = formatPlayTime(rom.totalPlaySeconds, hoursUnit, minutesUnit)
-        val parts = listOfNotNull(
+    val subtitle = remember(rom.gameCode, installedMeta?.translatorTeam, hwTags, cfg.showHardwareBadges) {
+        listOfNotNull(
             rom.gameCode.takeIf { it.isNotBlank() },
-            versionLabel.takeIf { it.isNotEmpty() },
-            pt.takeIf { it.isNotEmpty() },
-        )
-        if (parts.isNotEmpty()) parts.joinToString(" | ") else rom.fileName
+            installedMeta?.translatorTeam?.takeIf { it.isNotBlank() },
+            hwTags.takeIf { cfg.showHardwareBadges && it.isNotEmpty() }?.joinToString(" · "),
+        ).joinToString(" · ")
     }
 
     Box(
@@ -574,153 +661,174 @@ fun RomListRow(
                 .fillMaxWidth()
                 .padding(start = 10.dp, end = 4.dp, top = if (showUpdateBadge) 18.dp else 8.dp, bottom = 8.dp),
         ) {
-        // 1. 48.dp Cover Art with Favorite Star & RA Icon
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(remember(title) { fallbackGradient(title) }),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (!boxArtPath.isNullOrBlank()) {
-                val imageRequest = remember(boxArtPath) {
-                    ImageRequest.Builder(context)
-                        .data(File(boxArtPath))
-                        .size(240, 240)
-                        .allowRgb565(true)
-                        .crossfade(false)
-                        .build()
+            // 1. 54.dp Cover Art with Platform Pill, Favorite Star & RA Icon (1:1 STORM DS RomListRow)
+            Box(
+                modifier = Modifier
+                    .size(54.dp)
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(remember(title) { fallbackGradient(title) }),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (!boxArtPath.isNullOrBlank()) {
+                    val imageRequest = remember(boxArtPath) {
+                        ImageRequest.Builder(context)
+                            .data(File(boxArtPath))
+                            .size(240, 240)
+                            .allowRgb565(true)
+                            .crossfade(false)
+                            .build()
+                    }
+                    AsyncImage(
+                        model = imageRequest,
+                        contentDescription = title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Text(
+                        text = rom.platformLabel,
+                        color = Color.White,
+                        fontFamily = WatermelonMono,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
-                AsyncImage(
-                    model = imageRequest,
-                    contentDescription = title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
+
+                if (cfg.showPlatformBadge) {
+                    StormCoverPlatformPill(
+                        text = rom.platformLabel,
+                        accent = platformCoverPillColor(rom.platform),
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(2.dp),
+                    )
+                }
+
+                if (rom.isFavorite) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(2.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.65f))
+                            .padding(2.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Star,
+                            contentDescription = null,
+                            tint = WatermelonColors.favoriteStar,
+                            modifier = Modifier.size(10.dp),
+                        )
+                    }
+                }
+
+                if (cfg.showRaBadge && hasRaAchievements) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(2.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(Color.Black.copy(alpha = 0.72f))
+                            .padding(horizontal = 2.dp, vertical = 1.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.EmojiEvents,
+                            contentDescription = null,
+                            tint = WatermelonColors.gold,
+                            modifier = Modifier.size(9.5.dp),
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.width(12.dp))
+
+            // 2. Title & Subtitle (3-line title, 1-line subtitle)
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = rom.platformLabel,
-                    color = Color.White,
-                    fontFamily = WatermelonMono,
-                    fontSize = 11.sp,
+                    text = title,
+                    color = colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 13.5.sp,
+                    lineHeight = 17.5.sp,
                     fontWeight = FontWeight.Bold,
-                )
-            }
-            if (rom.isFavorite) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(2.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.65f))
-                        .padding(2.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Star,
-                        contentDescription = null,
-                        tint = WatermelonColors.favoriteStar,
-                        modifier = Modifier.size(10.dp),
-                    )
-                }
-            }
-            if (cfg.showRaBadge && hasRaAchievements) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(2.dp)
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(Color.Black.copy(alpha = 0.72f))
-                        .padding(horizontal = 2.dp, vertical = 1.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.EmojiEvents,
-                        contentDescription = null,
-                        tint = WatermelonColors.gold,
-                        modifier = Modifier.size(9.dp),
-                    )
-                }
-            }
-        }
-
-        Spacer(Modifier.width(12.dp))
-
-        // 2. Title & Subtitle
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                color = colors.text,
-                fontFamily = SpaceGrotesk,
-                fontSize = 13.5.sp,
-                lineHeight = 17.5.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (subtitle.isNotBlank()) {
-                Text(
-                    text = subtitle,
-                    color = colors.text3,
-                    fontFamily = Manrope,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
-                    maxLines = 1,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp),
+                )
+                if (subtitle.isNotBlank()) {
+                    Text(
+                        text = subtitle,
+                        color = colors.text3,
+                        fontFamily = Manrope,
+                        fontSize = 11.5.sp,
+                        lineHeight = 14.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+            }
+
+            Spacer(Modifier.width(8.dp))
+
+            // 3. Right Stacked Color Pills (RA, Cyan Version, Blue Region, RUS, Mono Playtime)
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(2.5.dp),
+            ) {
+                if (cfg.showRaBadge && hasRaAchievements) {
+                    RaTrophyBadge(fontSize = 7.5.sp, iconSize = 9.dp)
+                }
+                if (versionLabel.isNotBlank()) {
+                    StormColorPill(
+                        text = versionLabel,
+                        bg = pills.cyanBg,
+                        textColor = pills.cyanText,
+                        fontSize = 9.sp,
+                        mono = true,
+                    )
+                }
+                if (cfg.showRegionBadge) {
+                    StormColorPill(
+                        text = "$regFlag $regCode",
+                        bg = pills.blueBg,
+                        textColor = pills.blueText,
+                        fontSize = 8.5.sp,
+                    )
+                }
+                if (isTranslated) {
+                    StormColorPill(
+                        text = stringResource(R.string.sgw_badge_rus),
+                        bg = pills.emeraldBg,
+                        textColor = pills.emeraldText,
+                        fontSize = 8.5.sp,
+                    )
+                }
+                if (playTime.isNotBlank()) {
+                    Text(
+                        text = playTime,
+                        color = colors.text3,
+                        fontFamily = WatermelonMono,
+                        fontSize = 9.sp,
+                    )
+                }
+            }
+
+            // 4. MoreVert -> opens Tabbed Game Details Screen (1:1 STORM DS)
+            IconButton(
+                onClick = onOpenDetails,
+                modifier = Modifier.size(34.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.MoreVert,
+                    contentDescription = null,
+                    tint = colors.text3,
+                    modifier = Modifier.size(19.dp),
                 )
             }
         }
 
-        Spacer(Modifier.width(8.dp))
-
-        // 3. Right-Stacked Badges (RA, Region, Platform + RUS, HW pills)
-        Column(
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(2.5.dp),
-        ) {
-            if (cfg.showRaBadge && hasRaAchievements) {
-                RaTrophyBadge(fontSize = 7.5.sp, iconSize = 9.dp)
-            }
-            if (cfg.showRegionBadge) {
-                RegionBadge(flag = regFlag, code = regCode)
-            }
-            if (cfg.showPlatformBadge || isTranslated) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (isTranslated) {
-                        RusTranslatedBadge()
-                    }
-                    if (cfg.showPlatformBadge) {
-                        PlatformBadge(platform = rom.platform, label = rom.platformLabel, fontSize = 8.sp)
-                    }
-                }
-            }
-            if (cfg.showHardwareBadges && hwTags.isNotEmpty()) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    hwTags.forEach { tag -> HardwarePill(tag) }
-                }
-            }
-        }
-
-        // 4. Context menu action
-        IconButton(
-            onClick = onLongPress,
-            modifier = Modifier.size(34.dp),
-        ) {
-            Icon(
-                imageVector = Icons.Filled.MoreVert,
-                contentDescription = null,
-                tint = colors.text3,
-                modifier = Modifier.size(19.dp),
-            )
-        }
-        }
-
-        // Top-Center Attached Update Tab (100% STORM DS RomListRow parity)
+        // Top-Center Attached Update Tab
         if (showUpdateBadge) {
             val badgeShape = RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp)
             Box(
