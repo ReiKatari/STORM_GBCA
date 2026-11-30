@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.AlertDialog
 import androidx.compose.material.Button
 import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.Card
@@ -88,6 +87,8 @@ import androidx.compose.ui.window.DialogProperties
 import com.stormgbca.emulator.R
 import com.stormgbca.emulator.data.GbcaPrefs
 import com.stormgbca.emulator.ui.common.StormBottomBackBar
+import com.stormgbca.emulator.ui.common.StormDialogImmersiveEffect
+import com.stormgbca.emulator.ui.common.StormModalDialog
 import com.stormgbca.emulator.ui.common.stormHorizontalSafePadding
 import com.stormgbca.emulator.ui.common.stormTopSystemBarPadding
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
@@ -292,6 +293,7 @@ fun VulkanDriverManagerSheet(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        StormDialogImmersiveEffect()
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = colors.bg,
@@ -525,62 +527,114 @@ fun VulkanDriverManagerSheet(
     }
 
     pendingDelete?.let { target ->
-        AlertDialog(
+        StormModalDialog(
             onDismissRequest = { pendingDelete = null },
-            backgroundColor = colors.surface,
-            contentColor = colors.text,
-            title = { Text(stringResource(R.string.vk_mgr_delete_title), color = colors.text, fontWeight = FontWeight.Bold) },
-            text = { Text(stringResource(R.string.vk_mgr_delete_msg_fmt, target.displayName), color = colors.text2) },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        VulkanDriverManager.deleteDriver(context, target.id)
-                        statusBanner = context.getString(R.string.vk_mgr_removed_fmt, target.displayName)
-                        pendingDelete = null
-                    },
-                    colors = ButtonDefaults.buttonColors(backgroundColor = colors.red, contentColor = Color.White),
-                ) {
-                    Text(stringResource(R.string.vk_mgr_delete))
+            showBottomBackButton = true,
+            maxWidth = 420.dp,
+        ) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = colors.surface,
+                elevation = 20.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, colors.line, RoundedCornerShape(18.dp)),
+            ) {
+                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = stringResource(R.string.vk_mgr_delete_title),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = stringResource(R.string.vk_mgr_delete_msg_fmt, target.displayName),
+                        color = colors.text2,
+                        fontSize = 13.sp,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        TextButton(
+                            onClick = { pendingDelete = null },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(stringResource(R.string.cancel), color = colors.text2)
+                        }
+                        Button(
+                            onClick = {
+                                VulkanDriverManager.deleteDriver(context, target.id)
+                                statusBanner = context.getString(R.string.vk_mgr_removed_fmt, target.displayName)
+                                pendingDelete = null
+                            },
+                            colors = ButtonDefaults.buttonColors(backgroundColor = colors.red, contentColor = Color.White),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(stringResource(R.string.vk_mgr_delete), fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) {
-                    Text(stringResource(R.string.cancel), color = colors.text2)
-                }
-            },
-        )
+            }
+        }
     }
 
     pending8xxWarn?.let { pending ->
-        AlertDialog(
+        StormModalDialog(
             onDismissRequest = { pending8xxWarn = null },
-            backgroundColor = colors.surface,
-            contentColor = colors.text,
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Warning, contentDescription = null, tint = WatermelonColors.gold)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.vk_mgr_warn_8xx_title), color = colors.text, fontWeight = FontWeight.Bold)
+            showBottomBackButton = true,
+            maxWidth = 420.dp,
+        ) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = colors.surface,
+                elevation = 20.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, colors.line, RoundedCornerShape(18.dp)),
+            ) {
+                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Warning, contentDescription = null, tint = WatermelonColors.gold)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.vk_mgr_warn_8xx_title),
+                            color = colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.vk_mgr_warn_8xx_msg_fmt, pending.displayName),
+                        color = colors.text2,
+                        fontSize = 13.sp,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        TextButton(
+                            onClick = { pending8xxWarn = null },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(stringResource(R.string.cancel), color = colors.text2)
+                        }
+                        Button(
+                            onClick = {
+                                pending8xxWarn = null
+                                startInstall(pending)
+                            },
+                            colors = ButtonDefaults.buttonColors(backgroundColor = WatermelonColors.gold, contentColor = Color.Black),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(stringResource(R.string.vk_mgr_install_anyway), fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
-            },
-            text = { Text(stringResource(R.string.vk_mgr_warn_8xx_msg_fmt, pending.displayName), color = colors.text2) },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        pending8xxWarn = null
-                        startInstall(pending)
-                    },
-                    colors = ButtonDefaults.buttonColors(backgroundColor = WatermelonColors.gold, contentColor = Color.Black),
-                ) {
-                    Text(stringResource(R.string.vk_mgr_install_anyway), fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pending8xxWarn = null }) {
-                    Text(stringResource(R.string.cancel), color = colors.text2)
-                }
-            },
-        )
+            }
+        }
     }
 }
 

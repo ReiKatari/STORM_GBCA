@@ -1,3 +1,55 @@
+# STORM GBCA 1.9.7
+
+## Русский
+- **Полное устранение нижней системной панели Android во всех окнах и диалогах:** исправлено поведение окон Compose `Dialog` (`StormModalDialog`, `FullScreenCoverDialog`, `VulkanDriverManagerSheet`) и меню `DropdownMenu` - добавлены защитные эффекты `StormDialogImmersiveEffect()`, `StormPopupImmersiveEffect()` и `StormActivityImmersiveGuard()`, повторно скрывающие системную панель при показе, смене фокуса и закрытии клавиатуры; все сырые `AlertDialog` переведены на `StormModalDialog`.
+- **Единое фиксированное положение кнопки «Назад» как в STORM DS:** `UnifiedBackButton` (`44.dp`, отступ снизу `16.dp`) жёстко закреплена по центру снизу в одной координате на всех экранах, в меню паузы, редакторе раскладки и во всех модальных окнах вместо смещения вместе с высотой карточки; удалены дублирующиеся внутренние кнопки возврата.
+
+## English
+- **Complete Elimination of Android System Navigation Bar Across All Windows & Dialogs:** added `StormDialogImmersiveEffect()`, `StormPopupImmersiveEffect()`, and `StormActivityImmersiveGuard()` across every Activity, `Dialog`, and `DropdownMenu` so the Android system navigation bar never appears during modals, focus changes, or after closing the on-screen keyboard; replaced all raw `AlertDialog` instances with `StormModalDialog`.
+- **Unified Fixed Bottom-Center Back Button Matching STORM DS:** pinned `UnifiedBackButton` (`44.dp`, `16.dp` bottom inset) at the exact same bottom-center coordinate across every screen, pause overlay, layout editor, and modal dialog without floating with card height, and removed all duplicate internal back buttons.
+
+## Deutsch
+- **System-Navigationsleiste in allen Android-Fenstern und Dialogen vollständig ausgeblendet:** `StormDialogImmersiveEffect()`, `StormPopupImmersiveEffect()` und `StormActivityImmersiveGuard()` sorgen dafür, dass die Systemleiste bei Dialogen, Fokuswechseln und nach dem Schließen der Tastatur unsichtbar bleibt; alle `AlertDialog`-Fenster wurden durch `StormModalDialog` ersetzt.
+- **Einheitlich fixierte Zurück-Schaltfläche wie in STORM DS:** `UnifiedBackButton` (`44.dp`, `16.dp` unterer Abstand) ist auf allen Bildschirmen, Overlays und Modalen fest unten mittig verankert, ohne mit der Kartenhöhe zu wandern oder doppelt zu erscheinen.
+
+## Español
+- **Eliminación total de la barra de navegación del sistema Android en todas las ventanas y diálogos:** se añadieron `StormDialogImmersiveEffect()`, `StormPopupImmersiveEffect()` y `StormActivityImmersiveGuard()` en cada Activity, `Dialog` y `DropdownMenu` para ocultar siempre los botones del sistema, y se reemplazaron todos los `AlertDialog` por `StormModalDialog`.
+- **Posición fija idéntica del botón Atrás igual que en STORM DS:** `UnifiedBackButton` (`44.dp`, margen inferior `16.dp`) queda anclado en el centro inferior exacto en todas las pantallas, pausa, editor de diseño y diálogos sin desplazarse con el contenido ni duplicarse.
+
+## Français
+- **Suppression complète de la barre de navigation système Android dans toutes les fenêtres et boîtes de dialogue :** ajout de `StormDialogImmersiveEffect()`, `StormPopupImmersiveEffect()` et `StormActivityImmersiveGuard()` sur toutes les activités, `Dialog` et `DropdownMenu`, avec remplacement de tous les `AlertDialog` par `StormModalDialog`.
+- **Bouton Retour fixé au même emplacement qu'avec STORM DS :** `UnifiedBackButton` (`44.dp`, marge inférieure `16.dp`) reste ancré exactement au centre en bas sur chaque écran, superposition et boîte de dialogue, sans décalage vertical ni doublon.
+
+## Bahasa Indonesia
+- **Penghapusan Total Bilah Navigasi Sistem Android di Semua Jendela & Dialog:** menambahkan `StormDialogImmersiveEffect()`, `StormPopupImmersiveEffect()`, dan `StormActivityImmersiveGuard()` di setiap Activity, `Dialog`, dan `DropdownMenu`, serta mengganti seluruh `AlertDialog` dengan `StormModalDialog`.
+- **Posisi Tetap Tombol Kembali Sama Persis dengan STORM DS:** `UnifiedBackButton` (`44.dp`, jarak bawah `16.dp`) dikunci pada titik tengah bawah yang sama di semua layar, menu jeda, editor tata letak, dan dialog modal tanpa bergeser maupun duplikat.
+
+## Italiano
+- **Rimozione completa della barra di navigazione di sistema Android in tutte le finestre e finestre di dialogo:** aggiunti `StormDialogImmersiveEffect()`, `StormPopupImmersiveEffect()` e `StormActivityImmersiveGuard()` per ogni Activity, `Dialog` e `DropdownMenu`, sostituendo tutti gli `AlertDialog` con `StormModalDialog`.
+- **Pulsante Indietro fisso nella stessa posizione di STORM DS:** `UnifiedBackButton` (`44.dp`, margine inferiore `16.dp`) rimane ancorato esattamente in basso al centro su ogni schermata, overlay e finestra modale senza spostamenti verticali né duplicati.
+
+## 日本語
+- **全ウィンドウ・ダイアログでの Android システムナビゲーションバー完全非表示化:** すべての Activity・`Dialog`・`DropdownMenu` に `StormDialogImmersiveEffect()`、`StormPopupImmersiveEffect()`、`StormActivityImmersiveGuard()` を適用し、フォーカス切替やキーボード終了後も含めシステムバーが表示されないようにし、`AlertDialog` をすべて `StormModalDialog` に統一しました。
+- **STORM DS と同一の固定「戻る」ボタン配置:** `UnifiedBackButton`（`44.dp`、下余白 `16.dp`）を全画面・ポーズ画面・レイアウトエディタ・各種モーダルで画面下部中央の同一座標に固定し、二重配置を解消しました。
+
+## Português
+- **Eliminação total da barra de navegação do sistema Android em todas as janelas e diálogos:** adicionados `StormDialogImmersiveEffect()`, `StormPopupImmersiveEffect()` e `StormActivityImmersiveGuard()` em todas as Activities, `Dialog` e `DropdownMenu`, além de substituir todos os `AlertDialog` por `StormModalDialog`.
+- **Botão Voltar fixo no mesmo ponto igual ao STORM DS:** `UnifiedBackButton` (`44.dp`, margem inferior `16.dp`) permanece fixado exatamente no centro inferior em todas as telas, menus e diálogos sem oscilar com a altura do cartão nem duplicar botões.
+
+## 简体中文
+- **在所有窗口、弹窗与菜单中彻底隐藏 Android 系统导航栏:** 为所有 Activity、`Dialog` 与 `DropdownMenu` 加入 `StormDialogImmersiveEffect()`、`StormPopupImmersiveEffect()` 与 `StormActivityImmersiveGuard()`，防止弹窗、切换焦点或收起键盘时系统栏弹出，并将全部原生 `AlertDialog` 替换为 `StormModalDialog`。
+- **与 STORM DS 完全一致的固定底部居中返回按钮:** `UnifiedBackButton`（`44.dp`、底部边距 `16.dp`）在所有界面、暂停菜单、布局编辑器和弹窗中始终锁定在底部中央同一坐标，不再随卡片高度上下移动或重复出现。
+
+## 한국어
+- **모든 창, 대화상자, 팝업 메뉴에서 Android 시스템 탐색 모음 완전 제거:** 모든 Activity, `Dialog`, `DropdownMenu`에 `StormDialogImmersiveEffect()`, `StormPopupImmersiveEffect()`, `StormActivityImmersiveGuard()`를 적용하여 포커스 전환이나 키보드 종료 후에도 시스템 모음이 나타나지 않도록 하고 모든 `AlertDialog`를 `StormModalDialog`로 교체했습니다.
+- **STORM DS와 동일한 고정 하단 중앙 뒤로 버튼 위치:** `UnifiedBackButton`(`44.dp`, 하단 여백 `16.dp`)을 모든 화면, 일시정지 오버레이, 레이아웃 편집기 및 모달 대화상자의 하단 중앙 동일 좌표에 고정하고 중복 버튼을 제거했습니다.
+
+## हिन्दी
+- **सभी विंडो, डायलॉग और पॉपअप में Android सिस्टम नेविगेशन बार को पूरी तरह हटाना:** प्रत्येक Activity, `Dialog` और `DropdownMenu` में `StormDialogImmersiveEffect()`, `StormPopupImmersiveEffect()` और `StormActivityImmersiveGuard()` जोड़े गए और सभी `AlertDialog` को `StormModalDialog` से बदला गया।
+- **STORM DS जैसा एकसमान स्थिर निचला बैक बटन:** `UnifiedBackButton` (`44.dp`, निचला मार्जिन `16.dp`) अब हर स्क्रीन, पॉज़ मेनू, लेआउट एडिटर और मॉडल डायलॉग में नीचे बीच में एक ही स्थान पर स्थिर रहता है।
+
+---
+
 # STORM GBCA 1.9.6
 
 ## Русский

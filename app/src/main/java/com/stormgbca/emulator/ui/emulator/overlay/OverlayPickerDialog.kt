@@ -52,7 +52,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.documentfile.provider.DocumentFile
 import com.stormgbca.emulator.R
 import com.stormgbca.emulator.ui.common.StormModalDialog
@@ -61,7 +60,6 @@ import com.stormgbca.emulator.data.RetroArchShaderPreset
 import com.stormgbca.emulator.data.ShaderRepository
 import com.stormgbca.emulator.model.ConsoleSystem
 import com.stormgbca.emulator.model.OverlayLayoutPreset
-import com.stormgbca.emulator.ui.common.UnifiedBackButton
 import com.stormgbca.emulator.ui.common.WatermelonSwitch
 import com.stormgbca.emulator.ui.settings.InterlockInlineHint
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
@@ -143,7 +141,7 @@ fun OverlayPickerDialog(
         ConsoleSystem.GBA -> GbcaPrefs.gbaOverlayState.value
     }
 
-    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = false, maxWidth = 520.dp) {
+    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = colors.surface,
@@ -632,15 +630,6 @@ fun OverlayPickerDialog(
                     }
                 }
 
-                // Bottom-centered STORM DS Back Button
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp, bottom = 14.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    UnifiedBackButton(onClick = onDismiss)
-                }
             }
         }
     }

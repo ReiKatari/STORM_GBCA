@@ -100,8 +100,11 @@ import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.stormgbca.emulator.R
-import com.stormgbca.emulator.ui.common.stormAllSystemBarsPadding
+import com.stormgbca.emulator.ui.common.StormBackButtonBottomPadding
+import com.stormgbca.emulator.ui.common.StormModalBackBarReservedHeight
 import com.stormgbca.emulator.ui.common.StormModalDialog
+import com.stormgbca.emulator.ui.common.stormHorizontalSafePadding
+import com.stormgbca.emulator.ui.common.stormTopSystemBarPadding
 import com.stormgbca.emulator.data.GbcaPrefs
 import com.stormgbca.emulator.data.RaGameSession
 import com.stormgbca.emulator.data.RomRepository
@@ -412,17 +415,25 @@ fun PauseMenuOverlay(
             .fillMaxSize()
             .background(Color.Black.copy(alpha = if (colors.isDark) 0.84f else 0.68f))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onResume() },
-        contentAlignment = if (isLandscape) Alignment.Center else Alignment.BottomCenter,
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .widthIn(max = panelMaxWidth)
-                .fillMaxWidth()
-                .stormAllSystemBarsPadding()
-                .padding(top = if (isLandscape) 4.dp else 8.dp, bottom = if (isLandscape) 6.dp else 12.dp)
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { /* consume */ },
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .fillMaxSize()
+                .stormTopSystemBarPadding()
+                .stormHorizontalSafePadding()
+                .padding(
+                    top = if (isLandscape) 4.dp else 8.dp,
+                    bottom = StormModalBackBarReservedHeight,
+                ),
+            contentAlignment = if (isLandscape) Alignment.Center else Alignment.BottomCenter,
         ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = panelMaxWidth)
+                    .fillMaxWidth()
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { /* consume */ },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
             // 1. Top Information Bar (Game Icon, Title, PAUSED badge, Play Time, Telemetry & Resume Pill - STORM DS Exact!)
             Box(
                 modifier = Modifier
@@ -738,14 +749,18 @@ fun PauseMenuOverlay(
                 }
             }
 
-            // 5. Bottom-Centered Circular Back Button (STORM DS Exact, portrait & landscape!)
-            Spacer(Modifier.height(if (isLandscape) 4.dp else 6.dp))
-            UnifiedBackButton(
-                onClick = onResume,
-                size = if (isLandscape) 40.dp else 44.dp,
-                iconSize = if (isLandscape) 19.dp else 20.dp,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
+            }
+        }
+
+        // Fixed Bottom-Centered Circular Back Button (identical position everywhere)
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .stormHorizontalSafePadding()
+                .padding(bottom = StormBackButtonBottomPadding),
+            contentAlignment = Alignment.Center,
+        ) {
+            UnifiedBackButton(onClick = onResume)
         }
     }
 

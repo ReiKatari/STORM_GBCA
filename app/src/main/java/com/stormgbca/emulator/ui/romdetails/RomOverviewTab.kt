@@ -73,6 +73,7 @@ import com.stormgbca.emulator.R
 import com.stormgbca.emulator.data.GbcaPrefs
 import com.stormgbca.emulator.model.RomEntry
 import com.stormgbca.emulator.sgw.SgwInstalledMeta
+import com.stormgbca.emulator.ui.common.StormPopupImmersiveEffect
 import com.stormgbca.emulator.ui.common.StormBoxArtAspectRatio
 import com.stormgbca.emulator.ui.common.StormColorPill
 import com.stormgbca.emulator.ui.common.StormCoverPlatformPill
@@ -547,6 +548,7 @@ private fun OverviewActionDeck(
                     expanded = savesExpanded,
                     onDismissRequest = { savesExpanded = false },
                 ) {
+                    StormPopupImmersiveEffect()
                     DropdownMenuItem(onClick = { savesExpanded = false; onSendSaveFile() }) {
                         Icon(Icons.Filled.Share, contentDescription = null, tint = colors.green, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(10.dp))

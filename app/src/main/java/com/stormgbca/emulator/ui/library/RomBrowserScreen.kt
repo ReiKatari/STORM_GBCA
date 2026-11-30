@@ -155,6 +155,7 @@ import com.stormgbca.emulator.sgw.SgwUpdateCandidate
 import com.stormgbca.emulator.ui.common.StormBoxArtAspectRatio
 import com.stormgbca.emulator.ui.common.StormCoverPlatformPill
 import com.stormgbca.emulator.ui.common.StormModalDialog
+import com.stormgbca.emulator.ui.common.StormPopupImmersiveEffect
 import com.stormgbca.emulator.ui.common.UnifiedBackButton
 import com.stormgbca.emulator.ui.common.WatermelonMark
 import com.stormgbca.emulator.ui.common.WatermelonRowSeparator
@@ -898,6 +899,7 @@ private fun WatermelonLibraryHeader(
                         Icon(Icons.Filled.MoreVert, contentDescription = null, tint = colors.text2, modifier = Modifier.size(19.dp))
                     }
                     DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
+                        StormPopupImmersiveEffect()
                         DropdownMenuItem(onClick = { overflowOpen = false; onOpenSingleRom() }) {
                             Text(stringResource(R.string.open_rom_file))
                         }

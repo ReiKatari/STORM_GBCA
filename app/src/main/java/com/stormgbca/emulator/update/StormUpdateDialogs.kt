@@ -59,13 +59,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.stormgbca.emulator.BuildConfig
 import com.stormgbca.emulator.R
 import com.stormgbca.emulator.ui.common.StormModalDialog
-import com.stormgbca.emulator.ui.common.UnifiedBackButton
-import com.stormgbca.emulator.ui.common.stormAllSystemBarsPadding
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.WatermelonColors
 import com.stormgbca.emulator.ui.theme.WatermelonMono
@@ -447,7 +443,9 @@ fun StormUpdateDialog(
 
                 Column(
                     modifier = Modifier
+                        .weight(1f, fill = false)
                         .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
                         .padding(horizontal = 18.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {

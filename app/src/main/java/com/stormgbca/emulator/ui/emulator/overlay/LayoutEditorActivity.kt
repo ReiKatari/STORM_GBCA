@@ -70,6 +70,7 @@ import com.stormgbca.emulator.model.CustomControlPos
 import com.stormgbca.emulator.model.OrientationControlsLayout
 import com.stormgbca.emulator.model.OverlayLayoutPreset
 import com.stormgbca.emulator.model.ScreenRectConfig
+import com.stormgbca.emulator.ui.common.StormBackButtonBottomPadding
 import com.stormgbca.emulator.ui.common.UnifiedBackButton
 import com.stormgbca.emulator.ui.common.WatermelonSwitch
 import com.stormgbca.emulator.ui.common.stormBottomSystemBarPadding
@@ -743,7 +744,8 @@ private fun LayoutEditorScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .stormBottomSystemBarPadding()
-                .padding(bottom = 12.dp),
+                .stormHorizontalSafePadding()
+                .padding(bottom = StormBackButtonBottomPadding),
         ) {
             UnifiedBackButton(onClick = onDone)
         }

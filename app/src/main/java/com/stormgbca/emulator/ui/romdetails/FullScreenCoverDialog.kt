@@ -61,6 +61,8 @@ import com.stormgbca.emulator.R
 import com.stormgbca.emulator.data.BoxArtRepository
 import com.stormgbca.emulator.data.GbcaPrefs
 import com.stormgbca.emulator.model.RomEntry
+import com.stormgbca.emulator.ui.common.StormBackButtonBottomPadding
+import com.stormgbca.emulator.ui.common.StormDialogImmersiveEffect
 import com.stormgbca.emulator.ui.common.UnifiedBackButton
 import com.stormgbca.emulator.ui.common.stormBottomSystemBarPadding
 import com.stormgbca.emulator.ui.common.stormHorizontalSafePadding
@@ -180,6 +182,7 @@ fun FullScreenCoverDialog(
             decorFitsSystemWindows = false,
         ),
     ) {
+        StormDialogImmersiveEffect()
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -266,7 +269,7 @@ fun FullScreenCoverDialog(
                     .align(Alignment.BottomCenter)
                     .stormBottomSystemBarPadding()
                     .stormHorizontalSafePadding()
-                    .padding(bottom = 18.dp, start = 16.dp, end = 16.dp),
+                    .padding(bottom = StormBackButtonBottomPadding, start = 16.dp, end = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (showFormatSelector) {

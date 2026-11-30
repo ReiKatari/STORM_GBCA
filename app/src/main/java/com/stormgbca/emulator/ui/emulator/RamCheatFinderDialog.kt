@@ -35,12 +35,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.stormgbca.emulator.R
 import com.stormgbca.emulator.ui.common.StormModalDialog
 import com.stormgbca.emulator.model.ConsoleSystem
-import com.stormgbca.emulator.ui.common.UnifiedBackButton
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.WatermelonMono
 import com.stormgbca.emulator.ui.theme.watermelon
@@ -80,15 +77,14 @@ fun RamCheatFinderDialog(
 
     StormModalDialog(
         onDismissRequest = onDismiss,
-        showBottomBackButton = false,
+        showBottomBackButton = true,
         maxWidth = 540.dp,
     ) {
         Surface(
             color = colors.bg,
             shape = RoundedCornerShape(22.dp),
             modifier = Modifier
-                .fillMaxWidth(0.95f)
-                .widthIn(max = 580.dp)
+                .fillMaxWidth()
                 .heightIn(max = 700.dp)
                 .border(1.dp, colors.line, RoundedCornerShape(22.dp)),
         ) {
@@ -263,12 +259,6 @@ fun RamCheatFinderDialog(
                     }
                 }
 
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    UnifiedBackButton(onClick = onDismiss)
-                }
             }
         }
     }

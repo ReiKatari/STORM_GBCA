@@ -50,13 +50,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import com.stormgbca.emulator.R
 import com.stormgbca.emulator.ui.common.StormModalDialog
-import com.stormgbca.emulator.ui.common.UnifiedBackButton
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.stormgbca.emulator.data.GbcaPrefs
 import com.stormgbca.emulator.model.ConsoleSystem
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
@@ -84,7 +82,7 @@ fun ConsoleSkinPickerDialog(
     }
     val skins = remember(activeTab) { GbcaSkinId.forSystem(activeTab) }
 
-    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = false, maxWidth = 520.dp) {
+    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = colors.surface,
@@ -184,6 +182,7 @@ fun ConsoleSkinPickerDialog(
                     columns = GridCells.Fixed(2),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .weight(1f, fill = false)
                         .heightIn(max = 420.dp),
                     contentPadding = PaddingValues(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -251,12 +250,6 @@ fun ConsoleSkinPickerDialog(
                             )
                         }
                     }
-                }
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    UnifiedBackButton(onClick = onDismiss)
                 }
             }
         }

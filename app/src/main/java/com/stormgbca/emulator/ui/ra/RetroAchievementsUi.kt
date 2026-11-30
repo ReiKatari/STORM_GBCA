@@ -68,8 +68,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.stormgbca.emulator.R
@@ -81,7 +79,6 @@ import com.stormgbca.emulator.data.RaGameSession
 import com.stormgbca.emulator.data.RaLeaderboard
 import com.stormgbca.emulator.data.RaLeaderboardEntry
 import com.stormgbca.emulator.data.RetroAchievementsClient
-import com.stormgbca.emulator.ui.common.UnifiedBackButton
 import com.stormgbca.emulator.ui.common.WatermelonCard
 import com.stormgbca.emulator.ui.common.WatermelonRowSeparator
 import com.stormgbca.emulator.ui.common.WatermelonSectionLabel
@@ -552,15 +549,14 @@ fun RetroAchievementsAccountDialog(
 
     StormModalDialog(
         onDismissRequest = onDismiss,
-        showBottomBackButton = false,
+        showBottomBackButton = true,
         maxWidth = 560.dp,
     ) {
         Surface(
             color = colors.bg,
             shape = RoundedCornerShape(22.dp),
             modifier = Modifier
-                .fillMaxWidth(0.94f)
-                .widthIn(max = 560.dp)
+                .fillMaxWidth()
                 .heightIn(max = 760.dp)
                 .border(1.dp, colors.line, RoundedCornerShape(22.dp)),
         ) {
@@ -604,12 +600,6 @@ fun RetroAchievementsAccountDialog(
                 ) {
                     RetroAchievementsSettingsContent(onHardcoreChanged = onHardcoreChanged)
                 }
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    UnifiedBackButton(onClick = onDismiss)
-                }
             }
         }
     }
@@ -639,15 +629,14 @@ fun GameAchievementsDialog(
 
     StormModalDialog(
         onDismissRequest = onDismiss,
-        showBottomBackButton = false,
+        showBottomBackButton = true,
         maxWidth = 560.dp,
     ) {
         Surface(
             color = colors.bg,
             shape = RoundedCornerShape(22.dp),
             modifier = Modifier
-                .fillMaxWidth(0.95f)
-                .widthIn(max = 580.dp)
+                .fillMaxWidth()
                 .heightIn(max = 760.dp)
                 .border(1.dp, colors.line, RoundedCornerShape(22.dp)),
         ) {
@@ -932,10 +921,6 @@ fun GameAchievementsDialog(
                     }
                 }
 
-                Spacer(Modifier.height(10.dp))
-                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    UnifiedBackButton(onClick = onDismiss)
-                }
             }
         }
     }

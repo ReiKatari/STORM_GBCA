@@ -53,12 +53,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.stormgbca.emulator.R
 import com.stormgbca.emulator.ui.common.StormModalDialog
 import com.stormgbca.emulator.data.GbcaPrefs
-import com.stormgbca.emulator.ui.common.UnifiedBackButton
 import com.stormgbca.emulator.ui.common.WatermelonCard
 import com.stormgbca.emulator.ui.common.WatermelonSectionLabel
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
@@ -572,15 +569,14 @@ fun MultiplayerDialog(
     val colors = watermelon
     StormModalDialog(
         onDismissRequest = onDismiss,
-        showBottomBackButton = false,
+        showBottomBackButton = true,
         maxWidth = 540.dp,
     ) {
         Surface(
             color = colors.bg,
             shape = RoundedCornerShape(22.dp),
             modifier = Modifier
-                .fillMaxWidth(0.94f)
-                .widthIn(max = 560.dp)
+                .fillMaxWidth()
                 .heightIn(max = 760.dp)
                 .border(1.dp, colors.line, RoundedCornerShape(22.dp)),
         ) {
@@ -609,12 +605,6 @@ fun MultiplayerDialog(
                         onStopLink = onStopLink,
                         onStatusRefresh = onStatusRefresh,
                     )
-                }
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    UnifiedBackButton(onClick = onDismiss)
                 }
             }
         }

@@ -23,6 +23,7 @@ class StormGamesWorldActivity : AppCompatActivity() {
         AppThemeManager.applyEdgeToEdgeTheme(this)
         super.onCreate(savedInstanceState)
         supportActionBar?.hide()
+        AppThemeManager.applyImmersiveFullscreen(this)
 
         if (savedInstanceState == null) {
             intent?.getStringExtra(EXTRA_INITIAL_TAB)?.let { tabName ->
