@@ -45,6 +45,7 @@ class StormGamesWorldActivity : AppCompatActivity() {
                 val lastReplaceResult by viewModel.lastReplaceResult.collectAsState()
                 val installedRoms by viewModel.installedRoms.collectAsState()
                 val installedMetaByUri by viewModel.installedMetaByUri.collectAsState()
+                val coverFilesByKey by viewModel.coverFilesByKey.collectAsState()
 
                 BackHandler { finish() }
 
@@ -59,6 +60,8 @@ class StormGamesWorldActivity : AppCompatActivity() {
                     lastReplaceResult = lastReplaceResult,
                     installedRoms = installedRoms,
                     installedMetaByUri = installedMetaByUri,
+                    coverFilesByKey = coverFilesByKey,
+                    onResolveCover = viewModel::resolveCoverForEntry,
                     onBack = { finish() },
                     onSelectTab = viewModel::selectTab,
                     onSearchChange = viewModel::updateSearchQuery,

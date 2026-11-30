@@ -12,6 +12,7 @@ using Storm.AuroraFluid.Kit.Services;
 using StormGbca.Core.Configuration;
 using StormGbca.Core.Library;
 using StormGbca.Core.Native;
+using StormGbca.Core.Subsystems;
 using StormGbca.UI.Common;
 
 namespace StormGbca.UI.Views.Bento;
@@ -127,14 +128,14 @@ public class BentoRomCard : AuroraGlassCard
         };
         artLayer.Children.Add(topGloss);
 
-        // Top-left Platform Badge inside boxart (independent toggle, OFF by default)
+        // Top-left Platform Badge inside boxart (independent toggle)
         _platPill = CreateTagBadge(rom.PlatformShortName, platColor, isSolid: true);
         _platPill.HorizontalAlignment = HorizontalAlignment.Left;
         _platPill.VerticalAlignment = VerticalAlignment.Top;
         _platPill.Margin = new Thickness(8, 8, 0, 0);
         artLayer.Children.Add(_platPill);
 
-        // Bottom-right RetroAchievements Trophy Badge (independent toggle, OFF by default)
+        // Bottom-right RetroAchievements Trophy Badge (independent toggle)
         _raPill = CreateTagBadge("RA", Color.Parse("#F59E0B"), isSolid: true);
         _raPill.HorizontalAlignment = HorizontalAlignment.Right;
         _raPill.VerticalAlignment = VerticalAlignment.Bottom;
@@ -334,14 +335,12 @@ public class BentoRomCard : AuroraGlassCard
     private void RefreshUpdateBadge()
     {
         var upd = StormGbcaUiState.Instance.GetUpdateForRom(_rom);
-        if (upd == null)
+        if (upd == null || upd.Kind == Core.Subsystems.SgwUpdateKind.TranslationAvailable)
         {
             _updatePill.IsVisible = false;
             return;
         }
-        _updatePillText.Text = upd.Kind == Core.Subsystems.SgwUpdateKind.TranslationAvailable
-            ? "RUS"
-            : $"{Core.Localization.GbcaLoc.T("BadgeUpdatePrefix")} {upd.RemoteVersion}";
+        _updatePillText.Text = $"{Core.Localization.GbcaLoc.T("BadgeUpdatePrefix")} {upd.RemoteVersion}";
         ToolTip.SetTip(_updatePill, Core.Localization.GbcaLoc.T("CatalogUpdateTooltip"));
         _updatePill.IsVisible = true;
     }
@@ -355,6 +354,12 @@ public class BentoRomCard : AuroraGlassCard
         if (s.ShowRegionBadge)
         {
             _hwRow.Children.Add(CreateTagBadge(_rom.RegionBadgeCode, Color.Parse("#38BDF8"), isSolid: false));
+        }
+        bool isRus = SgwCatalogService.HasRussianTranslationMarker(_rom) ||
+                     StormGbcaUiState.Instance.CatalogService.IsInstalledAsTranslated(_rom.FilePath, _rom.Md5);
+        if (isRus)
+        {
+            _hwRow.Children.Add(CreateTagBadge("RUS", Color.Parse("#10B981"), isSolid: true));
         }
         if (s.ShowHardwareBadges)
         {

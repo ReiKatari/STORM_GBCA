@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.documentfile.provider.DocumentFile
 import com.stormgbca.emulator.R
+import com.stormgbca.emulator.ui.common.StormModalDialog
 import com.stormgbca.emulator.data.GbcaPrefs
 import com.stormgbca.emulator.data.RetroArchShaderPreset
 import com.stormgbca.emulator.data.ShaderRepository
@@ -142,7 +143,7 @@ fun OverlayPickerDialog(
         ConsoleSystem.GBA -> GbcaPrefs.gbaOverlayState.value
     }
 
-    Dialog(onDismissRequest = onDismiss) {
+    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = false, maxWidth = 520.dp) {
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = colors.surface,

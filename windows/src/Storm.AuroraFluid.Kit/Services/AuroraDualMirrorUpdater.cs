@@ -201,7 +201,7 @@ public sealed class AuroraDualMirrorUpdater
             DefaultRequestVersion = HttpVersion.Version11,
             DefaultVersionPolicy = HttpVersionPolicy.RequestVersionExact,
         };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("STORM_GBCA-AuroraFluid-Updater/1.9.2 (Windows; Android; Linux)");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("STORM_GBCA-AuroraFluid-Updater/1.9.3 (Windows; Android; Linux)");
         return client;
     }
 

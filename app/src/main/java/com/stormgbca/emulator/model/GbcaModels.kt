@@ -19,10 +19,15 @@ enum class ConsoleSystem(val label: String) {
 
 enum class RomFilter {
     ALL,
+    FAVORITES,
+    RECENTLY_PLAYED,
+    UNPLAYED,
+    HAS_SAVES,
     GB,
     GBC,
     GBA,
-    FAVORITES,
+    RUS_TRANSLATIONS,
+    RETRO_ACHIEVEMENTS,
 }
 
 enum class RomSortMode {
@@ -272,13 +277,13 @@ data class GbcaCoreConfig(
     val solarLux: Int = 5,
     val showBootSplash: Boolean = false,
 
-    // Separate Cover & Badge toggles (ALL OFF by default, identical to STORM DS!)
+    // Separate Cover & Badge toggles (informational badges ON by default, identical to STORM DS!)
     val showLibretroCovers: Boolean = false,
     val showRaCovers: Boolean = false,
-    val showPlatformBadge: Boolean = false,
-    val showRegionBadge: Boolean = false,
-    val showHardwareBadges: Boolean = false,
-    val showRaBadge: Boolean = false,
+    val showPlatformBadge: Boolean = true,
+    val showRegionBadge: Boolean = true,
+    val showHardwareBadges: Boolean = true,
+    val showRaBadge: Boolean = true,
     val romDisplayNameMode: Int = 0, // 0=File name, 1=Internal ROM header
 
     // Graphics, Vulkan, Upscaling, AMD FSR & Device Optimization (Old + New devices)
@@ -293,11 +298,13 @@ data class GbcaCoreConfig(
     val frameSkip: Int = 0, // 0..4
     val optimizationProfile: Int = -1, // -1=Auto-detect hardware, 0=Lite, 1=Balanced, 2=Performance, 3=High Accuracy
 
-    // App language, Pause Menu, Auto-Update
+    // App language, Orientation, Pause Menu, Auto-Update
     val appLanguage: String = "system",
+    val appOrientation: String = "auto",
     val extendedPauseMenu: Boolean = false,
     val autoCheckUpdates: Boolean = true,
-    val updateSourcePref: String = "storm",
+    val updateChannel: String = "stable", // "stable" | "beta"
+    val updateSourcePref: String = "auto", // "auto" | "storm" | "github"
     val autoCheckGameUpdates: Boolean = true,
 
     // Multiplayer defaults

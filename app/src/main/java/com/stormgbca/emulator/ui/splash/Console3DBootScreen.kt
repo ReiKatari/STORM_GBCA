@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import com.stormgbca.emulator.R
+import com.stormgbca.emulator.ui.common.stormAllSystemBarsPadding
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.WatermelonMono
 import kotlinx.coroutines.delay
@@ -111,7 +112,8 @@ fun Console3DBootScreen(
                     ),
                     radius = 1200f,
                 )
-            ),
+            )
+            .stormAllSystemBarsPadding(),
         contentAlignment = Alignment.Center,
     ) {
         Column(

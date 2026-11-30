@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.stormgbca.emulator.R
+import com.stormgbca.emulator.ui.common.StormModalDialog
 import com.stormgbca.emulator.model.ConsoleSystem
 import com.stormgbca.emulator.ui.common.UnifiedBackButton
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
@@ -77,9 +78,10 @@ fun RamCheatFinderDialog(
     var hits by remember { mutableStateOf<List<RamSearchHit>>(emptyList()) }
     var statusText by remember { mutableStateOf(context.getString(R.string.ram_hint_initial)) }
 
-    Dialog(
+    StormModalDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        showBottomBackButton = false,
+        maxWidth = 540.dp,
     ) {
         Surface(
             color = colors.bg,

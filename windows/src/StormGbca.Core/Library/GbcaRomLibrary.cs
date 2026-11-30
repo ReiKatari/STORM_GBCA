@@ -42,11 +42,31 @@ public sealed partial class GbcaRomLibrary
     private static readonly Regex s_parensTagRegex = new(@"\s*[\(\[][^\)\]]*[\)\]]", RegexOptions.Compiled);
     private static readonly Regex s_nonAlnumRegex = new(@"[^a-z0-9]+", RegexOptions.Compiled);
     private static readonly Regex s_yearRegex = new(@"\b(19\d\d|20\d\d)\b", RegexOptions.Compiled);
+    private static readonly Dictionary<string, string[]> s_japanRomajiAliases = new(StringComparer.Ordinal)
+    {
+        ["golden sun"] = ["Ougon no Taiyou - Hirakareshi Fuuin"],
+        ["golden sun the lost age"] = ["Ougon no Taiyou - Ushinawareshi Toki"],
+    };
+
+    public sealed record LibretroIndexEntry(
+        string FileName,
+        string NormalizedTitle,
+        string[] Tokens,
+        IReadOnlyList<string> RegionTags,
+        int BaseRegionScore
+    );
+
+    public sealed class LibretroSystemIndex
+    {
+        public List<LibretroIndexEntry> Entries { get; } = [];
+        public Dictionary<string, List<LibretroIndexEntry>> ByNormalizedTitle { get; } = new(StringComparer.Ordinal);
+    }
 
     private readonly List<GbcaRomRecord> _roms = [];
     private readonly object _syncLock = new();
     private readonly HttpClient _httpClient = new() { Timeout = TimeSpan.FromSeconds(14) };
     private readonly Dictionary<string, List<string>> _indexCache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, LibretroSystemIndex> _regionalIndexCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly SemaphoreSlim _indexLock = new(1, 1);
     private volatile bool _showLibretroCovers;
     private volatile bool _showRaCovers;
@@ -66,7 +86,7 @@ public sealed partial class GbcaRomLibrary
 
     public GbcaRomLibrary()
     {
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-GBCA/1.9.2 (Windows)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-GBCA/1.9.3 (Windows)");
         try
         {
             var initial = GbcaSettingsStore.Load();
@@ -686,14 +706,20 @@ public sealed partial class GbcaRomLibrary
 
             string rawName = Path.GetFileNameWithoutExtension(rom.FileName);
             string baseClean = s_parensTagRegex.Replace(rawName, string.Empty).Replace('_', ' ').Trim();
+            var preferredRegions = ExtractRegionsFromRom(rom);
+            var titleCandidates = new List<string>();
+            if (!string.IsNullOrWhiteSpace(baseClean)) titleCandidates.Add(baseClean);
+            if (!string.IsNullOrWhiteSpace(rawName)) titleCandidates.Add(rawName);
+            if (!string.IsNullOrWhiteSpace(rom.Title) && rom.Title.Length >= 3) titleCandidates.Add(rom.Title);
+            AppendJapanRomajiAliases(titleCandidates, preferredRegions);
 
             foreach (string sysKey in systemsToTry)
             {
-                var indexEntries = await GetOrLoadIndexAsync(sysKey, ct).ConfigureAwait(false);
-                string? matchedPng = FindBestIndexMatch(indexEntries, rawName, baseClean, rom.Title, rom.Region);
-                if (!string.IsNullOrWhiteSpace(matchedPng))
+                var regionalIndex = await GetOrLoadRegionalIndexAsync(sysKey, ct).ConfigureAwait(false);
+                var matchedEntry = FindBestIndexEntry(regionalIndex, titleCandidates, preferredRegions);
+                if (matchedEntry != null)
                 {
-                    foreach (string url in BuildLibretroImageUrls(sysKey, matchedPng, "Named_Boxarts"))
+                    foreach (string url in BuildLibretroImageUrls(sysKey, matchedEntry.FileName, "Named_Boxarts"))
                     {
                         if (await TryDownloadCoverAsync(url, localPath, ct).ConfigureAwait(false))
                         {
@@ -703,7 +729,7 @@ public sealed partial class GbcaRomLibrary
                             return localPath;
                         }
                     }
-                    foreach (string url in BuildLibretroImageUrls(sysKey, matchedPng, "Named_Titles"))
+                    foreach (string url in BuildLibretroImageUrls(sysKey, matchedEntry.FileName, "Named_Titles"))
                     {
                         if (await TryDownloadCoverAsync(url, localPath, ct).ConfigureAwait(false))
                         {
@@ -716,17 +742,18 @@ public sealed partial class GbcaRomLibrary
                 }
             }
 
-            // Direct fallback probing
+            // Direct fallback probing prioritized by ROM's region
             string primarySys = systemsToTry[0];
             var candidates = new List<string>();
             if (!string.IsNullOrWhiteSpace(rawName)) candidates.Add(rawName);
             if (!string.IsNullOrWhiteSpace(baseClean))
             {
-                candidates.Add($"{baseClean} (USA, Europe)");
-                candidates.Add($"{baseClean} (USA)");
-                candidates.Add($"{baseClean} (Europe)");
-                candidates.Add($"{baseClean} (World)");
-                candidates.Add($"{baseClean} (Japan)");
+                AppendRegionalProbeCandidates(
+                    candidates,
+                    baseClean,
+                    GetJapanRomajiAliases(titleCandidates, preferredRegions),
+                    preferredRegions,
+                    includeAustraliaFallback: true);
             }
 
             foreach (string nameCandidate in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
@@ -913,73 +940,250 @@ public sealed partial class GbcaRomLibrary
         return isPng || isJpg || isWebp;
     }
 
-    private async Task<List<string>> GetOrLoadIndexAsync(string sysKey, CancellationToken ct)
+    public async Task<IReadOnlyList<string>> ResolveRegionalLibretroBoxartUrlsAsync(
+        StormPlatform platform,
+        IEnumerable<string> titleCandidates,
+        IEnumerable<string> preferredRegions,
+        CancellationToken ct = default)
+    {
+        var systemsToTry = platform switch
+        {
+            StormPlatform.Gb or StormPlatform.Sgb => new[] { "gb", "gbc" },
+            StormPlatform.Gbc => new[] { "gbc", "gb" },
+            _ => new[] { "gba" },
+        };
+
+        var normPreferred = NormalizeRegionList(preferredRegions);
+        var cleanCandidates = titleCandidates
+            .Where(t => !string.IsNullOrWhiteSpace(t))
+            .Select(t => t.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (cleanCandidates.Count == 0) return [];
+        AppendJapanRomajiAliases(cleanCandidates, normPreferred);
+
+        var urls = new List<string>();
+        foreach (string sysKey in systemsToTry)
+        {
+            var idx = await GetOrLoadRegionalIndexAsync(sysKey, ct).ConfigureAwait(false);
+            var matched = FindBestIndexEntry(idx, cleanCandidates, normPreferred);
+            if (matched != null)
+            {
+                urls.AddRange(BuildLibretroImageUrls(sysKey, matched.FileName, "Named_Boxarts"));
+                urls.AddRange(BuildLibretroImageUrls(sysKey, matched.FileName, "Named_Titles"));
+                break;
+            }
+        }
+
+        if (urls.Count == 0)
+        {
+            string primarySys = systemsToTry[0];
+            string baseClean = s_parensTagRegex.Replace(cleanCandidates[0], string.Empty).Replace('_', ' ').Trim();
+            if (!string.IsNullOrWhiteSpace(baseClean))
+            {
+                var probes = new List<string>();
+                AppendRegionalProbeCandidates(
+                    probes,
+                    baseClean,
+                    GetJapanRomajiAliases(cleanCandidates, normPreferred),
+                    normPreferred,
+                    includeAustraliaFallback: false);
+                foreach (string probe in probes.Distinct(StringComparer.OrdinalIgnoreCase))
+                {
+                    string sanitized = SanitizeLibretroFileName(probe) + ".png";
+                    urls.AddRange(BuildLibretroImageUrls(primarySys, sanitized, "Named_Boxarts"));
+                }
+            }
+        }
+
+        return urls.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    private static List<string> GetJapanRomajiAliases(IEnumerable<string> candidates, IReadOnlyList<string> preferredRegions)
+    {
+        var aliases = new List<string>();
+        if (!preferredRegions.Contains("JP", StringComparer.OrdinalIgnoreCase)) return aliases;
+
+        foreach (string cand in candidates)
+        {
+            string norm = NormalizeTitle(cand);
+            if (string.IsNullOrEmpty(norm)) continue;
+            if (s_japanRomajiAliases.TryGetValue(norm, out string[]? mapped))
+            {
+                foreach (string alias in mapped)
+                {
+                    if (!aliases.Contains(alias, StringComparer.OrdinalIgnoreCase))
+                    {
+                        aliases.Add(alias);
+                    }
+                }
+            }
+        }
+        return aliases;
+    }
+
+    private static void AppendJapanRomajiAliases(List<string> candidates, IReadOnlyList<string> preferredRegions)
+    {
+        foreach (string alias in GetJapanRomajiAliases(candidates, preferredRegions))
+        {
+            if (!candidates.Contains(alias, StringComparer.OrdinalIgnoreCase))
+            {
+                candidates.Add(alias);
+            }
+        }
+    }
+
+    private static void AppendRegionalProbeCandidates(
+        List<string> target,
+        string baseClean,
+        IEnumerable<string> jpAliases,
+        IReadOnlyList<string> preferredRegions,
+        bool includeAustraliaFallback)
+    {
+        var jpAliasList = jpAliases as IReadOnlyList<string> ?? jpAliases.ToList();
+        foreach (string reg in preferredRegions)
+        {
+            switch (reg)
+            {
+                case "US":
+                    target.Add($"{baseClean} (USA)");
+                    target.Add($"{baseClean} (USA, Europe)");
+                    break;
+                case "EU":
+                    target.Add($"{baseClean} (Europe)");
+                    target.Add($"{baseClean} (USA, Europe)");
+                    break;
+                case "JP":
+                    foreach (string jpAlias in jpAliasList)
+                    {
+                        target.Add($"{jpAlias} (Japan)");
+                    }
+                    target.Add($"{baseClean} (Japan)");
+                    break;
+                case "AU":
+                    target.Add($"{baseClean} (Australia)");
+                    break;
+                case "WW":
+                    target.Add($"{baseClean} (World)");
+                    break;
+            }
+        }
+        target.Add($"{baseClean} (USA, Europe)");
+        target.Add($"{baseClean} (USA)");
+        target.Add($"{baseClean} (Europe)");
+        target.Add($"{baseClean} (World)");
+        target.Add($"{baseClean} (Japan)");
+        if (includeAustraliaFallback)
+        {
+            target.Add($"{baseClean} (Australia)");
+        }
+    }
+
+    public unsafe bool VerifyRomPayload(string filePath, string virtualFileName)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath)) return false;
+            var fi = new FileInfo(filePath);
+            if (fi.Length < 512 || fi.Length > 128L * 1024 * 1024) return false;
+
+            byte[] bytes = File.ReadAllBytes(filePath);
+            if (NativeCoreBindings.IsAvailable)
+            {
+                StormGbcaRomInfo info = default;
+                fixed (byte* p = bytes)
+                {
+                    int rc = NativeCoreBindings.storm_gbca_inspect_rom_buffer(p, (nuint)bytes.Length, virtualFileName, &info);
+                    if (rc == 0 && info.platform != (int)StormPlatform.None)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return TryInspectHeaderFallback(bytes, virtualFileName, out _);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private async Task<LibretroSystemIndex> GetOrLoadRegionalIndexAsync(string sysKey, CancellationToken ct)
     {
         await _indexLock.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            if (_indexCache.TryGetValue(sysKey, out var cached)) return cached;
+            if (_regionalIndexCache.TryGetValue(sysKey, out var regCached)) return regCached;
 
-            // 1. Instant 0 ms bundled offline asset index (next to EXE or in workspace)
-            string[] bundledCandidates =
-            [
-                Path.Combine(AppContext.BaseDirectory, "assets", "boxart_index", $"{sysKey}.txt"),
-                Path.Combine(AppContext.BaseDirectory, "boxart_index", $"{sysKey}.txt"),
-                Path.Combine(StormGbcaPaths.CacheDirectory, $"gh_idx_{sysKey}_v2.txt"),
-            ];
-
-            foreach (string path in bundledCandidates)
+            List<string>? lines = _indexCache.TryGetValue(sysKey, out var cached) ? cached : null;
+            if (lines == null)
             {
-                if (File.Exists(path) && new FileInfo(path).Length > 1024)
-                {
-                    var lines = (await File.ReadAllLinesAsync(path, ct).ConfigureAwait(false))
-                        .Where(l => l.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
-                        .ToList();
-                    if (lines.Count > 50)
-                    {
-                        _indexCache[sysKey] = lines;
-                        return lines;
-                    }
-                }
-            }
+                string[] bundledCandidates =
+                [
+                    Path.Combine(AppContext.BaseDirectory, "assets", "boxart_index", $"{sysKey}.txt"),
+                    Path.Combine(AppContext.BaseDirectory, "boxart_index", $"{sysKey}.txt"),
+                    Path.Combine(StormGbcaPaths.CacheDirectory, $"gh_idx_{sysKey}_v2.txt"),
+                ];
 
-            // 2. Fallback: live GitHub Trees API
-            string repo = RepoNameForKey(sysKey);
-            string apiUrl = $"https://api.github.com/repos/libretro-thumbnails/{repo}/git/trees/master?recursive=1";
-            try
-            {
-                string json = await _httpClient.GetStringAsync(apiUrl, ct).ConfigureAwait(false);
-                using var doc = JsonDocument.Parse(json);
-                var names = new List<string>(4096);
-                if (doc.RootElement.TryGetProperty("tree", out var tree))
+                foreach (string path in bundledCandidates)
                 {
-                    foreach (var item in tree.EnumerateArray())
+                    if (File.Exists(path) && new FileInfo(path).Length > 1024)
                     {
-                        if (item.TryGetProperty("path", out var pEl))
+                        var readLines = (await File.ReadAllLinesAsync(path, ct).ConfigureAwait(false))
+                            .Where(l => l.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+                            .ToList();
+                        if (readLines.Count > 50)
                         {
-                            string p = pEl.GetString() ?? "";
-                            if (p.StartsWith("Named_Boxarts/", StringComparison.Ordinal) &&
-                                p.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
-                            {
-                                names.Add(p["Named_Boxarts/".Length..]);
-                            }
+                            lines = readLines;
+                            _indexCache[sysKey] = lines;
+                            break;
                         }
                     }
                 }
-                if (names.Count > 50)
-                {
-                    Directory.CreateDirectory(StormGbcaPaths.CacheDirectory);
-                    string cacheFile = Path.Combine(StormGbcaPaths.CacheDirectory, $"gh_idx_{sysKey}_v2.txt");
-                    await File.WriteAllLinesAsync(cacheFile, names, ct).ConfigureAwait(false);
-                    _indexCache[sysKey] = names;
-                    return names;
-                }
-            }
-            catch
-            {
             }
 
-            return [];
+            if (lines == null)
+            {
+                string repo = RepoNameForKey(sysKey);
+                string apiUrl = $"https://api.github.com/repos/libretro-thumbnails/{repo}/git/trees/master?recursive=1";
+                try
+                {
+                    string json = await _httpClient.GetStringAsync(apiUrl, ct).ConfigureAwait(false);
+                    using var doc = JsonDocument.Parse(json);
+                    var names = new List<string>(4096);
+                    if (doc.RootElement.TryGetProperty("tree", out var tree))
+                    {
+                        foreach (var item in tree.EnumerateArray())
+                        {
+                            if (item.TryGetProperty("path", out var pEl))
+                            {
+                                string p = pEl.GetString() ?? "";
+                                if (p.StartsWith("Named_Boxarts/", StringComparison.Ordinal) &&
+                                    p.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    names.Add(p["Named_Boxarts/".Length..]);
+                                }
+                            }
+                        }
+                    }
+                    if (names.Count > 50)
+                    {
+                        Directory.CreateDirectory(StormGbcaPaths.CacheDirectory);
+                        string cacheFile = Path.Combine(StormGbcaPaths.CacheDirectory, $"gh_idx_{sysKey}_v2.txt");
+                        await File.WriteAllLinesAsync(cacheFile, names, ct).ConfigureAwait(false);
+                        lines = names;
+                        _indexCache[sysKey] = lines;
+                    }
+                }
+                catch
+                {
+                }
+            }
+
+            var built = BuildRegionalIndex(lines ?? []);
+            _regionalIndexCache[sysKey] = built;
+            return built;
         }
         finally
         {
@@ -987,17 +1191,184 @@ public sealed partial class GbcaRomLibrary
         }
     }
 
-    private static string? FindBestIndexMatch(List<string> index, string rawName, string baseClean, string internalTitle, string preferredRegion = "")
+    private static LibretroSystemIndex BuildRegionalIndex(List<string> lines)
     {
-        if (index.Count == 0) return null;
+        var idx = new LibretroSystemIndex();
+        foreach (string line in lines)
+        {
+            string fileName = line.Trim();
+            if (fileName.Length == 0 || !fileName.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) continue;
 
-        var candidates = new List<string>();
-        if (!string.IsNullOrWhiteSpace(baseClean)) candidates.Add(baseClean);
-        if (!string.IsNullOrWhiteSpace(rawName)) candidates.Add(rawName);
-        if (!string.IsNullOrWhiteSpace(internalTitle) && internalTitle.Length >= 3) candidates.Add(internalTitle);
+            string stem = Path.GetFileNameWithoutExtension(fileName);
+            string stemBase = s_parensTagRegex.Replace(stem, string.Empty).Trim();
+            string norm = NormalizeTitle(stemBase);
+            if (string.IsNullOrEmpty(norm)) continue;
 
-        string? bestMatch = null;
+            string[] tokens = norm.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (tokens.Length == 0) continue;
+
+            var regionTags = ExtractRegionTagsFromLibretroStem(stem);
+            int baseScore = ComputeBaseRegionScore(stem);
+            var entry = new LibretroIndexEntry(fileName, norm, tokens, regionTags, baseScore);
+            idx.Entries.Add(entry);
+            if (!idx.ByNormalizedTitle.TryGetValue(norm, out var list))
+            {
+                list = [];
+                idx.ByNormalizedTitle[norm] = list;
+            }
+            list.Add(entry);
+        }
+        return idx;
+    }
+
+    private static List<string> ExtractRegionTagsFromLibretroStem(string stem)
+    {
+        var tags = new List<string>();
+        if (stem.Contains("USA", StringComparison.OrdinalIgnoreCase)) tags.Add("US");
+        if (stem.Contains("Europe", StringComparison.OrdinalIgnoreCase)) tags.Add("EU");
+        if (stem.Contains("Japan", StringComparison.OrdinalIgnoreCase)) tags.Add("JP");
+        if (stem.Contains("Australia", StringComparison.OrdinalIgnoreCase)) tags.Add("AU");
+        if (stem.Contains("World", StringComparison.OrdinalIgnoreCase)) tags.Add("WW");
+        if (stem.Contains("Russia", StringComparison.OrdinalIgnoreCase)) tags.Add("RU");
+        return tags;
+    }
+
+    private static int ComputeBaseRegionScore(string stem)
+    {
+        if (stem.Contains("(USA, Europe", StringComparison.OrdinalIgnoreCase)) return 50;
+        if (stem.Contains("(USA", StringComparison.OrdinalIgnoreCase)) return 40;
+        if (stem.Contains("(World", StringComparison.OrdinalIgnoreCase)) return 30;
+        if (stem.Contains("(Europe", StringComparison.OrdinalIgnoreCase)) return 20;
+        if (stem.Contains("(Japan", StringComparison.OrdinalIgnoreCase)) return 10;
+        if (stem.Contains("(Australia", StringComparison.OrdinalIgnoreCase)) return 5;
+        return 0;
+    }
+
+    private static int ComputeRegionMatchRank(IReadOnlyList<string> entryRegions, IReadOnlyList<string> preferredRegions)
+    {
+        if (preferredRegions.Count == 0) return 0;
+        string primary = preferredRegions[0];
+        bool hasPrimary = entryRegions.Contains(primary, StringComparer.OrdinalIgnoreCase);
+        if (hasPrimary)
+        {
+            return entryRegions.Count == 1 ? 100 : 90;
+        }
+        for (int i = 1; i < preferredRegions.Count; i++)
+        {
+            if (entryRegions.Contains(preferredRegions[i], StringComparer.OrdinalIgnoreCase))
+            {
+                return 75 - i;
+            }
+        }
+        if (entryRegions.Contains("WW", StringComparer.OrdinalIgnoreCase)) return 40;
+        if (entryRegions.Count == 0) return 20;
+        return 0;
+    }
+
+    private static List<string> NormalizeRegionList(IEnumerable<string> rawRegions)
+    {
+        var result = new List<string>();
+        foreach (string item in rawRegions)
+        {
+            if (string.IsNullOrWhiteSpace(item)) continue;
+            foreach (string part in item.Split([',', '/', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                string norm = NormalizeRegionTag(part);
+                if (!string.IsNullOrEmpty(norm) && norm != "RU" && !result.Contains(norm, StringComparer.OrdinalIgnoreCase))
+                {
+                    result.Add(norm);
+                }
+            }
+        }
+        return result;
+    }
+
+    private static List<string> ExtractRegionsFromRom(GbcaRomRecord rom)
+    {
+        var regs = new List<string>();
+        void AddReg(string r)
+        {
+            if (!string.IsNullOrEmpty(r) && r != "RU" && !regs.Contains(r, StringComparer.OrdinalIgnoreCase))
+            {
+                regs.Add(r);
+            }
+        }
+
+        string upper = (rom.FileName ?? string.Empty).ToUpperInvariant();
+        if (upper.Contains("[US]") || upper.Contains("(USA") || upper.Contains("(U)") || upper.Contains("[U]")) AddReg("US");
+        if (upper.Contains("[EU]") || upper.Contains("(EUROPE") || upper.Contains("(EUR") || upper.Contains("(E)") || upper.Contains("[E]")) AddReg("EU");
+        if (upper.Contains("[JP]") || upper.Contains("(JAPAN") || upper.Contains("(JPN") || upper.Contains("(J)") || upper.Contains("[J]")) AddReg("JP");
+        if (upper.Contains("[AU]") || upper.Contains("(AUSTRALIA")) AddReg("AU");
+        if (upper.Contains("[WW]") || upper.Contains("(WORLD")) AddReg("WW");
+
+        string romReg = NormalizeRegionTag(rom.Region);
+        if (!string.IsNullOrEmpty(romReg) && romReg != "WW" && romReg != "RU") AddReg(romReg);
+
+        string code = (rom.GameCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (code.Length == 4)
+        {
+            switch (code[3])
+            {
+                case 'E': AddReg("US"); break;
+                case 'P':
+                case 'D':
+                case 'F':
+                case 'I':
+                case 'S': AddReg("EU"); break;
+                case 'J': AddReg("JP"); break;
+                case 'U': AddReg("AU"); break;
+            }
+        }
+
+        if (regs.Count == 0 && !string.IsNullOrEmpty(romReg)) AddReg(romReg);
+        return regs;
+    }
+
+    private static string NormalizeRegionTag(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+        string u = raw.Trim().ToUpperInvariant();
+        if (u is "USA" or "US" or "U") return "US";
+        if (u is "EUROPE" or "EU" or "EUR" or "E") return "EU";
+        if (u is "JAPAN" or "JP" or "JPN" or "J") return "JP";
+        if (u is "AUSTRALIA" or "AU" or "AUS") return "AU";
+        if (u is "WORLD" or "WW" or "W") return "WW";
+        if (u is "RUSSIA" or "RU" or "RUS" or "R") return "RU";
+        return u;
+    }
+
+    private static LibretroIndexEntry? FindBestIndexEntry(
+        LibretroSystemIndex index,
+        IEnumerable<string> candidates,
+        IReadOnlyList<string> preferredRegions)
+    {
+        if (index.Entries.Count == 0) return null;
+
+        // Pass 1: Multi-entry exact normalized title lookup, ranked strictly by regionMatchRank FIRST!
+        var exactMatches = new List<LibretroIndexEntry>();
+        foreach (string cand in candidates)
+        {
+            string targetNorm = NormalizeTitle(cand);
+            if (string.IsNullOrEmpty(targetNorm)) continue;
+            if (index.ByNormalizedTitle.TryGetValue(targetNorm, out var variants))
+            {
+                exactMatches.AddRange(variants);
+            }
+        }
+        if (exactMatches.Count > 0)
+        {
+            return exactMatches
+                .OrderByDescending(e => ComputeRegionMatchRank(e.RegionTags, preferredRegions))
+                .ThenByDescending(e => e.BaseRegionScore)
+                .First();
+        }
+
+        // Pass 2: Fuzzy token Jaccard + containment, ranking high-confidence matches by regionMatchRank FIRST
+        LibretroIndexEntry? bestMatch = null;
+        int bestTier = 0;
+        int bestRegRank = -1;
         double bestScore = 0.0;
+        int bestBaseReg = -1;
 
         foreach (string cand in candidates)
         {
@@ -1007,46 +1378,40 @@ public sealed partial class GbcaRomLibrary
             string[] targetTokens = targetNorm.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             if (targetTokens.Length == 0) continue;
 
-            foreach (string entry in index)
+            foreach (var entry in index.Entries)
             {
-                string stem = Path.GetFileNameWithoutExtension(entry);
-                string stemBase = s_parensTagRegex.Replace(stem, string.Empty).Trim();
-                string norm = NormalizeTitle(stemBase);
-                if (norm == targetNorm)
-                {
-                    double regBonus = (!string.IsNullOrWhiteSpace(preferredRegion) && stem.Contains($"({preferredRegion}", StringComparison.OrdinalIgnoreCase)) ? 1.12
-                        : stem.Contains("(USA, Europe", StringComparison.OrdinalIgnoreCase) ? 1.08
-                        : stem.Contains("(USA", StringComparison.OrdinalIgnoreCase) ? 1.06
-                        : stem.Contains("(World", StringComparison.OrdinalIgnoreCase) ? 1.04
-                        : stem.Contains("(Europe", StringComparison.OrdinalIgnoreCase) ? 1.02 : 1.0;
-                    if (regBonus > bestScore)
-                    {
-                        bestScore = regBonus;
-                        bestMatch = entry;
-                    }
-                    continue;
-                }
-
-                string[] entryTokens = norm.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                if (entryTokens.Length == 0) continue;
-
                 int intersect = 0;
                 foreach (string tt in targetTokens)
                 {
-                    if (entryTokens.Contains(tt)) intersect++;
+                    if (entry.Tokens.Contains(tt)) intersect++;
                 }
                 if (intersect == 0) continue;
 
-                double union = targetTokens.Length + entryTokens.Length - intersect;
+                double union = targetTokens.Length + entry.Tokens.Length - intersect;
                 double jaccard = intersect / union;
-                double contain = (double)intersect / Math.Min(targetTokens.Length, entryTokens.Length);
+                double contain = (double)intersect / Math.Min(targetTokens.Length, entry.Tokens.Length);
                 double score = jaccard * 0.72 + contain * 0.28;
-                if (norm.StartsWith(targetNorm, StringComparison.Ordinal) || targetNorm.StartsWith(norm, StringComparison.Ordinal))
-                    score += 0.08;
-                if (stem.Contains("(USA", StringComparison.OrdinalIgnoreCase)) score += 0.02;
-                if (score > bestScore && score >= 0.58)
+                if (entry.NormalizedTitle.StartsWith(targetNorm, StringComparison.Ordinal) ||
+                    targetNorm.StartsWith(entry.NormalizedTitle, StringComparison.Ordinal))
                 {
+                    score += 0.08;
+                }
+                if (score < 0.58) continue;
+
+                int tier = score >= 0.88 ? 3 : (score >= 0.74 ? 2 : 1);
+                int regRank = ComputeRegionMatchRank(entry.RegionTags, preferredRegions);
+
+                bool better = tier > bestTier
+                    || (tier == bestTier && regRank > bestRegRank)
+                    || (tier == bestTier && regRank == bestRegRank && score > bestScore + 0.001)
+                    || (tier == bestTier && regRank == bestRegRank && Math.Abs(score - bestScore) <= 0.001 && entry.BaseRegionScore > bestBaseReg);
+
+                if (better)
+                {
+                    bestTier = tier;
+                    bestRegRank = regRank;
                     bestScore = score;
+                    bestBaseReg = entry.BaseRegionScore;
                     bestMatch = entry;
                 }
             }

@@ -57,6 +57,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -91,19 +92,23 @@ import com.stormgbca.emulator.data.RetroAchievementsClient
 import com.stormgbca.emulator.data.RetroArchShaderPreset
 import com.stormgbca.emulator.data.RomRepository
 import com.stormgbca.emulator.data.ShaderRepository
+import com.stormgbca.emulator.model.AppOrientation
 import com.stormgbca.emulator.model.ConsoleSystem
 import com.stormgbca.emulator.model.PhysicalAction
-import com.stormgbca.emulator.ui.common.UnifiedBackButton
+import com.stormgbca.emulator.ui.common.StormBottomBackBar
 import com.stormgbca.emulator.ui.common.WatermelonCard
 import com.stormgbca.emulator.ui.common.WatermelonRowSeparator
 import com.stormgbca.emulator.ui.common.WatermelonSectionLabel
 import com.stormgbca.emulator.ui.common.WatermelonSwitch
+import com.stormgbca.emulator.ui.common.stormHorizontalSafePadding
+import com.stormgbca.emulator.ui.common.stormTopSystemBarPadding
 import com.stormgbca.emulator.ui.emulator.MultiplayerPanelContent
 import com.stormgbca.emulator.ui.emulator.overlay.LayoutEditorActivity
 import com.stormgbca.emulator.ui.emulator.overlay.OverlayPickerDialog
 import com.stormgbca.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
 import com.stormgbca.emulator.ui.ra.RetroAchievementsSettingsContent
 import com.stormgbca.emulator.ui.theme.ACCENT_PRESETS
+import com.stormgbca.emulator.ui.theme.AppOrientationManager
 import com.stormgbca.emulator.ui.theme.AppThemeManager
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.StormWatermelonTheme
@@ -364,29 +369,55 @@ private fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.bg)
-            .padding(top = 10.dp),
+            .background(colors.bg),
     ) {
-        // Clean STORM DS Header (Title + Version; back button is strictly at the bottom center!)
+        // STORM DS Header (Icon badge + Title + Version; back button is strictly at the bottom center!)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 10.dp),
+                .background(colors.surface)
+                .stormTopSystemBarPadding(),
         ) {
-            Text(
-                text = pageTitle,
-                color = colors.text,
-                fontFamily = SpaceGrotesk,
-                fontSize = 21.sp,
-                fontWeight = FontWeight.ExtraBold,
-            )
-            Text(
-                text = "STORM GBCA ${BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V")}",
-                color = colors.green,
-                fontFamily = WatermelonMono,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .stormHorizontalSafePadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, colors.line, RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Filled.Settings,
+                        contentDescription = null,
+                        tint = colors.green,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = pageTitle,
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = "STORM GBCA ${BuildConfig.VERSION_NAME.trimStart('v', 'V')}",
+                        color = colors.green,
+                        fontFamily = WatermelonMono,
+                        fontSize = 11.sp,
+                    )
+                }
+            }
+            WatermelonRowSeparator()
         }
 
         // Scrollable vertical body (ZERO horizontal scrolling anywhere!)
@@ -394,6 +425,7 @@ private fun SettingsScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                .stormHorizontalSafePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 4.dp),
         ) {
@@ -1398,49 +1430,35 @@ private fun SettingsScreen(
                         }
                     }
 
-                    WatermelonSectionLabel(stringResource(R.string.cat_app_system))
+                    // Screen Orientation Lock (STORM DS 8.9.9 parity)
+                    WatermelonSectionLabel(stringResource(R.string.app_orientation_title))
                     WatermelonCard {
-                        SettingsSwitchSubRow(stringResource(R.string.auto_check_updates), "", cfg.autoCheckUpdates) { c ->
-                            GbcaPrefs.updateCoreConfig { it.copy(autoCheckUpdates = c) }
-                        }
-                        WatermelonRowSeparator()
-                        SettingsSwitchSubRow(
-                            title = stringResource(R.string.auto_check_game_updates),
-                            subtitle = stringResource(R.string.auto_check_game_updates_sub),
-                            checked = cfg.autoCheckGameUpdates,
-                        ) { c ->
-                            GbcaPrefs.updateCoreConfig { it.copy(autoCheckGameUpdates = c) }
-                        }
-                        WatermelonRowSeparator()
-                        Column(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
+                        val currentOrientation = AppOrientation.fromPrefValue(cfg.appOrientation)
+                        val orientationOptions = listOf(
+                            AppOrientation.AUTO to stringResource(R.string.app_orientation_auto),
+                            AppOrientation.PORTRAIT to stringResource(R.string.app_orientation_portrait),
+                            AppOrientation.LANDSCAPE to stringResource(R.string.app_orientation_landscape),
+                        )
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                text = stringResource(R.string.update_source_default),
-                                color = colors.text,
-                                fontFamily = SpaceGrotesk,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                text = stringResource(R.string.app_orientation_summary),
+                                color = colors.text2,
+                                fontSize = 11.5.sp,
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            orientationOptions.forEach { (option, label) ->
                                 GridSelectChip(
-                                    label = "STORM GAMES WORLD",
-                                    selected = cfg.updateSourcePref != "github",
-                                    modifier = Modifier.weight(1.3f),
+                                    label = label,
+                                    selected = currentOrientation == option,
+                                    modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    GbcaPrefs.updateCoreConfig { it.copy(updateSourcePref = "storm") }
-                                }
-                                GridSelectChip(
-                                    label = "GitHub",
-                                    selected = cfg.updateSourcePref == "github",
-                                    modifier = Modifier.weight(0.9f),
-                                ) {
-                                    GbcaPrefs.updateCoreConfig { it.copy(updateSourcePref = "github") }
+                                    AppOrientationManager.applyAll(option)
                                 }
                             }
                         }
-                        WatermelonRowSeparator()
+                    }
+
+                    WatermelonSectionLabel(stringResource(R.string.cat_app_system))
+                    WatermelonCard {
                         SettingsNavRow(
                             icon = Icons.Filled.Restore,
                             title = stringResource(R.string.export_backup),
@@ -1468,16 +1486,20 @@ private fun SettingsScreen(
                         }
                     }
 
-                    WatermelonSectionLabel(stringResource(R.string.check_updates))
+                    // STORM 3DS Updates section parity (pref_about.xml category_updates)
+                    WatermelonSectionLabel(stringResource(R.string.pref_cat_updates))
                     WatermelonCard {
                         SettingsNavRow(
-                            icon = Icons.Filled.SystemUpdate,
+                            icon = Icons.Filled.Refresh,
                             title = stringResource(R.string.check_updates),
-                            subtitle = updateStatus ?: "GitHub + STORM GAMES WORLD",
+                            subtitle = updateStatus ?: stringResource(R.string.check_updates_summary),
                         ) {
                             updateStatus = context.getString(R.string.update_checking)
                             scope.launch {
-                                val res = StormUpdateMirrorClient.checkLatestUpdate(cfg.updateSourcePref)
+                                val res = StormUpdateMirrorClient.checkLatestUpdate(
+                                    preferredSource = cfg.updateSourcePref,
+                                    updateChannel = cfg.updateChannel,
+                                )
                                 if (res != null) {
                                     foundUpdate = res
                                     val cleanRelVer = res.primary.version.trim().removePrefix("v").removePrefix("V")
@@ -1486,6 +1508,89 @@ private fun SettingsScreen(
                                     updateStatus = context.getString(R.string.update_latest, cleanAppVer)
                                 }
                             }
+                        }
+                        WatermelonRowSeparator()
+                        SettingsSwitchSubRow(
+                            title = stringResource(R.string.auto_check_updates),
+                            subtitle = stringResource(R.string.auto_check_updates_summary),
+                            checked = cfg.autoCheckUpdates,
+                        ) { c ->
+                            GbcaPrefs.updateCoreConfig { it.copy(autoCheckUpdates = c) }
+                        }
+                        if (cfg.autoCheckUpdates) {
+                            WatermelonRowSeparator()
+                            Column(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.update_channel_title),
+                                    color = colors.text,
+                                    fontFamily = SpaceGrotesk,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                    GridSelectChip(
+                                        label = stringResource(R.string.update_channel_stable),
+                                        selected = cfg.updateChannel != "beta",
+                                        modifier = Modifier.weight(1f),
+                                    ) {
+                                        GbcaPrefs.updateCoreConfig { it.copy(updateChannel = "stable") }
+                                    }
+                                    GridSelectChip(
+                                        label = stringResource(R.string.update_channel_beta),
+                                        selected = cfg.updateChannel == "beta",
+                                        modifier = Modifier.weight(1f),
+                                    ) {
+                                        GbcaPrefs.updateCoreConfig { it.copy(updateChannel = "beta") }
+                                    }
+                                }
+                            }
+                        }
+                        WatermelonRowSeparator()
+                        Column(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.update_source_default),
+                                color = colors.text,
+                                fontFamily = SpaceGrotesk,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                                GridSelectChip(
+                                    label = stringResource(R.string.update_source_auto),
+                                    selected = cfg.updateSourcePref == "auto",
+                                    modifier = Modifier.weight(0.75f),
+                                ) {
+                                    GbcaPrefs.updateCoreConfig { it.copy(updateSourcePref = "auto") }
+                                }
+                                GridSelectChip(
+                                    label = "STORM GAMES WORLD",
+                                    selected = cfg.updateSourcePref == "storm",
+                                    modifier = Modifier.weight(1.35f),
+                                ) {
+                                    GbcaPrefs.updateCoreConfig { it.copy(updateSourcePref = "storm") }
+                                }
+                                GridSelectChip(
+                                    label = "GitHub",
+                                    selected = cfg.updateSourcePref == "github",
+                                    modifier = Modifier.weight(0.8f),
+                                ) {
+                                    GbcaPrefs.updateCoreConfig { it.copy(updateSourcePref = "github") }
+                                }
+                            }
+                        }
+                        WatermelonRowSeparator()
+                        SettingsSwitchSubRow(
+                            title = stringResource(R.string.auto_check_game_updates),
+                            subtitle = stringResource(R.string.auto_check_game_updates_sub),
+                            checked = cfg.autoCheckGameUpdates,
+                        ) { c ->
+                            GbcaPrefs.updateCoreConfig { it.copy(autoCheckGameUpdates = c) }
                         }
                     }
 
@@ -1527,16 +1632,13 @@ private fun SettingsScreen(
             Spacer(Modifier.height(16.dp))
         }
 
-        // STORM DS Identical Bottom-Centered Circular Back Button Footer (watermelon_settings_footer.xml)!
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(colors.bg)
-                .padding(top = 12.dp, bottom = 16.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            UnifiedBackButton(onClick = handleBack)
-        }
+        // STORM DS Identical Bottom-Centered Circular Back Button Footer
+        StormBottomBackBar(
+            onBack = handleBack,
+            backgroundColor = colors.bg,
+            showDivider = true,
+            applyNavigationBarPadding = true,
+        )
     }
 
     skinDialogSystem?.let { sys ->

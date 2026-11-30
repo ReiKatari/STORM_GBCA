@@ -422,7 +422,7 @@ public class StormGbcaMainView : Grid
 
         try
         {
-            var curVer = AuroraDualMirrorUpdater.TryParseSemanticVersion(GbcaLoc.AppVersion, out var parsed) ? parsed : new Version(1, 9, 2);
+            var curVer = AuroraDualMirrorUpdater.TryParseSemanticVersion(GbcaLoc.AppVersion, out var parsed) ? parsed : new Version(1, 9, 3);
             var updater = new AuroraDualMirrorUpdater();
             var res = await updater.CheckStormGbcaUpdateAsync(curVer, StormGbcaUiState.Instance.Settings.DefaultUpdateSource);
 
@@ -456,7 +456,7 @@ public class StormGbcaMainView : Grid
         {
             if (manual && modal != null)
             {
-                var curVer = new Version(1, 9, 2);
+                var curVer = new Version(1, 9, 3);
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
                     modal.UpdateState(StormUpdateModal.UpdateModalMode.Error, new AuroraUpdateCheckResult(false, curVer, curVer, string.Empty, string.Empty, null, "None", CheckSucceeded: false, ErrorMessage: ex.Message));

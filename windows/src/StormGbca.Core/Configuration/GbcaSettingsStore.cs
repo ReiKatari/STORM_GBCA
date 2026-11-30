@@ -145,13 +145,14 @@ public sealed class GbcaAppSettings
     public bool Show3DBootSplash { get; set; } = false;
     public bool AutoFetchCovers { get; set; } = false;
 
-    // Separate Cover & Badge toggles (ALL OFF by default, identical to STORM DS!)
+    // Separate Cover & Badge toggles (Covers OFF by default; Badges ON by default, matching STORM DS!)
     public bool ShowLibretroCovers { get; set; } = false;
     public bool ShowRaCovers { get; set; } = false;
-    public bool ShowPlatformBadge { get; set; } = false;
-    public bool ShowRegionBadge { get; set; } = false;
-    public bool ShowHardwareBadges { get; set; } = false;
-    public bool ShowRaBadge { get; set; } = false;
+    public bool ShowPlatformBadge { get; set; } = true;
+    public bool ShowRegionBadge { get; set; } = true;
+    public bool ShowHardwareBadges { get; set; } = true;
+    public bool ShowRaBadge { get; set; } = true;
+    public int UiBadgeDefaultsVersion { get; set; } = 0;
 
     // Hardware Optimization Profile (Old & New PCs)
     public StormOptimizationProfile OptimizationProfile { get; set; } = StormOptimizationProfile.Balanced;
@@ -415,6 +416,7 @@ public static class GbcaSettingsStore
                 if (loaded != null)
                 {
                     Normalize(loaded);
+                    MigrateBadgeDefaultsIfNeeded(loaded);
                     return loaded;
                 }
             }
@@ -426,7 +428,21 @@ public static class GbcaSettingsStore
 
         var fresh = new GbcaAppSettings();
         Normalize(fresh);
+        MigrateBadgeDefaultsIfNeeded(fresh);
         return fresh;
+    }
+
+    private static void MigrateBadgeDefaultsIfNeeded(GbcaAppSettings settings)
+    {
+        if (settings.UiBadgeDefaultsVersion < 1)
+        {
+            settings.ShowPlatformBadge = true;
+            settings.ShowRegionBadge = true;
+            settings.ShowHardwareBadges = true;
+            settings.ShowRaBadge = true;
+            settings.UiBadgeDefaultsVersion = 1;
+            Save(settings);
+        }
     }
 
     public static void Save(GbcaAppSettings settings)

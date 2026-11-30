@@ -8,6 +8,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
@@ -15,14 +16,18 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.net.URLDecoder
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
 object SgwApiClient {
     const val BASE_URL = "https://stormgamesworld.ru"
-    private const val USER_AGENT = "STORM-GBCA/1.9.2 (Android)"
+    private const val USER_AGENT = "STORM-GBCA/1.9.3 (Android)"
 
-    private val REGION_TAG_REGEX = Regex("""\[(US|EU|JP|WW)\]""", RegexOption.IGNORE_CASE)
+    private val REGION_TAG_REGEX = Regex("""\[(US|EU|JP|WW|AU|RU)\]""", RegexOption.IGNORE_CASE)
+    private val COVER_BRACKET_GROUP_REGEX = Regex("""\[([^\]]+)\]""")
+    private val EM_EN_DASH_REGEX = Regex("""[\u2012\u2013\u2014\u2015]""")
+    private val MOD_DIRECT_VERSION_REGEX = Regex("""(?i)^\s*(?:[vV]+\.?|ver\.?|rev\.?)?\s*(\d+(?:\.\d+)*(?:[a-zA-Z]{1,2})?)\s*$""")
     private val FULL_PAREN_META_REGEX = Regex(
         """\([^()]*?\s-\s((?:DMG|CGB|AGB|SGB|NTR|TWL|USG)-[A-Za-z0-9]{3,5}(?:-[A-Za-z0-9]{2,4})?)\s-\s([0-9A-Fa-f]{4,16})\)""",
         RegexOption.IGNORE_CASE,
@@ -57,7 +62,47 @@ object SgwApiClient {
     )
 
     internal fun stripVersionPrefix(raw: String): String {
-        return raw.trim().replaceFirst(Regex("""^[vV]+\s*"""), "").trim()
+        return SgwVersionMatcher.stripVersionPrefix(raw)
+    }
+
+    internal fun isCoverConflictingWithRegions(coverUrl: String, regions: List<String>): Boolean {
+        if (coverUrl.isBlank() || regions.isEmpty()) return false
+        val entryRegions = normalizeRegionSet(regions)
+        if (entryRegions.isEmpty() || "WW" in entryRegions) return false
+
+        val rawTail = coverUrl.substringBefore('?').substringBefore('#').substringAfterLast('/')
+        val fileName = runCatching { URLDecoder.decode(rawTail, "UTF-8") }.getOrDefault(rawTail)
+        val coverRegions = LinkedHashSet<String>()
+        for (match in COVER_BRACKET_GROUP_REGEX.findAll(fileName)) {
+            val tokens = match.groupValues[1].split(Regex("""[,/|]+"""))
+            for (tok in tokens) {
+                mapExplicitBracketRegionToken(tok)?.let(coverRegions::add)
+            }
+        }
+        if (coverRegions.isEmpty() || "WW" in coverRegions) return false
+        return coverRegions.none { it in entryRegions }
+    }
+
+    private fun normalizeRegionSet(regions: List<String>): Set<String> {
+        val out = LinkedHashSet<String>()
+        for (r in regions) {
+            for (part in r.split(Regex("""[,/|]+"""))) {
+                mapExplicitBracketRegionToken(part)?.let(out::add)
+            }
+        }
+        return out
+    }
+
+    private fun mapExplicitBracketRegionToken(raw: String): String? {
+        return when (raw.trim().uppercase(Locale.ROOT)) {
+            "US", "USA", "U" -> "US"
+            "EU", "EUR", "EUROPE", "E" -> "EU"
+            "JP", "JPN", "JAPAN", "J" -> "JP"
+            "WW", "WORLD", "W" -> "WW"
+            "AU", "AUS", "AUSTRALIA" -> "AU"
+            "RU", "RUSSIA" -> "RU"
+            else -> null
+        }
     }
 
     internal fun stripHtmlTagsAndEntities(raw: String): String {
@@ -140,7 +185,7 @@ object SgwApiClient {
 
         for (entry in entries) {
             val name = entry.name.trim()
-            val desc = entry.description.trim()
+            val desc = EM_EN_DASH_REGEX.replace(entry.description, "-").trim()
             val type = entry.type.trim()
             val lang = entry.lang.trim()
 
@@ -190,13 +235,13 @@ object SgwApiClient {
 
                 val version = when {
                     DATE_DD_MM_YYYY_REGEX.containsMatchIn(middleText) -> {
-                        stripVersionPrefix(parenText).takeIf { it.isNotBlank() }
+                        extractModVersionToken(parenText)
                     }
                     middleText.isNotBlank() -> {
-                        stripVersionPrefix(middleText).takeIf { it.isNotBlank() }
+                        extractModVersionToken(middleText) ?: extractModVersionToken(parenText)
                     }
                     else -> {
-                        stripVersionPrefix(parenText).takeIf { it.isNotBlank() }
+                        extractModVersionToken(parenText)
                     }
                 }
                 return ParsedModTranslation(
@@ -210,7 +255,7 @@ object SgwApiClient {
             if (openParenIdx >= 0) {
                 val translator = cleaned.substring(0, openParenIdx).trim().takeIf { it.isNotBlank() }
                 val parenText = cleaned.substring(openParenIdx + 1).substringBefore(')').trim()
-                val version = stripVersionPrefix(parenText).takeIf { it.isNotBlank() }
+                val version = extractModVersionToken(parenText)
                 return ParsedModTranslation(
                     translator = translator,
                     version = version,
@@ -236,9 +281,19 @@ object SgwApiClient {
         return ParsedModTranslation(null, null, null)
     }
 
+    private fun extractModVersionToken(raw: String): String? {
+        val trimmed = raw.trim()
+        if (trimmed.isBlank() || DATE_DD_MM_YYYY_REGEX.containsMatchIn(trimmed)) return null
+        val direct = MOD_DIRECT_VERSION_REGEX.matchEntire(trimmed)
+        if (direct != null) {
+            return stripVersionPrefix(direct.groupValues[1]).takeIf { it.isNotBlank() }
+        }
+        return SgwVersionMatcher.extractVersion(trimmed)?.let(::stripVersionPrefix)?.takeIf { it.isNotBlank() }
+    }
+
     private fun optCleanStringStatic(obj: JSONObject, key: String, fallback: String = ""): String {
         if (!obj.has(key) || obj.isNull(key)) return fallback
-        val value = obj.optString(key, "").trim()
+        val value = EM_EN_DASH_REGEX.replace(obj.optString(key, ""), "-").trim()
         return if (value.isEmpty() || value.equals("null", ignoreCase = true)) fallback else value
     }
 
@@ -250,6 +305,19 @@ object SgwApiClient {
     }
 
     val downloadClient: OkHttpClient by lazy { SgwSmartDns.createHttpClient() }
+
+    val imageHttpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .dns(SgwSmartDns)
+            .protocols(listOf(Protocol.HTTP_1_1))
+            .retryOnConnectionFailure(true)
+            .connectTimeout(12, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .callTimeout(25, TimeUnit.SECONDS)
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .build()
+    }
 
     private data class ParsedTranslationRelease(
         val release: SgwTranslationRelease,
@@ -305,7 +373,7 @@ object SgwApiClient {
                 val resolvedTranslator = best.translatorTeam.ifBlank { baseGame.translatorTeam.orEmpty() }
                     .takeIf { it.isNotBlank() }
                 baseGame.copy(
-                    version = bestVersion.ifBlank { baseGame.version },
+                    version = baseGame.version,
                     fileSizeBytes = if (best.fileSizeBytes > 0L) best.fileSizeBytes else baseGame.fileSizeBytes,
                     downloadUrl = primaryDl,
                     fallbackDownloadUrl = combinedFallbacks.firstOrNull(),
@@ -650,15 +718,12 @@ object SgwApiClient {
         val rawCover = o.optCleanString("cover")
             .ifBlank { o.optCleanString("coverUrl") }
             .ifBlank { o.optCleanString("boxArtUrl") }
-        val coverUrl = rawCover.takeIf { it.isNotBlank() }?.let(::resolveUrl)
+        val coverUrl = rawCover
+            .takeIf { it.isNotBlank() }
+            ?.let(::resolveUrl)
+            ?.takeUnless { isCoverConflictingWithRegions(it, regions) }
 
-        val rawGameVersion = stripVersionPrefix(o.optCleanString("version"))
-        val version = if (rawGameVersion.isNotBlank() || sourceKind == SgwSourceKind.MAIN_CATALOG) {
-            rawGameVersion
-        } else {
-            stripVersionPrefix(o.optCleanString("rusVersion"))
-                .ifBlank { stripVersionPrefix(o.optCleanString("translationVersion")) }
-        }
+        val version = stripVersionPrefix(o.optCleanString("version"))
 
         val size = o.optLong("fileSize", 0L).takeIf { it > 0L }
             ?: o.optLong("sizeBytes", 0L).takeIf { it > 0L }
@@ -675,6 +740,7 @@ object SgwApiClient {
         val translator = apiTranslator ?: modTranslation.translator
 
         val translationVersion = stripVersionPrefix(o.optCleanString("translationVersion"))
+            .ifBlank { stripVersionPrefix(o.optCleanString("rusVersion")) }
             .takeIf { it.isNotBlank() }
             ?: modTranslation.version
 
@@ -753,7 +819,10 @@ object SgwApiClient {
             for (i in 0 until arr.length()) {
                 val item = arr.optString(i, "").trim()
                 if (item.isNotEmpty() && !item.equals("null", ignoreCase = true)) {
-                    fromArray.add(item)
+                    item.split(Regex("""[,/|]+"""))
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() && !it.equals("null", ignoreCase = true) }
+                        .forEach { fromArray.add(it) }
                 }
             }
             if (fromArray.isNotEmpty()) return fromArray.distinct()
@@ -762,7 +831,7 @@ object SgwApiClient {
         if (regionLabel.isNotBlank()) {
             val split = regionLabel.split(Regex("""[,/|]+"""))
                 .map { it.trim() }
-                .filter { it.isNotEmpty() }
+                .filter { it.isNotEmpty() && !it.equals("null", ignoreCase = true) }
                 .distinct()
             if (split.isNotEmpty()) return split
         }

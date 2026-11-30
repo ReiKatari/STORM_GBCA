@@ -1,26 +1,32 @@
 package com.stormgbca.emulator.ui.sgw
 
 import android.app.Application
-import android.net.Uri
 import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.stormgbca.emulator.R
+import com.stormgbca.emulator.data.BoxArtRepository
 import com.stormgbca.emulator.data.GbcaPrefs
 import com.stormgbca.emulator.model.RomEntry
+import com.stormgbca.emulator.sgw.RomFileReplacementManager
 import com.stormgbca.emulator.sgw.SgwCatalogRepository
 import com.stormgbca.emulator.sgw.SgwCatalogSnapshot
 import com.stormgbca.emulator.sgw.SgwDownloadProgress
 import com.stormgbca.emulator.sgw.SgwGameEntry
 import com.stormgbca.emulator.sgw.SgwReplaceResult
 import com.stormgbca.emulator.sgw.SgwUpdateCandidate
+import com.stormgbca.emulator.sgw.SgwVersionMatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 enum class SgwStoreTab {
@@ -59,6 +65,11 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
     private val _installedMetaByUri = MutableStateFlow(GbcaPrefs.getSgwInstalledMeta())
     val installedMetaByUri = _installedMetaByUri.asStateFlow()
 
+    private val _coverFilesByKey = MutableStateFlow<Map<String, File?>>(emptyMap())
+    val coverFilesByKey: StateFlow<Map<String, File?>> = _coverFilesByKey.asStateFlow()
+
+    private val inflightCoverKeys = ConcurrentHashMap.newKeySet<String>()
+
     private var activeJob: Job? = null
     private val operationMutex = Mutex()
     private val cancelRequested = AtomicBoolean(false)
@@ -81,6 +92,30 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
 
     fun clearLastResult() {
         _lastReplaceResult.value = null
+    }
+
+    fun resolveCoverForEntry(entry: SgwGameEntry) {
+        val key = entry.entryKey
+        if (_coverFilesByKey.value.containsKey(key) || !inflightCoverKeys.add(key)) {
+            return
+        }
+        val app = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val resolved = BoxArtRepository.resolveCoverFileForSgw(
+                    context = app,
+                    title = entry.title,
+                    platform = entry.platform.toConsoleSystem(),
+                    regions = entry.regions,
+                    explicitCoverUrl = entry.coverUrl,
+                )
+                _coverFilesByKey.update { current ->
+                    current + (key to resolved)
+                }
+            } finally {
+                inflightCoverKeys.remove(key)
+            }
+        }
     }
 
     fun refreshCatalog(force: Boolean = true) {
@@ -109,24 +144,41 @@ class StormGamesWorldViewModel(application: Application) : AndroidViewModel(appl
                         statusText = statusText,
                     )
                     var lastProgressMs = 0L
-                    val result = SgwCatalogRepository.downloadEntry(
-                        context = app,
+                    val onProgress: (Long, Long) -> Unit = { dl, total ->
+                        val now = SystemClock.elapsedRealtime()
+                        if ((total > 0L && dl >= total) || now - lastProgressMs >= 100L) {
+                            lastProgressMs = now
+                            _downloadProgress.value = SgwDownloadProgress(
+                                entryId = entry.id,
+                                title = entry.title,
+                                downloadedBytes = dl,
+                                totalBytes = total,
+                                statusText = statusText,
+                            )
+                        }
+                    }
+                    val existingRom = SgwVersionMatcher.findExistingRomForReplacement(
                         entry = entry,
-                        onProgress = { dl, total ->
-                            val now = SystemClock.elapsedRealtime()
-                            if ((total > 0L && dl >= total) || now - lastProgressMs >= 100L) {
-                                lastProgressMs = now
-                                _downloadProgress.value = SgwDownloadProgress(
-                                    entryId = entry.id,
-                                    title = entry.title,
-                                    downloadedBytes = dl,
-                                    totalBytes = total,
-                                    statusText = statusText,
-                                )
-                            }
-                        },
-                        isCancelled = { cancelRequested.get() },
+                        localRoms = _installedRoms.value,
+                        installedMetaByUri = _installedMetaByUri.value,
+                        updates = snapshot.value.updates,
                     )
+                    val result = if (existingRom != null) {
+                        RomFileReplacementManager.downloadAndReplaceRom(
+                            context = app,
+                            oldRom = existingRom,
+                            entry = entry,
+                            onProgress = onProgress,
+                            isCancelled = { cancelRequested.get() },
+                        )
+                    } else {
+                        SgwCatalogRepository.downloadEntry(
+                            context = app,
+                            entry = entry,
+                            onProgress = onProgress,
+                            isCancelled = { cancelRequested.get() },
+                        )
+                    }
                     _downloadProgress.value = null
                     _lastReplaceResult.value = result
                     if (result.success) {

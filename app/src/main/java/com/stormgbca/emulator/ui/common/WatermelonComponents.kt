@@ -14,14 +14,32 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
@@ -193,6 +211,46 @@ fun GamepadHintsFooter(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun stormTopSystemBarInsets(): WindowInsets =
+    WindowInsets.statusBarsIgnoringVisibility
+        .union(WindowInsets.statusBars)
+        .union(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun stormBottomSystemBarInsets(): WindowInsets =
+    WindowInsets.navigationBarsIgnoringVisibility
+        .union(WindowInsets.navigationBars)
+        .union(WindowInsets.displayCutout.only(WindowInsetsSides.Bottom))
+
+@Composable
+fun stormHorizontalSafeInsets(): WindowInsets =
+    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+
+@Composable
+fun stormAllSystemBarsInsets(): WindowInsets =
+    stormTopSystemBarInsets()
+        .union(stormBottomSystemBarInsets())
+        .union(stormHorizontalSafeInsets())
+
+fun Modifier.stormTopSystemBarPadding(): Modifier = composed {
+    this.windowInsetsPadding(stormTopSystemBarInsets())
+}
+
+fun Modifier.stormBottomSystemBarPadding(): Modifier = composed {
+    this.windowInsetsPadding(stormBottomSystemBarInsets())
+}
+
+fun Modifier.stormHorizontalSafePadding(): Modifier = composed {
+    this.windowInsetsPadding(stormHorizontalSafeInsets())
+}
+
+fun Modifier.stormAllSystemBarsPadding(): Modifier = composed {
+    this.windowInsetsPadding(stormAllSystemBarsInsets())
+}
+
 @Composable
 fun UnifiedBackButton(
     onClick: () -> Unit,
@@ -216,6 +274,88 @@ fun UnifiedBackButton(
             tint = colors.text,
             modifier = Modifier.size(iconSize),
         )
+    }
+}
+
+@Composable
+fun StormBottomBackBar(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    backgroundColor: Color = watermelon.bg,
+    showDivider: Boolean = true,
+    applyNavigationBarPadding: Boolean = true,
+    size: Dp = 44.dp,
+    iconSize: Dp = 20.dp,
+) {
+    Column(modifier = modifier.fillMaxWidth().background(backgroundColor)) {
+        if (showDivider) {
+            WatermelonRowSeparator()
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .stormHorizontalSafePadding()
+                .let { if (applyNavigationBarPadding) it.stormBottomSystemBarPadding() else it }
+                .padding(top = 10.dp, bottom = 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            UnifiedBackButton(onClick = onBack, size = size, iconSize = iconSize)
+        }
+    }
+}
+
+@Composable
+fun StormModalDialog(
+    onDismissRequest: () -> Unit,
+    showBottomBackButton: Boolean = true,
+    maxWidth: Dp = 560.dp,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val colors = watermelon
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = if (colors.isDark) 0.72f else 0.54f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismissRequest,
+                )
+                .stormAllSystemBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = maxWidth)
+                    .fillMaxWidth()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                    content = content,
+                )
+                if (showBottomBackButton) {
+                    Spacer(Modifier.height(12.dp))
+                    UnifiedBackButton(onClick = onDismissRequest)
+                }
+            }
+        }
     }
 }
 

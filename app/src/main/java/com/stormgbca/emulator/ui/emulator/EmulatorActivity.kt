@@ -65,6 +65,9 @@ import com.stormgbca.emulator.model.CheatItem
 import com.stormgbca.emulator.model.ConsoleSystem
 import com.stormgbca.emulator.model.PhysicalAction
 import com.stormgbca.emulator.model.RomEntry
+import com.stormgbca.emulator.ui.common.stormBottomSystemBarPadding
+import com.stormgbca.emulator.ui.common.stormHorizontalSafePadding
+import com.stormgbca.emulator.ui.common.stormTopSystemBarPadding
 import com.stormgbca.emulator.ui.emulator.overlay.LayoutEditorActivity
 import com.stormgbca.emulator.ui.emulator.overlay.OverlayPickerDialog
 import com.stormgbca.emulator.ui.emulator.overlay.VirtualGamepadOverlay
@@ -83,6 +86,7 @@ import com.stormgbca.emulator.ui.ra.RaUnlockToastCard
 import com.stormgbca.emulator.ui.ra.RaUnlockToastData
 import com.stormgbca.emulator.ui.ra.RetroAchievementsAccountDialog
 import com.stormgbca.emulator.ui.settings.SettingsActivity
+import com.stormgbca.emulator.ui.theme.AppOrientationManager
 import com.stormgbca.emulator.ui.theme.AppThemeManager
 import com.stormgbca.emulator.ui.theme.StormWatermelonTheme
 import com.stormgbca.emulator.ui.theme.Theme
@@ -200,6 +204,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         supportActionBar?.hide()
+        if (AppOrientationManager.isLocked()) {
+            AppOrientationManager.applyToActivity(this)
+        }
         AppThemeManager.applyEdgeToEdgeTheme(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         AppThemeManager.applyImmersiveFullscreen(this)
@@ -396,7 +403,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         exit = fadeOut() + slideOutVertically { -it },
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .statusBarsPadding()
+                            .stormTopSystemBarPadding()
+                            .stormHorizontalSafePadding()
                             .padding(top = 12.dp, start = 16.dp, end = 16.dp),
                     ) {
                         raStartupBannerState.value?.let { (sess, hc) ->
@@ -412,7 +420,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         exit = fadeOut() + slideOutVertically { if (notifAlign == Alignment.TopCenter) -it else it },
                         modifier = Modifier
                             .align(notifAlign)
-                            .statusBarsPadding()
+                            .then(
+                                if (notifAlign == Alignment.TopCenter) Modifier.stormTopSystemBarPadding()
+                                else Modifier.stormBottomSystemBarPadding()
+                            )
+                            .stormHorizontalSafePadding()
                             .padding(horizontal = 16.dp, vertical = 18.dp),
                     ) {
                         raUnlockToastState.value?.let { toast ->
@@ -426,7 +438,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             primed = raPrimedMapState.value.values.toList(),
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
-                                .statusBarsPadding()
+                                .stormTopSystemBarPadding()
+                                .stormHorizontalSafePadding()
                                 .padding(top = 12.dp, end = 12.dp),
                         )
                     }
@@ -438,7 +451,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 text = pillText,
                                 modifier = Modifier
                                     .align(Alignment.TopStart)
-                                    .statusBarsPadding()
+                                    .stormTopSystemBarPadding()
+                                    .stormHorizontalSafePadding()
                                     .padding(top = 12.dp, start = 12.dp),
                             )
                         }
@@ -451,6 +465,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 lb = lbData,
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
+                                    .stormBottomSystemBarPadding()
+                                    .stormHorizontalSafePadding()
                                     .padding(end = 12.dp, bottom = 14.dp),
                             )
                         }
@@ -460,6 +476,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         Box(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
+                                .stormBottomSystemBarPadding()
+                                .stormHorizontalSafePadding()
                                 .padding(bottom = 24.dp)
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(Color(0xD90A0D16))
@@ -1525,6 +1543,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         super.onResume()
         isActivityResumed = true
         supportActionBar?.hide()
+        if (AppOrientationManager.isLocked()) {
+            AppOrientationManager.applyToActivity(this)
+        }
         AppThemeManager.applyImmersiveFullscreen(this)
         refreshDisplayHz()
         val resumeCfg = GbcaPrefs.coreConfigState.value

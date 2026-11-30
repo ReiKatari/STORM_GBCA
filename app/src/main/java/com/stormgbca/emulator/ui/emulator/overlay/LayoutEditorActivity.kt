@@ -1,6 +1,7 @@
 package com.stormgbca.emulator.ui.emulator.overlay
 
 import android.os.Bundle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.Canvas
@@ -69,10 +70,15 @@ import com.stormgbca.emulator.model.CustomControlPos
 import com.stormgbca.emulator.model.OrientationControlsLayout
 import com.stormgbca.emulator.model.OverlayLayoutPreset
 import com.stormgbca.emulator.model.ScreenRectConfig
+import com.stormgbca.emulator.ui.common.UnifiedBackButton
 import com.stormgbca.emulator.ui.common.WatermelonSwitch
+import com.stormgbca.emulator.ui.common.stormBottomSystemBarPadding
+import com.stormgbca.emulator.ui.common.stormHorizontalSafePadding
+import com.stormgbca.emulator.ui.common.stormTopSystemBarPadding
 import com.stormgbca.emulator.ui.emulator.skin.ConsoleSkinOverlayView
 import com.stormgbca.emulator.ui.emulator.skin.GbcaSkinId
 import com.stormgbca.emulator.ui.emulator.skin.computeGameViewportRect
+import com.stormgbca.emulator.ui.theme.AppOrientationManager
 import com.stormgbca.emulator.ui.theme.AppThemeManager
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.StormWatermelonTheme
@@ -84,6 +90,9 @@ class LayoutEditorActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         supportActionBar?.hide()
+        if (AppOrientationManager.isLocked()) {
+            AppOrientationManager.applyToActivity(this)
+        }
         AppThemeManager.applyEdgeToEdgeTheme(this)
         val systemName = intent.getStringExtra("system") ?: ConsoleSystem.GBA.name
         val initialSystem = runCatching { ConsoleSystem.valueOf(systemName) }.getOrDefault(ConsoleSystem.GBA)
@@ -100,6 +109,9 @@ class LayoutEditorActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (AppOrientationManager.isLocked()) {
+            AppOrientationManager.applyToActivity(this)
+        }
         AppThemeManager.applyImmersiveFullscreen(this)
     }
 
@@ -118,6 +130,8 @@ private fun LayoutEditorScreen(
     var activeSystem by remember { mutableStateOf(initialSystem) }
     var profile by remember(activeSystem) { mutableStateOf(GbcaPrefs.getOverlayProfile(activeSystem)) }
     var panelExpanded by remember { mutableStateOf(false) }
+
+    BackHandler(onBack = onDone)
 
     BoxWithConstraints(
         modifier = Modifier
@@ -443,6 +457,8 @@ private fun LayoutEditorScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .align(Alignment.TopCenter)
+                .stormTopSystemBarPadding()
+                .stormHorizontalSafePadding()
                 .padding(top = 8.dp, start = 8.dp, end = 8.dp),
         ) {
             Row(
@@ -721,6 +737,15 @@ private fun LayoutEditorScreen(
                     }
                 }
             }
+        }
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .stormBottomSystemBarPadding()
+                .padding(bottom = 12.dp),
+        ) {
+            UnifiedBackButton(onClick = onDone)
         }
     }
 }

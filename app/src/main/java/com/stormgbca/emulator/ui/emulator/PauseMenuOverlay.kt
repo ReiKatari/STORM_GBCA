@@ -101,6 +101,8 @@ import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.stormgbca.emulator.R
+import com.stormgbca.emulator.ui.common.stormAllSystemBarsPadding
+import com.stormgbca.emulator.ui.common.StormModalDialog
 import com.stormgbca.emulator.data.GbcaPrefs
 import com.stormgbca.emulator.data.RaGameSession
 import com.stormgbca.emulator.data.RomRepository
@@ -417,8 +419,8 @@ fun PauseMenuOverlay(
             modifier = Modifier
                 .widthIn(max = panelMaxWidth)
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(bottom = if (isLandscape) 6.dp else 12.dp)
+                .stormAllSystemBarsPadding()
+                .padding(top = if (isLandscape) 4.dp else 8.dp, bottom = if (isLandscape) 6.dp else 12.dp)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { /* consume */ },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -664,7 +666,6 @@ fun PauseMenuOverlay(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (isLandscape) {
-                    UnifiedBackButton(onClick = onResume, size = 38.dp, iconSize = 18.dp)
                     Row(
                         modifier = Modifier
                             .height(38.dp)
@@ -736,21 +737,21 @@ fun PauseMenuOverlay(
                 }
             }
 
-            // 5. Portrait Bottom-Centered Circular Back Button (STORM DS Exact!)
-            if (!isLandscape) {
-                Spacer(Modifier.height(6.dp))
-                UnifiedBackButton(
-                    onClick = onResume,
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                )
-            }
+            // 5. Bottom-Centered Circular Back Button (STORM DS Exact, portrait & landscape!)
+            Spacer(Modifier.height(if (isLandscape) 4.dp else 6.dp))
+            UnifiedBackButton(
+                onClick = onResume,
+                size = if (isLandscape) 40.dp else 44.dp,
+                iconSize = if (isLandscape) 19.dp else 20.dp,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
         }
     }
 
     // Confirmation Dialog for Reset / Exit
     if (confirmAction != ConfirmAction.NONE) {
         val isReset = confirmAction == ConfirmAction.RESET
-        Dialog(onDismissRequest = { confirmAction = ConfirmAction.NONE }) {
+        StormModalDialog(onDismissRequest = { confirmAction = ConfirmAction.NONE }, showBottomBackButton = true, maxWidth = 420.dp) {
             Surface(
                 shape = RoundedCornerShape(18.dp),
                 color = colors.surface,
@@ -941,7 +942,7 @@ private fun PauseCustomizerDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = watermelon
-    Dialog(onDismissRequest = onDismiss) {
+    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = colors.surface,
@@ -1021,7 +1022,7 @@ private fun SaveSlotsDialog(
     var refreshTick by remember { mutableIntStateOf(0) }
     val fmt = remember { SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()) }
 
-    Dialog(onDismissRequest = onDismiss) {
+    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = colors.surface,
@@ -1186,7 +1187,7 @@ private fun VideoSettingsDialog(
         NativeCore.FSR_QUALITY_ULTRA_PERFORMANCE to R.string.vid_fsr_q_ultra,
     )
 
-    Dialog(onDismissRequest = onDismiss) {
+    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = colors.surface,
@@ -1485,7 +1486,7 @@ private fun AudioMixerDialog(
     val cfg = GbcaPrefs.coreConfigState.value
     val chNames = listOf("PSG 1 (Pulse 1)", "PSG 2 (Pulse 2)", "PSG 3 (Wave)", "PSG 4 (Noise)", "DMA A (GBA)", "DMA B (GBA)")
 
-    Dialog(onDismissRequest = onDismiss) {
+    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = colors.surface,
@@ -1567,7 +1568,7 @@ private fun CheatsDialog(
     var newName by remember { mutableStateOf("") }
     var newCode by remember { mutableStateOf("") }
 
-    Dialog(onDismissRequest = onDismiss) {
+    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = colors.surface,
@@ -1645,7 +1646,7 @@ private fun SensorsDialog(
 ) {
     val colors = watermelon
     val cfg = GbcaPrefs.coreConfigState.value
-    Dialog(onDismissRequest = onDismiss) {
+    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = colors.surface,
@@ -1697,7 +1698,7 @@ private fun CoreEngineDialog(
         ConsoleSystem.GBC -> cfg.preferredCoreGbc
         ConsoleSystem.GBA -> NativeCore.CORE_MGBA
     }
-    Dialog(onDismissRequest = onDismiss) {
+    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = colors.surface,

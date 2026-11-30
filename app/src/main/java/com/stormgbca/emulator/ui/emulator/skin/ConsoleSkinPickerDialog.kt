@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import com.stormgbca.emulator.R
+import com.stormgbca.emulator.ui.common.StormModalDialog
 import com.stormgbca.emulator.ui.common.UnifiedBackButton
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -83,7 +84,7 @@ fun ConsoleSkinPickerDialog(
     }
     val skins = remember(activeTab) { GbcaSkinId.forSystem(activeTab) }
 
-    Dialog(onDismissRequest = onDismiss) {
+    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = false, maxWidth = 520.dp) {
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = colors.surface,

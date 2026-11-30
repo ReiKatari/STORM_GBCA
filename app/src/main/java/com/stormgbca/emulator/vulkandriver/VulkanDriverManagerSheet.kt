@@ -19,10 +19,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -89,7 +87,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.stormgbca.emulator.R
 import com.stormgbca.emulator.data.GbcaPrefs
-import com.stormgbca.emulator.ui.common.UnifiedBackButton
+import com.stormgbca.emulator.ui.common.StormBottomBackBar
+import com.stormgbca.emulator.ui.common.stormHorizontalSafePadding
+import com.stormgbca.emulator.ui.common.stormTopSystemBarPadding
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.WatermelonColors
 import com.stormgbca.emulator.ui.theme.WatermelonMono
@@ -290,54 +290,65 @@ fun VulkanDriverManagerSheet(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = colors.bg,
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding(),
+                modifier = Modifier.fillMaxSize(),
             ) {
                 // Header
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(colors.surface)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .stormTopSystemBarPadding(),
                 ) {
-                    Text(
-                        text = stringResource(R.string.vk_mgr_title),
-                        color = colors.text,
-                        fontFamily = SpaceGrotesk,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (gpuProfile.supportsCustomDrivers) {
-                        val busy = downloadState is DriverDownloadState.Downloading || isImportingLocal
-                        IconButton(enabled = !busy, onClick = { launchZipPicker() }) {
-                            Icon(
-                                Icons.Filled.FileOpen,
-                                contentDescription = stringResource(R.string.vk_mgr_import_zip),
-                                tint = colors.green,
-                            )
-                        }
-                        IconButton(onClick = { syncRepos(force = true) }) {
-                            Icon(
-                                Icons.Filled.Refresh,
-                                contentDescription = stringResource(R.string.vk_mgr_refresh),
-                                tint = colors.text,
-                            )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .stormHorizontalSafePadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.vk_mgr_title),
+                            color = colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (gpuProfile.supportsCustomDrivers) {
+                            val busy = downloadState is DriverDownloadState.Downloading || isImportingLocal
+                            IconButton(enabled = !busy, onClick = { launchZipPicker() }) {
+                                Icon(
+                                    Icons.Filled.FileOpen,
+                                    contentDescription = stringResource(R.string.vk_mgr_import_zip),
+                                    tint = colors.green,
+                                )
+                            }
+                            IconButton(onClick = { syncRepos(force = true) }) {
+                                Icon(
+                                    Icons.Filled.Refresh,
+                                    contentDescription = stringResource(R.string.vk_mgr_refresh),
+                                    tint = colors.text,
+                                )
+                            }
                         }
                     }
                 }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .stormHorizontalSafePadding(),
+                ) {
 
                 // GPU Telemetry Header
                 GpuTelemetryHeader(
@@ -500,17 +511,15 @@ fun VulkanDriverManagerSheet(
                         }
                     }
                 }
+                }
 
                 // Bottom-centered STORM DS Back Button
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(colors.surface)
-                        .padding(top = 8.dp, bottom = 12.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    UnifiedBackButton(onClick = onDismiss)
-                }
+                StormBottomBackBar(
+                    onBack = onDismiss,
+                    backgroundColor = colors.surface,
+                    showDivider = true,
+                    applyNavigationBarPadding = true,
+                )
             }
         }
     }

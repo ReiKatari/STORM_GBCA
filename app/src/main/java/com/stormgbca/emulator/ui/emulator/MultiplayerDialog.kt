@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.stormgbca.emulator.R
+import com.stormgbca.emulator.ui.common.StormModalDialog
 import com.stormgbca.emulator.data.GbcaPrefs
 import com.stormgbca.emulator.ui.common.UnifiedBackButton
 import com.stormgbca.emulator.ui.common.WatermelonCard
@@ -569,9 +570,10 @@ fun MultiplayerDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = watermelon
-    Dialog(
+    StormModalDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        showBottomBackButton = false,
+        maxWidth = 540.dp,
     ) {
         Surface(
             color = colors.bg,

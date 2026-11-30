@@ -44,6 +44,12 @@ enum class SgwSourceKind {
     TRANSLATION,
 }
 
+enum class SgwEntryStatus {
+    NOT_INSTALLED,
+    INSTALLED,
+    UPDATE_AVAILABLE,
+}
+
 data class SgwTranslationRelease(
     val id: Int,
     val gameId: Int,
@@ -85,7 +91,10 @@ data class SgwGameEntry(
     val md5: String? = null,
     val crc: String? = null,
     val fileName: String? = null,
-)
+) {
+    val entryKey: String
+        get() = "${platform.name}_${sourceKind.name}_${id}_${translationReleaseId ?: 0}"
+}
 
 data class SgwUpdateCandidate(
     val localRom: RomEntry,
@@ -132,11 +141,20 @@ data class SgwReplaceResult(
 
 @Serializable
 data class SgwInstalledMeta(
-    val uriString: String,
-    val gameId: Int,
-    val releaseId: Int,
-    val version: String,
-    val internalBuild: Int,
-    val md5: String,
-    val isRussian: Boolean,
+    val uriString: String = "",
+    val gameId: Int = 0,
+    val releaseId: Int = 0,
+    val platform: SgwPlatform? = null,
+    val version: String = "",
+    val translationVersion: String? = null,
+    val internalBuild: Int = 0,
+    val md5: String? = null,
+    val crc32: String? = null,
+    val isRussian: Boolean = false,
+    val isTranslated: Boolean = false,
+    val isStormTeam: Boolean = false,
+    val translatorTeam: String? = null,
+    val fileName: String = "",
+    val regions: List<String> = emptyList(),
+    val installedAtEpochMs: Long = 0L,
 )

@@ -202,6 +202,8 @@ object SgwCatalogRepository {
         val primaryUrl = combinedUrls.firstOrNull() ?: main.downloadUrl
         val fallbacks = combinedUrls.drop(1)
         return main.copy(
+            version = main.version.ifBlank { trans.version },
+            coverUrl = main.coverUrl ?: trans.coverUrl,
             downloadUrl = primaryUrl,
             fallbackDownloadUrl = fallbacks.firstOrNull(),
             fallbackDownloadUrls = fallbacks,
@@ -241,7 +243,9 @@ object SgwCatalogRepository {
             codeName = trans.codeName ?: main.codeName,
             serialId = trans.serialId ?: main.serialId,
             regions = trans.regions.ifEmpty { main.regions },
+            coverUrl = trans.coverUrl ?: main.coverUrl,
             version = trans.version.ifBlank { main.version },
+            translationVersion = trans.translationVersion?.takeIf { it.isNotBlank() } ?: main.translationVersion,
             fileSizeBytes = if (trans.fileSizeBytes > 0L) trans.fileSizeBytes else main.fileSizeBytes,
             downloadUrl = primaryUrl,
             fallbackDownloadUrl = fallbacks.firstOrNull(),

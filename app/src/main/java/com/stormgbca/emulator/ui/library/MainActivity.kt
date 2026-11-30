@@ -26,6 +26,8 @@ import com.stormgbca.emulator.model.RomFilter
 import com.stormgbca.emulator.model.RomSortMode
 import com.stormgbca.emulator.model.RomViewMode
 import com.stormgbca.emulator.sgw.SgwCatalogRepository
+import com.stormgbca.emulator.sgw.SgwInstalledMeta
+import com.stormgbca.emulator.sgw.SgwVersionMatcher
 import com.stormgbca.emulator.ui.emulator.EmulatorActivity
 import com.stormgbca.emulator.ui.ra.GameAchievementsDialog
 import com.stormgbca.emulator.ui.ra.RetroAchievementsAccountDialog
@@ -53,10 +55,13 @@ class MainActivity : AppCompatActivity() {
     private val json = Json { encodeDefaults = true }
 
     private val romsState = mutableStateOf<List<RomEntry>>(emptyList())
+    private val installedMetaByUriState = mutableStateOf<Map<String, SgwInstalledMeta>>(emptyMap())
+    private val romsWithSavesState = mutableStateOf<Set<String>>(emptySet())
     private val boxArtMap = mutableStateMapOf<String, String>()
     private val confirmedRaHashesState = mutableStateOf<Set<String>>(emptySet())
     private val filterState = mutableStateOf(RomFilter.ALL)
     private val sortModeState = mutableStateOf(RomSortMode.TITLE)
+    private val sortAscendingState = mutableStateOf(true)
     private val viewModeState = mutableStateOf(RomViewMode.GRID)
     private val searchQueryState = mutableStateOf("")
     private val isScanningState = mutableStateOf(false)
@@ -129,9 +134,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         filterState.value = GbcaPrefs.getRomFilter()
-        sortModeState.value = GbcaPrefs.getRomSortMode()
+        val initialSort = GbcaPrefs.getRomSortMode()
+        sortModeState.value = initialSort
+        sortAscendingState.value = initialSort == RomSortMode.TITLE || initialSort == RomSortMode.PLATFORM
         viewModeState.value = GbcaPrefs.getRomViewMode()
         romsState.value = GbcaPrefs.getCachedRoms()
+        installedMetaByUriState.value = GbcaPrefs.getSgwInstalledMeta()
 
         setContent {
             StormWatermelonTheme {
@@ -144,21 +152,39 @@ class MainActivity : AppCompatActivity() {
                         emptyMap()
                     }
                 }
+                val continuePlayingRoms = remember(romsState.value) {
+                    romsState.value
+                        .filter { it.lastPlayedEpochMs > 0L }
+                        .sortedByDescending { it.lastPlayedEpochMs }
+                        .take(10)
+                }
                 val filteredRoms = remember(
                     romsState.value,
                     filterState.value,
                     sortModeState.value,
+                    sortAscendingState.value,
                     searchQueryState.value,
+                    confirmedRaHashesState.value,
+                    romsWithSavesState.value,
+                    installedMetaByUriState.value,
+                    coreCfg.romDisplayNameMode,
                 ) {
                     val q = searchQueryState.value.trim().lowercase()
+                    val useHeader = coreCfg.romDisplayNameMode == 1
                     romsState.value
                         .filter { rom ->
                             val matchesFilter = when (filterState.value) {
                                 RomFilter.ALL -> true
+                                RomFilter.FAVORITES -> rom.isFavorite
+                                RomFilter.RECENTLY_PLAYED -> rom.lastPlayedEpochMs > 0L
+                                RomFilter.UNPLAYED -> rom.lastPlayedEpochMs == 0L && rom.totalPlaySeconds == 0L
+                                RomFilter.HAS_SAVES -> rom.uriString in romsWithSavesState.value
                                 RomFilter.GB -> rom.platform == NativeCore.PLATFORM_GB || rom.platform == NativeCore.PLATFORM_SGB
                                 RomFilter.GBC -> rom.platform == NativeCore.PLATFORM_GBC
                                 RomFilter.GBA -> rom.platform == NativeCore.PLATFORM_GBA
-                                RomFilter.FAVORITES -> rom.isFavorite
+                                RomFilter.RUS_TRANSLATIONS -> SgwVersionMatcher.hasTranslationMarker(rom.fileName) ||
+                                    installedMetaByUriState.value[rom.uriString]?.isRussian == true
+                                RomFilter.RETRO_ACHIEVEMENTS -> rom.md5.lowercase() in confirmedRaHashesState.value
                             }
                             val matchesQuery = q.isEmpty() ||
                                 rom.displayTitle.lowercase().contains(q) ||
@@ -167,12 +193,13 @@ class MainActivity : AppCompatActivity() {
                             matchesFilter && matchesQuery
                         }
                         .let { list ->
-                            when (sortModeState.value) {
-                                RomSortMode.TITLE -> list.sortedBy { it.displayTitle.lowercase() }
-                                RomSortMode.RECENT -> list.sortedByDescending { it.lastPlayedEpochMs }
-                                RomSortMode.PLATFORM -> list.sortedWith(compareBy({ it.platform }, { it.displayTitle.lowercase() }))
-                                RomSortMode.PLAY_TIME -> list.sortedByDescending { it.totalPlaySeconds }
+                            val sorted = when (sortModeState.value) {
+                                RomSortMode.TITLE -> list.sortedBy { it.formattedTitle(useHeader).lowercase() }
+                                RomSortMode.RECENT -> list.sortedBy { it.lastPlayedEpochMs }
+                                RomSortMode.PLATFORM -> list.sortedWith(compareBy({ it.platform }, { it.formattedTitle(useHeader).lowercase() }))
+                                RomSortMode.PLAY_TIME -> list.sortedBy { it.totalPlaySeconds }
                             }
+                            if (sortAscendingState.value) sorted else sorted.asReversed()
                         }
                 }
 
@@ -183,20 +210,34 @@ class MainActivity : AppCompatActivity() {
                     preloadCovers(romsState.value, coreCfg.showLibretroCovers, coreCfg.showRaCovers)
                 }
 
-                // Verify real RetroAchievements game support per ROM when RA badge is enabled
-                LaunchedEffect(romsState.value, coreCfg.showRaBadge) {
-                    if (coreCfg.showRaBadge && romsState.value.isNotEmpty()) {
+                // Refresh local saves/states index for HAS_SAVES filter
+                LaunchedEffect(romsState.value) {
+                    val savedUris = withContext(Dispatchers.IO) {
+                        romsState.value.filter { rom ->
+                            RomRepository.getSramFile(this@MainActivity, rom).exists() ||
+                                (0..10).any { slot -> RomRepository.getStateFile(this@MainActivity, rom, slot).exists() }
+                        }.mapTo(HashSet()) { it.uriString }
+                    }
+                    romsWithSavesState.value = savedUris
+                }
+
+                // Verify real RetroAchievements game support per ROM when RA badge or RA filter is used
+                LaunchedEffect(romsState.value, coreCfg.showRaBadge, filterState.value) {
+                    if ((coreCfg.showRaBadge || filterState.value == RomFilter.RETRO_ACHIEVEMENTS) && romsState.value.isNotEmpty()) {
                         verifyRaBadges(romsState.value)
                     }
                 }
 
                 RomBrowserScreen(
                     roms = filteredRoms,
+                    continuePlayingRoms = continuePlayingRoms,
                     boxArtMap = boxArtMap,
+                    installedMetaByUri = installedMetaByUriState.value,
                     confirmedRaHashes = confirmedRaHashesState.value,
                     gameUpdatesMap = sgwUpdatesMap,
                     filter = filterState.value,
                     sortMode = sortModeState.value,
+                    sortAscending = sortAscendingState.value,
                     viewMode = viewModeState.value,
                     searchQuery = searchQueryState.value,
                     isScanning = isScanningState.value,
@@ -207,8 +248,13 @@ class MainActivity : AppCompatActivity() {
                         GbcaPrefs.setRomFilter(f)
                     },
                     onSortChange = { m ->
-                        sortModeState.value = m
-                        GbcaPrefs.setRomSortMode(m)
+                        if (m == sortModeState.value) {
+                            sortAscendingState.value = !sortAscendingState.value
+                        } else {
+                            sortModeState.value = m
+                            sortAscendingState.value = (m == RomSortMode.TITLE || m == RomSortMode.PLATFORM)
+                            GbcaPrefs.setRomSortMode(m)
+                        }
                     },
                     onToggleViewMode = {
                         val next = if (viewModeState.value == RomViewMode.GRID) RomViewMode.LIST else RomViewMode.GRID
@@ -227,6 +273,22 @@ class MainActivity : AppCompatActivity() {
                     onAddFolder = { folderPicker.launch(null) },
                     onOpenSingleFile = { singleFilePicker.launch(arrayOf("*/*")) },
                     onRefresh = { rescanLibrary() },
+                    onCheckUpdates = {
+                        lifecycleScope.launch {
+                            val cfg = GbcaPrefs.coreConfigState.value
+                            val res = StormUpdateMirrorClient.checkLatestUpdate(
+                                preferredSource = cfg.updateSourcePref,
+                                updateChannel = cfg.updateChannel,
+                            )
+                            if (res != null) {
+                                latestUpdateState.value = res
+                                showUpdateDialogState.value = true
+                            } else {
+                                val cleanVer = com.stormgbca.emulator.BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V")
+                                Toast.makeText(this@MainActivity, getString(R.string.update_latest, cleanVer), Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
                     onOpenSettings = { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) },
                     onOpenUpdateDialog = { showUpdateDialogState.value = true },
                     onLaunchRom = { launchRom(it) },
@@ -331,6 +393,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         supportActionBar?.hide()
         AppThemeManager.applyImmersiveFullscreen(this)
+        installedMetaByUriState.value = GbcaPrefs.getSgwInstalledMeta()
         if (GbcaPrefs.consumeRomFoldersDirty()) {
             if (GbcaPrefs.getRomFolders().isEmpty() && !RomRepository.hasLocalFallbackRoms(this)) {
                 GbcaPrefs.saveCachedRoms(emptyList())
@@ -530,9 +593,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkUpdatesOnLaunch() {
-        if (!GbcaPrefs.coreConfigState.value.autoCheckUpdates) return
+        val cfg = GbcaPrefs.coreConfigState.value
+        if (!cfg.autoCheckUpdates) return
         lifecycleScope.launch {
-            val res = StormUpdateMirrorClient.checkLatestUpdate(GbcaPrefs.coreConfigState.value.updateSourcePref)
+            val res = StormUpdateMirrorClient.checkLatestUpdate(
+                preferredSource = cfg.updateSourcePref,
+                updateChannel = cfg.updateChannel,
+            )
             if (res != null && res.primary.version != GbcaPrefs.getSkippedUpdateVersion()) {
                 latestUpdateState.value = res
                 // Automatically pop up the update dialog on launch when a newer release exists!

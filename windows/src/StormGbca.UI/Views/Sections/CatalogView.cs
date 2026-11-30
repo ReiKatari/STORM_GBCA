@@ -176,11 +176,11 @@ public sealed class CatalogView : Grid
 
         Children.Add(topBar);
 
-        // 2. Platform & Section Tabs Row (GB, GBC, GBA, Translations, Updates (N))
+        // 2. Platform & Section Tabs Row (Game Boy, Game Boy Color, Game Boy Advance, Translations, Updates (N))
         _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
-        AddFilterChip(CatalogFilterKind.Gb, AuroraIconKind.RomCartridge, "GB", Color.Parse("#8BAC0F"));
-        AddFilterChip(CatalogFilterKind.Gbc, AuroraIconKind.ThemePalette, "GBC", Color.Parse("#7B42F6"));
-        AddFilterChip(CatalogFilterKind.Gba, AuroraIconKind.GamepadController, "GBA", Color.Parse("#4F46E5"));
+        AddFilterChip(CatalogFilterKind.Gb, AuroraIconKind.RomCartridge, "Game Boy", Color.Parse("#8BAC0F"));
+        AddFilterChip(CatalogFilterKind.Gbc, AuroraIconKind.ThemePalette, "Game Boy Color", Color.Parse("#7B42F6"));
+        AddFilterChip(CatalogFilterKind.Gba, AuroraIconKind.GamepadController, "Game Boy Advance", Color.Parse("#4F46E5"));
         AddFilterChip(CatalogFilterKind.Translations, AuroraIconKind.AiTranslatorSpark, GbcaLoc.T("CatalogFilterTranslations"), Color.Parse("#EC4899"));
         AddFilterChip(CatalogFilterKind.Updates, AuroraIconKind.UpdateRocket, string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogFilterUpdatesFmt"), 0), Color.Parse("#10B981"));
         Children.Add(_chipsPanel);
@@ -419,9 +419,9 @@ public sealed class CatalogView : Grid
         {
             label.Text = kind switch
             {
-                CatalogFilterKind.Gb => "GB",
-                CatalogFilterKind.Gbc => "GBC",
-                CatalogFilterKind.Gba => "GBA",
+                CatalogFilterKind.Gb => "Game Boy",
+                CatalogFilterKind.Gbc => "Game Boy Color",
+                CatalogFilterKind.Gba => "Game Boy Advance",
                 CatalogFilterKind.Translations => GbcaLoc.T("CatalogFilterTranslations"),
                 CatalogFilterKind.Updates => string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogFilterUpdatesFmt"), updateCount),
                 _ => label.Text
@@ -447,20 +447,23 @@ public sealed class CatalogView : Grid
 
         var state = StormGbcaUiState.Instance;
         var allGames = state.CatalogGames;
-        var updatesByGameId = state.AvailableRomUpdates.Values
-            .GroupBy(u => u.RemoteGame.GameId)
-            .ToDictionary(g => g.Key, g => g.First());
+        var updatesList = state.AvailableRomUpdates.Values.ToList();
+        var library = state.Library.AllRoms;
 
-        IEnumerable<SgwCatalogGame> filtered = allGames;
+        static bool MatchesUpdate(SgwGameUpdateInfo u, SgwCatalogGame g) =>
+            u.RemoteGame.Platform == g.Platform &&
+            u.RemoteGame.GameId == g.GameId &&
+            u.RemoteGame.IsTranslationRelease == g.IsTranslationRelease &&
+            (g.TranslationReleaseId <= 0 || u.RemoteGame.TranslationReleaseId <= 0 || u.RemoteGame.TranslationReleaseId == g.TranslationReleaseId);
 
-        filtered = _activeFilter switch
+        IEnumerable<SgwCatalogGame> filtered = _activeFilter switch
         {
-            CatalogFilterKind.Gb => filtered.Where(g => g.Platform is StormPlatform.Gb or StormPlatform.Sgb),
-            CatalogFilterKind.Gbc => filtered.Where(g => g.Platform == StormPlatform.Gbc),
-            CatalogFilterKind.Gba => filtered.Where(g => g.Platform == StormPlatform.Gba),
-            CatalogFilterKind.Translations => filtered.Where(g => g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation),
-            CatalogFilterKind.Updates => filtered.Where(g => updatesByGameId.ContainsKey(g.GameId)),
-            _ => filtered
+            CatalogFilterKind.Gb => allGames.Where(g => g.Platform is StormPlatform.Gb or StormPlatform.Sgb),
+            CatalogFilterKind.Gbc => allGames.Where(g => g.Platform == StormPlatform.Gbc),
+            CatalogFilterKind.Gba => allGames.Where(g => g.Platform == StormPlatform.Gba),
+            CatalogFilterKind.Translations => allGames.Where(g => g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation),
+            CatalogFilterKind.Updates => updatesList.Select(u => u.RemoteGame).Distinct(),
+            _ => allGames
         };
 
         if (!string.IsNullOrWhiteSpace(_searchQuery))
@@ -481,13 +484,16 @@ public sealed class CatalogView : Grid
         }
 
         _emptyLabel.IsVisible = false;
-        var library = state.Library.AllRoms;
 
         foreach (var game in list)
         {
-            updatesByGameId.TryGetValue(game.GameId, out var updateInfo);
-            bool installed = updateInfo == null && state.CatalogService.IsCatalogGameInstalled(game, library);
-            _cardsWrap.Children.Add(BuildCatalogCard(game, updateInfo, installed, coverCt));
+            var updateInfo = updatesList.FirstOrDefault(u => MatchesUpdate(u, game));
+            var status = state.CatalogService.EvaluateGameStatus(game, library, updatesList);
+            if (updateInfo != null && status != SgwEntryStatus.UpdateAvailable)
+            {
+                status = SgwEntryStatus.UpdateAvailable;
+            }
+            _cardsWrap.Children.Add(BuildCatalogCard(game, updateInfo, status, coverCt));
         }
     }
 
@@ -500,7 +506,7 @@ public sealed class CatalogView : Grid
                g.OriginalTitle.Contains(q, StringComparison.OrdinalIgnoreCase);
     }
 
-    private Control BuildCatalogCard(SgwCatalogGame game, SgwGameUpdateInfo? updateInfo, bool installed, CancellationToken coverCt)
+    private Control BuildCatalogCard(SgwCatalogGame game, SgwGameUpdateInfo? updateInfo, SgwEntryStatus status, CancellationToken coverCt)
     {
         Color platColor = StormGbcaUiState.GetPlatformBadgeColor(game.Platform);
         Color stormGreen = Color.Parse("#10B981");
@@ -585,9 +591,12 @@ public sealed class CatalogView : Grid
 
         if (updateInfo != null)
         {
-            string reasonKey = updateInfo.Kind == SgwUpdateKind.TranslationAvailable
-                ? "CatalogReasonRusAvailable"
-                : (game.IsTranslationRelease ? "CatalogReasonTransUpdate" : "CatalogReasonNewVersion");
+            string reasonKey = updateInfo.Kind switch
+            {
+                SgwUpdateKind.TranslationAvailable => "CatalogReasonRusAvailable",
+                SgwUpdateKind.TranslationUpdate => "CatalogReasonTransUpdate",
+                _ => game.IsTranslationRelease ? "CatalogReasonTransUpdate" : "CatalogReasonNewVersion",
+            };
             infoCol.Children.Add(new TextBlock
             {
                 Text = $"{GbcaLoc.T(reasonKey)} ({updateInfo.LocalVersion} -> {updateInfo.RemoteVersion})",
@@ -609,7 +618,7 @@ public sealed class CatalogView : Grid
             Background = StormThemeBrushes.SubtleBorder
         });
 
-        // 3. Aligned Metadata Table (7 SGW Fields + Size, hiding empty rows)
+        // 3. Aligned Metadata Table (Exact 7 SGW Fields, hiding empty rows)
         var metaGrid = new Grid
         {
             ColumnDefinitions = new ColumnDefinitions("142,*"),
@@ -647,10 +656,10 @@ public sealed class CatalogView : Grid
             Grid.SetColumn(val, 1);
         }
 
-        AddMetaRow(GbcaLoc.T("CatalogMetaTitle"), game.Title);
-        if (game.Regions.Count > 0)
+        var splitRegions = SgwCatalogService.SplitRegionStrings(game.Regions);
+        if (splitRegions.Count > 0)
         {
-            AddMetaRow(GbcaLoc.T("CatalogMetaRegion"), string.Join(", ", game.Regions));
+            AddMetaRow(GbcaLoc.T("CatalogMetaRegion"), string.Join(", ", splitRegions));
         }
         AddMetaRow(GbcaLoc.T("CatalogMetaVersion"), game.CleanVersion);
         AddMetaRow(GbcaLoc.T("CatalogMetaCodeName"), game.CodeName);
@@ -660,7 +669,7 @@ public sealed class CatalogView : Grid
         if (!string.IsNullOrWhiteSpace(translatorBase))
         {
             string translatorDisplay = translatorBase;
-            if (game.IsStormTeam)
+            if (game.IsStormTeam || game.HasTranslation)
             {
                 var extras = new List<string>();
                 string transType = game.DisplayTranslationType;
@@ -678,7 +687,7 @@ public sealed class CatalogView : Grid
         }
 
         AddMetaRow(GbcaLoc.T("CatalogMetaTranslationVersion"), game.CleanTranslationVersion);
-        if (game.FileSizeBytes > 0)
+        if (game.FileSizeBytes > 0 || (!string.IsNullOrWhiteSpace(game.SizeText) && game.DisplaySize != "-"))
         {
             AddMetaRow(GbcaLoc.T("CatalogMetaSize"), game.DisplaySize);
         }
@@ -747,49 +756,71 @@ public sealed class CatalogView : Grid
             root.Children.Add(notesCard);
         }
 
-        // 5. Action Button Row
-        bool upToDateInstalled = installed && updateInfo == null;
-        var actionBtn = new AuroraVolumetricButton
+        // 5. Action Button Row (UpdateAvailable: green "Обновить", Installed: green-tinted "Установлена", NotInstalled: red "Скачать")
+        bool canDownload = !_isDownloading && (game.FileExists || !string.IsNullOrWhiteSpace(game.DownloadUrl));
+        Color stormRed = Color.Parse("#EF4444");
+
+        IBrush btnBg;
+        IBrush btnBorder;
+        IBrush btnFg;
+        string btnLabel;
+
+        switch (status)
+        {
+            case SgwEntryStatus.UpdateAvailable:
+                btnBg = new SolidColorBrush(stormGreen);
+                btnBorder = new SolidColorBrush(stormGreen);
+                btnFg = Brushes.White;
+                btnLabel = GbcaLoc.T("CatalogUpdateBtn");
+                break;
+            case SgwEntryStatus.Installed:
+                btnBg = new SolidColorBrush(Color.FromArgb(36, stormGreen.R, stormGreen.G, stormGreen.B));
+                btnBorder = new SolidColorBrush(stormGreen);
+                btnFg = new SolidColorBrush(stormGreen);
+                btnLabel = GbcaLoc.T("CatalogInstalledBadge");
+                break;
+            default:
+                btnBg = new SolidColorBrush(stormRed);
+                btnBorder = new SolidColorBrush(stormRed);
+                btnFg = Brushes.White;
+                btnLabel = GbcaLoc.T("CatalogDownloadBtn");
+                break;
+        }
+
+        var actionBtn = new Border
         {
             Height = 36,
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            IsHero = updateInfo != null || !installed,
-            IsEnabled = !_isDownloading && !upToDateInstalled && (game.FileExists || !string.IsNullOrWhiteSpace(game.DownloadUrl)),
-            Opacity = upToDateInstalled ? 0.65 : 1.0
+            CornerRadius = new CornerRadius(9),
+            Background = btnBg,
+            BorderBrush = btnBorder,
+            BorderThickness = new Thickness(1),
+            Opacity = canDownload ? 1.0 : 0.5,
+            Cursor = canDownload ? new Cursor(StandardCursorType.Hand) : new Cursor(StandardCursorType.Arrow),
+            Child = new TextBlock
+            {
+                Text = btnLabel,
+                FontSize = 12,
+                FontWeight = FontWeight.Bold,
+                Foreground = btnFg,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            }
         };
 
-        string btnLabel;
-        if (updateInfo != null)
+        if (status == SgwEntryStatus.UpdateAvailable && updateInfo != null)
         {
-            btnLabel = updateInfo.Kind == SgwUpdateKind.TranslationAvailable
-                ? GbcaLoc.T("CatalogTranslateBtn")
-                : string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogUpdateFmt"), updateInfo.LocalVersion, updateInfo.RemoteVersion);
             ToolTip.SetTip(actionBtn, GbcaLoc.T("CatalogUpdateTooltip"));
         }
-        else if (installed)
-        {
-            btnLabel = GbcaLoc.T("CatalogInstalledBadge");
-        }
-        else
-        {
-            btnLabel = GbcaLoc.T("CatalogDownloadBtn");
-        }
 
-        actionBtn.Content = new TextBlock
+        if (canDownload)
         {
-            Text = btnLabel,
-            FontSize = 12,
-            FontWeight = FontWeight.Bold,
-            Foreground = actionBtn.IsHero ? Brushes.White : StormThemeBrushes.PrimaryText,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-
-        actionBtn.Click += async (_, _) =>
-        {
-            AuroraTactileFeedbackService.Instance.PlayClick();
-            await StartCatalogDownloadAsync(game, updateInfo?.LocalRom);
-        };
+            actionBtn.PointerPressed += async (_, _) =>
+            {
+                AuroraTactileFeedbackService.Instance.PlayClick();
+                await StartCatalogDownloadAsync(game, updateInfo?.LocalRom);
+            };
+        }
 
         root.Children.Add(actionBtn);
 
@@ -808,7 +839,7 @@ public sealed class CatalogView : Grid
 
     private void LoadCoverAsync(SgwCatalogGame game, Image targetImage, Control fallback, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(game.CoverUrl) || ct.IsCancellationRequested) return;
+        if (game.GameId <= 0 || ct.IsCancellationRequested) return;
         _ = Task.Run(async () =>
         {
             bool acquired = false;
@@ -817,7 +848,7 @@ public sealed class CatalogView : Grid
                 await _coverSemaphore.WaitAsync(ct).ConfigureAwait(false);
                 acquired = true;
                 if (ct.IsCancellationRequested) return;
-                string? path = await StormGbcaUiState.Instance.CatalogService.EnsureCatalogCoverCachedAsync(game, ct).ConfigureAwait(false);
+                string? path = await StormGbcaUiState.Instance.CatalogService.GetOrDownloadCoverPathAsync(game, ct).ConfigureAwait(false);
                 if (ct.IsCancellationRequested || string.IsNullOrWhiteSpace(path)) return;
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {

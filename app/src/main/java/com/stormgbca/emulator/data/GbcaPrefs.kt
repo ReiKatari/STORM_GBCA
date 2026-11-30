@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.os.LocaleListCompat
 import androidx.preference.PreferenceManager
+import com.stormgbca.emulator.model.AppOrientation
 import com.stormgbca.emulator.model.CheatItem
 import com.stormgbca.emulator.model.ConsoleSystem
 import com.stormgbca.emulator.model.CustomControlPos
@@ -114,6 +115,19 @@ object GbcaPrefs {
             }
             prefs.edit().putString("core_config_json", json.encodeToString(loaded)).apply()
         }
+        // One-time migration: enable informational badges by default (STORM DS parity)
+        if (prefs.getInt("ui_badge_defaults_version", 0) < 1) {
+            loaded = loaded.copy(
+                showPlatformBadge = true,
+                showRegionBadge = true,
+                showHardwareBadges = true,
+                showRaBadge = true,
+            )
+            prefs.edit()
+                .putString("core_config_json", json.encodeToString(loaded))
+                .putInt("ui_badge_defaults_version", 1)
+                .apply()
+        }
         coreConfigState.value = loaded
 
         // Apply saved app language immediately
@@ -156,6 +170,16 @@ object GbcaPrefs {
         if (AppCompatDelegate.getApplicationLocales() != locales) {
             AppCompatDelegate.setApplicationLocales(locales)
         }
+    }
+
+    fun getAppOrientation(): AppOrientation {
+        if (!::prefs.isInitialized) return AppOrientation.AUTO
+        return AppOrientation.fromPrefValue(coreConfigState.value.appOrientation)
+    }
+
+    fun setAppOrientation(orientation: AppOrientation) {
+        if (!::prefs.isInitialized) return
+        updateCoreConfig { it.copy(appOrientation = orientation.prefValue) }
     }
 
     fun getEffectiveOptimizationProfile(): Int {

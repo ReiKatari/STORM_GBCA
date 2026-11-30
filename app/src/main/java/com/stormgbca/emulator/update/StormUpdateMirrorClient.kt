@@ -60,9 +60,13 @@ object StormUpdateMirrorClient {
             .build()
     }
 
-    suspend fun checkLatestUpdate(preferredSource: String = "storm"): UpdateCheckResult? = withContext(Dispatchers.IO) {
+    suspend fun checkLatestUpdate(
+        preferredSource: String = "auto",
+        updateChannel: String = "stable",
+    ): UpdateCheckResult? = withContext(Dispatchers.IO) {
+        val includePrerelease = updateChannel.equals("beta", ignoreCase = true)
         coroutineScope {
-            val ghTask = async { fetchGitHubReleases() }
+            val ghTask = async { fetchGitHubReleases(includePrerelease) }
             val sgwTask = async { fetchSgwReleases() }
 
             val ghReleases = ghTask.await().filter { it.apkAsset != null && compareVersions(it.version, BuildConfig.VERSION_NAME) > 0 }
@@ -82,10 +86,9 @@ object StormUpdateMirrorClient {
             val sgwForHighest = bestSgw?.takeIf { compareVersions(it.version, highestVer) == 0 }
             val ghForHighest = bestGh?.takeIf { compareVersions(it.version, highestVer) == 0 }
 
-            val primary = if (preferredSource.equals("github", ignoreCase = true)) {
-                ghForHighest ?: sgwForHighest
-            } else {
-                sgwForHighest ?: ghForHighest
+            val primary = when {
+                preferredSource.equals("github", ignoreCase = true) -> ghForHighest ?: sgwForHighest
+                else -> sgwForHighest ?: ghForHighest
             } ?: return@coroutineScope null
 
             UpdateCheckResult(
@@ -96,7 +99,7 @@ object StormUpdateMirrorClient {
         }
     }
 
-    private fun fetchGitHubReleases(): List<UpdateReleaseInfo> {
+    private fun fetchGitHubReleases(includePrerelease: Boolean = false): List<UpdateReleaseInfo> {
         return runCatching {
             val req = Request.Builder().url(GITHUB_API).header("User-Agent", USER_AGENT).build()
             client.newCall(req).execute().use { resp ->
@@ -106,6 +109,7 @@ object StormUpdateMirrorClient {
                 for (i in 0 until arr.length()) {
                     val obj = arr.optJSONObject(i) ?: continue
                     if (obj.optBoolean("draft", false)) continue
+                    if (!includePrerelease && obj.optBoolean("prerelease", false)) continue
                     val tag = obj.optString("tag_name", "").trim().removePrefix("v").removePrefix("V")
                     if (tag.isBlank()) continue
                     val assetsArr = obj.optJSONArray("assets")
@@ -190,8 +194,11 @@ object StormUpdateMirrorClient {
         release: UpdateReleaseInfo,
         onProgress: (UpdateDownloadState) -> Unit,
     ) = withContext(Dispatchers.IO) {
+        val notifier = UpdateNotificationHelper(context.applicationContext)
         val asset = release.apkAsset ?: run {
-            onProgress(UpdateDownloadState.Error("APK asset not found"))
+            val err = "APK asset not found"
+            notifier.showFailed(err)
+            onProgress(UpdateDownloadState.Error(err))
             return@withContext
         }
         runCatching {
@@ -206,6 +213,7 @@ object StormUpdateMirrorClient {
                 var lastTickMs = System.currentTimeMillis()
                 var bytesSinceTick = 0L
                 var speed = 0L
+                notifier.showDownloading(release.version, 0L, total)
 
                 body.byteStream().use { input ->
                     FileOutputStream(outFile).use { output ->
@@ -221,25 +229,33 @@ object StormUpdateMirrorClient {
                                 speed = (bytesSinceTick * 1000L) / elapsed.coerceAtLeast(1L)
                                 lastTickMs = now
                                 bytesSinceTick = 0L
+                                notifier.showDownloading(release.version, readTotal, total)
                                 onProgress(UpdateDownloadState.Downloading(readTotal, total, speed))
                             }
                         }
                     }
                 }
+                notifier.showReadyToInstall(release.version, buildInstallApkIntent(context, outFile))
                 onProgress(UpdateDownloadState.Ready(outFile))
             }
         }.onFailure { err ->
-            onProgress(UpdateDownloadState.Error(err.message ?: "Download failed"))
+            val msg = err.message ?: "Download failed"
+            notifier.showFailed(msg)
+            onProgress(UpdateDownloadState.Error(msg))
+        }
+    }
+
+    fun buildInstallApkIntent(context: Context, apkFile: File): Intent {
+        val uri = UpdateContentProvider.getUpdateFileUri(context, apkFile)
+        return Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         }
     }
 
     fun installApk(context: Context, apkFile: File) {
-        val uri = UpdateContentProvider.getUpdateFileUri(context, apkFile)
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, "application/vnd.android.package-archive")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        context.startActivity(intent)
+        UpdateNotificationHelper(context.applicationContext).cancel()
+        context.startActivity(buildInstallApkIntent(context, apkFile))
     }
 
     fun compareVersions(a: String, b: String): Int {

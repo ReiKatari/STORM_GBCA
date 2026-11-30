@@ -73,6 +73,7 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.stormgbca.emulator.R
+import com.stormgbca.emulator.ui.common.StormModalDialog
 import com.stormgbca.emulator.data.GbcaPrefs
 import com.stormgbca.emulator.data.RaAchievementBadge
 import com.stormgbca.emulator.data.RaConnectionDiagnostics
@@ -549,9 +550,10 @@ fun RetroAchievementsAccountDialog(
     val colors = watermelon
     val profile = RetroAchievementsClient.getCachedProfile()
 
-    Dialog(
+    StormModalDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        showBottomBackButton = false,
+        maxWidth = 560.dp,
     ) {
         Surface(
             color = colors.bg,
@@ -635,9 +637,10 @@ fun GameAchievementsDialog(
     var lbLoading by remember { mutableStateOf(false) }
     val isLoggedIn = GbcaPrefs.getRaUsername().isNotBlank() && GbcaPrefs.getRaToken().isNotBlank()
 
-    Dialog(
+    StormModalDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        showBottomBackButton = false,
+        maxWidth = 560.dp,
     ) {
         Surface(
             color = colors.bg,
@@ -1381,7 +1384,7 @@ fun RaSwitchToHardcoreConfirmDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = watermelon
-    Dialog(onDismissRequest = onDismiss) {
+    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 440.dp) {
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = colors.surface,
