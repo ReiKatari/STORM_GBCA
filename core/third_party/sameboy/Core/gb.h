@@ -891,6 +891,7 @@ struct GB_gameboy_internal_s {
         unsigned cycles_since_run; // How many cycles have passed since the last call to GB_run(), in 8MHz units
         double clock_multiplier;
         GB_rumble_mode_t rumble_mode;
+        bool analogue_pocket_mode;
         uint32_t rumble_on_cycles;
         uint32_t rumble_off_cycles;
         bool battery_dirty;
@@ -1024,6 +1025,7 @@ void GB_attributed_log(GB_gameboy_t *gb, GB_log_attributes_t attributes, const c
 
 uint32_t *GB_get_pixels_output(GB_gameboy_t *gb);
 void GB_set_border_mode(GB_gameboy_t *gb, GB_border_mode_t border_mode);
+void GB_set_analogue_pocket_mode(GB_gameboy_t *gb, bool enabled);
     
 void GB_set_infrared_input(GB_gameboy_t *gb, bool state);
     

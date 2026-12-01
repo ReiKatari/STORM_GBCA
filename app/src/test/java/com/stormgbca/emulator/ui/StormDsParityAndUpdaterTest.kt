@@ -133,4 +133,19 @@ class StormDsParityAndUpdaterTest {
             assertTrue("Missing '$marker' in GbcaLoc.cs", locText.contains(marker))
         }
     }
+
+    @Test
+    fun v200ConsolesSkinsButtonStylesAndNativeKeysPresent() {
+        val systems = com.stormgbca.emulator.model.ConsoleSystem.entries
+        assertEquals(6, systems.size)
+        systems.forEach { sys ->
+            val skins = com.stormgbca.emulator.ui.emulator.skin.GbcaSkinId.forSystem(sys)
+            assertTrue("Expected >= 4 skins for $sys", skins.size >= 4)
+        }
+        assertEquals(55, com.stormgbca.emulator.ui.emulator.skin.GbcaSkinId.entries.size)
+        assertEquals(19, com.stormgbca.emulator.ui.emulator.overlay.ButtonThemeManager.STYLES.size)
+        assertTrue(ru.stormgames.gbca.NativeCore.KEY_C != 0)
+        assertTrue(ru.stormgames.gbca.NativeCore.KEY_POWER != 0)
+        assertTrue(ru.stormgames.gbca.NativeCore.KEY_SHAKE != 0)
+    }
 }

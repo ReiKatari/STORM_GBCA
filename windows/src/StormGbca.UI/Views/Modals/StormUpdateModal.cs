@@ -120,17 +120,29 @@ public sealed class StormUpdateModal : AuroraGlassCard
         _bodyHost = new StackPanel { Margin = new Thickness(18, 14, 18, 16), Spacing = 12 };
         _rootStack.Children.Add(_bodyHost);
         Content = _rootStack;
+        DetachedFromVisualTree += (_, _) => CancelInFlightDownload();
 
         RenderState(mode, result);
     }
 
     public void UpdateState(UpdateModalMode mode, AuroraUpdateCheckResult? result = null) => RenderState(mode, result);
 
+    public void CancelInFlightDownload()
+    {
+        try
+        {
+            _downloadCts?.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
+
     public void RequestSafeClose()
     {
         if (_isDownloading)
         {
-            _downloadCts?.Cancel();
+            CancelInFlightDownload();
             return;
         }
         CloseRequested?.Invoke();
@@ -542,12 +554,22 @@ public sealed class StormUpdateModal : AuroraGlassCard
                             Text = title,
                             FontSize = 12.5,
                             FontWeight = FontWeight.SemiBold,
+                            TextTrimming = TextTrimming.CharacterEllipsis,
                             HorizontalAlignment = HorizontalAlignment.Center,
                             VerticalAlignment = VerticalAlignment.Center
                         }
                     };
                     if (opt != null)
                     {
+                        var hoverBg = new SolidColorBrush(Color.FromArgb(60, accent.R, accent.G, accent.B));
+                        b.PointerEntered += (_, _) =>
+                        {
+                            if (!ReferenceEquals(_selectedOption, opt))
+                            {
+                                b.Background = hoverBg;
+                            }
+                        };
+                        b.PointerExited += (_, _) => UpdateSourcePills();
                         b.PointerPressed += (_, _) =>
                         {
                             AuroraTactileFeedbackService.Instance.PlayClick();
@@ -955,16 +977,31 @@ public sealed class StormUpdateModal : AuroraGlassCard
 
     private static Border CreateSecondaryButton(string text, AuroraThemeDefinition theme, Action onClick)
     {
+        var accent = theme.DefaultAccentColor;
+        var baseBg = new SolidColorBrush(theme.HeaderColor);
+        var hoverBg = new SolidColorBrush(Color.FromArgb(44, accent.R, accent.G, accent.B));
         var btn = new Border
         {
             Height = 36,
             CornerRadius = new CornerRadius(10),
-            Background = new SolidColorBrush(theme.HeaderColor),
+            Padding = new Thickness(10, 0),
+            Background = baseBg,
             BorderBrush = theme.BorderBrush,
             BorderThickness = new Thickness(1),
             Cursor = new Cursor(StandardCursorType.Hand),
-            Child = new TextBlock { Text = text, FontSize = 12.5, FontWeight = FontWeight.SemiBold, Foreground = theme.TextPrimaryBrush, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+            Child = new TextBlock
+            {
+                Text = text,
+                FontSize = 12.5,
+                FontWeight = FontWeight.SemiBold,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Foreground = theme.TextPrimaryBrush,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            }
         };
+        btn.PointerEntered += (_, _) => btn.Background = hoverBg;
+        btn.PointerExited += (_, _) => btn.Background = baseBg;
         btn.PointerPressed += (_, _) =>
         {
             AuroraTactileFeedbackService.Instance.PlayClick();

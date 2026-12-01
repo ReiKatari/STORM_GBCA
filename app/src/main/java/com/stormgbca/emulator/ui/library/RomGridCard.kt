@@ -87,6 +87,9 @@ fun platformBadgeColors(platform: Int): Pair<Color, Color> = when (platform) {
     NativeCore.PLATFORM_GBC -> Color(0xFF7C3AED) to Color.White
     NativeCore.PLATFORM_GBA -> Color(0xFF0284C7) to Color.White
     NativeCore.PLATFORM_SGB -> Color(0xFFD97706) to Color.White
+    NativeCore.PLATFORM_POKEMON_MINI -> Color(0xFF0F766E) to Color.White
+    NativeCore.PLATFORM_POCKET -> Color(0xFF334155) to Color.White
+    NativeCore.PLATFORM_GB_STUDIO -> Color(0xFFDB2777) to Color.White
     else -> Color(0xFF059669) to Color.White
 }
 
@@ -675,12 +678,25 @@ fun RomListRow(
         ).joinToString(" · ")
     }
 
+    val cardStyle by AppThemeManager.cardStyleState
+    val cardCorner = when (cardStyle) {
+        "3d_boxart" -> 4.dp
+        "flat_minimal" -> 0.dp
+        else -> 8.dp
+    }
+    val cardBorderWidth = when (cardStyle) {
+        "3d_boxart" -> 1.2.dp
+        "flat_minimal" -> 0.5.dp
+        else -> 0.75.dp
+    }
+    val cardBorderColor = if (cardStyle == "3d_boxart") Color.White.copy(alpha = 0.22f) else colors.line
+
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(cardCorner))
             .background(colors.surface)
-            .border(0.75.dp, colors.line, RoundedCornerShape(10.dp))
+            .border(cardBorderWidth, cardBorderColor, RoundedCornerShape(cardCorner))
             .combinedClickable(onClick = onClick, onLongClick = onLongPress),
     ) {
         Row(
@@ -792,38 +808,53 @@ fun RomListRow(
 
             Spacer(Modifier.width(8.dp))
 
-            // 3. Right Stacked Color Pills (RA, Cyan Version, Blue Region, RUS, Mono Playtime)
+            // 3. Right Badges in horizontal Row (Platform, RA, Cyan Version, Blue Region, RUS) + Mono Playtime
             Column(
                 horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(2.5.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                if (cfg.showRaBadge && hasRaAchievements) {
-                    RaTrophyBadge(fontSize = 7.5.sp, iconSize = 9.dp)
-                }
-                if (versionLabel.isNotBlank()) {
-                    StormColorPill(
-                        text = versionLabel,
-                        bg = pills.cyanBg,
-                        textColor = pills.cyanText,
-                        fontSize = 9.sp,
-                        mono = true,
-                    )
-                }
-                if (cfg.showRegionBadge) {
-                    StormColorPill(
-                        text = "$regFlag $regCode",
-                        bg = pills.blueBg,
-                        textColor = pills.blueText,
-                        fontSize = 8.5.sp,
-                    )
-                }
-                if (isTranslated && modLabel == null) {
-                    StormColorPill(
-                        text = stringResource(R.string.sgw_badge_rus),
-                        bg = pills.emeraldBg,
-                        textColor = pills.emeraldText,
-                        fontSize = 8.5.sp,
-                    )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (cfg.showPlatformBadge) {
+                        val (pBg, pFg) = platformBadgeColors(rom.platform)
+                        StormColorPill(
+                            text = rom.platformLabel,
+                            bg = pBg.copy(alpha = 0.20f),
+                            textColor = if (colors.isDark) Color.White else pBg,
+                            fontSize = 8.5.sp,
+                            mono = true,
+                        )
+                    }
+                    if (cfg.showRaBadge && hasRaAchievements) {
+                        RaTrophyBadge(fontSize = 7.5.sp, iconSize = 9.dp)
+                    }
+                    if (versionLabel.isNotBlank()) {
+                        StormColorPill(
+                            text = versionLabel,
+                            bg = pills.cyanBg,
+                            textColor = pills.cyanText,
+                            fontSize = 9.sp,
+                            mono = true,
+                        )
+                    }
+                    if (cfg.showRegionBadge) {
+                        StormColorPill(
+                            text = "$regFlag $regCode",
+                            bg = pills.blueBg,
+                            textColor = pills.blueText,
+                            fontSize = 8.5.sp,
+                        )
+                    }
+                    if (isTranslated && modLabel == null) {
+                        StormColorPill(
+                            text = stringResource(R.string.sgw_badge_rus),
+                            bg = pills.emeraldBg,
+                            textColor = pills.emeraldText,
+                            fontSize = 8.5.sp,
+                        )
+                    }
                 }
                 if (playTime.isNotBlank()) {
                     Text(
@@ -842,7 +873,7 @@ fun RomListRow(
             ) {
                 Icon(
                     imageVector = Icons.Filled.MoreVert,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.more_options),
                     tint = colors.text3,
                     modifier = Modifier.size(19.dp),
                 )

@@ -109,6 +109,69 @@ if(MSVC)
 endif()
 
 # ------------------------------------------------------------------------------
+# 3b. PokeMini static library (Nintendo Pokemon Mini)
+# ------------------------------------------------------------------------------
+set(POKEMINI_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/pokemini")
+set(POKEMINI_COMMON_DIR "${POKEMINI_DIR}/libretro/libretro-common")
+set(POKEMINI_SRC
+    "${POKEMINI_DIR}/freebios/freebios.c"
+    "${POKEMINI_DIR}/resource/PokeMini_ColorPal.c"
+    "${POKEMINI_DIR}/source/CommandLine.c"
+    "${POKEMINI_DIR}/source/Hardware.c"
+    "${POKEMINI_DIR}/source/Joystick.c"
+    "${POKEMINI_DIR}/source/MinxAudio.c"
+    "${POKEMINI_DIR}/source/MinxColorPRC.c"
+    "${POKEMINI_DIR}/source/MinxCPU.c"
+    "${POKEMINI_DIR}/source/MinxCPU_CE.c"
+    "${POKEMINI_DIR}/source/MinxCPU_CF.c"
+    "${POKEMINI_DIR}/source/MinxCPU_SP.c"
+    "${POKEMINI_DIR}/source/MinxCPU_XX.c"
+    "${POKEMINI_DIR}/source/MinxIO.c"
+    "${POKEMINI_DIR}/source/MinxIRQ.c"
+    "${POKEMINI_DIR}/source/MinxLCD.c"
+    "${POKEMINI_DIR}/source/MinxPRC.c"
+    "${POKEMINI_DIR}/source/MinxTimers.c"
+    "${POKEMINI_DIR}/source/Multicart.c"
+    "${POKEMINI_DIR}/source/PMCommon.c"
+    "${POKEMINI_DIR}/source/PokeMini.c"
+    "${POKEMINI_DIR}/source/Video.c"
+    "${POKEMINI_DIR}/source/Video_x1.c"
+    "${POKEMINI_DIR}/source/Video_x2.c"
+    "${POKEMINI_DIR}/source/Video_x3.c"
+    "${POKEMINI_DIR}/source/Video_x4.c"
+    "${POKEMINI_DIR}/source/Video_x5.c"
+    "${POKEMINI_DIR}/source/Video_x6.c"
+    "${POKEMINI_DIR}/source/Video_x7.c"
+    "${POKEMINI_COMMON_DIR}/compat/compat_posix_string.c"
+    "${POKEMINI_COMMON_DIR}/compat/compat_snprintf.c"
+    "${POKEMINI_COMMON_DIR}/compat/compat_strcasestr.c"
+    "${POKEMINI_COMMON_DIR}/compat/compat_strl.c"
+    "${POKEMINI_COMMON_DIR}/compat/fopen_utf8.c"
+    "${POKEMINI_COMMON_DIR}/encodings/encoding_utf.c"
+    "${POKEMINI_COMMON_DIR}/file/file_path.c"
+    "${POKEMINI_COMMON_DIR}/file/file_path_io.c"
+    "${POKEMINI_COMMON_DIR}/streams/file_stream.c"
+    "${POKEMINI_COMMON_DIR}/streams/file_stream_transforms.c"
+    "${POKEMINI_COMMON_DIR}/streams/memory_stream.c"
+    "${POKEMINI_COMMON_DIR}/string/stdstring.c"
+    "${POKEMINI_COMMON_DIR}/time/rtime.c"
+    "${POKEMINI_COMMON_DIR}/vfs/vfs_implementation.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/storm_pokemini_bridge.c"
+)
+
+add_library(pokemini_core STATIC ${POKEMINI_SRC})
+target_include_directories(pokemini_core
+    PUBLIC "${POKEMINI_DIR}/source" "${POKEMINI_DIR}/freebios" "${POKEMINI_DIR}/resource"
+    PRIVATE "${POKEMINI_COMMON_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/src"
+)
+target_compile_definitions(pokemini_core PRIVATE __LIBRETRO__)
+if(MSVC)
+    target_compile_options(pokemini_core PRIVATE /wd4200 /wd4018 /wd4244 /wd4267 /wd4146 /wd4996 /wd4090 /wd4311)
+else()
+    target_compile_options(pokemini_core PRIVATE -std=gnu11 -Wno-unused-parameter -Wno-sign-compare -Wno-missing-field-initializers)
+endif()
+
+# ------------------------------------------------------------------------------
 # 4. Oboe (Android only)
 # ------------------------------------------------------------------------------
 if(ANDROID)
@@ -155,7 +218,7 @@ target_include_directories(storm_gbca_core
         "${CMAKE_CURRENT_SOURCE_DIR}/third_party/librashader"
 )
 target_compile_definitions(storm_gbca_core PRIVATE STORM_GBCA_EXPORTS M_CORE_GB M_CORE_GBA ${MGBA_COMPILE_DEFS})
-target_link_libraries(storm_gbca_core PRIVATE mgba sameboy_core rcheevos)
+target_link_libraries(storm_gbca_core PRIVATE mgba sameboy_core pokemini_core rcheevos)
 
 if(ANDROID)
     target_link_libraries(storm_gbca_core PRIVATE oboe GLESv3 EGL android log z dl)

@@ -43,10 +43,15 @@ public static class GbcaOverlayRenderer
         OverlayButtonStyle.CrystalGlass => new("Crystal Glass", new SKColor((byte)(255), (byte)(255), (byte)(255), (byte)(90)), new SKColor((byte)(226), (byte)(232), (byte)(240), (byte)(135)), new SKColor((byte)(56), (byte)(189), (byte)(248), (byte)(150)), new SKColor((byte)(168), (byte)(85), (byte)(247), (byte)(150)), new SKColor((byte)(203), (byte)(213), (byte)(225), (byte)(135)), new SKColor((byte)(148), (byte)(163), (byte)(184), (byte)(135)), SKColor.Parse("#FFFFFF"), SKColor.Parse("#38BDF8")),
         OverlayButtonStyle.Cyberpunk => new("Cyberpunk", new SKColor((byte)(16), (byte)(12), (byte)(28), (byte)(160)), SKColor.Parse("#1F1A38"), SKColor.Parse("#FCEE09"), SKColor.Parse("#FF007F"), SKColor.Parse("#00F0FF"), SKColor.Parse("#312E81"), SKColor.Parse("#0B0A10"), SKColor.Parse("#FF007F")),
         OverlayButtonStyle.Sakura => new("Sakura", new SKColor((byte)(80), (byte)(28), (byte)(52), (byte)(145)), SKColor.Parse("#FBCFE8"), SKColor.Parse("#F472B6"), SKColor.Parse("#EC4899"), SKColor.Parse("#F9A8D4"), SKColor.Parse("#9D174D"), SKColor.Parse("#FFFFFF"), SKColor.Parse("#F472B6")),
+        OverlayButtonStyle.PmWooperBlue => new("PM Wooper Blue", new SKColor((byte)(30), (byte)(64), (byte)(175), (byte)(150)), SKColor.Parse("#1D4ED8"), SKColor.Parse("#93C5FD"), SKColor.Parse("#60A5FA"), SKColor.Parse("#3B82F6"), SKColor.Parse("#1E3A8A"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#38BDF8")),
+        OverlayButtonStyle.PmChikoritaLeaf => new("PM Chikorita Leaf", new SKColor((byte)(20), (byte)(83), (byte)(45), (byte)(150)), SKColor.Parse("#15803D"), SKColor.Parse("#BEF264"), SKColor.Parse("#4ADE80"), SKColor.Parse("#22C55E"), SKColor.Parse("#166534"), SKColor.Parse("#052E16"), SKColor.Parse("#84CC16")),
+        OverlayButtonStyle.PocketMinimalBlack => new("Pocket Minimal Black", new SKColor((byte)(12), (byte)(13), (byte)(18), (byte)(170)), SKColor.Parse("#1F222A"), SKColor.Parse("#2D323E"), SKColor.Parse("#2D323E"), SKColor.Parse("#374151"), SKColor.Parse("#181A20"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#E2E8F0")),
+        OverlayButtonStyle.PocketSmokedGlass => new("Pocket Smoked Glass", new SKColor((byte)(31), (byte)(41), (byte)(55), (byte)(125)), new SKColor((byte)(75), (byte)(85), (byte)(99), (byte)(165)), new SKColor((byte)(107), (byte)(114), (byte)(128), (byte)(175)), new SKColor((byte)(107), (byte)(114), (byte)(128), (byte)(175)), new SKColor((byte)(55), (byte)(65), (byte)(81), (byte)(165)), new SKColor((byte)(31), (byte)(41), (byte)(55), (byte)(170)), SKColor.Parse("#F3F4F6"), SKColor.Parse("#9CA3AF")),
+        OverlayButtonStyle.GbsStudioCyan => new("GBS Studio Cyan", new SKColor((byte)(15), (byte)(23), (byte)(42), (byte)(155)), SKColor.Parse("#1E293B"), SKColor.Parse("#06B6D4"), SKColor.Parse("#38BDF8"), SKColor.Parse("#0EA5E9"), SKColor.Parse("#334155"), SKColor.Parse("#FFFFFF"), SKColor.Parse("#22D3EE")),
         _ => new("STORM Neon", new SKColor((byte)(14), (byte)(16), (byte)(32), (byte)(150)), SKColor.Parse("#1E293B"), SKColor.Parse("#6366F1"), SKColor.Parse("#8B5CF6"), SKColor.Parse("#06B6D4"), SKColor.Parse("#334155"), SKColor.Parse("#FFFFFF"), SKColor.Parse("#22D3EE")),
     };
 
-    public static List<OverlayHitbox> ComputeHitboxes(int width, int height, SystemOverlayProfile profile)
+    public static List<OverlayHitbox> ComputeHitboxes(int width, int height, SystemOverlayProfile profile, StormPlatform platform = StormPlatform.None)
     {
         var boxes = new List<OverlayHitbox>();
         if (!profile.ShowControlsDeck || width < 120 || height < 120) return boxes;
@@ -76,22 +81,37 @@ public static class GbcaOverlayRenderer
         boxes.Add(new(StormKeyMask.B, new Rect(bCx - btnR, bCy - btnR, btnR * 2, btnR * 2)));
         boxes.Add(new(StormKeyMask.A, new Rect(aCx - btnR, aCy - btnR, btnR * 2, btnR * 2)));
 
-        // Select & Start in center-bottom
+        // Select & Start in center-bottom (or SHAKE, PWR, C for Pokemon Mini)
         double pillW = Math.Clamp(52 * s, 40, 78);
         double pillH = Math.Clamp(18 * s, 14, 24);
         double midX = width * 0.5;
         double pillY = height - pillH - 10;
-        boxes.Add(new(StormKeyMask.Select, new Rect(Math.Max(14, dpadCx - pillW * 0.5), pillY, pillW, pillH)));
-        boxes.Add(new(StormKeyMask.Start, new Rect(Math.Min(width - pillW - 14, abBaseX - pillW * 0.5), pillY, pillW, pillH)));
 
-        // L & R shoulder triggers (only when ShowLR is true, e.g. GBA!)
-        if (profile.ShowLR)
+        if (platform == StormPlatform.PokemonMini)
         {
-            double trigW = Math.Clamp(68 * s, 50, 96);
-            double trigH = Math.Clamp(22 * s, 18, 30);
-            double trigY = height - deckH - trigH * 0.4;
-            boxes.Add(new(StormKeyMask.L, new Rect(18, trigY, trigW, trigH)));
-            boxes.Add(new(StormKeyMask.R, new Rect(width - trigW - 18, trigY, trigW, trigH)));
+            double pmPillW = Math.Clamp(54 * s, 38, 82);
+            double gap = Math.Clamp(12 * s, 6, 20);
+            boxes.Add(new(StormKeyMask.Shake, new Rect(midX - pmPillW - gap * 0.5, pillY, pmPillW, pillH)));
+            boxes.Add(new(StormKeyMask.Power, new Rect(midX + gap * 0.5, pillY, pmPillW, pillH)));
+
+            double cDia = Math.Clamp(32 * s, 24, 44);
+            double cY = height - deckH - cDia * 0.45;
+            boxes.Add(new(StormKeyMask.C, new Rect(width - cDia - 20, cY, cDia, cDia)));
+        }
+        else
+        {
+            boxes.Add(new(StormKeyMask.Select, new Rect(Math.Max(14, dpadCx - pillW * 0.5), pillY, pillW, pillH)));
+            boxes.Add(new(StormKeyMask.Start, new Rect(Math.Min(width - pillW - 14, abBaseX - pillW * 0.5), pillY, pillW, pillH)));
+
+            // L & R shoulder triggers (only when ShowLR is true, e.g. GBA!)
+            if (profile.ShowLR)
+            {
+                double trigW = Math.Clamp(68 * s, 50, 96);
+                double trigH = Math.Clamp(22 * s, 18, 30);
+                double trigY = height - deckH - trigH * 0.4;
+                boxes.Add(new(StormKeyMask.L, new Rect(18, trigY, trigW, trigH)));
+                boxes.Add(new(StormKeyMask.R, new Rect(width - trigW - 18, trigY, trigW, trigH)));
+            }
         }
 
         return boxes;
@@ -124,7 +144,7 @@ public static class GbcaOverlayRenderer
         // 2. Interactive / Live Status Button Deck
         if (profile.ShowControlsDeck)
         {
-            var hitboxes = ComputeHitboxes(w, h, profile);
+            var hitboxes = ComputeHitboxes(w, h, profile, platform);
             DrawButtonDeck(canvas, w, h, profile, pal, hitboxes, pressedMask, alpha, platform);
         }
 
@@ -158,7 +178,7 @@ public static class GbcaOverlayRenderer
                 SeparateABButtons = profile.SeparateABButtons,
                 AbSpacingPercent = profile.AbSpacingPercent
             };
-            var hitboxes = ComputeHitboxes(width, height, miniProfile);
+            var hitboxes = ComputeHitboxes(width, height, miniProfile, platform);
             DrawButtonDeck(canvas, width, height, miniProfile, pal, hitboxes, (uint)(StormKeyMask.A | StormKeyMask.Right), 240, platform);
         }
 
@@ -243,22 +263,35 @@ public static class GbcaOverlayRenderer
             bool pressed = (pressedMask & (uint)box.Key) != 0;
             var r = new SKRect((float)box.Bounds.X, (float)box.Bounds.Y, (float)box.Bounds.Right, (float)box.Bounds.Bottom);
 
-            if (box.Key is StormKeyMask.A or StormKeyMask.B)
+            if (box.Key is StormKeyMask.A or StormKeyMask.B or StormKeyMask.C)
             {
-                SKColor fill = box.Key == StormKeyMask.A ? pal.ButtonAFill : pal.ButtonBFill;
+                SKColor fill = box.Key == StormKeyMask.A
+                    ? pal.ButtonAFill
+                    : (box.Key == StormKeyMask.B ? pal.ButtonBFill : pal.TriggerFill);
                 if (pressed) fill = pal.GlowColor;
-                DrawRoundButton(canvas, r.MidX, r.MidY, r.Width * 0.46f, fill.WithAlpha(alpha), pal.GlyphColor.WithAlpha(alpha), box.Key == StormKeyMask.A ? "A" : "B", pressed, pal.GlowColor);
+                string label = box.Key == StormKeyMask.A ? "A" : (box.Key == StormKeyMask.B ? "B" : "C");
+                DrawRoundButton(canvas, r.MidX, r.MidY, r.Width * 0.46f, fill.WithAlpha(alpha), pal.GlyphColor.WithAlpha(alpha), label, pressed, pal.GlowColor);
             }
-            else if (box.Key is StormKeyMask.Start or StormKeyMask.Select)
+            else if (box.Key is StormKeyMask.Start or StormKeyMask.Select or StormKeyMask.Power)
             {
                 SKColor fill = pressed ? pal.GlowColor : pal.StartSelectFill;
-                string label = box.Key == StormKeyMask.Start ? "START" : "SELECT";
+                string label = box.Key switch
+                {
+                    StormKeyMask.Start => "START",
+                    StormKeyMask.Power => "PWR",
+                    _ => "SELECT",
+                };
                 DrawPillButton(canvas, r, fill.WithAlpha(alpha), pal.GlyphColor.WithAlpha(alpha), label, pressed, pal.GlowColor);
             }
-            else if (box.Key is StormKeyMask.L or StormKeyMask.R)
+            else if (box.Key is StormKeyMask.L or StormKeyMask.R or StormKeyMask.Shake)
             {
                 SKColor fill = pressed ? pal.GlowColor : pal.TriggerFill;
-                string label = box.Key == StormKeyMask.L ? "L" : "R";
+                string label = box.Key switch
+                {
+                    StormKeyMask.L => "L",
+                    StormKeyMask.R => "R",
+                    _ => "SHAKE",
+                };
                 DrawPillButton(canvas, r, fill.WithAlpha(alpha), pal.GlyphColor.WithAlpha(alpha), label, pressed, pal.GlowColor);
             }
             else

@@ -73,6 +73,12 @@ public static class StormThemeBrushes
     public static IBrush StrongBorder => new SolidColorBrush(
         IsDark ? Color.FromArgb(115, 255, 255, 255) : Color.Parse("#CBD5E1"));
 
+    public static IBrush BadgeFill(Color accent) => new SolidColorBrush(
+        Color.FromArgb(IsDark ? (byte)36 : (byte)28, accent.R, accent.G, accent.B));
+
+    public static IBrush BadgeBorder(Color accent) => new SolidColorBrush(
+        Color.FromArgb(IsDark ? (byte)95 : (byte)120, accent.R, accent.G, accent.B));
+
     public static void BindTheme(Control control, Action apply)
     {
         apply();

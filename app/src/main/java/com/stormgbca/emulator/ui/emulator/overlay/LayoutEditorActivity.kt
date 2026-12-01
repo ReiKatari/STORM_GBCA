@@ -8,7 +8,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -30,27 +34,33 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.Slider
 import androidx.compose.material.SliderDefaults
+import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.RotateRight
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -71,6 +81,7 @@ import com.stormgbca.emulator.model.OrientationControlsLayout
 import com.stormgbca.emulator.model.OverlayLayoutPreset
 import com.stormgbca.emulator.model.ScreenRectConfig
 import com.stormgbca.emulator.ui.common.StormBackButtonBottomPadding
+import com.stormgbca.emulator.ui.common.StormModalDialog
 import com.stormgbca.emulator.ui.common.UnifiedBackButton
 import com.stormgbca.emulator.ui.common.WatermelonSwitch
 import com.stormgbca.emulator.ui.common.stormBottomSystemBarPadding
@@ -122,6 +133,13 @@ class LayoutEditorActivity : AppCompatActivity() {
     }
 }
 
+private const val GRID_SNAP_STEP = 0.025f
+
+private fun snapFraction(v: Float, enabled: Boolean, min: Float, max: Float): Float {
+    val snapped = if (enabled) (v / GRID_SNAP_STEP).roundToInt() * GRID_SNAP_STEP else v
+    return snapped.coerceIn(min, max)
+}
+
 @Composable
 private fun LayoutEditorScreen(
     initialSystem: ConsoleSystem,
@@ -129,10 +147,52 @@ private fun LayoutEditorScreen(
 ) {
     val colors = watermelon
     var activeSystem by remember { mutableStateOf(initialSystem) }
-    var profile by remember(activeSystem) { mutableStateOf(GbcaPrefs.getOverlayProfile(activeSystem)) }
+    val initialSnapshots = remember {
+        ConsoleSystem.entries.associateWith { GbcaPrefs.getOverlayProfile(it) }
+    }
+    var draftProfiles by remember { mutableStateOf(initialSnapshots) }
+    val undoStack = remember { mutableStateListOf<Pair<ConsoleSystem, com.stormgbca.emulator.model.SystemOverlayProfile>>() }
     var panelExpanded by remember { mutableStateOf(false) }
+    var snapToGrid by remember { mutableStateOf(false) }
+    var liveTestMode by remember { mutableStateOf(false) }
+    var livePressedLabel by remember { mutableStateOf<String?>(null) }
+    var showExitConfirm by remember { mutableStateOf(false) }
 
-    BackHandler(onBack = onDone)
+    val profile = draftProfiles[activeSystem] ?: GbcaPrefs.getOverlayProfile(activeSystem)
+    val hasUnsavedChanges = remember(draftProfiles, initialSnapshots) {
+        ConsoleSystem.entries.any { draftProfiles[it] != initialSnapshots[it] }
+    }
+
+    fun pushUndoSnapshot() {
+        if (undoStack.size >= 40) undoStack.removeAt(0)
+        undoStack.add(activeSystem to profile)
+    }
+
+    fun setDraftProfile(next: com.stormgbca.emulator.model.SystemOverlayProfile, recordUndo: Boolean = true) {
+        if (next == profile) return
+        if (recordUndo) pushUndoSnapshot()
+        draftProfiles = draftProfiles + (activeSystem to next)
+    }
+
+    fun saveAllAndExit() {
+        ConsoleSystem.entries.forEach { sys ->
+            val draft = draftProfiles[sys]
+            if (draft != null && draft != initialSnapshots[sys]) {
+                GbcaPrefs.saveOverlayProfile(sys, draft)
+            }
+        }
+        onDone()
+    }
+
+    fun requestExit() {
+        if (hasUnsavedChanges) {
+            showExitConfirm = true
+        } else {
+            onDone()
+        }
+    }
+
+    BackHandler(onBack = ::requestExit)
 
     BoxWithConstraints(
         modifier = Modifier
@@ -147,26 +207,36 @@ private fun LayoutEditorScreen(
         val currentScreenCfg = if (isLandscape) profile.landscapeScreen else profile.portraitScreen
         val currentControls = if (isLandscape) profile.landscapeControls else profile.portraitControls
 
-        fun updateScreenCfg(transform: (ScreenRectConfig) -> ScreenRectConfig) {
+        fun updateScreenCfg(recordUndo: Boolean = true, transform: (ScreenRectConfig) -> ScreenRectConfig) {
             val nextCfg = transform(currentScreenCfg)
-            profile = if (isLandscape) {
+            val next = if (isLandscape) {
                 profile.copy(landscapeScreen = nextCfg)
             } else {
                 profile.copy(portraitScreen = nextCfg)
             }
+            setDraftProfile(next, recordUndo = recordUndo)
         }
 
-        fun updateControls(transform: (OrientationControlsLayout) -> OrientationControlsLayout) {
+        fun updateControls(recordUndo: Boolean = true, transform: (OrientationControlsLayout) -> OrientationControlsLayout) {
             val nextCtrl = transform(currentControls)
-            profile = if (isLandscape) {
+            val next = if (isLandscape) {
                 profile.copy(layoutPreset = OverlayLayoutPreset.CUSTOM.key, landscapeControls = nextCtrl)
             } else {
                 profile.copy(layoutPreset = OverlayLayoutPreset.CUSTOM.key, portraitControls = nextCtrl)
             }
+            setDraftProfile(next, recordUndo = recordUndo)
         }
 
-        val nativeW = if (activeSystem == ConsoleSystem.GBA) 240 else 160
-        val nativeH = if (activeSystem == ConsoleSystem.GBA) 160 else 144
+        val nativeW = when (activeSystem) {
+            ConsoleSystem.GBA -> 240
+            ConsoleSystem.POKEMON_MINI -> 96
+            else -> 160
+        }
+        val nativeH = when (activeSystem) {
+            ConsoleSystem.GBA -> 160
+            ConsoleSystem.POKEMON_MINI -> 64
+            else -> 144
+        }
         val activeSkin = GbcaSkinId.fromKey(GbcaPrefs.getSkinKey(activeSystem), activeSystem)
         val viewportRect = computeGameViewportRect(
             containerW = w.roundToInt(),
@@ -193,18 +263,41 @@ private fun LayoutEditorScreen(
             )
         }
 
-        // Alignment center snap guides
+        // Alignment center snap guides + optional snap grid overlay
         Canvas(modifier = Modifier.fillMaxSize()) {
+            if (snapToGrid) {
+                val gridStep = 0.05f
+                var gx = gridStep
+                while (gx < 1f) {
+                    drawLine(
+                        color = colors.green.copy(alpha = 0.14f),
+                        start = Offset(size.width * gx, 0f),
+                        end = Offset(size.width * gx, size.height),
+                        strokeWidth = 1f,
+                    )
+                    gx += gridStep
+                }
+                var gy = gridStep
+                while (gy < 1f) {
+                    drawLine(
+                        color = colors.green.copy(alpha = 0.14f),
+                        start = Offset(0f, size.height * gy),
+                        end = Offset(size.width, size.height * gy),
+                        strokeWidth = 1f,
+                    )
+                    gy += gridStep
+                }
+            }
             val dash = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
             drawLine(
-                color = colors.green.copy(alpha = 0.20f),
+                color = colors.green.copy(alpha = 0.24f),
                 start = Offset(size.width / 2f, 0f),
                 end = Offset(size.width / 2f, size.height),
                 strokeWidth = 1.5f,
                 pathEffect = dash,
             )
             drawLine(
-                color = colors.green.copy(alpha = 0.20f),
+                color = colors.green.copy(alpha = 0.24f),
                 start = Offset(0f, size.height / 2f),
                 end = Offset(size.width, size.height / 2f),
                 strokeWidth = 1.5f,
@@ -219,6 +312,9 @@ private fun LayoutEditorScreen(
         val latestH by rememberUpdatedState(h)
         val latestViewportRect by rememberUpdatedState(viewportRect)
         val latestScreenCfg by rememberUpdatedState(currentScreenCfg)
+        val latestSnapToGrid by rememberUpdatedState(snapToGrid)
+        val latestLiveTest by rememberUpdatedState(liveTestMode)
+        val latestPushUndo by rememberUpdatedState(::pushUndoSnapshot)
         val latestUpdateScreenCfg by rememberUpdatedState(::updateScreenCfg)
         Box(
             modifier = Modifier
@@ -227,8 +323,11 @@ private fun LayoutEditorScreen(
                 .clip(RoundedCornerShape(8.dp))
                 .background(Color(0xBB0F172A))
                 .border(2.dp, colors.green, RoundedCornerShape(8.dp))
-                .pointerInput(activeSystem, isLandscape) {
-                    detectDragGestures { change, dragAmount ->
+                .pointerInput(activeSystem, isLandscape, liveTestMode) {
+                    if (latestLiveTest) return@pointerInput
+                    detectDragGestures(
+                        onDragStart = { latestPushUndo() },
+                    ) { change, dragAmount ->
                         change.consume()
                         val cw = latestW
                         val ch = latestH
@@ -237,10 +336,10 @@ private fun LayoutEditorScreen(
                         val curCy = (vr.top + vr.height / 2f) / ch
                         val curWf = vr.width / cw
                         val curHf = vr.height / ch
-                        var nx = (curCx + dragAmount.x / cw).coerceIn(0.05f, 0.95f)
-                        val ny = (curCy + dragAmount.y / ch).coerceIn(0.05f, 0.95f)
+                        var nx = snapFraction(curCx + dragAmount.x / cw, latestSnapToGrid, 0.05f, 0.95f)
+                        val ny = snapFraction(curCy + dragAmount.y / ch, latestSnapToGrid, 0.05f, 0.95f)
                         if (kotlin.math.abs(nx - 0.5f) < 0.018f) nx = 0.5f
-                        latestUpdateScreenCfg {
+                        latestUpdateScreenCfg(false) {
                             it.copy(
                                 useCustom = true,
                                 screenPreset = 4,
@@ -285,48 +384,58 @@ private fun LayoutEditorScreen(
             }
 
             // Bottom-Right Resize Handle
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(topStart = 10.dp))
-                    .background(colors.green)
-                    .pointerInput(activeSystem, isLandscape) {
-                        detectDragGestures { change, dragAmount ->
-                            change.consume()
-                            val cw = latestW
-                            val ch = latestH
-                            val vr = latestViewportRect
-                            val cfgSnap = latestScreenCfg
-                            val curWf = if (cfgSnap.useCustom) cfgSnap.widthFraction else (vr.width / cw)
-                            val curHf = if (cfgSnap.useCustom) cfgSnap.heightFraction else (vr.height / ch)
-                            val nwf = (curWf + (dragAmount.x * 1.6f) / cw).coerceIn(0.20f, 1.0f)
-                            val nhf = (curHf + (dragAmount.y * 1.6f) / ch).coerceIn(0.20f, 1.0f)
-                            latestUpdateScreenCfg {
-                                it.copy(
-                                    useCustom = true,
-                                    screenPreset = 4,
-                                    widthFraction = nwf,
-                                    heightFraction = nhf,
-                                )
+            if (!liveTestMode) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(topStart = 10.dp))
+                        .background(colors.green)
+                        .pointerInput(activeSystem, isLandscape) {
+                            detectDragGestures(
+                                onDragStart = { latestPushUndo() },
+                            ) { change, dragAmount ->
+                                change.consume()
+                                val cw = latestW
+                                val ch = latestH
+                                val vr = latestViewportRect
+                                val cfgSnap = latestScreenCfg
+                                val curWf = if (cfgSnap.useCustom) cfgSnap.widthFraction else (vr.width / cw)
+                                val curHf = if (cfgSnap.useCustom) cfgSnap.heightFraction else (vr.height / ch)
+                                val nwf = snapFraction(curWf + (dragAmount.x * 1.6f) / cw, latestSnapToGrid, 0.20f, 1.0f)
+                                val nhf = snapFraction(curHf + (dragAmount.y * 1.6f) / ch, latestSnapToGrid, 0.20f, 1.0f)
+                                latestUpdateScreenCfg(false) {
+                                    it.copy(
+                                        useCustom = true,
+                                        screenPreset = 4,
+                                        widthFraction = nwf,
+                                        heightFraction = nhf,
+                                    )
+                                }
                             }
-                        }
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("⤡", color = Color(0xFF05060A), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("⤡", color = Color(0xFF05060A), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                }
             }
         }
 
         // Draggable Main Virtual Controls (per-orientation!)
+        val dpadLabel = stringResource(if (profile.useAnalogStick) R.string.layout_stick else R.string.layout_dpad)
         DraggableNode(
-            label = stringResource(if (profile.useAnalogStick) R.string.layout_stick else R.string.layout_dpad),
+            label = dpadLabel,
             pos = currentControls.dpadPos,
             containerW = w,
             containerH = h,
             sizeDp = 96,
             accent = colors.green,
-            onMove = { next -> updateControls { it.copy(dpadPos = next) } },
+            snapToGrid = snapToGrid,
+            liveTestMode = liveTestMode,
+            isLivePressed = livePressedLabel == dpadLabel,
+            onLivePressChange = { pressed -> livePressedLabel = if (pressed) dpadLabel else if (livePressedLabel == dpadLabel) null else livePressedLabel },
+            onDragStart = { pushUndoSnapshot() },
+            onMove = { next -> updateControls(false) { it.copy(dpadPos = next) } },
         )
 
         if (profile.separateABButtons) {
@@ -337,7 +446,12 @@ private fun LayoutEditorScreen(
                 containerH = h,
                 sizeDp = 64,
                 accent = colors.green,
-                onMove = { next -> updateControls { it.copy(btnAPos = next) } },
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isLivePressed = livePressedLabel == "A",
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "A" else if (livePressedLabel == "A") null else livePressedLabel },
+                onDragStart = { pushUndoSnapshot() },
+                onMove = { next -> updateControls(false) { it.copy(btnAPos = next) } },
             )
             DraggableNode(
                 label = "B",
@@ -346,7 +460,12 @@ private fun LayoutEditorScreen(
                 containerH = h,
                 sizeDp = 64,
                 accent = colors.red,
-                onMove = { next -> updateControls { it.copy(btnBPos = next) } },
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isLivePressed = livePressedLabel == "B",
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "B" else if (livePressedLabel == "B") null else livePressedLabel },
+                onDragStart = { pushUndoSnapshot() },
+                onMove = { next -> updateControls(false) { it.copy(btnBPos = next) } },
             )
         } else {
             DraggableNode(
@@ -356,100 +475,199 @@ private fun LayoutEditorScreen(
                 containerH = h,
                 sizeDp = 98,
                 accent = colors.red,
-                onMove = { next -> updateControls { it.copy(abPos = next) } },
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isLivePressed = livePressedLabel == "B / A",
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "B / A" else if (livePressedLabel == "B / A") null else livePressedLabel },
+                onDragStart = { pushUndoSnapshot() },
+                onMove = { next -> updateControls(false) { it.copy(abPos = next) } },
             )
         }
 
-        // Separate draggable SELECT and START nodes!
-        DraggableNode(
-            label = "SELECT",
-            pos = currentControls.selectPos,
-            containerW = w,
-            containerH = h,
-            sizeDp = 68,
-            accent = colors.green,
-            onMove = { next -> updateControls { it.copy(selectPos = next) } },
-        )
-        DraggableNode(
-            label = "START",
-            pos = currentControls.startPos,
-            containerW = w,
-            containerH = h,
-            sizeDp = 68,
-            accent = colors.green,
-            onMove = { next -> updateControls { it.copy(startPos = next) } },
-        )
+        if (activeSystem == ConsoleSystem.POKEMON_MINI) {
+            DraggableNode(
+                label = "C",
+                pos = currentControls.btnCPos,
+                containerW = w,
+                containerH = h,
+                sizeDp = 58,
+                accent = Color(0xFF38BDF8),
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isLivePressed = livePressedLabel == "C",
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "C" else if (livePressedLabel == "C") null else livePressedLabel },
+                onDragStart = { pushUndoSnapshot() },
+                onMove = { next -> updateControls(false) { it.copy(btnCPos = next) } },
+            )
+            DraggableNode(
+                label = "PWR",
+                pos = currentControls.powerPos,
+                containerW = w,
+                containerH = h,
+                sizeDp = 64,
+                accent = colors.green,
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isLivePressed = livePressedLabel == "PWR",
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "PWR" else if (livePressedLabel == "PWR") null else livePressedLabel },
+                onDragStart = { pushUndoSnapshot() },
+                onMove = { next -> updateControls(false) { it.copy(powerPos = next) } },
+            )
+            DraggableNode(
+                label = "SHAKE",
+                pos = currentControls.shakePos,
+                containerW = w,
+                containerH = h,
+                sizeDp = 64,
+                accent = Color(0xFFFBBF24),
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isLivePressed = livePressedLabel == "SHAKE",
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "SHAKE" else if (livePressedLabel == "SHAKE") null else livePressedLabel },
+                onDragStart = { pushUndoSnapshot() },
+                onMove = { next -> updateControls(false) { it.copy(shakePos = next) } },
+            )
+        } else {
+            DraggableNode(
+                label = "SELECT",
+                pos = currentControls.selectPos,
+                containerW = w,
+                containerH = h,
+                sizeDp = 68,
+                accent = colors.green,
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isLivePressed = livePressedLabel == "SELECT",
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "SELECT" else if (livePressedLabel == "SELECT") null else livePressedLabel },
+                onDragStart = { pushUndoSnapshot() },
+                onMove = { next -> updateControls(false) { it.copy(selectPos = next) } },
+            )
+            DraggableNode(
+                label = "START",
+                pos = currentControls.startPos,
+                containerW = w,
+                containerH = h,
+                sizeDp = 68,
+                accent = colors.green,
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isLivePressed = livePressedLabel == "START",
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "START" else if (livePressedLabel == "START") null else livePressedLabel },
+                onDragStart = { pushUndoSnapshot() },
+                onMove = { next -> updateControls(false) { it.copy(startPos = next) } },
+            )
 
-        if (profile.showShoulders || activeSystem == ConsoleSystem.GBA) {
-            DraggableNode(
-                label = "L",
-                pos = currentControls.lPos,
-                containerW = w,
-                containerH = h,
-                sizeDp = 78,
-                accent = colors.green,
-                onMove = { next -> updateControls { it.copy(lPos = next) } },
-            )
-            DraggableNode(
-                label = "R",
-                pos = currentControls.rPos,
-                containerW = w,
-                containerH = h,
-                sizeDp = 78,
-                accent = colors.green,
-                onMove = { next -> updateControls { it.copy(rPos = next) } },
-            )
+            if (profile.showShoulders || activeSystem == ConsoleSystem.GBA) {
+                DraggableNode(
+                    label = "L",
+                    pos = currentControls.lPos,
+                    containerW = w,
+                    containerH = h,
+                    sizeDp = 78,
+                    accent = colors.green,
+                    snapToGrid = snapToGrid,
+                    liveTestMode = liveTestMode,
+                    isLivePressed = livePressedLabel == "L",
+                    onLivePressChange = { pressed -> livePressedLabel = if (pressed) "L" else if (livePressedLabel == "L") null else livePressedLabel },
+                    onDragStart = { pushUndoSnapshot() },
+                    onMove = { next -> updateControls(false) { it.copy(lPos = next) } },
+                )
+                DraggableNode(
+                    label = "R",
+                    pos = currentControls.rPos,
+                    containerW = w,
+                    containerH = h,
+                    sizeDp = 78,
+                    accent = colors.green,
+                    snapToGrid = snapToGrid,
+                    liveTestMode = liveTestMode,
+                    isLivePressed = livePressedLabel == "R",
+                    onLivePressChange = { pressed -> livePressedLabel = if (pressed) "R" else if (livePressedLabel == "R") null else livePressedLabel },
+                    onDragStart = { pushUndoSnapshot() },
+                    onMove = { next -> updateControls(false) { it.copy(rPos = next) } },
+                )
+            }
         }
 
-        // 5 SEPARATELY DRAGGABLE QUICK ACTION BUTTONS (STORM DS Parity!)
+        // 5 SEPARATELY DRAGGABLE QUICK ACTION BUTTONS
         if (profile.showQuickStrip && profile.showRewindBtn) {
             DraggableIconNode(
                 icon = Icons.Filled.History,
+                label = "REWIND",
                 pos = currentControls.rewindBtnPos,
                 containerW = w,
                 containerH = h,
                 accent = Color(0xFF94A3B8),
-                onMove = { next -> updateControls { it.copy(rewindBtnPos = next) } },
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isLivePressed = livePressedLabel == "REWIND",
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "REWIND" else if (livePressedLabel == "REWIND") null else livePressedLabel },
+                onDragStart = { pushUndoSnapshot() },
+                onMove = { next -> updateControls(false) { it.copy(rewindBtnPos = next) } },
             )
         }
         if (profile.showQuickStrip && profile.showFastForwardBtn) {
             DraggableIconNode(
                 icon = Icons.Filled.FastForward,
+                label = "FF",
                 pos = currentControls.fastForwardBtnPos,
                 containerW = w,
                 containerH = h,
                 accent = colors.green,
-                onMove = { next -> updateControls { it.copy(fastForwardBtnPos = next) } },
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isLivePressed = livePressedLabel == "FF",
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "FF" else if (livePressedLabel == "FF") null else livePressedLabel },
+                onDragStart = { pushUndoSnapshot() },
+                onMove = { next -> updateControls(false) { it.copy(fastForwardBtnPos = next) } },
             )
         }
         if (profile.showQuickStrip && profile.showQuickSaveBtn) {
             DraggableIconNode(
                 icon = Icons.Filled.Save,
+                label = "QSAVE",
                 pos = currentControls.quickSaveBtnPos,
                 containerW = w,
                 containerH = h,
                 accent = Color(0xFF38BDF8),
-                onMove = { next -> updateControls { it.copy(quickSaveBtnPos = next) } },
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isLivePressed = livePressedLabel == "QSAVE",
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "QSAVE" else if (livePressedLabel == "QSAVE") null else livePressedLabel },
+                onDragStart = { pushUndoSnapshot() },
+                onMove = { next -> updateControls(false) { it.copy(quickSaveBtnPos = next) } },
             )
         }
         if (profile.showQuickStrip && profile.showQuickLoadBtn) {
             DraggableIconNode(
                 icon = Icons.Filled.Upload,
+                label = "QLOAD",
                 pos = currentControls.quickLoadBtnPos,
                 containerW = w,
                 containerH = h,
                 accent = Color(0xFFA855F7),
-                onMove = { next -> updateControls { it.copy(quickLoadBtnPos = next) } },
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isLivePressed = livePressedLabel == "QLOAD",
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "QLOAD" else if (livePressedLabel == "QLOAD") null else livePressedLabel },
+                onDragStart = { pushUndoSnapshot() },
+                onMove = { next -> updateControls(false) { it.copy(quickLoadBtnPos = next) } },
             )
         }
         if (profile.showMenuBtn || !profile.showQuickStrip) {
             DraggableIconNode(
                 icon = Icons.Filled.Menu,
+                label = "MENU",
                 pos = currentControls.menuBtnPos,
                 containerW = w,
                 containerH = h,
                 accent = Color.White,
-                onMove = { next -> updateControls { it.copy(menuBtnPos = next) } },
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isLivePressed = livePressedLabel == "MENU",
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "MENU" else if (livePressedLabel == "MENU") null else livePressedLabel },
+                onDragStart = { pushUndoSnapshot() },
+                onMove = { next -> updateControls(false) { it.copy(menuBtnPos = next) } },
             )
         }
 
@@ -462,71 +680,143 @@ private fun LayoutEditorScreen(
                 .stormHorizontalSafePadding()
                 .padding(top = 8.dp, start = 8.dp, end = 8.dp),
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(5.dp),
                 modifier = Modifier
                     .clip(RoundedCornerShape(14.dp))
                     .background(colors.surface.copy(alpha = 0.95f))
                     .border(1.dp, colors.line, RoundedCornerShape(14.dp))
                     .padding(horizontal = 8.dp, vertical = 6.dp),
             ) {
-                ConsoleSystem.entries.forEach { sys ->
-                    val sel = sys == activeSystem
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                ) {
+                    ConsoleSystem.entries.forEach { sys ->
+                        val sel = sys == activeSystem
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (sel) colors.green else colors.surface2)
+                                .clickable { activeSystem = sys }
+                                .padding(horizontal = 8.dp, vertical = 5.dp),
+                        ) {
+                            Text(sys.label, color = if (sel) Color(0xFF05060A) else colors.text, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
+                        }
+                    }
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                ) {
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(if (sel) colors.green else colors.surface2)
+                            .background(if (panelExpanded) colors.greenDim else colors.surface2)
+                            .border(1.dp, if (panelExpanded) colors.green else Color.Transparent, RoundedCornerShape(8.dp))
+                            .clickable { panelExpanded = !panelExpanded }
+                            .padding(horizontal = 8.dp, vertical = 5.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.layout_screen_btn), color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Icon(
+                                if (panelExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                                contentDescription = null,
+                                tint = colors.green,
+                                modifier = Modifier.size(15.dp),
+                            )
+                        }
+                    }
+                    val canUndo = undoStack.isNotEmpty()
+                    Box(
+                        modifier = Modifier
+                            .alpha(if (canUndo) 1f else 0.42f)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(colors.surface2)
+                            .clickable(enabled = canUndo) {
+                                val last = undoStack.removeAt(undoStack.lastIndex)
+                                activeSystem = last.first
+                                draftProfiles = draftProfiles + (last.first to last.second)
+                            }
+                            .padding(horizontal = 7.dp, vertical = 5.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null, tint = colors.green, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text(stringResource(R.string.layout_undo), color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (snapToGrid) colors.green else colors.surface2)
+                            .clickable { snapToGrid = !snapToGrid }
+                            .padding(horizontal = 7.dp, vertical = 5.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.GridOn, contentDescription = null, tint = if (snapToGrid) Color(0xFF05060A) else colors.text2, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text(stringResource(R.string.layout_snap_grid), color = if (snapToGrid) Color(0xFF05060A) else colors.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (liveTestMode) colors.green else colors.surface2)
                             .clickable {
-                                GbcaPrefs.updateOverlayProfile(activeSystem) { profile }
-                                activeSystem = sys
+                                liveTestMode = !liveTestMode
+                                livePressedLabel = null
+                            }
+                            .padding(horizontal = 7.dp, vertical = 5.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.TouchApp, contentDescription = null, tint = if (liveTestMode) Color(0xFF05060A) else colors.text2, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text(stringResource(R.string.layout_live_test), color = if (liveTestMode) Color(0xFF05060A) else colors.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(colors.surface2)
+                            .clickable {
+                                val def = GbcaPrefs.defaultOverlayFor(activeSystem)
+                                setDraftProfile(def, recordUndo = true)
                             }
                             .padding(horizontal = 8.dp, vertical = 5.dp),
                     ) {
-                        Text(sys.label, color = if (sel) Color(0xFF05060A) else colors.text, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        Text(stringResource(R.string.reset), color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(colors.green)
+                            .clickable { saveAllAndExit() }
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                    ) {
+                        Text(stringResource(R.string.layout_done), color = Color(0xFF05060A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
+            }
+
+            if (liveTestMode) {
+                Spacer(Modifier.height(6.dp))
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(colors.surface2)
-                        .clickable { panelExpanded = !panelExpanded }
-                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.surface.copy(alpha = 0.92f))
+                        .border(1.dp, colors.green.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 12.dp, vertical = 5.dp),
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.layout_screen_btn), color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                        Icon(
-                            if (panelExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                            contentDescription = null,
-                            tint = colors.green,
-                            modifier = Modifier.size(16.dp),
-                        )
+                    val text = if (livePressedLabel != null) {
+                        stringResource(R.string.layout_live_test_pressed_fmt, livePressedLabel!!)
+                    } else {
+                        stringResource(R.string.layout_live_test_hint)
                     }
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(colors.surface2)
-                        .clickable {
-                            val def = GbcaPrefs.defaultOverlayFor(activeSystem)
-                            profile = def
-                            GbcaPrefs.updateOverlayProfile(activeSystem) { def }
-                        }
-                        .padding(horizontal = 8.dp, vertical = 5.dp),
-                ) {
-                    Text(stringResource(R.string.reset), color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(colors.green)
-                        .clickable {
-                            GbcaPrefs.updateOverlayProfile(activeSystem) { profile }
-                            onDone()
-                        }
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                ) {
-                    Text(stringResource(R.string.layout_done), color = Color(0xFF05060A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(text, color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -689,7 +979,7 @@ private fun LayoutEditorScreen(
                         }
                         WatermelonSwitch(
                             checked = profile.useAnalogStick,
-                            onCheckedChange = { c -> profile = profile.copy(useAnalogStick = c) },
+                            onCheckedChange = { c -> setDraftProfile(profile.copy(useAnalogStick = c)) },
                         )
                     }
 
@@ -698,12 +988,12 @@ private fun LayoutEditorScreen(
                         Text(stringResource(R.string.overlay_separate_ab), color = colors.text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         WatermelonSwitch(
                             checked = profile.separateABButtons,
-                            onCheckedChange = { c -> profile = profile.copy(separateABButtons = c) },
+                            onCheckedChange = { c -> setDraftProfile(profile.copy(separateABButtons = c)) },
                         )
                     }
                     if (!profile.separateABButtons) {
                         ScreenSliderRow(stringResource(R.string.overlay_ab_spacing), "${profile.abSpacingPercent}%", profile.abSpacingPercent.toFloat(), 100f..180f) { v ->
-                            profile = profile.copy(abSpacingPercent = v.roundToInt().coerceIn(100, 180))
+                            setDraftProfile(profile.copy(abSpacingPercent = v.roundToInt().coerceIn(100, 180)))
                         }
                     }
 
@@ -711,21 +1001,21 @@ private fun LayoutEditorScreen(
                     Text(stringResource(R.string.quick_buttons_section), color = colors.text2, fontFamily = WatermelonMono, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
                         QuickToggleChip(stringResource(R.string.qbtn_rewind), profile.showRewindBtn, Modifier.weight(1f)) {
-                            profile = profile.copy(showRewindBtn = !profile.showRewindBtn)
+                            setDraftProfile(profile.copy(showRewindBtn = !profile.showRewindBtn))
                         }
                         QuickToggleChip(stringResource(R.string.qbtn_ff), profile.showFastForwardBtn, Modifier.weight(1f)) {
-                            profile = profile.copy(showFastForwardBtn = !profile.showFastForwardBtn)
+                            setDraftProfile(profile.copy(showFastForwardBtn = !profile.showFastForwardBtn))
                         }
                         QuickToggleChip(stringResource(R.string.qbtn_menu), profile.showMenuBtn, Modifier.weight(1f)) {
-                            profile = profile.copy(showMenuBtn = !profile.showMenuBtn)
+                            setDraftProfile(profile.copy(showMenuBtn = !profile.showMenuBtn))
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
                         QuickToggleChip(stringResource(R.string.qbtn_qsave), profile.showQuickSaveBtn, Modifier.weight(1f)) {
-                            profile = profile.copy(showQuickSaveBtn = !profile.showQuickSaveBtn)
+                            setDraftProfile(profile.copy(showQuickSaveBtn = !profile.showQuickSaveBtn))
                         }
                         QuickToggleChip(stringResource(R.string.qbtn_qload), profile.showQuickLoadBtn, Modifier.weight(1f)) {
-                            profile = profile.copy(showQuickLoadBtn = !profile.showQuickLoadBtn)
+                            setDraftProfile(profile.copy(showQuickLoadBtn = !profile.showQuickLoadBtn))
                         }
                     }
 
@@ -747,7 +1037,110 @@ private fun LayoutEditorScreen(
                 .stormHorizontalSafePadding()
                 .padding(bottom = StormBackButtonBottomPadding),
         ) {
-            UnifiedBackButton(onClick = onDone)
+            UnifiedBackButton(onClick = ::requestExit)
+        }
+
+        if (showExitConfirm) {
+            StormModalDialog(
+                onDismissRequest = { showExitConfirm = false },
+                showBottomBackButton = true,
+                maxWidth = 420.dp,
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = colors.surface,
+                    elevation = 20.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, colors.line, RoundedCornerShape(18.dp)),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.layout_unsaved_title),
+                            color = colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = stringResource(R.string.layout_unsaved_msg),
+                            color = colors.text2,
+                            fontSize = 13.sp,
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(colors.green)
+                                    .clickable {
+                                        showExitConfirm = false
+                                        saveAllAndExit()
+                                    }
+                                    .padding(vertical = 11.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.layout_save_exit),
+                                    color = Color(0xFF05060A),
+                                    fontFamily = SpaceGrotesk,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(11.dp))
+                                        .background(colors.red.copy(alpha = 0.16f))
+                                        .border(1.dp, colors.red.copy(alpha = 0.6f), RoundedCornerShape(11.dp))
+                                        .clickable {
+                                            showExitConfirm = false
+                                            onDone()
+                                        }
+                                        .padding(vertical = 10.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.layout_discard_exit),
+                                        color = colors.red,
+                                        fontFamily = SpaceGrotesk,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(11.dp))
+                                        .background(colors.surface2)
+                                        .border(1.dp, colors.line, RoundedCornerShape(11.dp))
+                                        .clickable { showExitConfirm = false }
+                                        .padding(vertical = 10.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.cancel),
+                                        color = colors.text,
+                                        fontFamily = SpaceGrotesk,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -800,6 +1193,11 @@ private fun DraggableNode(
     containerH: Float,
     sizeDp: Int,
     accent: Color,
+    snapToGrid: Boolean,
+    liveTestMode: Boolean,
+    isLivePressed: Boolean,
+    onLivePressChange: (Boolean) -> Unit,
+    onDragStart: () -> Unit,
     onMove: (CustomControlPos) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -809,24 +1207,38 @@ private fun DraggableNode(
     val latestPos by rememberUpdatedState(pos)
     val latestW by rememberUpdatedState(containerW)
     val latestH by rememberUpdatedState(containerH)
+    val latestSnap by rememberUpdatedState(snapToGrid)
+    val latestOnDragStart by rememberUpdatedState(onDragStart)
     val latestOnMove by rememberUpdatedState(onMove)
+    val latestOnLivePress by rememberUpdatedState(onLivePressChange)
 
     Box(
         modifier = Modifier
             .offset { IntOffset((xPx - sizePx / 2f).roundToInt(), (yPx - sizePx / 2f).roundToInt()) }
             .size(sizeDp.dp)
             .clip(CircleShape)
-            .background(accent.copy(alpha = 0.28f))
-            .border(2.dp, accent, CircleShape)
-            .pointerInput(label) {
-                detectDragGestures { change, dragAmount ->
-                    change.consume()
-                    val cw = latestW
-                    val ch = latestH
-                    val cur = latestPos
-                    val nx = ((cur.xFraction * cw + dragAmount.x) / cw).coerceIn(0.03f, 0.97f)
-                    val ny = ((cur.yFraction * ch + dragAmount.y) / ch).coerceIn(0.05f, 0.95f)
-                    latestOnMove(cur.copy(xFraction = nx, yFraction = ny))
+            .background(if (isLivePressed) accent.copy(alpha = 0.65f) else accent.copy(alpha = 0.28f))
+            .border(if (isLivePressed) 3.dp else 2.dp, if (isLivePressed) Color.White else accent, CircleShape)
+            .pointerInput(label, liveTestMode) {
+                if (liveTestMode) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false)
+                        latestOnLivePress(true)
+                        waitForUpOrCancellation()
+                        latestOnLivePress(false)
+                    }
+                } else {
+                    detectDragGestures(
+                        onDragStart = { latestOnDragStart() },
+                    ) { change, dragAmount ->
+                        change.consume()
+                        val cw = latestW
+                        val ch = latestH
+                        val cur = latestPos
+                        val nx = snapFraction((cur.xFraction * cw + dragAmount.x) / cw, latestSnap, 0.03f, 0.97f)
+                        val ny = snapFraction((cur.yFraction * ch + dragAmount.y) / ch, latestSnap, 0.05f, 0.95f)
+                        latestOnMove(cur.copy(xFraction = nx, yFraction = ny))
+                    }
                 }
             },
         contentAlignment = Alignment.Center,
@@ -844,10 +1256,16 @@ private fun DraggableNode(
 @Composable
 private fun DraggableIconNode(
     icon: ImageVector,
+    label: String,
     pos: CustomControlPos,
     containerW: Float,
     containerH: Float,
     accent: Color,
+    snapToGrid: Boolean,
+    liveTestMode: Boolean,
+    isLivePressed: Boolean,
+    onLivePressChange: (Boolean) -> Unit,
+    onDragStart: () -> Unit,
     onMove: (CustomControlPos) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -858,24 +1276,38 @@ private fun DraggableIconNode(
     val latestPos by rememberUpdatedState(pos)
     val latestW by rememberUpdatedState(containerW)
     val latestH by rememberUpdatedState(containerH)
+    val latestSnap by rememberUpdatedState(snapToGrid)
+    val latestOnDragStart by rememberUpdatedState(onDragStart)
     val latestOnMove by rememberUpdatedState(onMove)
+    val latestOnLivePress by rememberUpdatedState(onLivePressChange)
 
     Box(
         modifier = Modifier
             .offset { IntOffset((xPx - sizePx / 2f).roundToInt(), (yPx - sizePx / 2f).roundToInt()) }
             .size(sizeDp.dp)
             .clip(CircleShape)
-            .background(Color(0xCC0D1220))
-            .border(1.8.dp, accent, CircleShape)
-            .pointerInput(icon.name) {
-                detectDragGestures { change, dragAmount ->
-                    change.consume()
-                    val cw = latestW
-                    val ch = latestH
-                    val cur = latestPos
-                    val nx = ((cur.xFraction * cw + dragAmount.x) / cw).coerceIn(0.03f, 0.97f)
-                    val ny = ((cur.yFraction * ch + dragAmount.y) / ch).coerceIn(0.05f, 0.95f)
-                    latestOnMove(cur.copy(xFraction = nx, yFraction = ny))
+            .background(if (isLivePressed) accent.copy(alpha = 0.45f) else Color(0xCC0D1220))
+            .border(if (isLivePressed) 2.5.dp else 1.8.dp, if (isLivePressed) Color.White else accent, CircleShape)
+            .pointerInput(label, liveTestMode) {
+                if (liveTestMode) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false)
+                        latestOnLivePress(true)
+                        waitForUpOrCancellation()
+                        latestOnLivePress(false)
+                    }
+                } else {
+                    detectDragGestures(
+                        onDragStart = { latestOnDragStart() },
+                    ) { change, dragAmount ->
+                        change.consume()
+                        val cw = latestW
+                        val ch = latestH
+                        val cur = latestPos
+                        val nx = snapFraction((cur.xFraction * cw + dragAmount.x) / cw, latestSnap, 0.03f, 0.97f)
+                        val ny = snapFraction((cur.yFraction * ch + dragAmount.y) / ch, latestSnap, 0.05f, 0.95f)
+                        latestOnMove(cur.copy(xFraction = nx, yFraction = ny))
+                    }
                 }
             },
         contentAlignment = Alignment.Center,

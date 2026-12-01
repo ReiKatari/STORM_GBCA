@@ -19,6 +19,9 @@ data class RomInfo(
     val hasTilt: Boolean get() = (hwFlags and NativeCore.HW_TILT) != 0
     val hasSgb: Boolean get() = (hwFlags and NativeCore.HW_SGB) != 0
     val hasCgb: Boolean get() = (hwFlags and NativeCore.HW_CGB) != 0
+    val hasShock: Boolean get() = (hwFlags and NativeCore.HW_SHOCK) != 0
+    val isGbStudio: Boolean get() = (hwFlags and NativeCore.HW_GB_STUDIO) != 0
+    val isAnaloguePocket: Boolean get() = (hwFlags and NativeCore.HW_ANALOGUE_POCKET) != 0
 }
 
 object NativeCore {
@@ -37,6 +40,9 @@ object NativeCore {
     const val KEY_DOWN = 1 shl 7
     const val KEY_R = 1 shl 8
     const val KEY_L = 1 shl 9
+    const val KEY_C = 1 shl 10
+    const val KEY_POWER = 1 shl 11
+    const val KEY_SHAKE = 1 shl 12
 
     // Platform IDs
     const val PLATFORM_NONE = 0
@@ -44,10 +50,14 @@ object NativeCore {
     const val PLATFORM_GBC = 2
     const val PLATFORM_GBA = 3
     const val PLATFORM_SGB = 4
+    const val PLATFORM_POKEMON_MINI = 5
+    const val PLATFORM_POCKET = 6
+    const val PLATFORM_GB_STUDIO = 7
 
     // Core backend IDs
     const val CORE_MGBA = 0
     const val CORE_SAMEBOY = 1
+    const val CORE_POKEMINI = 2
 
     // GB Hardware Model overrides
     const val GB_MODEL_AUTO = 0
@@ -98,6 +108,9 @@ object NativeCore {
     const val HW_TILT = 1 shl 4
     const val HW_SGB = 1 shl 5
     const val HW_CGB = 1 shl 6
+    const val HW_SHOCK = 1 shl 7
+    const val HW_GB_STUDIO = 1 shl 8
+    const val HW_ANALOGUE_POCKET = 1 shl 9
 
     // Memory regions
     const val MEM_CART_ROM = 0
@@ -173,6 +186,8 @@ object NativeCore {
         dynamicRateControl: Boolean,
         drcMaxSkew: Float,
     ): Int
+
+    @JvmStatic external fun nativeSetPokemonMiniConfig(handle: Long, biosMinPath: String?, paletteIndex: Int): Int
 
     @JvmStatic external fun nativeSetKeys(handle: Long, mask: Int)
     @JvmStatic external fun nativeRunFrame(handle: Long): Int

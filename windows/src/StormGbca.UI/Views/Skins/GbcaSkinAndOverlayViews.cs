@@ -25,14 +25,14 @@ namespace StormGbca.UI.Views.Skins;
 /// </summary>
 public class GbcaSkinAndOverlayViews : Grid
 {
-    private readonly StackPanel _tabsRow;
+    private readonly WrapPanel _tabsRow;
     private readonly StackPanel _bodyStack;
     private readonly TextBlock _titleText;
     private readonly TextBlock _subtitleText;
     private Image? _overlayLivePreview;
     private Grid? _ovGrid;
     private Border? _previewFrame;
-    private int _selectedSystemTab; // 0 = GB, 1 = GBC, 2 = GBA
+    private int _selectedSystemTab; // 0 = GB, 1 = GBC, 2 = GBA, 3 = Pokemon Mini, 4 = Analogue Pocket, 5 = GB Studio
 
     public GbcaSkinAndOverlayViews()
     {
@@ -48,10 +48,13 @@ public class GbcaSkinAndOverlayViews : Grid
         titleCol.Children.Add(_subtitleText);
         hGrid.Children.Add(titleCol);
 
-        _tabsRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+        _tabsRow = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         AddSystemTab(0, "GB", Color.Parse("#8BAC0F"));
         AddSystemTab(1, "GBC", Color.Parse("#7B42F6"));
         AddSystemTab(2, "GBA", Color.Parse("#4F46E5"));
+        AddSystemTab(3, "Pokemon Mini", Color.Parse("#3B82F6"));
+        AddSystemTab(4, "Analogue Pocket", Color.Parse("#10B981"));
+        AddSystemTab(5, "GB Studio", Color.Parse("#06B6D4"));
         hGrid.Children.Add(_tabsRow);
         Grid.SetColumn(_tabsRow, 1);
 
@@ -126,11 +129,12 @@ public class GbcaSkinAndOverlayViews : Grid
         var b = new Border
         {
             Height = 36,
-            Padding = new Thickness(18, 4),
+            Margin = new Thickness(0, 0, 6, 6),
+            Padding = new Thickness(14, 4),
             CornerRadius = new CornerRadius(10),
             BorderThickness = new Thickness(1.5),
             Cursor = new Cursor(StandardCursorType.Hand),
-            Child = new TextBlock { Text = code, FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center }
+            Child = new TextBlock { Text = code, FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center }
         };
         b.PointerPressed += (_, _) =>
         {
@@ -145,7 +149,15 @@ public class GbcaSkinAndOverlayViews : Grid
     {
         _titleText.Foreground = StormThemeBrushes.Accent;
         _subtitleText.Foreground = StormThemeBrushes.SecondaryText;
-        Color[] tabColors = [Color.Parse("#8BAC0F"), Color.Parse("#7B42F6"), Color.Parse("#4F46E5")];
+        Color[] tabColors =
+        [
+            Color.Parse("#8BAC0F"),
+            Color.Parse("#7B42F6"),
+            Color.Parse("#4F46E5"),
+            Color.Parse("#3B82F6"),
+            Color.Parse("#10B981"),
+            Color.Parse("#06B6D4")
+        ];
         for (int i = 0; i < _tabsRow.Children.Count; i++)
         {
             if (_tabsRow.Children[i] is Border b)
@@ -164,7 +176,10 @@ public class GbcaSkinAndOverlayViews : Grid
         {
             0 => StormPlatform.Gb,
             1 => StormPlatform.Gbc,
-            _ => StormPlatform.Gba,
+            2 => StormPlatform.Gba,
+            3 => StormPlatform.PokemonMini,
+            4 => StormPlatform.Pocket,
+            _ => StormPlatform.GbStudio,
         };
 
         // 1. 3D Console Skins Catalog with Live SkiaSharp Mini-Renders
@@ -207,7 +222,7 @@ public class GbcaSkinAndOverlayViews : Grid
                 }));
             }
         }
-        else
+        else if (_selectedSystemTab == 2)
         {
             foreach (var skin in Enum.GetValues<GbaConsoleSkin>())
             {
@@ -216,6 +231,48 @@ public class GbcaSkinAndOverlayViews : Grid
                 skinsWrap.Children.Add(CreateSkinTile(plat, pal, active, () =>
                 {
                     s.GbaConsoleSkin = skin;
+                    StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
+                    RefreshBody();
+                }));
+            }
+        }
+        else if (_selectedSystemTab == 3)
+        {
+            foreach (var skin in Enum.GetValues<PokemonMiniConsoleSkin>())
+            {
+                var pal = GbcaConsoleSkinRenderer.GetPokemonMiniPalette(skin);
+                bool active = s.PokemonMiniConsoleSkin == skin;
+                skinsWrap.Children.Add(CreateSkinTile(plat, pal, active, () =>
+                {
+                    s.PokemonMiniConsoleSkin = skin;
+                    StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
+                    RefreshBody();
+                }));
+            }
+        }
+        else if (_selectedSystemTab == 4)
+        {
+            foreach (var skin in Enum.GetValues<PocketConsoleSkin>())
+            {
+                var pal = GbcaConsoleSkinRenderer.GetPocketPalette(skin);
+                bool active = s.PocketConsoleSkin == skin;
+                skinsWrap.Children.Add(CreateSkinTile(plat, pal, active, () =>
+                {
+                    s.PocketConsoleSkin = skin;
+                    StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
+                    RefreshBody();
+                }));
+            }
+        }
+        else
+        {
+            foreach (var skin in Enum.GetValues<GbStudioConsoleSkin>())
+            {
+                var pal = GbcaConsoleSkinRenderer.GetGbStudioPalette(skin);
+                bool active = s.GbStudioConsoleSkin == skin;
+                skinsWrap.Children.Add(CreateSkinTile(plat, pal, active, () =>
+                {
+                    s.GbStudioConsoleSkin = skin;
                     StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
                     RefreshBody();
                 }));

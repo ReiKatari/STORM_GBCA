@@ -3,6 +3,7 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Chrome;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform;
@@ -29,15 +30,15 @@ public class StormGbcaMainWindow : Window
     {
         var cfg = StormGbcaUiState.Instance.Settings;
         Title = $"STORM GBCA {GbcaLoc.AppVersion}";
-        MinWidth = 1020;
-        MinHeight = 640;
+        MinWidth = 760;
+        MinHeight = 520;
         Width = Math.Clamp(cfg.WindowWidth > 0 ? cfg.WindowWidth : 1360, MinWidth, 3840);
         Height = Math.Clamp(cfg.WindowHeight > 0 ? cfg.WindowHeight : 840, MinHeight, 2160);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
-        WindowDecorations = WindowDecorations.BorderOnly;
         ExtendClientAreaToDecorationsHint = true;
         ExtendClientAreaTitleBarHeightHint = 42;
+        WindowDrawnDecorations.SetTitleBarDecorations(this, TitleBarDecorations.None);
 
         string iconPath = Path.Combine(AppContext.BaseDirectory, "assets", "AppIcon.ico");
         if (File.Exists(iconPath))
@@ -106,8 +107,8 @@ public class StormGbcaMainWindow : Window
             }
             else
             {
-                double maxW = Math.Max(MinWidth, _lastWorkWidth);
-                double maxH = Math.Max(MinHeight, _lastWorkHeight);
+                double maxW = Math.Max(MinWidth, _lastWorkWidth * 0.94);
+                double maxH = Math.Max(MinHeight, _lastWorkHeight * 0.92);
                 if (Width > maxW) Width = maxW;
                 if (Height > maxH) Height = maxH;
             }
@@ -130,7 +131,8 @@ public class StormGbcaMainWindow : Window
         }
         StormGbcaUiState.Instance.SaveSettings();
 
-        if (AuroraTrayManager.Instance.IsExitRequestedFromTray)
+        bool minimizingToTray = cfg.MinimizeToTrayOnClose && !AuroraTrayManager.Instance.IsExitRequestedFromTray;
+        if (!minimizingToTray)
         {
             StormGbcaUiState.Instance.StopEmulation();
             StormGbcaUiState.Instance.Emulator.Dispose();

@@ -6,12 +6,18 @@ import ru.stormgames.gbca.NativeCore
 enum class ConsoleSystem(val label: String) {
     GB("GB"),
     GBC("GBC"),
-    GBA("GBA");
+    GBA("GBA"),
+    POKEMON_MINI("MINI"),
+    POCKET("POCKET"),
+    GB_STUDIO("GB STUDIO");
 
     companion object {
         fun fromPlatform(platform: Int): ConsoleSystem = when (platform) {
             NativeCore.PLATFORM_GBC -> GBC
             NativeCore.PLATFORM_GBA -> GBA
+            NativeCore.PLATFORM_POKEMON_MINI -> POKEMON_MINI
+            NativeCore.PLATFORM_POCKET -> POCKET
+            NativeCore.PLATFORM_GB_STUDIO -> GB_STUDIO
             else -> GB
         }
     }
@@ -26,6 +32,9 @@ enum class RomFilter {
     GB,
     GBC,
     GBA,
+    POKEMON_MINI,
+    POCKET,
+    GB_STUDIO,
     RUS_TRANSLATIONS,
     RETRO_ACHIEVEMENTS,
 }
@@ -77,6 +86,9 @@ data class OrientationControlsLayout(
     val fastForwardBtnPos: CustomControlPos,
     val quickSaveBtnPos: CustomControlPos,
     val quickLoadBtnPos: CustomControlPos,
+    val btnCPos: CustomControlPos = CustomControlPos(0.88f, 0.56f, 1.0f),
+    val powerPos: CustomControlPos = CustomControlPos(0.20f, 0.90f, 1.0f),
+    val shakePos: CustomControlPos = CustomControlPos(0.80f, 0.90f, 1.0f),
 ) {
     companion object {
         @Suppress("UNUSED_PARAMETER")
@@ -96,6 +108,9 @@ data class OrientationControlsLayout(
                 menuBtnPos = CustomControlPos(0.500f, qy, 1.0f),
                 quickSaveBtnPos = CustomControlPos(0.690f, qy, 1.0f),
                 quickLoadBtnPos = CustomControlPos(0.880f, qy, 1.0f),
+                btnCPos = CustomControlPos(0.88f, 0.56f, 1.0f),
+                powerPos = CustomControlPos(0.20f, 0.90f, 1.0f),
+                shakePos = CustomControlPos(0.80f, 0.90f, 1.0f),
             )
         }
 
@@ -113,6 +128,9 @@ data class OrientationControlsLayout(
             fastForwardBtnPos = CustomControlPos(0.176f, 0.115f, 1.0f),
             quickSaveBtnPos = CustomControlPos(0.858f, 0.115f, 1.0f),
             quickLoadBtnPos = CustomControlPos(0.942f, 0.115f, 1.0f),
+            btnCPos = CustomControlPos(0.895f, 0.360f, 1.0f),
+            powerPos = CustomControlPos(0.100f, 0.905f, 1.0f),
+            shakePos = CustomControlPos(0.900f, 0.905f, 1.0f),
         )
     }
 }
@@ -208,6 +226,9 @@ data class RomEntry(
         NativeCore.PLATFORM_GBC -> "GBC"
         NativeCore.PLATFORM_GBA -> "GBA"
         NativeCore.PLATFORM_SGB -> "SGB"
+        NativeCore.PLATFORM_POKEMON_MINI -> "MINI"
+        NativeCore.PLATFORM_POCKET -> "POCKET"
+        NativeCore.PLATFORM_GB_STUDIO -> "GB STUDIO"
         else -> "GB"
     }
 
@@ -243,6 +264,8 @@ data class RomEntry(
     val hasSolar: Boolean get() = (hwFlags and NativeCore.HW_SOLAR) != 0
     val hasGyro: Boolean get() = (hwFlags and NativeCore.HW_GYRO) != 0
     val hasTilt: Boolean get() = (hwFlags and NativeCore.HW_TILT) != 0
+    val isGbStudio: Boolean get() = (hwFlags and NativeCore.HW_GB_STUDIO) != 0
+    val isAnaloguePocket: Boolean get() = (hwFlags and NativeCore.HW_ANALOGUE_POCKET) != 0
 }
 
 @Serializable
@@ -319,6 +342,17 @@ data class GbcaCoreConfig(
     val mpDolphinIp: String = "127.0.0.1",
     val mpDolphinDataPort: Int = 54970,
     val mpDolphinClockPort: Int = 49420,
+
+    // Phase 2: Pokemon Mini, HUD, Audio & Auto-save defaults
+    val biosMinPath: String = "",
+    val pokeminiPaletteIndex: Int = 0,
+    val showFpsCounter: Boolean = false,
+    val fpsCounterPosition: Int = 0,
+    val muteAudioOnFastForward: Boolean = false,
+    val audioLatencyMs: Int = 48,
+    val autoSaveOnExit: Boolean = true,
+    val autoLoadOnStart: Boolean = false,
+    val periodicAutoSaveMin: Int = 0,
 )
 
 enum class PhysicalAction(val defaultKeyCode: Int, val coreKeyMask: Int = 0) {
@@ -328,10 +362,13 @@ enum class PhysicalAction(val defaultKeyCode: Int, val coreKeyMask: Int = 0) {
     RIGHT(android.view.KeyEvent.KEYCODE_DPAD_RIGHT, NativeCore.KEY_RIGHT),
     A(android.view.KeyEvent.KEYCODE_BUTTON_A, NativeCore.KEY_A),
     B(android.view.KeyEvent.KEYCODE_BUTTON_B, NativeCore.KEY_B),
+    C(android.view.KeyEvent.KEYCODE_BUTTON_R1, NativeCore.KEY_C),
     L(android.view.KeyEvent.KEYCODE_BUTTON_L1, NativeCore.KEY_L),
     R(android.view.KeyEvent.KEYCODE_BUTTON_R1, NativeCore.KEY_R),
     START(android.view.KeyEvent.KEYCODE_BUTTON_START, NativeCore.KEY_START),
     SELECT(android.view.KeyEvent.KEYCODE_BUTTON_SELECT, NativeCore.KEY_SELECT),
+    POWER(android.view.KeyEvent.KEYCODE_BUTTON_START, NativeCore.KEY_POWER),
+    SHAKE(android.view.KeyEvent.KEYCODE_BUTTON_L1, NativeCore.KEY_SHAKE),
     FAST_FORWARD(android.view.KeyEvent.KEYCODE_BUTTON_R2),
     REWIND(android.view.KeyEvent.KEYCODE_BUTTON_L2),
     QUICK_SAVE(android.view.KeyEvent.KEYCODE_BUTTON_X),

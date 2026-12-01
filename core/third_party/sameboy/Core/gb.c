@@ -2121,6 +2121,13 @@ uint32_t GB_get_rom_crc32(GB_gameboy_t *gb)
     return ~ret;
 }
 
+void GB_set_analogue_pocket_mode(GB_gameboy_t *gb, bool enabled)
+{
+    if (gb) {
+        gb->analogue_pocket_mode = enabled;
+    }
+}
+
 
 #ifdef GB_CONTEXT_SAFETY
 void *GB_get_thread_id(void)

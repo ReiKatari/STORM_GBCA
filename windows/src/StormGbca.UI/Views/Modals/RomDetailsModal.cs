@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Storm.AuroraFluid.Kit.Controls;
 using Storm.AuroraFluid.Kit.Icons;
 using Storm.AuroraFluid.Kit.Services;
@@ -26,6 +27,7 @@ public class RomDetailsModal : AuroraGlassCard
     private readonly ContentControl _tabContent;
     private readonly TextBlock _headerTitle;
     private readonly List<TextBlock> _tabLabels = [];
+    private RaGameSessionInfo? _raModalSession;
     private int _selectedTab;
 
     public event Action? CloseRequested;
@@ -76,6 +78,7 @@ public class RomDetailsModal : AuroraGlassCard
         AddTabHeader(0, AuroraIconKind.InfoCrystal, GbcaLoc.T("RomDetailsTabInfo"));
         AddTabHeader(1, AuroraIconKind.CheatMatrix, GbcaLoc.T("InspectorBtnCheats"));
         AddTabHeader(2, AuroraIconKind.SaveSlotRibbon, GbcaLoc.T("RomDetailsTabSaves"));
+        AddTabHeader(3, AuroraIconKind.TrophyCrown, GbcaLoc.T("RomDetailsTabAchievements"));
         mainGrid.Children.Add(_tabBar);
         Grid.SetRow(_tabBar, 1);
 
@@ -85,13 +88,14 @@ public class RomDetailsModal : AuroraGlassCard
 
         Content = mainGrid;
 
-        GbcaLoc.LanguageChanged += _ => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() =>
         {
-            if (_tabLabels.Count >= 3)
+            if (_tabLabels.Count >= 4)
             {
                 _tabLabels[0].Text = GbcaLoc.T("RomDetailsTabInfo");
                 _tabLabels[1].Text = GbcaLoc.T("InspectorBtnCheats");
                 _tabLabels[2].Text = GbcaLoc.T("RomDetailsTabSaves");
+                _tabLabels[3].Text = GbcaLoc.T("RomDetailsTabAchievements");
             }
             LoadTab(_selectedTab);
         });
@@ -155,6 +159,7 @@ public class RomDetailsModal : AuroraGlassCard
             case 0: BuildInfoTab(stack); break;
             case 1: BuildCheatsTab(stack); break;
             case 2: BuildSavesTab(stack); break;
+            case 3: BuildAchievementsTab(stack); break;
         }
         scroll.Content = stack;
         _tabContent.Content = scroll;
@@ -184,6 +189,7 @@ public class RomDetailsModal : AuroraGlassCard
         stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldRaHash"), string.IsNullOrWhiteSpace(raHash) ? "-" : raHash));
 
         var badges = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
+        badges.Children.Add(BentoRomCard.CreateTagBadge(_rom.PlatformShortName, BentoRomCard.GetPlatformBadgeColor(_rom.Platform), true));
         BentoRomCard.AddHardwareBadges(badges, _rom.HardwareFlags);
         if (badges.Children.Count > 0) stack.Children.Add(badges);
 
@@ -351,22 +357,153 @@ public class RomDetailsModal : AuroraGlassCard
 
         var nameBox = new TextBox { PlaceholderText = GbcaLoc.T("CheatNamePlaceholder"), Height = 32, IsEnabled = !cheatsBlocked };
         var codeBox = new TextBox { PlaceholderText = GbcaLoc.T("CheatCodePlaceholder"), Height = 54, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, IsEnabled = !cheatsBlocked };
+        var statusMsg = new TextBlock { FontSize = 11, Foreground = StormThemeBrushes.AccentSecondary, TextWrapping = TextWrapping.Wrap };
         var addBtn = new AuroraVolumetricButton { Height = 32, Width = 180, HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = !cheatsBlocked };
         addBtn.Content = new TextBlock { Text = GbcaLoc.T("BtnAddCheatCode"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         addBtn.Click += (_, _) =>
         {
             string n = (nameBox.Text ?? string.Empty).Trim();
             string c = (codeBox.Text ?? string.Empty).Trim();
-            if (string.IsNullOrWhiteSpace(n) || string.IsNullOrWhiteSpace(c)) return;
+            if (string.IsNullOrWhiteSpace(n) || string.IsNullOrWhiteSpace(c))
+            {
+                statusMsg.Text = GbcaLoc.T("CheatValidationEmpty");
+                return;
+            }
             cheats.AddCheat(new GbcaCheatEntry { Name = n, Code = c, Enabled = true }, romKey);
             StormGbcaUiState.Instance.ApplyLiveCheats();
             nameBox.Text = string.Empty;
             codeBox.Text = string.Empty;
+            statusMsg.Text = string.Empty;
             RebuildList();
         };
         stack.Children.Add(nameBox);
         stack.Children.Add(codeBox);
         stack.Children.Add(addBtn);
+        stack.Children.Add(statusMsg);
+    }
+
+    private void BuildAchievementsTab(StackPanel stack)
+    {
+        var ra = StormGbcaUiState.Instance.RetroAchievements;
+        string raHash = !string.IsNullOrWhiteSpace(_rom.RaHash)
+            ? _rom.RaHash
+            : ra.ComputeRomHash(_rom.FilePath, _rom.Platform);
+        _rom.RaHash = raHash;
+
+        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomDetailsRaAccountRow"), ra.IsLoggedIn ? ra.Username : GbcaLoc.T("RaUiNotConnected")));
+        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldRaHash"), string.IsNullOrWhiteSpace(raHash) ? "-" : raHash));
+        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomDetailsRaModeRow"), ra.IsHardcoreMode ? GbcaLoc.T("RaBadgeHardcore") : GbcaLoc.T("RaBadgeCasual")));
+        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomDetailsRaRichPresenceRow"), ra.IsRichPresenceEnabled ? GbcaLoc.T("CommonEnabled") : GbcaLoc.T("CommonDisabled")));
+
+        var statusLabel = new TextBlock { FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap };
+        var btnRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 2) };
+
+        var loadBtn = new AuroraVolumetricButton { Height = 32, Padding = new Thickness(12, 0), Margin = new Thickness(0, 0, 8, 4) };
+        loadBtn.Content = new TextBlock { Text = GbcaLoc.T("RomDetailsRaLoadBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+        loadBtn.Click += async (_, _) =>
+        {
+            if (!ra.IsLoggedIn)
+            {
+                statusLabel.Text = GbcaLoc.T("RaUiSignInFirst");
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(raHash))
+            {
+                statusLabel.Text = GbcaLoc.Format("RaUiNoSetHashFmt", _rom.GetCleanTitleBeforeYear(), "-");
+                return;
+            }
+            loadBtn.IsEnabled = false;
+            var fetched = await ra.FetchGameSessionAsync(raHash);
+            Dispatcher.UIThread.Post(() =>
+            {
+                loadBtn.IsEnabled = true;
+                if (fetched != null)
+                {
+                    _raModalSession = fetched;
+                    LoadTab(3);
+                }
+                else
+                {
+                    statusLabel.Text = GbcaLoc.Format("RaUiNoSetHashFmt", _rom.GetCleanTitleBeforeYear(), raHash);
+                }
+            });
+        };
+        btnRow.Children.Add(loadBtn);
+
+        var openHubBtn = new AuroraVolumetricButton { Height = 32, Padding = new Thickness(12, 0), Margin = new Thickness(0, 0, 0, 4) };
+        openHubBtn.Content = new TextBlock { Text = GbcaLoc.T("RomDetailsRaOpenHubBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.Accent, VerticalAlignment = VerticalAlignment.Center };
+        openHubBtn.Click += (_, _) =>
+        {
+            CloseRequested?.Invoke();
+            StormGbcaUiState.Instance.SetNavSection(NavSectionKind.Achievements);
+        };
+        btnRow.Children.Add(openHubBtn);
+        stack.Children.Add(btnRow);
+        stack.Children.Add(statusLabel);
+
+        var session = (_raModalSession != null && string.Equals(_raModalSession.GameHash, raHash, StringComparison.OrdinalIgnoreCase))
+            ? _raModalSession
+            : (ra.ActiveSession != null && (string.Equals(ra.ActiveSession.GameHash, raHash, StringComparison.OrdinalIgnoreCase) || (_rom.RaGameId > 0 && ra.ActiveSession.GameId == _rom.RaGameId))
+                ? ra.ActiveSession
+                : null);
+
+        if (session == null)
+        {
+            stack.Children.Add(new TextBlock
+            {
+                Text = GbcaLoc.T("RomDetailsRaNoSessionHint"),
+                FontSize = 11.5,
+                Foreground = StormThemeBrushes.SecondaryText,
+                TextWrapping = TextWrapping.Wrap
+            });
+            return;
+        }
+
+        stack.Children.Add(new TextBlock
+        {
+            Text = $"{session.GameTitle}  |  {GbcaLoc.Format("RomDetailsRaSummaryFmt", session.UnlockedCount, session.TotalCount, session.EarnedPoints, session.TotalPoints)}",
+            FontSize = 12,
+            FontWeight = FontWeight.Bold,
+            Foreground = StormThemeBrushes.Accent,
+            TextWrapping = TextWrapping.Wrap
+        });
+        stack.Children.Add(new ProgressBar
+        {
+            Minimum = 0,
+            Maximum = Math.Max(1, session.TotalCount),
+            Value = session.UnlockedCount,
+            Height = 7,
+            CornerRadius = new CornerRadius(4)
+        });
+
+        Color amber = StormThemeBrushes.IsDark ? Color.Parse("#FACC15") : Color.Parse("#B45309");
+        foreach (var ach in session.Achievements)
+        {
+            bool earned = ach.Unlocked || ach.UnlockedHardcore;
+            Color badgeColor = ach.UnlockedHardcore ? amber : (ach.Unlocked ? Color.Parse("#10B981") : Color.Parse("#38BDF8"));
+            var row = new Border
+            {
+                Padding = new Thickness(10, 7),
+                CornerRadius = new CornerRadius(8),
+                Background = StormThemeBrushes.RowSurface,
+                BorderBrush = new SolidColorBrush(Color.FromArgb(earned ? (byte)190 : (byte)70, badgeColor.R, badgeColor.G, badgeColor.B)),
+                BorderThickness = new Thickness(1)
+            };
+            var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 10 };
+            var col = new StackPanel { Spacing = 2 };
+            col.Children.Add(new TextBlock { Text = ach.Title, FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, TextWrapping = TextWrapping.Wrap });
+            col.Children.Add(new TextBlock { Text = ach.Description, FontSize = 10.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
+            g.Children.Add(col);
+
+            var right = new StackPanel { Spacing = 2, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+            right.Children.Add(new TextBlock { Text = $"{ach.Points} {GbcaLoc.T("UnitPts")}", FontSize = 11, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(amber), HorizontalAlignment = HorizontalAlignment.Right });
+            right.Children.Add(new TextBlock { Text = ach.UnlockedHardcore ? GbcaLoc.T("RaBadgeHardcore") : (ach.Unlocked ? GbcaLoc.T("RaBadgeCasual") : GbcaLoc.T("RaBadgeLocked")), FontSize = 9, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(badgeColor), HorizontalAlignment = HorizontalAlignment.Right });
+            g.Children.Add(right);
+            Grid.SetColumn(right, 1);
+
+            row.Child = g;
+            stack.Children.Add(row);
+        }
     }
 
     private void BuildSavesTab(StackPanel stack)

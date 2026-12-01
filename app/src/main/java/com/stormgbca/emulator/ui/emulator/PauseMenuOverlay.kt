@@ -5,11 +5,13 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.BatteryManager
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,6 +61,8 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.HourglassTop
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Memory
@@ -70,6 +74,7 @@ import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.VideogameAsset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -87,6 +92,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -101,6 +107,7 @@ import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.stormgbca.emulator.R
+import com.stormgbca.emulator.ui.common.POKEMINI_PALETTE_RES_IDS
 import com.stormgbca.emulator.ui.common.StormBackButtonBottomPadding
 import com.stormgbca.emulator.ui.common.StormChoiceOption
 import com.stormgbca.emulator.ui.common.StormModalBackBarReservedHeight
@@ -127,6 +134,7 @@ import com.stormgbca.emulator.ui.settings.VideoInterlockCompactLine
 import com.stormgbca.emulator.ui.settings.applyBalancedProfile
 import com.stormgbca.emulator.ui.settings.computeVideoInterlockState
 import com.stormgbca.emulator.ui.settings.readDisplayRefreshHz
+import com.stormgbca.emulator.ui.theme.Manrope
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.WatermelonMono
 import com.stormgbca.emulator.ui.theme.watermelon
@@ -212,17 +220,23 @@ fun PauseMenuOverlay(
     onOpenSettings: () -> Unit,
     onReset: () -> Unit,
     onExit: () -> Unit,
+    onTriggerShake: (() -> Unit)? = null,
 ) {
     val colors = watermelon
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
     val cfg = GbcaPrefs.coreConfigState.value
+    val uiPrefs = remember(context) { context.getSharedPreferences("gbca_ui_prefs", Context.MODE_PRIVATE) }
 
     var subDialog by remember { mutableStateOf(PauseSubDialog.NONE) }
     var confirmAction by remember { mutableStateOf(ConfirmAction.NONE) }
     var activeQuickSlot by remember { mutableIntStateOf(GbcaPrefs.getActiveQuickSlot()) }
     var hiddenKeys by remember { mutableStateOf(GbcaPrefs.getHiddenPauseTiles()) }
+    var tileOrder by remember {
+        val raw = uiPrefs.getString("pause_tile_order", "") ?: ""
+        mutableStateOf(raw.split(',').map { it.trim() }.filter { it.isNotEmpty() })
+    }
     val isExtended = cfg.extendedPauseMenu
 
     // Live Telemetry (Clock + Battery % + Session Duration - Identical to STORM DS!)
@@ -372,6 +386,16 @@ fun PauseMenuOverlay(
         PauseTileItem("sensors", stringResource(R.string.pause_sensors), Icons.Filled.Sensors, extendedOnly = true) {
             subDialog = PauseSubDialog.SENSORS
         },
+        *(if (system == ConsoleSystem.POKEMON_MINI && onTriggerShake != null) {
+            arrayOf(
+                PauseTileItem("shake", stringResource(R.string.pause_shake), Icons.Filled.Vibration) {
+                    onTriggerShake()
+                    onResume()
+                },
+            )
+        } else {
+            emptyArray()
+        }),
         PauseTileItem("core", stringResource(R.string.pause_core), Icons.Filled.Memory, activeCoreName, extendedOnly = true) {
             subDialog = PauseSubDialog.CORE_ENGINE
         },
@@ -389,9 +413,19 @@ fun PauseMenuOverlay(
         },
     )
 
-    val displayedTiles = remember(allTiles, isExtended, hiddenKeys) {
-        allTiles.filter { tile ->
-            (isExtended || !tile.extendedOnly) && !hiddenKeys.contains(tile.key)
+    val orderedTiles = remember(allTiles, tileOrder) {
+        if (tileOrder.isEmpty()) {
+            allTiles
+        } else {
+            val rank = tileOrder.withIndex().associate { it.value to it.index }
+            allTiles.sortedWith(compareBy<PauseTileItem> { rank[it.key] ?: Int.MAX_VALUE })
+        }
+    }
+
+    val displayedTiles = remember(orderedTiles, isExtended, hiddenKeys) {
+        orderedTiles.filter { tile ->
+            val visible = tile.key == "settings" || !hiddenKeys.contains(tile.key)
+            (isExtended || !tile.extendedOnly) && visible
         }
     }
 
@@ -527,10 +561,10 @@ fun PauseMenuOverlay(
                                 if (isLandscape) {
                                     Text(
                                         text = buildString {
-                                            append(" | ")
+                                            append(" \u2022 ")
                                             append(currentTimeStr)
-                                            if (batteryLevel != null) append(" | $batteryLevel%")
-                                            append(" | ")
+                                            if (batteryLevel != null) append(" \u2022 $batteryLevel%")
+                                            append(" \u2022 ")
                                             append(formattedSession)
                                         },
                                         color = colors.text2,
@@ -607,7 +641,7 @@ fun PauseMenuOverlay(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Filled.HourglassTop, contentDescription = null, tint = colors.text2, modifier = Modifier.size(12.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("$formattedSession | $activeBackendLabel", color = colors.text2, fontFamily = WatermelonMono, fontSize = 10.sp, maxLines = 1)
+                                Text("$formattedSession \u2022 $activeBackendLabel", color = colors.text2, fontFamily = WatermelonMono, fontSize = 10.sp, maxLines = 1)
                             }
                         }
                     }
@@ -637,11 +671,7 @@ fun PauseMenuOverlay(
                 }
             }
 
-            val pauseOverlayProf = when (system) {
-                ConsoleSystem.GB -> GbcaPrefs.gbOverlayState.value
-                ConsoleSystem.GBC -> GbcaPrefs.gbcOverlayState.value
-                ConsoleSystem.GBA -> GbcaPrefs.gbaOverlayState.value
-            }
+            val pauseOverlayProf = GbcaPrefs.getOverlayProfile(system)
             val isVulkanActive = activeBackendLabel.startsWith("Vulkan", ignoreCase = true) || cfg.graphicsBackend == 1
             val pauseRefreshHz = remember { readDisplayRefreshHz(context) }
             val pauseVideoInterlock = computeVideoInterlockState(
@@ -773,33 +803,45 @@ fun PauseMenuOverlay(
     // Confirmation Dialog for Reset / Exit
     if (confirmAction != ConfirmAction.NONE) {
         val isReset = confirmAction == ConfirmAction.RESET
-        StormModalDialog(onDismissRequest = { confirmAction = ConfirmAction.NONE }, showBottomBackButton = true, maxWidth = 420.dp) {
+        StormModalDialog(onDismissRequest = { confirmAction = ConfirmAction.NONE }, showBottomBackButton = true, maxWidth = 360.dp) {
             Surface(
                 shape = RoundedCornerShape(18.dp),
                 color = colors.surface,
                 modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(18.dp)),
             ) {
-                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(
+                        imageVector = if (isReset) Icons.Filled.RestartAlt else Icons.AutoMirrored.Filled.Logout,
+                        contentDescription = null,
+                        tint = colors.red,
+                        modifier = Modifier.size(34.dp),
+                    )
                     Text(
                         text = stringResource(if (isReset) R.string.pause_reset else R.string.pause_exit),
-                        color = colors.red,
-                        fontFamily = SpaceGrotesk,
+                        color = colors.text,
+                        fontFamily = Manrope,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
                     )
                     Text(
                         text = stringResource(if (isReset) R.string.pause_confirm_reset else R.string.pause_confirm_exit),
-                        color = colors.text,
+                        color = colors.text3,
                         fontSize = 13.sp,
+                        textAlign = TextAlign.Center,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
+                                .height(42.dp)
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(colors.surface2)
-                                .clickable { confirmAction = ConfirmAction.NONE }
-                                .padding(vertical = 10.dp),
+                                .clickable { confirmAction = ConfirmAction.NONE },
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(stringResource(R.string.cancel), color = colors.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -807,14 +849,14 @@ fun PauseMenuOverlay(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
+                                .height(42.dp)
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(colors.red)
                                 .clickable {
                                     val act = confirmAction
                                     confirmAction = ConfirmAction.NONE
                                     if (act == ConfirmAction.RESET) onReset() else onExit()
-                                }
-                                .padding(vertical = 10.dp),
+                                },
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(stringResource(R.string.confirm), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -858,7 +900,12 @@ fun PauseMenuOverlay(
         )
         PauseSubDialog.AUDIO_MIXER -> AudioMixerDialog(onConfigApplied = onConfigApplied, onDismiss = { subDialog = PauseSubDialog.NONE })
         PauseSubDialog.CHEATS -> CheatsDialog(rom = rom, onCheatsUpdated = onCheatsUpdated, onDismiss = { subDialog = PauseSubDialog.NONE })
-        PauseSubDialog.SENSORS -> SensorsDialog(onConfigApplied = onConfigApplied, onDismiss = { subDialog = PauseSubDialog.NONE })
+        PauseSubDialog.SENSORS -> SensorsDialog(
+            system = system,
+            onTriggerShake = onTriggerShake,
+            onConfigApplied = onConfigApplied,
+            onDismiss = { subDialog = PauseSubDialog.NONE },
+        )
         PauseSubDialog.CORE_ENGINE -> CoreEngineDialog(system = system, onConfigApplied = onConfigApplied, onDismiss = { subDialog = PauseSubDialog.NONE })
         PauseSubDialog.ACHIEVEMENTS -> GameAchievementsDialog(
             gameTitleFallback = rom.displayTitle,
@@ -872,17 +919,30 @@ fun PauseMenuOverlay(
             onDismiss = { subDialog = PauseSubDialog.NONE },
         )
         PauseSubDialog.CUSTOMIZER -> PauseCustomizerDialog(
-            allTiles = allTiles,
+            allTiles = orderedTiles,
             hiddenKeys = hiddenKeys,
             onToggleHidden = { key ->
+                if (key == "settings") return@PauseCustomizerDialog
                 val next = hiddenKeys.toMutableSet()
                 if (next.contains(key)) next.remove(key) else next.add(key)
                 hiddenKeys = next
                 GbcaPrefs.setHiddenPauseTiles(next)
             },
+            onMoveTile = { fromIndex, delta ->
+                val targetIndex = fromIndex + delta
+                if (fromIndex in orderedTiles.indices && targetIndex in orderedTiles.indices) {
+                    val keys = orderedTiles.map { it.key }.toMutableList()
+                    val moved = keys.removeAt(fromIndex)
+                    keys.add(targetIndex, moved)
+                    tileOrder = keys
+                    uiPrefs.edit().putString("pause_tile_order", keys.joinToString(",")).apply()
+                }
+            },
             onResetAll = {
                 hiddenKeys = emptySet()
+                tileOrder = emptyList()
                 GbcaPrefs.setHiddenPauseTiles(emptySet())
+                uiPrefs.edit().remove("pause_tile_order").apply()
             },
             onDismiss = { subDialog = PauseSubDialog.NONE },
         )
@@ -896,12 +956,20 @@ private fun PauseTileCard(
     compactHeight: Boolean,
 ) {
     val colors = watermelon
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
     val iconTint = when {
         tile.lockedInHardcore -> colors.text2.copy(alpha = 0.45f)
         tile.destructive -> colors.red
         else -> colors.green
     }
+    val tileSurface = when {
+        tile.lockedInHardcore -> colors.surface2.copy(alpha = 0.55f)
+        tile.destructive -> lerp(colors.surface2, colors.red, if (colors.isDark) 0.16f else 0.12f)
+        else -> colors.surface2
+    }
     val borderCol = when {
+        isFocused -> colors.green
         tile.lockedInHardcore -> Color(0xFFFACC15).copy(alpha = 0.35f)
         tile.destructive -> colors.red.copy(alpha = 0.45f)
         else -> colors.line
@@ -911,20 +979,23 @@ private fun PauseTileCard(
         modifier = Modifier
             .fillMaxWidth()
             .height(if (compactHeight) 62.dp else 72.dp)
-            .clip(RoundedCornerShape(13.dp))
-            .background(if (tile.lockedInHardcore) colors.surface.copy(alpha = 0.55f) else colors.surface)
-            .border(1.dp, borderCol, RoundedCornerShape(13.dp))
+            .clip(RoundedCornerShape(14.dp))
+            .background(tileSurface)
+            .border(if (isFocused) 1.5.dp else 1.dp, borderCol, RoundedCornerShape(14.dp))
+            .focusable(interactionSource = interactionSource)
             .bouncingClickable(onClick = tile.onClick)
             .padding(horizontal = 6.dp, vertical = 6.dp),
     ) {
         if (!tile.badge.isNullOrBlank()) {
             val badgeBg = if (tile.lockedInHardcore) Color(0x33FACC15) else colors.greenDim
             val badgeFg = if (tile.lockedInHardcore) Color(0xFFFACC15) else colors.green
+            val badgeBorder = if (tile.lockedInHardcore) Color(0x66FACC15) else colors.greenLine
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .clip(RoundedCornerShape(5.dp))
                     .background(badgeBg)
+                    .border(1.dp, badgeBorder, RoundedCornerShape(5.dp))
                     .padding(horizontal = 4.dp, vertical = 1.dp),
             ) {
                 Text(tile.badge, color = badgeFg, fontFamily = WatermelonMono, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
@@ -944,10 +1015,11 @@ private fun PauseTileCard(
                     tile.destructive -> colors.red
                     else -> colors.text
                 },
-                fontFamily = SpaceGrotesk,
-                fontSize = if (compactHeight) 10.5.sp else 11.sp,
+                fontFamily = Manrope,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                maxLines = 1,
+                maxLines = 2,
+                lineHeight = 13.sp,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )
@@ -960,6 +1032,7 @@ private fun PauseCustomizerDialog(
     allTiles: List<PauseTileItem>,
     hiddenKeys: Set<String>,
     onToggleHidden: (String) -> Unit,
+    onMoveTile: (Int, Int) -> Unit,
     onResetAll: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -980,21 +1053,62 @@ private fun PauseCustomizerDialog(
                     modifier = Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    allTiles.forEach { tile ->
-                        val visible = !hiddenKeys.contains(tile.key)
+                    allTiles.forEachIndexed { idx, tile ->
+                        val isLockedSettings = tile.key == "settings"
+                        val visible = isLockedSettings || !hiddenKeys.contains(tile.key)
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(colors.surface2)
-                                .clickable { onToggleHidden(tile.key) }
-                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                                .clickable(enabled = !isLockedSettings) { onToggleHidden(tile.key) }
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
                         ) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(colors.surface)
+                                    .border(1.dp, colors.line, RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("#${idx + 1}", color = colors.text2, fontFamily = WatermelonMono, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Spacer(Modifier.width(8.dp))
                             Icon(tile.icon, contentDescription = null, tint = if (tile.destructive) colors.red else colors.green, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(10.dp))
-                            Text(tile.label, color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                            WatermelonSwitch(checked = visible, onCheckedChange = { onToggleHidden(tile.key) })
+                            Spacer(Modifier.width(8.dp))
+                            Text(tile.label, color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Icon(
+                                imageVector = Icons.Filled.KeyboardArrowUp,
+                                contentDescription = null,
+                                tint = if (idx > 0) colors.text else colors.text2.copy(alpha = 0.35f),
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable(enabled = idx > 0) { onMoveTile(idx, -1) }
+                                    .padding(2.dp),
+                            )
+                            Icon(
+                                imageVector = Icons.Filled.KeyboardArrowDown,
+                                contentDescription = null,
+                                tint = if (idx < allTiles.lastIndex) colors.text else colors.text2.copy(alpha = 0.35f),
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable(enabled = idx < allTiles.lastIndex) { onMoveTile(idx, 1) }
+                                    .padding(2.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            if (isLockedSettings) {
+                                Icon(Icons.Filled.Lock, contentDescription = null, tint = colors.text2, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                            }
+                            WatermelonSwitch(
+                                checked = visible,
+                                enabled = !isLockedSettings,
+                                onCheckedChange = { if (!isLockedSettings) onToggleHidden(tile.key) },
+                            )
                         }
                     }
                 }
@@ -1163,11 +1277,7 @@ private fun VideoSettingsDialog(
     val colors = watermelon
     val context = LocalContext.current
     val cfg = GbcaPrefs.coreConfigState.value
-    val overlayProf = when (system) {
-        ConsoleSystem.GB -> GbcaPrefs.gbOverlayState.value
-        ConsoleSystem.GBC -> GbcaPrefs.gbcOverlayState.value
-        ConsoleSystem.GBA -> GbcaPrefs.gbaOverlayState.value
-    }
+    val overlayProf = GbcaPrefs.getOverlayProfile(system)
     val activeFilter = overlayProf.shaderOverlay
     val displayRefreshHz = remember { readDisplayRefreshHz(context) }
     val interlock = computeVideoInterlockState(
@@ -1213,6 +1323,7 @@ private fun VideoSettingsDialog(
     var showFsrQualityChoice by remember { mutableStateOf(false) }
     var showDepth3dModeChoice by remember { mutableStateOf(false) }
     var showDepth3dStrengthChoice by remember { mutableStateOf(false) }
+    var showPokeMiniPaletteChoice by remember { mutableStateOf(false) }
 
     StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
         Surface(
@@ -1508,8 +1619,34 @@ private fun VideoSettingsDialog(
                         onClick = { showDepth3dStrengthChoice = true },
                     )
                 }
+
+                if (system == ConsoleSystem.POKEMON_MINI) {
+                    val pmPalIdx = cfg.pokeminiPaletteIndex.coerceIn(0, POKEMINI_PALETTE_RES_IDS.lastIndex)
+                    StormPreferenceCardRow(
+                        title = stringResource(R.string.pokemini_lcd_palette),
+                        valuePill = stringResource(POKEMINI_PALETTE_RES_IDS[pmPalIdx]),
+                        leadingIcon = Icons.Filled.Palette,
+                        onClick = { showPokeMiniPaletteChoice = true },
+                    )
+                }
             }
         }
+    }
+
+    if (showPokeMiniPaletteChoice) {
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.pokemini_lcd_palette),
+            icon = Icons.Filled.Palette,
+            options = POKEMINI_PALETTE_RES_IDS.mapIndexed { idx, resId ->
+                StormChoiceOption(title = "$idx - ${stringResource(resId)}")
+            },
+            selectedIndex = cfg.pokeminiPaletteIndex.coerceIn(0, POKEMINI_PALETTE_RES_IDS.lastIndex),
+            onSelect = { idx ->
+                GbcaPrefs.updateCoreConfig { it.copy(pokeminiPaletteIndex = idx) }
+                onConfigApplied()
+            },
+            onDismiss = { showPokeMiniPaletteChoice = false },
+        )
     }
 
     if (showFsrQualityChoice) {
@@ -1735,6 +1872,8 @@ private fun CheatsDialog(
 
 @Composable
 private fun SensorsDialog(
+    system: ConsoleSystem,
+    onTriggerShake: (() -> Unit)?,
     onConfigApplied: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -1750,6 +1889,26 @@ private fun SensorsDialog(
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.pause_sensors), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
+                }
+                if (system == ConsoleSystem.POKEMON_MINI && onTriggerShake != null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.greenDim)
+                            .border(1.dp, colors.greenLine, RoundedCornerShape(10.dp))
+                            .clickable {
+                                onTriggerShake()
+                                onDismiss()
+                            }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                            Icon(Icons.Filled.Vibration, contentDescription = null, tint = colors.green, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.pause_shake), color = colors.green, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        }
+                    }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stringResource(R.string.sensor_solar), color = colors.text, fontSize = 13.sp)
@@ -1788,9 +1947,18 @@ private fun CoreEngineDialog(
     val colors = watermelon
     val cfg = GbcaPrefs.coreConfigState.value
     val active = when (system) {
-        ConsoleSystem.GB -> cfg.preferredCoreGb
+        ConsoleSystem.GB, ConsoleSystem.POCKET, ConsoleSystem.GB_STUDIO -> cfg.preferredCoreGb
         ConsoleSystem.GBC -> cfg.preferredCoreGbc
         ConsoleSystem.GBA -> NativeCore.CORE_MGBA
+        ConsoleSystem.POKEMON_MINI -> NativeCore.CORE_POKEMINI
+    }
+    val coreOptions = if (system == ConsoleSystem.POKEMON_MINI) {
+        listOf(NativeCore.CORE_POKEMINI to R.string.core_pokemini_desc)
+    } else {
+        listOf(
+            NativeCore.CORE_MGBA to R.string.core_mgba_desc,
+            NativeCore.CORE_SAMEBOY to R.string.core_sameboy_desc,
+        )
     }
     StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
         Surface(
@@ -1803,11 +1971,12 @@ private fun CoreEngineDialog(
                     Text("${stringResource(R.string.pause_core)} (${system.label})", color = colors.text, fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
                 }
-                listOf(
-                    NativeCore.CORE_MGBA to R.string.core_mgba_desc,
-                    NativeCore.CORE_SAMEBOY to R.string.core_sameboy_desc,
-                ).forEach { (id, titleRes) ->
-                    val enabled = system != ConsoleSystem.GBA || id == NativeCore.CORE_MGBA
+                coreOptions.forEach { (id, titleRes) ->
+                    val enabled = when (system) {
+                        ConsoleSystem.GBA -> id == NativeCore.CORE_MGBA
+                        ConsoleSystem.POKEMON_MINI -> id == NativeCore.CORE_POKEMINI
+                        ConsoleSystem.GB, ConsoleSystem.GBC, ConsoleSystem.POCKET, ConsoleSystem.GB_STUDIO -> true
+                    }
                     val sel = active == id
                     Box(
                         modifier = Modifier
@@ -1818,9 +1987,9 @@ private fun CoreEngineDialog(
                             .clickable(enabled = enabled) {
                                 GbcaPrefs.updateCoreConfig {
                                     when (system) {
-                                        ConsoleSystem.GB -> it.copy(preferredCoreGb = id)
+                                        ConsoleSystem.GB, ConsoleSystem.POCKET, ConsoleSystem.GB_STUDIO -> it.copy(preferredCoreGb = id)
                                         ConsoleSystem.GBC -> it.copy(preferredCoreGbc = id)
-                                        ConsoleSystem.GBA -> it
+                                        ConsoleSystem.GBA, ConsoleSystem.POKEMON_MINI -> it
                                     }
                                 }
                                 onConfigApplied()

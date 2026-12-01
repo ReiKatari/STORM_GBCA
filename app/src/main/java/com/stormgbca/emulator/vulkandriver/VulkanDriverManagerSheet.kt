@@ -765,8 +765,16 @@ private fun BlockedDeviceContent(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Lock, contentDescription = null, tint = colors.red, modifier = Modifier.size(22.dp))
-                        Spacer(Modifier.width(8.dp))
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = colors.redGlow,
+                            modifier = Modifier.size(40.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Filled.Lock, contentDescription = null, tint = colors.red)
+                            }
+                        }
+                        Spacer(Modifier.width(12.dp))
                         Text(stringResource(R.string.vk_mgr_blocked_title), color = colors.text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     }
                     Spacer(Modifier.height(8.dp))
@@ -1210,7 +1218,7 @@ private fun RecommendedDriversTabContent(
                 border = BorderStroke(1.dp, colors.green),
             ) {
                 Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Info, contentDescription = null, tint = WatermelonColors.gold)
+                    Icon(Icons.Filled.Star, contentDescription = null, tint = WatermelonColors.gold)
                     Spacer(Modifier.width(10.dp))
                     Text(stringResource(adviceRes), color = colors.text, fontSize = 13.sp)
                 }
@@ -1659,16 +1667,19 @@ private fun RepoGroupCard(
                         }
                         if (showNotes && release.releaseNotes.isNotBlank()) {
                             Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = release.releaseNotes.take(700),
-                                color = colors.text2,
-                                fontSize = 11.5.sp,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(colors.bg)
-                                    .padding(8.dp),
-                            )
+                            Surface(
+                                color = colors.surface2,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                            ) {
+                                Text(
+                                    text = release.releaseNotes.take(700),
+                                    color = colors.text2,
+                                    fontSize = 11.5.sp,
+                                    lineHeight = 15.sp,
+                                    modifier = Modifier.padding(10.dp),
+                                )
+                            }
                         }
                         Spacer(Modifier.height(4.dp))
                         release.assets.forEach { asset ->

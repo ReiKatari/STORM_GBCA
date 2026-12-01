@@ -468,6 +468,14 @@ static uint8_t read_banked_ram(GB_gameboy_t *gb, uint16_t addr)
     return gb->ram[(addr & 0x0FFF) + gb->cgb_ram_bank * 0x1000];
 }
 
+static inline uint8_t storm_bitrev8(uint8_t v)
+{
+    v = (uint8_t)(((v & 0xF0u) >> 4) | ((v & 0x0Fu) << 4));
+    v = (uint8_t)(((v & 0xCCu) >> 2) | ((v & 0x33u) << 2));
+    v = (uint8_t)(((v & 0xAAu) >> 1) | ((v & 0x55u) << 1));
+    return v;
+}
+
 static inline void sync_ppu_if_needed(GB_gameboy_t *gb, uint8_t register_accessed)
 {
     switch (register_accessed) {
@@ -620,14 +628,20 @@ static uint8_t read_high_memory(GB_gameboy_t *gb, uint16_t addr)
     }
 
     if (addr < 0xFF80) {
-        sync_ppu_if_needed(gb, addr);
+        uint8_t sync_reg = (uint8_t)(addr & 0xFF);
+        if (gb->analogue_pocket_mode && gb->boot_rom_finished && sync_reg == 0x4E) {
+            sync_reg = GB_IO_LCDC;
+        }
+        sync_ppu_if_needed(gb, sync_reg);
         switch (addr & 0xFF) {
             case GB_IO_IF:
                 return gb->io_registers[GB_IO_IF] | 0xE0;
             case GB_IO_TAC:
                 return gb->io_registers[GB_IO_TAC] | 0xF8;
-            case GB_IO_STAT:
-                return gb->io_registers[GB_IO_STAT] | 0x80;
+            case GB_IO_STAT: {
+                uint8_t stat = gb->io_registers[GB_IO_STAT] | 0x80;
+                return (gb->analogue_pocket_mode && gb->boot_rom_finished) ? storm_bitrev8(stat) : stat;
+            }
             case GB_IO_OPRI:
                 if (!GB_is_cgb(gb)) {
                     return 0xFF;
@@ -652,7 +666,17 @@ static uint8_t read_high_memory(GB_gameboy_t *gb, uint16_t addr)
                 }
                 return gb->io_registers[addr & 0xFF];
             case GB_IO_TMA:
+                return gb->io_registers[addr & 0xFF];
+            case 0x4E:
+                if (gb->analogue_pocket_mode && gb->boot_rom_finished) {
+                    return storm_bitrev8(gb->io_registers[GB_IO_LCDC]);
+                }
+                return 0xFF;
             case GB_IO_LCDC:
+                if (gb->analogue_pocket_mode && gb->boot_rom_finished) {
+                    return 0xFF;
+                }
+                return gb->io_registers[GB_IO_LCDC];
             case GB_IO_SCY:
             case GB_IO_SCX:
             case GB_IO_LY:
@@ -1422,10 +1446,21 @@ static void write_high_memory(GB_gameboy_t *gb, uint16_t addr, uint8_t value)
     /* Todo: Clean this code up: use a function table and move relevant code to display.c and timing.c
        (APU read and writes are already at apu.c) */
     if (addr < 0xFF80) {
-        sync_ppu_if_needed(gb, addr);
+        uint8_t reg = (uint8_t)(addr & 0xFF);
+        if (gb->analogue_pocket_mode && gb->boot_rom_finished) {
+            if (reg == 0x4E) {
+                reg = GB_IO_LCDC;
+                value = storm_bitrev8(value);
+            } else if (reg == GB_IO_LCDC) {
+                return;
+            } else if (reg == GB_IO_STAT) {
+                value = storm_bitrev8(value);
+            }
+        }
+        sync_ppu_if_needed(gb, reg);
         
         /* Hardware registers */
-        switch (addr & 0xFF) {
+        switch (reg) {
                 
             case GB_IO_WX:
                 gb->io_registers[addr & 0xFF] = value;

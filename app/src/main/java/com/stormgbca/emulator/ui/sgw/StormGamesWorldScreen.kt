@@ -82,6 +82,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.stormgbca.emulator.R
 import com.stormgbca.emulator.data.RomRepository
+import com.stormgbca.emulator.model.ConsoleSystem
 import com.stormgbca.emulator.model.RomEntry
 import com.stormgbca.emulator.sgw.SgwApiClient
 import com.stormgbca.emulator.sgw.SgwCatalogSnapshot
@@ -131,8 +132,10 @@ private enum class SgwSortMode(val labelRes: Int) {
     NAME_ASC(R.string.sgw_sort_name_asc),
     NAME_DESC(R.string.sgw_sort_name_desc),
     UPDATES_FIRST(R.string.sgw_sort_updates_first),
+    INSTALLED_FIRST(R.string.sgw_sort_installed_first),
     TRANSLATIONS_FIRST(R.string.sgw_sort_translations_first),
     SIZE_DESC(R.string.sgw_sort_size_desc),
+    SIZE_ASC(R.string.sgw_sort_size_asc),
 }
 
 private data class SgwDisplayItem(
@@ -182,16 +185,19 @@ fun StormGamesWorldScreen(
     var showSortDialog by remember { mutableStateOf(false) }
     var selectedItemKey by remember { mutableStateOf<String?>(null) }
 
-    val refreshTransition = rememberInfiniteTransition(label = "sgw_refresh_spin")
-    val refreshRotation by refreshTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 850, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "sgw_refresh_rot",
-    )
+    val refreshRotation by if (isLoading) {
+        rememberInfiniteTransition(label = "sgw_refresh_spin").animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 850, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "sgw_refresh_rot",
+        )
+    } else {
+        remember { mutableStateOf(0f) }
+    }
 
     val totalCatalogCount = snapshot.gbGames.size + snapshot.gbcGames.size + snapshot.gbaGames.size
     val q = searchQuery.trim().lowercase(Locale.ROOT)
@@ -263,6 +269,15 @@ fun StormGamesWorldScreen(
                     .thenByDescending { it.installStatus == SgwEntryStatus.INSTALLED }
                     .thenBy { it.entry.title.lowercase(Locale.ROOT) }
             )
+            SgwSortMode.INSTALLED_FIRST -> filtered.sortedWith(
+                compareBy<SgwDisplayItem> {
+                    when (it.installStatus) {
+                        SgwEntryStatus.UPDATE_AVAILABLE -> 0
+                        SgwEntryStatus.INSTALLED -> 1
+                        SgwEntryStatus.NOT_INSTALLED -> 2
+                    }
+                }.thenBy { it.entry.title.lowercase(Locale.ROOT) }
+            )
             SgwSortMode.TRANSLATIONS_FIRST -> filtered.sortedWith(
                 compareByDescending<SgwDisplayItem> { it.entry.isStormTeam }
                     .thenByDescending { it.entry.hasTranslation }
@@ -271,6 +286,11 @@ fun StormGamesWorldScreen(
             SgwSortMode.SIZE_DESC -> filtered.sortedWith(
                 compareByDescending<SgwDisplayItem> { it.entry.fileSizeBytes }
                     .thenBy { it.entry.title.lowercase(Locale.ROOT) }
+            )
+            SgwSortMode.SIZE_ASC -> filtered.sortedWith(
+                compareBy<SgwDisplayItem> {
+                    if (it.entry.fileSizeBytes > 0L) it.entry.fileSizeBytes else Long.MAX_VALUE
+                }.thenBy { it.entry.title.lowercase(Locale.ROOT) }
             )
         }
     }
@@ -294,6 +314,13 @@ fun StormGamesWorldScreen(
         regionFilter != SgwRegionFilter.ALL ||
         searchQuery.isNotBlank() ||
         sortMode != SgwSortMode.NAME_ASC
+
+    val onResetFilters: () -> Unit = {
+        statusFilter = SgwStatusFilter.ALL
+        regionFilter = SgwRegionFilter.ALL
+        sortMode = SgwSortMode.NAME_ASC
+        onSearchChange("")
+    }
 
     Column(
         modifier = Modifier
@@ -625,21 +652,29 @@ fun StormGamesWorldScreen(
                     !snapshot.errorMessage.isNullOrBlank() && totalCatalogCount == 0 && snapshot.translations.isEmpty() -> {
                         SgwEmptyState(
                             text = snapshot.errorMessage,
-                            showRetry = true,
-                            onRetry = onRefresh,
+                            actionLabel = stringResource(R.string.retry),
+                            onAction = onRefresh,
                         )
                     }
                     filteredAndSortedItems.isEmpty() -> {
-                        val emptyText = if (selectedTab == SgwStoreTab.UPDATES && !hasActiveFilter) {
-                            stringResource(R.string.sgw_no_updates_found)
-                        } else {
-                            stringResource(R.string.sgw_empty_catalog)
+                        when {
+                            hasActiveFilter -> SgwEmptyState(
+                                text = stringResource(R.string.no_roms_found),
+                                actionLabel = stringResource(R.string.sgw_reset_filters),
+                                isDestructiveAction = true,
+                                onAction = onResetFilters,
+                            )
+                            selectedTab == SgwStoreTab.UPDATES -> SgwEmptyState(
+                                text = stringResource(R.string.sgw_no_updates_found),
+                                actionLabel = null,
+                                onAction = onRefresh,
+                            )
+                            else -> SgwEmptyState(
+                                text = stringResource(R.string.sgw_empty_catalog),
+                                actionLabel = stringResource(R.string.retry),
+                                onAction = onRefresh,
+                            )
                         }
-                        SgwEmptyState(
-                            text = emptyText,
-                            showRetry = selectedTab != SgwStoreTab.UPDATES,
-                            onRetry = onRefresh,
-                        )
                     }
                     else -> {
                         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -734,7 +769,7 @@ fun StormGamesWorldScreen(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .padding(horizontal = 12.dp, vertical = 4.dp)
-                                                    .heightIn(max = 310.dp),
+                                                    .heightIn(max = 290.dp),
                                             )
                                         }
                                     }
@@ -832,12 +867,7 @@ fun StormGamesWorldScreen(
                             .clip(RoundedCornerShape(8.dp))
                             .background(colors.surface2)
                             .border(1.dp, colors.line, RoundedCornerShape(8.dp))
-                            .clickable {
-                                statusFilter = SgwStatusFilter.ALL
-                                regionFilter = SgwRegionFilter.ALL
-                                sortMode = SgwSortMode.NAME_ASC
-                                onSearchChange("")
-                            }
+                            .clickable(onClick = onResetFilters)
                             .padding(horizontal = 9.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -1627,7 +1657,7 @@ private fun SgwFilterChip(
         modifier = Modifier
             .height(32.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(if (selected) colors.greenDim else colors.surface2)
+            .background(if (selected) colors.greenDim else colors.surface)
             .border(
                 1.dp,
                 if (selected) colors.green else colors.line,
@@ -1848,8 +1878,9 @@ private fun SgwEntryCoverBox(
 @Composable
 private fun SgwEmptyState(
     text: String,
-    showRetry: Boolean,
-    onRetry: () -> Unit,
+    actionLabel: String?,
+    isDestructiveAction: Boolean = false,
+    onAction: () -> Unit,
 ) {
     val colors = watermelon
     Column(
@@ -1872,19 +1903,22 @@ private fun SgwEmptyState(
             fontSize = 13.5.sp,
             textAlign = TextAlign.Center,
         )
-        if (showRetry) {
+        if (!actionLabel.isNullOrBlank()) {
             Spacer(Modifier.height(14.dp))
+            val btnBg = if (isDestructiveAction) colors.red else colors.greenDim
+            val btnBorder = if (isDestructiveAction) colors.red else colors.green
+            val btnFg = if (isDestructiveAction) Color.White else colors.green
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
-                    .background(colors.greenDim)
-                    .border(1.dp, colors.green, RoundedCornerShape(10.dp))
-                    .clickable(onClick = onRetry)
+                    .background(btnBg)
+                    .border(1.dp, btnBorder, RoundedCornerShape(10.dp))
+                    .clickable(onClick = onAction)
                     .padding(horizontal = 18.dp, vertical = 9.dp),
             ) {
                 Text(
-                    text = stringResource(R.string.retry),
-                    color = colors.green,
+                    text = actionLabel,
+                    color = btnFg,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                 )
@@ -1897,6 +1931,15 @@ private fun platformShortBadge(platform: SgwPlatform, @Suppress("UNUSED_PARAMETE
     SgwPlatform.GB -> "GB" to Color(0xD9059669)
     SgwPlatform.GBC -> "GBC" to Color(0xD97C3AED)
     SgwPlatform.GBA -> "GBA" to Color(0xD90284C7)
+}
+
+private fun consoleSystemShortBadge(system: ConsoleSystem): Pair<String, Color> = when (system) {
+    ConsoleSystem.GB -> "GB" to Color(0xD9059669)
+    ConsoleSystem.GBC -> "GBC" to Color(0xD97C3AED)
+    ConsoleSystem.GBA -> "GBA" to Color(0xD90284C7)
+    ConsoleSystem.POKEMON_MINI -> "MINI" to Color(0xD90284C7)
+    ConsoleSystem.POCKET -> "POCKET" to Color(0xD9334155)
+    ConsoleSystem.GB_STUDIO -> "GB STUDIO" to Color(0xD9DB2777)
 }
 
 @Composable

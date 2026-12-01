@@ -35,8 +35,10 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -81,6 +83,12 @@ private val CONSOLE_ACTIONS = listOf(
     PhysicalAction.R,
     PhysicalAction.START,
     PhysicalAction.SELECT,
+)
+
+private val POKEMINI_ACTIONS = listOf(
+    PhysicalAction.C,
+    PhysicalAction.POWER,
+    PhysicalAction.SHAKE,
 )
 
 private val HOTKEY_ACTIONS = listOf(
@@ -180,6 +188,29 @@ fun PhysicalInputSetupContent(
             accent = activeStyle.glow,
         )
         CONSOLE_ACTIONS.forEach { action ->
+            val keyCode = remember(refreshTick, awaitingAction) { GbcaPrefs.getKeyCodeForAction(action) }
+            InputRow3D(
+                action = action,
+                keyCode = keyCode,
+                style = activeStyle,
+                isBeingConfigured = awaitingAction == action,
+                onClick = { onStartBind(action) },
+                onClearClick = {
+                    GbcaPrefs.clearKeyCodeForAction(action)
+                    refreshTick++
+                },
+            )
+        }
+
+        Spacer(Modifier.height(4.dp))
+
+        // Pokemon Mini Subgroup (C, Power, Shake)
+        InputSectionHeader(
+            title = stringResource(R.string.input_group_pokemini),
+            icon = Icons.Filled.Vibration,
+            accent = activeStyle.glow,
+        )
+        POKEMINI_ACTIONS.forEach { action ->
             val keyCode = remember(refreshTick, awaitingAction) { GbcaPrefs.getKeyCodeForAction(action) }
             InputRow3D(
                 action = action,
@@ -460,6 +491,7 @@ private fun ConsoleButtonCap3D(
     val spec = when (action) {
         PhysicalAction.A -> CapSpec(style.btnATop to style.btnABottom, CircleShape, "A", null, isFace = true)
         PhysicalAction.B -> CapSpec(style.btnBTop to style.btnBBottom, CircleShape, "B", null, isFace = true)
+        PhysicalAction.C -> CapSpec(style.shoulderTop to style.shoulderBottom, CircleShape, "C", null, isFace = true)
         PhysicalAction.UP -> CapSpec(neutralTop to neutralBot, RoundedCornerShape(10.dp), null, Icons.Filled.KeyboardArrowUp)
         PhysicalAction.DOWN -> CapSpec(neutralTop to neutralBot, RoundedCornerShape(10.dp), null, Icons.Filled.KeyboardArrowDown)
         PhysicalAction.LEFT -> CapSpec(neutralTop to neutralBot, RoundedCornerShape(10.dp), null, Icons.Filled.KeyboardArrowLeft)
@@ -468,6 +500,8 @@ private fun ConsoleButtonCap3D(
         PhysicalAction.R -> CapSpec(shoulderTop to shoulderBot, RoundedCornerShape(10.dp), "R", null)
         PhysicalAction.START -> CapSpec(neutralTop to neutralBot, RoundedCornerShape(10.dp), "ST", null)
         PhysicalAction.SELECT -> CapSpec(neutralTop to neutralBot, RoundedCornerShape(10.dp), "SE", null)
+        PhysicalAction.POWER -> CapSpec(neutralTop to neutralBot, RoundedCornerShape(10.dp), null, Icons.Filled.PowerSettingsNew)
+        PhysicalAction.SHAKE -> CapSpec(neutralTop to neutralBot, RoundedCornerShape(10.dp), null, Icons.Filled.Vibration)
         PhysicalAction.FAST_FORWARD -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.FastForward)
         PhysicalAction.REWIND -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.FastRewind)
         PhysicalAction.QUICK_SAVE -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.Save)
@@ -476,7 +510,7 @@ private fun ConsoleButtonCap3D(
         PhysicalAction.SOLAR_DOWN -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.BrightnessLow)
     }
 
-    val isConsole = action in CONSOLE_ACTIONS
+    val isConsole = action in CONSOLE_ACTIONS || action in POKEMINI_ACTIONS
     val rimColor = when {
         isHighlighted -> colors.green
         spec.isFace -> style.glow.copy(alpha = 0.88f)
@@ -723,10 +757,13 @@ private fun actionLabel(action: PhysicalAction): String = when (action) {
     PhysicalAction.RIGHT -> stringResource(R.string.key_right)
     PhysicalAction.A -> stringResource(R.string.key_a)
     PhysicalAction.B -> stringResource(R.string.key_b)
+    PhysicalAction.C -> stringResource(R.string.key_c)
     PhysicalAction.L -> stringResource(R.string.key_l)
     PhysicalAction.R -> stringResource(R.string.key_r)
     PhysicalAction.START -> stringResource(R.string.key_start)
     PhysicalAction.SELECT -> stringResource(R.string.key_select)
+    PhysicalAction.POWER -> stringResource(R.string.key_power)
+    PhysicalAction.SHAKE -> stringResource(R.string.key_shake)
     PhysicalAction.FAST_FORWARD -> stringResource(R.string.key_ff)
     PhysicalAction.REWIND -> stringResource(R.string.key_rewind)
     PhysicalAction.QUICK_SAVE -> stringResource(R.string.key_qsave)

@@ -83,6 +83,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -162,6 +163,8 @@ import com.stormgbca.emulator.ui.common.WatermelonMark
 import com.stormgbca.emulator.ui.common.WatermelonRowSeparator
 import com.stormgbca.emulator.ui.common.platformCoverPillColor
 import com.stormgbca.emulator.ui.common.stormAllSystemBarsPadding
+import com.stormgbca.emulator.ui.emulator.LinkStatusInfo
+import com.stormgbca.emulator.ui.emulator.MultiplayerDialog
 import com.stormgbca.emulator.ui.romdetails.FullScreenCoverDialog
 import androidx.preference.PreferenceManager
 import com.stormgbca.emulator.ui.theme.AppThemeManager
@@ -219,14 +222,18 @@ fun RomBrowserScreen(
     onPickCustomCover: (RomEntry) -> Unit,
     onClearCustomCover: (RomEntry) -> Unit = {},
     hasCustomCover: (RomEntry) -> Boolean = { false },
+    onOpenMultiplayer: (() -> Unit)? = null,
 ) {
     val colors = watermelon
+    val context = LocalContext.current
     val cfg = GbcaPrefs.coreConfigState.value
     val useHeaderTitle = cfg.romDisplayNameMode == 1
     var searchOpen by remember { mutableStateOf(false) }
     var contextRom by remember { mutableStateOf<RomEntry?>(null) }
     var fullscreenCoverRom by remember { mutableStateOf<RomEntry?>(null) }
     var infoRom by remember { mutableStateOf<RomEntry?>(null) }
+    var showMultiplayerDialog by remember { mutableStateOf(false) }
+    var showPlayerStatsDialog by remember { mutableStateOf(false) }
 
     val gridState = rememberLazyGridState()
     val listState = rememberLazyListState()
@@ -278,7 +285,45 @@ fun RomBrowserScreen(
                 onOpenAppUpdateDialog = onOpenUpdateDialog,
                 onOpenSettings = onOpenSettings,
                 onOpenSgwStore = onOpenCatalog,
+                onOpenMultiplayer = {
+                    if (onOpenMultiplayer != null) onOpenMultiplayer() else showMultiplayerDialog = true
+                },
+                onLaunchRandomRom = {
+                    val picked = roms.randomOrNull()
+                    if (picked != null) {
+                        onLaunchRom(picked)
+                    } else {
+                        Toast.makeText(context, context.getString(R.string.no_roms_found), Toast.LENGTH_SHORT).show()
+                    }
+                },
+                onShowPlayerStats = { showPlayerStatsDialog = true },
             )
+
+            if (searchQuery.isNotBlank()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.rom_browser_search_results),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "(${roms.size})",
+                        color = colors.text2,
+                        fontFamily = WatermelonMono,
+                        fontSize = 12.sp,
+                    )
+                }
+            }
 
             if (isScanning) {
                 LinearProgressIndicator(
@@ -354,7 +399,11 @@ fun RomBrowserScreen(
                                 onRomLongPressed = { contextRom = it },
                             )
                         } else {
-                            CompactLandscapeSidebar(totalRoms = roms.size)
+                            CompactLandscapeSidebar(
+                                totalRoms = roms.size,
+                                filter = filter,
+                                onFilterSelected = onFilterChange,
+                            )
                         }
                     }
 
@@ -563,6 +612,23 @@ fun RomBrowserScreen(
             onDismiss = { infoRom = null },
         )
     }
+
+    if (showMultiplayerDialog) {
+        MultiplayerDialog(
+            nativeHandle = 0L,
+            onStartLink = { _, _, _, _, _ -> -1 },
+            onStopLink = {},
+            onStatusRefresh = { LinkStatusInfo() },
+            onDismiss = { showMultiplayerDialog = false },
+        )
+    }
+
+    if (showPlayerStatsDialog) {
+        PlayerStatsDialog(
+            roms = roms,
+            onDismiss = { showPlayerStatsDialog = false },
+        )
+    }
 }
 
 @Composable
@@ -631,7 +697,7 @@ private fun LibraryItemsArea(
                 when (mode) {
                     RomViewMode.GRID -> {
                         LazyVerticalGrid(
-                            columns = GridCells.Adaptive(minSize = 140.dp),
+                            columns = GridCells.Adaptive(minSize = 104.dp),
                             state = gridState,
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(
@@ -752,6 +818,9 @@ private fun WatermelonLibraryHeader(
     onOpenAppUpdateDialog: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenSgwStore: (Boolean) -> Unit,
+    onOpenMultiplayer: () -> Unit,
+    onLaunchRandomRom: () -> Unit,
+    onShowPlayerStats: () -> Unit,
 ) {
     val colors = watermelon
     var overflowOpen by remember { mutableStateOf(false) }
@@ -817,7 +886,7 @@ private fun WatermelonLibraryHeader(
                 IconButton(onClick = onToggleViewMode, modifier = Modifier.size(36.dp)) {
                     Icon(
                         imageVector = if (viewMode == RomViewMode.GRID) Icons.Filled.ViewList else Icons.Filled.GridView,
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.rom_view_toggle),
                         tint = colors.text2,
                         modifier = Modifier.size(19.dp),
                     )
@@ -882,6 +951,10 @@ private fun WatermelonLibraryHeader(
                     }
                 }
 
+                IconButton(onClick = onOpenMultiplayer, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.Filled.Groups, contentDescription = stringResource(R.string.set_multiplayer_title), tint = colors.text2, modifier = Modifier.size(19.dp))
+                }
+
                 IconButton(onClick = { onSearchOpenChange(true) }, modifier = Modifier.size(40.dp)) {
                     Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.hint_search_roms), tint = colors.text2, modifier = Modifier.size(19.dp))
                 }
@@ -889,7 +962,7 @@ private fun WatermelonLibraryHeader(
                 IconButton(onClick = onToggleViewMode, modifier = Modifier.size(40.dp)) {
                     Icon(
                         imageVector = if (viewMode == RomViewMode.GRID) Icons.Filled.ViewList else Icons.Filled.GridView,
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.rom_view_toggle),
                         tint = colors.text2,
                         modifier = Modifier.size(19.dp),
                     )
@@ -897,7 +970,7 @@ private fun WatermelonLibraryHeader(
 
                 Box {
                     IconButton(onClick = { overflowOpen = true }, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = null, tint = colors.text2, modifier = Modifier.size(19.dp))
+                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options), tint = colors.text2, modifier = Modifier.size(19.dp))
                     }
                     DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
                         StormPopupImmersiveEffect()
@@ -909,6 +982,12 @@ private fun WatermelonLibraryHeader(
                         }
                         DropdownMenuItem(onClick = { overflowOpen = false; onRefresh() }) {
                             Text(stringResource(R.string.refresh_library))
+                        }
+                        DropdownMenuItem(onClick = { overflowOpen = false; onLaunchRandomRom() }) {
+                            Text(stringResource(R.string.menu_random_rom))
+                        }
+                        DropdownMenuItem(onClick = { overflowOpen = false; onShowPlayerStats() }) {
+                            Text(stringResource(R.string.menu_player_stats))
                         }
                         DropdownMenuItem(onClick = { overflowOpen = false; onCheckUpdates() }) {
                             Text(stringResource(R.string.check_updates))
@@ -1004,6 +1083,9 @@ private fun FilterChipsRow(
             RomFilter.GB,
             RomFilter.GBC,
             RomFilter.GBA,
+            RomFilter.POKEMON_MINI,
+            RomFilter.POCKET,
+            RomFilter.GB_STUDIO,
             RomFilter.RUS_TRANSLATIONS,
             RomFilter.RETRO_ACHIEVEMENTS,
         )
@@ -1024,6 +1106,9 @@ private fun FilterChipsRow(
                 RomFilter.GB -> "🎮 ${stringResource(R.string.sgw_tab_gb)}"
                 RomFilter.GBC -> "🎨 ${stringResource(R.string.sgw_tab_gbc)}"
                 RomFilter.GBA -> "🕹️ ${stringResource(R.string.sgw_tab_gba)}"
+                RomFilter.POKEMON_MINI -> "👾 ${stringResource(R.string.filter_pokemon_mini)}"
+                RomFilter.POCKET -> "⬛ ${stringResource(R.string.filter_pocket)}"
+                RomFilter.GB_STUDIO -> "🧪 ${stringResource(R.string.filter_gb_studio)}"
                 RomFilter.RUS_TRANSLATIONS -> "🇷🇺 ${stringResource(R.string.library_filter_rus)}"
                 RomFilter.RETRO_ACHIEVEMENTS -> "🏆 ${stringResource(R.string.library_filter_ra)}"
             }
@@ -1036,6 +1121,8 @@ private fun FilterChipsRow(
                 label = displayText,
                 selected = isSelected,
                 selectedBg = accentColor,
+                fontSize = 10.5.sp,
+                horizontalPadding = 13.dp,
                 onClick = { onFilterSelected(filter) },
             )
         }
@@ -1177,7 +1264,7 @@ private fun LibrarySectionHeader(
         ) {
             Icon(
                 imageVector = if (viewMode == RomViewMode.GRID) Icons.Filled.ViewList else Icons.Filled.GridView,
-                contentDescription = null,
+                contentDescription = stringResource(R.string.rom_view_toggle),
                 tint = colors.green,
                 modifier = Modifier.size(15.dp),
             )
@@ -1654,7 +1741,8 @@ private fun ContinuePlayingLandscapeColumn(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
+                            .width(52.dp)
+                            .aspectRatio(StormBoxArtAspectRatio)
                             .clip(RoundedCornerShape(6.dp))
                             .background(remember(title) { fallbackGradient(title) }),
                         contentAlignment = Alignment.Center,
@@ -1671,35 +1759,56 @@ private fun ContinuePlayingLandscapeColumn(
                         }
                     }
                     Spacer(Modifier.width(10.dp))
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(
                             text = title,
                             color = colors.text,
                             fontFamily = SpaceGrotesk,
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Bold,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        val rel = if (rom.lastPlayedEpochMs > 0L) {
-                            DateUtils.getRelativeTimeSpanString(
-                                rom.lastPlayedEpochMs,
-                                System.currentTimeMillis(),
-                                DateUtils.MINUTE_IN_MILLIS,
-                            ).toString()
-                        } else {
-                            rom.platformLabel
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            StormCoverPlatformPill(
+                                text = rom.platformLabel,
+                                accent = platformCoverPillColor(rom.platform),
+                            )
+                            val rel = if (rom.lastPlayedEpochMs > 0L) {
+                                DateUtils.getRelativeTimeSpanString(
+                                    rom.lastPlayedEpochMs,
+                                    System.currentTimeMillis(),
+                                    DateUtils.MINUTE_IN_MILLIS,
+                                ).toString()
+                            } else {
+                                rom.platformLabel
+                            }
+                            if (rom.lastPlayedEpochMs > 0L) {
+                                Text(
+                                    text = rel,
+                                    color = colors.text3,
+                                    fontFamily = WatermelonMono,
+                                    fontSize = 9.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
-                        Text(
-                            text = rel,
-                            color = colors.text3,
-                            fontFamily = WatermelonMono,
-                            fontSize = 9.5.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
                     }
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = colors.green, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(colors.greenDim)
+                            .border(1.dp, colors.greenLine, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = colors.green, modifier = Modifier.size(16.dp))
+                    }
                 }
             }
         }
@@ -1707,8 +1816,13 @@ private fun ContinuePlayingLandscapeColumn(
 }
 
 @Composable
-private fun CompactLandscapeSidebar(totalRoms: Int) {
+private fun CompactLandscapeSidebar(
+    totalRoms: Int,
+    filter: RomFilter,
+    onFilterSelected: (RomFilter) -> Unit,
+) {
     val colors = watermelon
+    val favSelected = filter == RomFilter.FAVORITES
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1748,6 +1862,33 @@ private fun CompactLandscapeSidebar(totalRoms: Int) {
             fontFamily = WatermelonMono,
             fontSize = 11.sp,
         )
+        Spacer(Modifier.height(12.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier
+                .clip(RoundedCornerShape(20.dp))
+                .background(if (favSelected) colors.green else colors.surface2)
+                .border(1.dp, if (favSelected) colors.green else colors.line, RoundedCornerShape(20.dp))
+                .clickable {
+                    onFilterSelected(if (favSelected) RomFilter.ALL else RomFilter.FAVORITES)
+                }
+                .padding(horizontal = 14.dp, vertical = 7.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Star,
+                contentDescription = null,
+                tint = if (favSelected) Color(0xFF05060A) else WatermelonColors.favoriteStar,
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = stringResource(R.string.filter_favorites),
+                color = if (favSelected) Color(0xFF05060A) else colors.text,
+                fontFamily = SpaceGrotesk,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
     }
 }
 
@@ -2210,7 +2351,7 @@ private fun HardwareBadgeCard(
     ) {
         Text(
             text = label.uppercase(Locale.ROOT),
-            color = colors.text3,
+            color = if (isAccent) colors.green else colors.text3,
             fontFamily = SpaceGrotesk,
             fontSize = 9.sp,
             fontWeight = FontWeight.Bold,
@@ -2524,6 +2665,73 @@ private fun ContextMenuItem(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerStatsDialog(
+    roms: List<RomEntry>,
+    onDismiss: () -> Unit,
+) {
+    val colors = watermelon
+    val totalGames = roms.size
+    val favoriteCount = roms.count { it.isFavorite }
+    val totalSeconds = roms.sumOf { it.totalPlaySeconds.coerceAtLeast(0L) }
+    val hoursUnit = stringResource(R.string.unit_hours_short)
+    val minutesUnit = stringResource(R.string.unit_minutes_short)
+    val formattedPlayTime = formatPlayTime(totalSeconds, hoursUnit, minutesUnit).ifBlank { "0$minutesUnit" }
+    val gbCount = roms.count { it.platform == NativeCore.PLATFORM_GB || it.platform == NativeCore.PLATFORM_SGB }
+    val gbcCount = roms.count { it.platform == NativeCore.PLATFORM_GBC }
+    val gbaCount = roms.count { it.platform == NativeCore.PLATFORM_GBA }
+    val miniCount = roms.count { it.platform == NativeCore.PLATFORM_POKEMON_MINI }
+    val pocketCount = roms.count { it.platform == NativeCore.PLATFORM_POCKET || it.isAnaloguePocket }
+    val gbStudioCount = roms.count { it.platform == NativeCore.PLATFORM_GB_STUDIO || it.isGbStudio }
+
+    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 440.dp) {
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = colors.surface,
+            modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(18.dp)),
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = stringResource(R.string.menu_player_stats),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.close),
+                        tint = colors.text2,
+                        modifier = Modifier.size(20.dp).clickable(onClick = onDismiss),
+                    )
+                }
+                TechInfoRow(stringResource(R.string.stats_total_games), totalGames.toString())
+                TechInfoRow(stringResource(R.string.stats_total_playtime), formattedPlayTime)
+                TechInfoRow(stringResource(R.string.stats_favorites), favoriteCount.toString())
+                Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
+                Text(
+                    text = stringResource(R.string.stats_systems),
+                    color = colors.green,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                TechInfoRow(stringResource(R.string.sgw_tab_gb), gbCount.toString())
+                TechInfoRow(stringResource(R.string.sgw_tab_gbc), gbcCount.toString())
+                TechInfoRow(stringResource(R.string.sgw_tab_gba), gbaCount.toString())
+                TechInfoRow(stringResource(R.string.filter_pokemon_mini), miniCount.toString())
+                TechInfoRow(stringResource(R.string.filter_pocket), pocketCount.toString())
+                TechInfoRow(stringResource(R.string.filter_gb_studio), gbStudioCount.toString())
             }
         }
     }

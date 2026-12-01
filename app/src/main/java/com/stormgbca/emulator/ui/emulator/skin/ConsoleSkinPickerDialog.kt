@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
@@ -74,11 +76,17 @@ fun ConsoleSkinPickerDialog(
         ConsoleSystem.GB -> GbcaPrefs.gbSkinState.value
         ConsoleSystem.GBC -> GbcaPrefs.gbcSkinState.value
         ConsoleSystem.GBA -> GbcaPrefs.gbaSkinState.value
+        ConsoleSystem.POKEMON_MINI -> GbcaPrefs.pmSkinState.value
+        ConsoleSystem.POCKET -> GbcaPrefs.pocketSkinState.value
+        ConsoleSystem.GB_STUDIO -> GbcaPrefs.gbsSkinState.value
     }
     val dimming = when (activeTab) {
         ConsoleSystem.GB -> GbcaPrefs.gbSkinDimmingState.intValue
         ConsoleSystem.GBC -> GbcaPrefs.gbcSkinDimmingState.intValue
         ConsoleSystem.GBA -> GbcaPrefs.gbaSkinDimmingState.intValue
+        ConsoleSystem.POKEMON_MINI -> GbcaPrefs.pmSkinDimmingState.intValue
+        ConsoleSystem.POCKET -> GbcaPrefs.pocketSkinDimmingState.intValue
+        ConsoleSystem.GB_STUDIO -> GbcaPrefs.gbsSkinDimmingState.intValue
     }
     val skins = remember(activeTab) { GbcaSkinId.forSystem(activeTab) }
 
@@ -126,31 +134,32 @@ fun ConsoleSkinPickerDialog(
                     }
                 }
 
-                // [GB] [GBC] [GBA] Tabs
+                // Scrollable [GB] [GBC] [GBA] [MINI] [POCKET] [GB STUDIO] Tabs
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
                         .padding(horizontal = 14.dp),
                 ) {
                     ConsoleSystem.entries.forEach { sys ->
                         val selected = sys == activeTab
                         Box(
                             modifier = Modifier
-                                .weight(1f)
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(if (selected) colors.green else colors.surface2)
                                 .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
                                 .clickable { activeTab = sys }
-                                .padding(vertical = 8.dp),
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = sys.label,
                                 color = if (selected) Color(0xFF05060A) else colors.text,
                                 fontFamily = WatermelonMono,
-                                fontSize = 12.sp,
+                                fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
+                                maxLines = 1,
                             )
                         }
                     }
@@ -267,8 +276,16 @@ private fun SkinMiniPreview(
     BoxWithConstraints(modifier = modifier) {
         val wPx = with(density) { maxWidth.toPx() }.toInt().coerceAtLeast(1)
         val hPx = with(density) { maxHeight.toPx() }.toInt().coerceAtLeast(1)
-        val natW = if (system == ConsoleSystem.GBA) 240 else 160
-        val natH = if (system == ConsoleSystem.GBA) 160 else 144
+        val natW = when (system) {
+            ConsoleSystem.GBA -> 240
+            ConsoleSystem.POKEMON_MINI -> 96
+            else -> 160
+        }
+        val natH = when (system) {
+            ConsoleSystem.GBA -> 160
+            ConsoleSystem.POKEMON_MINI -> 64
+            else -> 144
+        }
         val rect = remember(wPx, hPx, system, skinId) {
             computeGameViewportRect(wPx, hPx, system, skinId, 0, natW, natH)
         }

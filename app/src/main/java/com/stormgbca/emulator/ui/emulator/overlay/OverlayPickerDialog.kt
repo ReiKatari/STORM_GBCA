@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.OpenWith
@@ -139,6 +141,9 @@ fun OverlayPickerDialog(
         ConsoleSystem.GB -> GbcaPrefs.gbOverlayState.value
         ConsoleSystem.GBC -> GbcaPrefs.gbcOverlayState.value
         ConsoleSystem.GBA -> GbcaPrefs.gbaOverlayState.value
+        ConsoleSystem.POKEMON_MINI -> GbcaPrefs.pmOverlayState.value
+        ConsoleSystem.POCKET -> GbcaPrefs.pocketOverlayState.value
+        ConsoleSystem.GB_STUDIO -> GbcaPrefs.gbsOverlayState.value
     }
 
     StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
@@ -172,33 +177,44 @@ fun OverlayPickerDialog(
                         Text(stringResource(R.string.overlay_title), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Text(stringResource(R.string.overlay_subtitle), color = colors.text2, fontSize = 11.sp)
                     }
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(colors.surface2)
+                            .clickable(onClick = onDismiss),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text2, modifier = Modifier.size(16.dp))
+                    }
                 }
 
-                // [GB] [GBC] [GBA] Tabs
+                // Scrollable [GB] [GBC] [GBA] [MINI] [POCKET] [GB STUDIO] Tabs
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
                         .padding(horizontal = 14.dp),
                 ) {
                     ConsoleSystem.entries.forEach { sys ->
                         val selected = sys == activeTab
                         Box(
                             modifier = Modifier
-                                .weight(1f)
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(if (selected) colors.green else colors.surface2)
                                 .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
                                 .clickable { activeTab = sys }
-                                .padding(vertical = 8.dp),
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = sys.label,
                                 color = if (selected) Color(0xFF05060A) else colors.text,
                                 fontFamily = WatermelonMono,
-                                fontSize = 12.sp,
+                                fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
+                                maxLines = 1,
                             )
                         }
                     }

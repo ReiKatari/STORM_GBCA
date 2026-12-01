@@ -127,6 +127,10 @@ data class ResolvedControlRects(
     val shoulderRCenter: Offset,
     val shoulderW: Float,
     val shoulderH: Float,
+    val btnCCenter: Offset,
+    val btnCRadius: Float,
+    val powerCenter: Offset,
+    val shakeCenter: Offset,
     val menuCenter: Offset,
     val rewindCenter: Offset,
     val fastForwardCenter: Offset,
@@ -155,7 +159,8 @@ fun VirtualGamepadOverlay(
     val alpha = (profile.opacityPercent.coerceIn(20, 100) / 100f)
     val baseScale = (profile.scalePercent.coerceIn(70, 140) / 100f)
     val preset = OverlayLayoutPreset.fromKey(profile.layoutPreset)
-    val showShoulders = profile.showShoulders || system == ConsoleSystem.GBA
+    val isPokemonMini = system == ConsoleSystem.POKEMON_MINI
+    val showShoulders = !isPokemonMini && (profile.showShoulders || system == ConsoleSystem.GBA)
 
     var activeTouchMask by remember { mutableIntStateOf(0) }
     val touchMaskProvider = remember { { activeTouchMask } }
@@ -195,6 +200,7 @@ fun VirtualGamepadOverlay(
             val pillH = pillW * 0.39f
             val shW = (minDim * 0.240f * baseScale).coerceIn(140f, 275f)
             val shH = shW * 0.40f
+            val btnCR = abR * 0.88f
             val qBtnR = (minDim * 0.048f * baseScale).coerceIn(34f, 60f)
 
             val dpadC: Offset
@@ -301,6 +307,19 @@ fun VirtualGamepadOverlay(
                 ),
                 shoulderW = shW,
                 shoulderH = shH,
+                btnCCenter = Offset(
+                    (w * activeControls.btnCPos.xFraction).coerceIn(btnCR + 8f, (w - btnCR - 8f).coerceAtLeast(btnCR + 8f)),
+                    (h * activeControls.btnCPos.yFraction).coerceIn(btnCR + 8f, (h - btnCR - 8f).coerceAtLeast(btnCR + 8f)),
+                ),
+                btnCRadius = btnCR,
+                powerCenter = Offset(
+                    (w * activeControls.powerPos.xFraction).coerceIn(pillW * 0.55f + 6f, (w - pillW * 0.55f - 6f).coerceAtLeast(pillW * 0.55f + 6f)),
+                    (h * activeControls.powerPos.yFraction).coerceIn(pillH + 6f, (h - pillH - 6f).coerceAtLeast(pillH + 6f)),
+                ),
+                shakeCenter = Offset(
+                    (w * activeControls.shakePos.xFraction).coerceIn(pillW * 0.55f + 6f, (w - pillW * 0.55f - 6f).coerceAtLeast(pillW * 0.55f + 6f)),
+                    (h * activeControls.shakePos.yFraction).coerceIn(pillH + 6f, (h - pillH - 6f).coerceAtLeast(pillH + 6f)),
+                ),
                 menuCenter = clampQuick(activeControls.menuBtnPos.xFraction, activeControls.menuBtnPos.yFraction),
                 rewindCenter = clampQuick(activeControls.rewindBtnPos.xFraction, activeControls.rewindBtnPos.yFraction),
                 fastForwardCenter = clampQuick(activeControls.fastForwardBtnPos.xFraction, activeControls.fastForwardBtnPos.yFraction),
@@ -368,10 +387,17 @@ fun VirtualGamepadOverlay(
             fun insideRect(c: Offset, rw: Float, rh: Float): Boolean {
                 return abs(pt.x - c.x) <= rw * 0.60f && abs(pt.y - c.y) <= rh * 0.85f
             }
-            if (insideRect(rects.selectCenter, rects.pillW, rects.pillH)) return NativeCore.KEY_SELECT
-            if (insideRect(rects.startCenter, rects.pillW, rects.pillH)) return NativeCore.KEY_START
-            if (showShoulders && insideRect(rects.shoulderLCenter, rects.shoulderW, rects.shoulderH)) return NativeCore.KEY_L
-            if (showShoulders && insideRect(rects.shoulderRCenter, rects.shoulderW, rects.shoulderH)) return NativeCore.KEY_R
+            if (isPokemonMini) {
+                val cHitR2 = (rects.btnCRadius * 1.18f) * (rects.btnCRadius * 1.18f)
+                if (distSqTo(rects.btnCCenter) <= cHitR2) return NativeCore.KEY_C
+                if (insideRect(rects.powerCenter, rects.pillW, rects.pillH)) return NativeCore.KEY_POWER
+                if (insideRect(rects.shakeCenter, rects.pillW, rects.pillH)) return NativeCore.KEY_SHAKE
+            } else {
+                if (insideRect(rects.selectCenter, rects.pillW, rects.pillH)) return NativeCore.KEY_SELECT
+                if (insideRect(rects.startCenter, rects.pillW, rects.pillH)) return NativeCore.KEY_START
+                if (showShoulders && insideRect(rects.shoulderLCenter, rects.shoulderW, rects.shoulderH)) return NativeCore.KEY_L
+                if (showShoulders && insideRect(rects.shoulderRCenter, rects.shoulderW, rects.shoulderH)) return NativeCore.KEY_R
+            }
             return 0
         }
 
@@ -549,58 +575,96 @@ fun VirtualGamepadOverlay(
                 touchMaskProvider = touchMaskProvider,
             )
 
-            PillButton(
-                label = "SELECT",
-                center = rects.selectCenter,
-                widthPx = rects.pillW,
-                heightPx = rects.pillH,
-                bgColor = style.pillBg,
-                borderColor = style.dpadBorder,
-                glowColor = style.glow,
-                textColor = style.labelColor,
-                keyBit = NativeCore.KEY_SELECT,
-                touchMaskProvider = touchMaskProvider,
-            )
-            PillButton(
-                label = "START",
-                center = rects.startCenter,
-                widthPx = rects.pillW,
-                heightPx = rects.pillH,
-                bgColor = style.pillBg,
-                borderColor = style.dpadBorder,
-                glowColor = style.glow,
-                textColor = style.labelColor,
-                keyBit = NativeCore.KEY_START,
-                touchMaskProvider = touchMaskProvider,
-            )
+            if (isPokemonMini) {
+                ConcaveCircleButton(
+                    label = "C",
+                    center = rects.btnCCenter,
+                    radius = rects.btnCRadius,
+                    topColor = style.shoulderTop,
+                    bottomColor = style.shoulderBottom,
+                    borderGlow = style.glow,
+                    textColor = style.labelColor,
+                    keyBit = NativeCore.KEY_C,
+                    touchMaskProvider = touchMaskProvider,
+                )
+                PillButton(
+                    label = "PWR",
+                    center = rects.powerCenter,
+                    widthPx = rects.pillW,
+                    heightPx = rects.pillH,
+                    bgColor = style.pillBg,
+                    borderColor = style.dpadBorder,
+                    glowColor = style.glow,
+                    textColor = style.labelColor,
+                    keyBit = NativeCore.KEY_POWER,
+                    touchMaskProvider = touchMaskProvider,
+                )
+                PillButton(
+                    label = "SHAKE",
+                    center = rects.shakeCenter,
+                    widthPx = rects.pillW,
+                    heightPx = rects.pillH,
+                    bgColor = style.pillBg,
+                    borderColor = style.dpadBorder,
+                    glowColor = style.glow,
+                    textColor = style.labelColor,
+                    keyBit = NativeCore.KEY_SHAKE,
+                    touchMaskProvider = touchMaskProvider,
+                )
+            } else {
+                PillButton(
+                    label = "SELECT",
+                    center = rects.selectCenter,
+                    widthPx = rects.pillW,
+                    heightPx = rects.pillH,
+                    bgColor = style.pillBg,
+                    borderColor = style.dpadBorder,
+                    glowColor = style.glow,
+                    textColor = style.labelColor,
+                    keyBit = NativeCore.KEY_SELECT,
+                    touchMaskProvider = touchMaskProvider,
+                )
+                PillButton(
+                    label = "START",
+                    center = rects.startCenter,
+                    widthPx = rects.pillW,
+                    heightPx = rects.pillH,
+                    bgColor = style.pillBg,
+                    borderColor = style.dpadBorder,
+                    glowColor = style.glow,
+                    textColor = style.labelColor,
+                    keyBit = NativeCore.KEY_START,
+                    touchMaskProvider = touchMaskProvider,
+                )
 
-            if (showShoulders) {
-                ShoulderButton(
-                    label = "L",
-                    isLeft = true,
-                    center = rects.shoulderLCenter,
-                    widthPx = rects.shoulderW,
-                    heightPx = rects.shoulderH,
-                    topColor = style.shoulderTop,
-                    bottomColor = style.shoulderBottom,
-                    borderGlow = style.glow,
-                    textColor = style.labelColor,
-                    keyBit = NativeCore.KEY_L,
-                    touchMaskProvider = touchMaskProvider,
-                )
-                ShoulderButton(
-                    label = "R",
-                    isLeft = false,
-                    center = rects.shoulderRCenter,
-                    widthPx = rects.shoulderW,
-                    heightPx = rects.shoulderH,
-                    topColor = style.shoulderTop,
-                    bottomColor = style.shoulderBottom,
-                    borderGlow = style.glow,
-                    textColor = style.labelColor,
-                    keyBit = NativeCore.KEY_R,
-                    touchMaskProvider = touchMaskProvider,
-                )
+                if (showShoulders) {
+                    ShoulderButton(
+                        label = "L",
+                        isLeft = true,
+                        center = rects.shoulderLCenter,
+                        widthPx = rects.shoulderW,
+                        heightPx = rects.shoulderH,
+                        topColor = style.shoulderTop,
+                        bottomColor = style.shoulderBottom,
+                        borderGlow = style.glow,
+                        textColor = style.labelColor,
+                        keyBit = NativeCore.KEY_L,
+                        touchMaskProvider = touchMaskProvider,
+                    )
+                    ShoulderButton(
+                        label = "R",
+                        isLeft = false,
+                        center = rects.shoulderRCenter,
+                        widthPx = rects.shoulderW,
+                        heightPx = rects.shoulderH,
+                        topColor = style.shoulderTop,
+                        bottomColor = style.shoulderBottom,
+                        borderGlow = style.glow,
+                        textColor = style.labelColor,
+                        keyBit = NativeCore.KEY_R,
+                        touchMaskProvider = touchMaskProvider,
+                    )
+                }
             }
         }
 

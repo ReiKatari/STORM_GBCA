@@ -15,6 +15,78 @@ static const uint8_t kNintendoLogo[48] = {
     0xBB, 0xBB, 0x67, 0x63, 0x6E, 0x0E, 0xEC, 0xCC, 0xDD, 0xDC, 0x99, 0x9F, 0xBB, 0xB9, 0x33, 0x3E
 };
 
+static const uint8_t kAnalogueLogo[48] = {
+    0x01, 0x10, 0xCE, 0xEF, 0x00, 0x00, 0x44, 0xAA, 0x00, 0x74, 0x00, 0x18, 0x11, 0x95, 0x00, 0x34,
+    0x00, 0x1A, 0x00, 0xD5, 0x00, 0x22, 0x00, 0x69, 0x6F, 0xF6, 0xF7, 0x73, 0x09, 0x90, 0xE1, 0x10,
+    0x44, 0x40, 0x9A, 0x90, 0xD5, 0xD0, 0x44, 0x30, 0xA9, 0x21, 0x5D, 0x48, 0x22, 0xE0, 0xF8, 0x60
+};
+
+static std::vector<uint8_t> make_synthetic_pocket_rom() {
+    std::vector<uint8_t> rom(32768, 0x00);
+    rom[0x0100] = 0x00;
+    rom[0x0101] = 0xC3;
+    rom[0x0102] = 0x50;
+    rom[0x0103] = 0x01;
+    std::memcpy(&rom[0x0104], kAnalogueLogo, sizeof(kAnalogueLogo));
+    const char* title = "STORMPOCKET";
+    std::memcpy(&rom[0x0134], title, std::strlen(title));
+    uint8_t chk = 0;
+    for (int i = 0x0134; i <= 0x014C; ++i) chk = static_cast<uint8_t>(chk - rom[i] - 1);
+    rom[0x014D] = chk;
+
+    // Analogue Pocket test:
+    // LCDC is at 0xFF4E with bit-reversed order: GB 0x91 -> AP 0x89
+    // STAT is at 0xFF41 with bit-reversed order: GB 0x80..0xFF -> AP bit0 = 1
+    const uint8_t prog[] = {
+        0x3E, 0x89, 0xE0, 0x4E,       // LDH ($4E), A (LCD on + BG on in AP mode)
+        0xF0, 0x4E,                   // LDH A, ($4E)
+        0xEA, 0x00, 0xC0,             // LD ($C000), A  -> expect 0x89
+        0xF0, 0x41,                   // LDH A, ($41) (bitrev(STAT))
+        0xEA, 0x01, 0xC0,             // LD ($C001), A  -> expect (val & 0x01) == 0x01
+        0x18, 0xFE
+    };
+    std::memcpy(&rom[0x0150], prog, sizeof(prog));
+    return rom;
+}
+
+static std::vector<uint8_t> make_synthetic_gbstudio_rom() {
+    std::vector<uint8_t> rom(32768, 0x00);
+    rom[0x0100] = 0x00;
+    rom[0x0101] = 0xC3;
+    rom[0x0102] = 0x50;
+    rom[0x0103] = 0x01;
+    std::memcpy(&rom[0x0104], kNintendoLogo, sizeof(kNintendoLogo));
+    const char* title = "GBSTUDIO\0TST";
+    std::memcpy(&rom[0x0134], title, 12);
+    rom[0x0143] = 0x80; // CGB compatible
+    rom[0x0144] = '0'; rom[0x0145] = '0';
+    rom[0x0147] = 0x1E; // MBC5+RAM+BAT+RUMBLE
+    rom[0x0149] = 0x03; // 32KB SRAM
+    rom[0x014B] = 0x33;
+    uint8_t chk = 0;
+    for (int i = 0x0134; i <= 0x014C; ++i) chk = static_cast<uint8_t>(chk - rom[i] - 1);
+    rom[0x014D] = chk;
+    const uint8_t prog[] = {
+        0x31, 0x00, 0xDF,             // LD SP, $DF00 (GB Studio signature)
+        0x3E, 0x91, 0xE0, 0x40,
+        0x3E, 0x77, 0xEA, 0x00, 0xC0,
+        0x18, 0xFE
+    };
+    std::memcpy(&rom[0x0150], prog, sizeof(prog));
+    return rom;
+}
+
+static std::vector<uint8_t> make_synthetic_pokemini_rom() {
+    std::vector<uint8_t> rom(65536, 0xFF);
+    rom[0x2100] = 'M';
+    rom[0x2101] = 'N';
+    // Reset IRQ vector (0x2102: CALL/JMP loop 0xF3 0xFE 0xFF)
+    rom[0x2102] = 0xF3; rom[0x2103] = 0xFE; rom[0x2104] = 0xFF;
+    std::memcpy(&rom[0x21A8], "STME", 4);
+    std::memcpy(&rom[0x21AC], "STORMPMINIT ", 12);
+    return rom;
+}
+
 static std::vector<uint8_t> make_synthetic_gb_rom(bool gbc) {
     std::vector<uint8_t> rom(32768, 0x00);
     // Entry point at 0x0100: NOP; JP 0x0150
@@ -209,8 +281,8 @@ int main() {
                 storm_gbca_version(),
                 storm_gbca_get_dmg_palette_count(),
                 storm_gbca_get_dmg_palette_name(0));
-    if (std::strcmp(storm_gbca_version(), "1.9.9") != 0) {
-        std::printf("[FAIL] Expected core version 1.9.9, got %s\n", storm_gbca_version());
+    if (std::strcmp(storm_gbca_version(), "2.0.0") != 0) {
+        std::printf("[FAIL] Expected core version 2.0.0, got %s\n", storm_gbca_version());
         return 1;
     }
 
@@ -566,6 +638,102 @@ int main() {
         return ra_ok;
     };
     ok &= test_ra_hardcore_and_runtime();
+
+    // Test 12: Nintendo Pokemon Mini (.min) with FreeBIOS, 96x64 @ 72 Hz, EEPROM, Savestate, RA Hash
+    {
+        auto pm_rom = make_synthetic_pokemini_rom();
+        StormGbcaContext* pm_ctx = storm_gbca_create();
+        StormGbcaConfig pm_cfg{};
+        storm_gbca_get_default_config(&pm_cfg);
+        bool pm_ok = pm_ctx && (storm_gbca_set_config(pm_ctx, &pm_cfg) == 0) &&
+                     (storm_gbca_load_rom_buffer(pm_ctx, pm_rom.data(), pm_rom.size(), "test_mini.min") == 0);
+        StormGbcaRomInfo pm_info{};
+        pm_ok &= pm_ok && (storm_gbca_get_rom_info(pm_ctx, &pm_info) == 0) &&
+                 (pm_info.platform == STORM_PLATFORM_POKEMON_MINI) &&
+                 (std::strcmp(pm_info.active_core, "PokeMini") == 0);
+        int pw = 0, ph = 0; float pfps = 0.0f;
+        pm_ok &= pm_ok && (storm_gbca_get_video_info(pm_ctx, &pw, &ph, &pfps) == 0) &&
+                 pw == 96 && ph == 64 && pfps > 70.0f;
+        storm_gbca_set_keys(pm_ctx, STORM_KEY_A | STORM_KEY_C | STORM_KEY_SHAKE | STORM_KEY_POWER);
+        int pm_audio_frames = 0;
+        std::vector<int16_t> pm_abuf(2048 * 2);
+        for (int f = 0; f < 10 && pm_ok; ++f) {
+            pm_ok &= (storm_gbca_run_frame(pm_ctx) == 0);
+            pm_audio_frames += storm_gbca_read_audio(pm_ctx, pm_abuf.data(), 2048);
+        }
+        std::vector<uint32_t> pm_fb(96u * 64u, 0);
+        pm_ok &= pm_ok && (storm_gbca_copy_frame(pm_ctx, pm_fb.data(), 96, STORM_PIXEL_FORMAT_RGBA8888) == 0);
+        size_t st_sz = 0;
+        pm_ok &= pm_ok && (storm_gbca_save_state_buffer(pm_ctx, nullptr, 0, &st_sz) == 0) && st_sz > 0;
+        std::vector<uint8_t> st_buf(st_sz);
+        pm_ok &= pm_ok && (storm_gbca_save_state_buffer(pm_ctx, st_buf.data(), st_buf.size(), &st_sz) == 0);
+        pm_ok &= pm_ok && (storm_gbca_load_state_buffer(pm_ctx, st_buf.data(), st_sz) == 0);
+        char pm_hash[33] = {};
+        pm_ok &= pm_ok && (storm_gbca_compute_ra_hash_buffer(pm_rom.data(), pm_rom.size(), STORM_PLATFORM_POKEMON_MINI, pm_hash) == 0) &&
+                 (std::strlen(pm_hash) == 32);
+        if (pm_ctx) storm_gbca_destroy(pm_ctx);
+        if (!pm_ok) {
+            std::printf("[FAIL] PokemonMini   | Native PokeMini execution/savestate/RA check failed\n");
+            ok = false;
+        } else {
+            std::printf("[PASS] PokemonMini   | %dx%d @ %.1ffps | audio=%d | state=%zuB | ra=%s\n",
+                        pw, ph, pfps, pm_audio_frames, st_sz, pm_hash);
+        }
+    }
+
+    // Test 13: Analogue Pocket (.pocket) bit-reversed LCDC (0xFF4E) & STAT (0xFF41) hardware verification
+    {
+        auto ap_rom = make_synthetic_pocket_rom();
+        StormGbcaContext* ap_ctx = storm_gbca_create();
+        StormGbcaConfig ap_cfg{};
+        storm_gbca_get_default_config(&ap_cfg);
+        bool ap_ok = ap_ctx && (storm_gbca_set_config(ap_ctx, &ap_cfg) == 0) &&
+                     (storm_gbca_load_rom_buffer(ap_ctx, ap_rom.data(), ap_rom.size(), "test_game.pocket") == 0);
+        StormGbcaRomInfo ap_info{};
+        ap_ok &= ap_ok && (storm_gbca_get_rom_info(ap_ctx, &ap_info) == 0) &&
+                 (ap_info.platform == STORM_PLATFORM_POCKET) &&
+                 ((ap_info.hw_flags & STORM_HW_ANALOGUE_POCKET) != 0);
+        for (int f = 0; f < 5 && ap_ok; ++f) {
+            ap_ok &= (storm_gbca_run_frame(ap_ctx) == 0);
+        }
+        uint8_t wram_regs[2] = {};
+        ap_ok &= ap_ok && (storm_gbca_read_memory(ap_ctx, STORM_MEM_WRAM, 0x0000, wram_regs, 2) == 2);
+        ap_ok &= ap_ok && (wram_regs[0] == 0x89) && ((wram_regs[1] & 0x01u) == 0x01u);
+        if (ap_ctx) storm_gbca_destroy(ap_ctx);
+        if (!ap_ok) {
+            std::printf("[FAIL] Pocket (.pocket) | FF4E=0x%02X FF41=0x%02X (expected 0x89, bit0=1)\n", wram_regs[0], wram_regs[1]);
+            ok = false;
+        } else {
+            std::printf("[PASS] Pocket (.pocket) | FF4E=0x%02X FF41=0x%02X (bit-reversed LCDC/STAT OK)\n", wram_regs[0], wram_regs[1]);
+        }
+    }
+
+    // Test 14: GB Studio ROM detection & execution
+    {
+        auto gbs_rom = make_synthetic_gbstudio_rom();
+        StormGbcaContext* gbs_ctx = storm_gbca_create();
+        StormGbcaConfig gbs_cfg{};
+        storm_gbca_get_default_config(&gbs_cfg);
+        gbs_cfg.preferred_core_gbc = STORM_CORE_SAMEBOY;
+        bool gbs_ok = gbs_ctx && (storm_gbca_set_config(gbs_ctx, &gbs_cfg) == 0) &&
+                      (storm_gbca_load_rom_buffer(gbs_ctx, gbs_rom.data(), gbs_rom.size(), "studio_demo.gbc") == 0);
+        StormGbcaRomInfo gbs_info{};
+        gbs_ok &= gbs_ok && (storm_gbca_get_rom_info(gbs_ctx, &gbs_info) == 0) &&
+                  (gbs_info.platform == STORM_PLATFORM_GB_STUDIO) &&
+                  ((gbs_info.hw_flags & STORM_HW_GB_STUDIO) != 0);
+        for (int f = 0; f < 5 && gbs_ok; ++f) {
+            gbs_ok &= (storm_gbca_run_frame(gbs_ctx) == 0);
+        }
+        uint8_t marker = 0;
+        gbs_ok &= gbs_ok && (storm_gbca_read_memory(gbs_ctx, STORM_MEM_WRAM, 0x0000, &marker, 1) == 1) && (marker == 0x77);
+        if (gbs_ctx) storm_gbca_destroy(gbs_ctx);
+        if (!gbs_ok) {
+            std::printf("[FAIL] GB Studio     | Detection/execution failed (marker=0x%02X)\n", marker);
+            ok = false;
+        } else {
+            std::printf("[PASS] GB Studio     | Detected STORM_PLATFORM_GB_STUDIO, marker=0x%02X OK\n", marker);
+        }
+    }
 
     storm_gbca_destroy(ctx);
     return ok ? 0 : 1;

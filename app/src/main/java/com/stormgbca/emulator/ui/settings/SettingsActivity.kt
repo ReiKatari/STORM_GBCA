@@ -1,5 +1,8 @@
 package com.stormgbca.emulator.ui.settings
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -21,12 +24,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
@@ -35,10 +40,12 @@ import androidx.compose.material.SliderDefaults
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -53,13 +60,18 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -76,9 +88,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -98,10 +113,13 @@ import com.stormgbca.emulator.data.ShaderRepository
 import com.stormgbca.emulator.model.AppOrientation
 import com.stormgbca.emulator.model.ConsoleSystem
 import com.stormgbca.emulator.model.PhysicalAction
+import com.stormgbca.emulator.ui.common.POKEMINI_PALETTE_RES_IDS
 import com.stormgbca.emulator.ui.common.StormBottomBackBar
 import com.stormgbca.emulator.ui.common.StormChoiceOption
+import com.stormgbca.emulator.ui.common.StormModalDialog
 import com.stormgbca.emulator.ui.common.StormPreferenceCardRow
 import com.stormgbca.emulator.ui.common.StormSettingsChoiceDialog
+import com.stormgbca.emulator.ui.common.StormSettingsSectionHeader
 import com.stormgbca.emulator.ui.common.WatermelonCard
 import com.stormgbca.emulator.ui.common.WatermelonRowSeparator
 import com.stormgbca.emulator.ui.common.WatermelonSectionLabel
@@ -150,12 +168,20 @@ private enum class SettingsPage {
     AUDIO,
     CONTROLS,
     GAMEPAD,
+    SAVE_FILES,
     MULTIPLAYER,
     RETROACHIEVEMENTS,
     LIBRARY,
     GENERAL,
     ABOUT,
 }
+
+private data class SettingsSearchEntry(
+    val title: String,
+    val categoryTitle: String,
+    val page: SettingsPage,
+    val icon: ImageVector,
+)
 
 class SettingsActivity : AppCompatActivity() {
     private val awaitingActionState = mutableStateOf<PhysicalAction?>(null)
@@ -176,6 +202,7 @@ class SettingsActivity : AppCompatActivity() {
                             "gbc" -> cfg.copy(biosGbcPath = f.absolutePath)
                             "gba" -> cfg.copy(biosGbaPath = f.absolutePath)
                             "sgb" -> cfg.copy(biosSgbPath = f.absolutePath)
+                            "min" -> cfg.copy(biosMinPath = f.absolutePath)
                             else -> cfg
                         }
                     }
@@ -229,12 +256,18 @@ class SettingsActivity : AppCompatActivity() {
         supportActionBar?.hide()
         AppThemeManager.applyEdgeToEdgeTheme(this)
         AppThemeManager.applyImmersiveFullscreen(this)
+        val launchedInGame = intent.getBooleanExtra("in_game", false) || intent.getBooleanExtra("extra_in_game", false)
 
         setContent {
             StormWatermelonTheme {
                 SettingsScreen(
                     awaitingAction = awaitingActionState.value,
                     shaderTick = shaderRefreshTick.intValue,
+                    launchedInGame = launchedInGame,
+                    onReturnToGame = {
+                        setResult(RESULT_OK, Intent().putExtra("return_direct_to_game", true))
+                        finish()
+                    },
                     onCloseActivity = { finish() },
                     onPickBios = { target ->
                         pendingBiosTarget = target
@@ -294,6 +327,8 @@ class SettingsActivity : AppCompatActivity() {
 private fun SettingsScreen(
     awaitingAction: PhysicalAction?,
     shaderTick: Int,
+    launchedInGame: Boolean = false,
+    onReturnToGame: () -> Unit = {},
     onCloseActivity: () -> Unit,
     onPickBios: (String) -> Unit,
     onImportShader: (ConsoleSystem) -> Unit,
@@ -305,6 +340,8 @@ private fun SettingsScreen(
 ) {
     val colors = watermelon
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val isTabletTwoCol = configuration.screenWidthDp >= 600
     val scope = rememberCoroutineScope()
     val cfg = GbcaPrefs.coreConfigState.value
     val displayRefreshHz = remember { readDisplayRefreshHz(context) }
@@ -313,6 +350,8 @@ private fun SettingsScreen(
     val currentPage = remember(currentPageName) {
         runCatching { SettingsPage.valueOf(currentPageName) }.getOrDefault(SettingsPage.HOME)
     }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
     var skinDialogSystem by remember { mutableStateOf<ConsoleSystem?>(null) }
     var overlayDialogSystem by remember { mutableStateOf<ConsoleSystem?>(null) }
     var shaderTabSystem by remember { mutableStateOf(ConsoleSystem.GBA) }
@@ -321,6 +360,22 @@ private fun SettingsScreen(
     var showFsrQualityChoice by remember { mutableStateOf(false) }
     var showDepth3dModeChoice by remember { mutableStateOf(false) }
     var showDepth3dStrengthChoice by remember { mutableStateOf(false) }
+    var showPokeMiniPaletteChoice by remember { mutableStateOf(false) }
+    var showVideoFilterChoice by remember { mutableStateOf(false) }
+    var showUpscalerChoice by remember { mutableStateOf(false) }
+    var showAudioLatencyChoice by remember { mutableStateOf(false) }
+    var showAudioInterpChoice by remember { mutableStateOf(false) }
+    var showPeriodicSaveChoice by remember { mutableStateOf(false) }
+    var showCardStyleChoice by remember { mutableStateOf(false) }
+    var showDisplayNameChoice by remember { mutableStateOf(false) }
+    var showThemeChoice by remember { mutableStateOf(false) }
+    var showLanguageChoice by remember { mutableStateOf(false) }
+    var showOrientationChoice by remember { mutableStateOf(false) }
+    var showFpsPositionChoice by remember { mutableStateOf(false) }
+    var showUpdateChannelChoice by remember { mutableStateOf(false) }
+    var showUpdateSourceChoice by remember { mutableStateOf(false) }
+    var showResetAllConfirm by remember { mutableStateOf(false) }
+    var showCreditsDialog by remember { mutableStateOf(false) }
     var foundUpdate by remember { mutableStateOf<DualMirrorUpdateBundle?>(null) }
     var activeProgressVersion by remember { mutableStateOf<String?>(null) }
     var updateInfoDialog by remember { mutableStateOf<Pair<StormUpdateInfoMode, String?>?>(null) }
@@ -389,6 +444,9 @@ private fun SettingsScreen(
     val handleBack: () -> Unit = {
         if (awaitingAction != null) {
             onCancelBindKey()
+        } else if (searchOpen) {
+            searchOpen = false
+            searchQuery = ""
         } else if (currentPage == SettingsPage.GAMEPAD) {
             currentPageName = SettingsPage.CONTROLS.name
         } else if (currentPage == SettingsPage.HOME) {
@@ -407,23 +465,143 @@ private fun SettingsScreen(
         SettingsPage.AUDIO -> stringResource(R.string.set_audio_title)
         SettingsPage.CONTROLS -> stringResource(R.string.set_controls_title)
         SettingsPage.GAMEPAD -> stringResource(R.string.ctrl_gamepad)
+        SettingsPage.SAVE_FILES -> stringResource(R.string.set_save_files)
         SettingsPage.MULTIPLAYER -> stringResource(R.string.set_multiplayer_title)
         SettingsPage.RETROACHIEVEMENTS -> stringResource(R.string.set_ra_title)
         SettingsPage.LIBRARY -> stringResource(R.string.set_library_title)
         SettingsPage.GENERAL -> stringResource(R.string.set_general_title)
         SettingsPage.ABOUT -> stringResource(R.string.set_about_title)
     }
+    val pageSubtitle = when (currentPage) {
+        SettingsPage.HOME -> stringResource(R.string.settings_sub_home)
+        SettingsPage.SYSTEM -> stringResource(R.string.settings_sub_system)
+        SettingsPage.VIDEO -> stringResource(R.string.settings_sub_video)
+        SettingsPage.AUDIO -> stringResource(R.string.settings_sub_audio)
+        SettingsPage.CONTROLS -> stringResource(R.string.settings_sub_controls)
+        SettingsPage.GAMEPAD -> stringResource(R.string.settings_sub_gamepad)
+        SettingsPage.SAVE_FILES -> stringResource(R.string.settings_sub_save_files)
+        SettingsPage.MULTIPLAYER -> stringResource(R.string.settings_sub_multiplayer)
+        SettingsPage.RETROACHIEVEMENTS -> stringResource(R.string.settings_sub_ra)
+        SettingsPage.LIBRARY -> stringResource(R.string.settings_sub_library)
+        SettingsPage.GENERAL -> stringResource(R.string.settings_sub_general)
+        SettingsPage.ABOUT -> stringResource(R.string.settings_sub_about)
+    }
+    val pageIcon = when (currentPage) {
+        SettingsPage.HOME -> Icons.Filled.Settings
+        SettingsPage.SYSTEM -> Icons.Filled.Memory
+        SettingsPage.VIDEO -> Icons.Filled.Tune
+        SettingsPage.AUDIO -> Icons.Filled.GraphicEq
+        SettingsPage.CONTROLS, SettingsPage.GAMEPAD -> Icons.Filled.Gamepad
+        SettingsPage.SAVE_FILES -> Icons.Filled.Save
+        SettingsPage.MULTIPLAYER -> Icons.Filled.Cable
+        SettingsPage.RETROACHIEVEMENTS -> Icons.Filled.EmojiEvents
+        SettingsPage.LIBRARY -> Icons.Filled.Folder
+        SettingsPage.GENERAL -> Icons.Filled.Palette
+        SettingsPage.ABOUT -> Icons.Filled.Info
+    }
+
+    // Dynamic live summaries for Home cards (P0 #2)
+    val gbCoreLabel = if (cfg.preferredCoreGb == NativeCore.CORE_SAMEBOY) "SameBoy" else "mGBA"
+    val gbcCoreLabel = if (cfg.preferredCoreGbc == NativeCore.CORE_SAMEBOY) "SameBoy" else "mGBA"
+    val systemLiveSub = "GB: $gbCoreLabel \u2022 GBC: $gbcCoreLabel \u2022 ${cfg.cpuOverclockPct}%"
+    val rendererShort = if (cfg.graphicsBackend == 1 && vkSupported) "Vulkan" else "OpenGL ES"
+    val videoLiveSub = "$rendererShort \u2022 ${cfg.resolutionScale}x"
+    val audioInterpShort = stringResource(
+        when (cfg.audioInterpMode) {
+            NativeCore.INTERP_NEAREST -> R.string.aud_interp_nearest
+            NativeCore.INTERP_HERMITE -> R.string.aud_interp_hermite
+            else -> R.string.aud_interp_linear
+        },
+    )
+    val audioStateLabel = if (cfg.audioMuted) stringResource(R.string.aud_mute) else stringResource(R.string.aud_latency_ms_fmt, cfg.audioLatencyMs)
+    val audioLiveSub = "$audioStateLabel \u2022 $audioInterpShort"
+    val controlsLiveSub = "${stringResource(R.string.ctrl_gamepad)} \u2022 ${stringResource(R.string.skin_title)}"
+    val periodicSub = if (cfg.periodicAutoSaveMin <= 0) {
+        stringResource(R.string.off_label)
+    } else {
+        stringResource(R.string.save_periodic_min_fmt, cfg.periodicAutoSaveMin)
+    }
+    val saveFilesLiveSub = "${if (cfg.autoSaveOnExit) stringResource(R.string.save_auto_exit_title) else stringResource(R.string.off_label)} \u2022 $periodicSub"
+    val folderCount = GbcaPrefs.romFoldersState.value.size
+    val cardStyleLabel = when (AppThemeManager.cardStyleState.value) {
+        "3d_boxart" -> stringResource(R.string.card_style_3d)
+        "flat_minimal" -> stringResource(R.string.card_style_minimal)
+        else -> stringResource(R.string.card_style_glass)
+    }
+    val libraryLiveSub = "${stringResource(R.string.rom_folders_count_fmt, folderCount)} \u2022 $cardStyleLabel"
+    val activeThemeName = AppThemeManager.themeState.value.displayName
+    val langTagLabel = when (cfg.appLanguage) {
+        "system", "" -> stringResource(R.string.language_system)
+        else -> cfg.appLanguage
+    }
+    val generalLiveSub = "$activeThemeName \u2022 $langTagLabel"
+    val channelLabel = stringResource(if (cfg.updateChannel == "beta") R.string.update_channel_beta else R.string.update_channel_stable)
+    val aboutLiveSub = "STORM GBCA $cleanAppVer \u2022 $channelLabel"
+    val raUser = GbcaPrefs.getRaUsername()
+    val raLiveSub = if (raUser.isNotBlank() && GbcaPrefs.getRaToken().isNotBlank()) {
+        stringResource(R.string.ra_connected_as, "$raUser (${stringResource(R.string.unit_pts_fmt, GbcaPrefs.getRaPoints())})")
+    } else {
+        stringResource(R.string.ra_not_connected)
+    }
+
+    val searchIndex = listOf(
+        SettingsSearchEntry(stringResource(R.string.opt_profile_title), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
+        SettingsSearchEntry(stringResource(R.string.sys_core_gb), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
+        SettingsSearchEntry(stringResource(R.string.sys_core_gbc), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
+        SettingsSearchEntry(stringResource(R.string.sys_overclock), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Speed),
+        SettingsSearchEntry(stringResource(R.string.sys_frame_skip), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
+        SettingsSearchEntry(stringResource(R.string.sys_run_ahead), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
+        SettingsSearchEntry(stringResource(R.string.sys_rewind), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
+        SettingsSearchEntry(stringResource(R.string.sys_skip_bios), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
+        SettingsSearchEntry(stringResource(R.string.bios_min_label), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
+        SettingsSearchEntry(stringResource(R.string.pokemini_lcd_palette), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Palette),
+        SettingsSearchEntry(stringResource(R.string.vid_renderer_title), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tv),
+        SettingsSearchEntry(stringResource(R.string.vk_mgr_title), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tv),
+        SettingsSearchEntry(stringResource(R.string.vid_scale), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.AspectRatio),
+        SettingsSearchEntry(stringResource(R.string.vid_upscaler), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tune),
+        SettingsSearchEntry(stringResource(R.string.vid_aspect), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.AspectRatio),
+        SettingsSearchEntry(stringResource(R.string.vid_builtin_filter), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tune),
+        SettingsSearchEntry(stringResource(R.string.vid_shaders), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tune),
+        SettingsSearchEntry(stringResource(R.string.skin_title), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Devices),
+        SettingsSearchEntry(stringResource(R.string.vid_depth3d_mode_title), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tune),
+        SettingsSearchEntry(stringResource(R.string.aud_mute), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
+        SettingsSearchEntry(stringResource(R.string.aud_mute_ff), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
+        SettingsSearchEntry(stringResource(R.string.aud_master), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
+        SettingsSearchEntry(stringResource(R.string.aud_latency_title), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
+        SettingsSearchEntry(stringResource(R.string.aud_interp_title), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
+        SettingsSearchEntry(stringResource(R.string.aud_highpass), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
+        SettingsSearchEntry(stringResource(R.string.ctrl_gamepad), stringResource(R.string.set_controls_title), SettingsPage.GAMEPAD, Icons.Filled.Gamepad),
+        SettingsSearchEntry(stringResource(R.string.save_auto_exit_title), stringResource(R.string.set_save_files), SettingsPage.SAVE_FILES, Icons.Filled.Save),
+        SettingsSearchEntry(stringResource(R.string.save_auto_load_title), stringResource(R.string.set_save_files), SettingsPage.SAVE_FILES, Icons.Filled.Save),
+        SettingsSearchEntry(stringResource(R.string.save_periodic_title), stringResource(R.string.set_save_files), SettingsPage.SAVE_FILES, Icons.Filled.Save),
+        SettingsSearchEntry(stringResource(R.string.set_multiplayer_title), stringResource(R.string.cat_features_tools), SettingsPage.MULTIPLAYER, Icons.Filled.Cable),
+        SettingsSearchEntry(stringResource(R.string.set_ra_title), stringResource(R.string.cat_features_tools), SettingsPage.RETROACHIEVEMENTS, Icons.Filled.EmojiEvents),
+        SettingsSearchEntry(stringResource(R.string.rom_folders_section), stringResource(R.string.set_library_title), SettingsPage.LIBRARY, Icons.Filled.Folder),
+        SettingsSearchEntry(stringResource(R.string.card_style_title), stringResource(R.string.set_library_title), SettingsPage.LIBRARY, Icons.Filled.Folder),
+        SettingsSearchEntry(stringResource(R.string.display_name_mode), stringResource(R.string.set_library_title), SettingsPage.LIBRARY, Icons.Filled.Folder),
+        SettingsSearchEntry(stringResource(R.string.themes_title), stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.Palette),
+        SettingsSearchEntry(stringResource(R.string.accents_title), stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.Palette),
+        SettingsSearchEntry(stringResource(R.string.language_title), stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.Language),
+        SettingsSearchEntry(stringResource(R.string.app_orientation_title), stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.Palette),
+        SettingsSearchEntry(stringResource(R.string.pause_extended_menu), stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.Palette),
+        SettingsSearchEntry(stringResource(R.string.fps_counter_title), stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.Speed),
+        SettingsSearchEntry(stringResource(R.string.export_backup), stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.Restore),
+        SettingsSearchEntry(stringResource(R.string.reset_all_settings), stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.RestartAlt),
+        SettingsSearchEntry(stringResource(R.string.check_updates), stringResource(R.string.set_about_title), SettingsPage.ABOUT, Icons.Filled.SystemUpdate),
+        SettingsSearchEntry(stringResource(R.string.about_copy_diagnostics), stringResource(R.string.set_about_title), SettingsPage.ABOUT, Icons.Filled.ContentCopy),
+        SettingsSearchEntry(stringResource(R.string.about_credits_title), stringResource(R.string.set_about_title), SettingsPage.ABOUT, Icons.Filled.Info),
+    )
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.bg),
     ) {
-        // STORM DS Header (Icon badge + Title + Version; back button is strictly at the bottom center!)
+        // STORM DS Header (P0 #1: bg color, bare 24.dp dynamic accent icon, contextual subtitle, Search + Return to Game)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colors.surface)
+                .background(colors.bg)
                 .stormTopSystemBarPadding(),
         ) {
             Row(
@@ -433,21 +611,12 @@ private fun SettingsScreen(
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(colors.surface2)
-                        .border(1.dp, colors.line, RoundedCornerShape(10.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Filled.Settings,
-                        contentDescription = null,
-                        tint = colors.green,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+                Icon(
+                    imageVector = pageIcon,
+                    contentDescription = null,
+                    tint = colors.accent,
+                    modifier = Modifier.size(24.dp),
+                )
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -456,13 +625,94 @@ private fun SettingsScreen(
                         fontFamily = SpaceGrotesk,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = "STORM GBCA ${BuildConfig.VERSION_NAME.trimStart('v', 'V')}",
-                        color = colors.green,
-                        fontFamily = WatermelonMono,
+                        text = pageSubtitle,
+                        color = colors.text2,
                         fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                }
+                if (launchedInGame) {
+                    Spacer(Modifier.width(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.accentDim)
+                            .border(1.dp, colors.accentLine, RoundedCornerShape(10.dp))
+                            .clickable(onClick = onReturnToGame)
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                    ) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = colors.accent, modifier = Modifier.size(15.dp))
+                        Text(
+                            text = stringResource(R.string.settings_return_to_game),
+                            color = colors.accent,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                        )
+                    }
+                }
+                Spacer(Modifier.width(4.dp))
+                IconButton(
+                    onClick = {
+                        searchOpen = !searchOpen
+                        if (!searchOpen) searchQuery = ""
+                    },
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        imageVector = if (searchOpen) Icons.Filled.Close else Icons.Filled.Search,
+                        contentDescription = stringResource(R.string.settings_search_hint),
+                        tint = if (searchOpen) colors.accent else colors.text2,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            if (searchOpen) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .stormHorizontalSafePadding()
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                ) {
+                    Icon(Icons.Filled.Search, contentDescription = null, tint = colors.text2, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(8.dp))
+                    BasicTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        singleLine = true,
+                        textStyle = TextStyle(color = colors.text, fontSize = 13.5.sp),
+                        cursorBrush = SolidColor(colors.accent),
+                        decorationBox = { inner ->
+                            Box {
+                                if (searchQuery.isEmpty()) {
+                                    Text(stringResource(R.string.settings_search_hint), color = colors.text3, fontSize = 13.5.sp)
+                                }
+                                inner()
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (searchQuery.isNotEmpty()) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.close),
+                            tint = colors.text2,
+                            modifier = Modifier.size(16.dp).clickable { searchQuery = "" },
+                        )
+                    }
                 }
             }
             WatermelonRowSeparator()
@@ -477,70 +727,120 @@ private fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 4.dp),
         ) {
+            val trimmedSearch = searchQuery.trim()
+            if (searchOpen && trimmedSearch.isNotEmpty()) {
+                val matches = searchIndex.filter {
+                    it.title.contains(trimmedSearch, ignoreCase = true) ||
+                        it.categoryTitle.contains(trimmedSearch, ignoreCase = true)
+                }
+                StormSettingsSectionHeader(stringResource(R.string.rom_browser_search_results))
+                if (matches.isEmpty()) {
+                    WatermelonCard {
+                        Text(
+                            text = stringResource(R.string.settings_search_empty),
+                            color = colors.text2,
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    }
+                } else {
+                    WatermelonCard {
+                        matches.forEachIndexed { idx, item ->
+                            if (idx > 0) WatermelonRowSeparator()
+                            SettingsNavRow(item.icon, item.title, item.categoryTitle) {
+                                currentPageName = item.page.name
+                                searchOpen = false
+                                searchQuery = ""
+                            }
+                        }
+                    }
+                }
+            } else {
             when (currentPage) {
                 SettingsPage.HOME -> {
-                    // 1. Emulation & Hardware (STORM DS category #1)
-                    WatermelonSectionLabel(stringResource(R.string.cat_emulation_hardware))
-                    WatermelonCard {
-                        SettingsNavRow(Icons.Filled.Memory, stringResource(R.string.set_system_title), stringResource(R.string.set_system_summary)) {
-                            currentPageName = SettingsPage.SYSTEM.name
+                    val homeCards: List<@Composable () -> Unit> = listOf(
+                        {
+                            Column {
+                                StormSettingsSectionHeader(stringResource(R.string.cat_emulation_hardware))
+                                WatermelonCard {
+                                    SettingsNavRow(Icons.Filled.Memory, stringResource(R.string.set_system_title), systemLiveSub) {
+                                        currentPageName = SettingsPage.SYSTEM.name
+                                    }
+                                    WatermelonRowSeparator()
+                                    SettingsNavRow(Icons.Filled.Videocam, stringResource(R.string.set_video_title), videoLiveSub) {
+                                        currentPageName = SettingsPage.VIDEO.name
+                                    }
+                                    WatermelonRowSeparator()
+                                    SettingsNavRow(Icons.Filled.GraphicEq, stringResource(R.string.set_audio_title), audioLiveSub) {
+                                        currentPageName = SettingsPage.AUDIO.name
+                                    }
+                                    WatermelonRowSeparator()
+                                    SettingsNavRow(Icons.Filled.Gamepad, stringResource(R.string.set_controls_title), controlsLiveSub) {
+                                        currentPageName = SettingsPage.CONTROLS.name
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            Column {
+                                StormSettingsSectionHeader(stringResource(R.string.cat_features_tools))
+                                WatermelonCard {
+                                    SettingsNavRow(Icons.Filled.Cable, stringResource(R.string.set_multiplayer_title), stringResource(R.string.set_multiplayer_summary)) {
+                                        currentPageName = SettingsPage.MULTIPLAYER.name
+                                    }
+                                    WatermelonRowSeparator()
+                                    SettingsNavRow(Icons.Filled.EmojiEvents, stringResource(R.string.set_ra_title), raLiveSub, Color(0xFFFACC15)) {
+                                        currentPageName = SettingsPage.RETROACHIEVEMENTS.name
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            Column {
+                                StormSettingsSectionHeader(stringResource(R.string.cat_library_data))
+                                WatermelonCard {
+                                    SettingsNavRow(Icons.Filled.Folder, stringResource(R.string.set_library_title), libraryLiveSub) {
+                                        currentPageName = SettingsPage.LIBRARY.name
+                                    }
+                                    WatermelonRowSeparator()
+                                    SettingsNavRow(Icons.Filled.Save, stringResource(R.string.set_save_files), saveFilesLiveSub) {
+                                        currentPageName = SettingsPage.SAVE_FILES.name
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            Column {
+                                StormSettingsSectionHeader(stringResource(R.string.cat_app_system))
+                                WatermelonCard {
+                                    SettingsNavRow(Icons.Filled.Palette, stringResource(R.string.set_general_title), generalLiveSub) {
+                                        currentPageName = SettingsPage.GENERAL.name
+                                    }
+                                    WatermelonRowSeparator()
+                                    SettingsNavRow(Icons.Filled.Info, stringResource(R.string.set_about_title), aboutLiveSub) {
+                                        currentPageName = SettingsPage.ABOUT.name
+                                    }
+                                }
+                            }
+                        },
+                    )
+                    if (isTabletTwoCol) {
+                        homeCards.chunked(2).forEach { pair ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                                pair.forEach { card ->
+                                    Box(modifier = Modifier.weight(1f)) { card() }
+                                }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            }
                         }
-                        WatermelonRowSeparator()
-                        SettingsNavRow(Icons.Filled.Videocam, stringResource(R.string.set_video_title), stringResource(R.string.set_video_summary)) {
-                            currentPageName = SettingsPage.VIDEO.name
-                        }
-                        WatermelonRowSeparator()
-                        SettingsNavRow(Icons.Filled.GraphicEq, stringResource(R.string.set_audio_title), stringResource(R.string.set_audio_summary)) {
-                            currentPageName = SettingsPage.AUDIO.name
-                        }
-                        WatermelonRowSeparator()
-                        SettingsNavRow(Icons.Filled.Gamepad, stringResource(R.string.set_controls_title), stringResource(R.string.set_controls_summary)) {
-                            currentPageName = SettingsPage.CONTROLS.name
-                        }
-                    }
-
-                    // 2. Features & Tools (STORM DS category #2)
-                    WatermelonSectionLabel(stringResource(R.string.cat_features_tools))
-                    WatermelonCard {
-                        SettingsNavRow(Icons.Filled.Cable, stringResource(R.string.set_multiplayer_title), stringResource(R.string.set_multiplayer_summary)) {
-                            currentPageName = SettingsPage.MULTIPLAYER.name
-                        }
-                        WatermelonRowSeparator()
-                        val raUser = GbcaPrefs.getRaUsername()
-                        val raSub = if (raUser.isNotBlank() && GbcaPrefs.getRaToken().isNotBlank()) {
-                            stringResource(R.string.ra_connected_as, "$raUser (${stringResource(R.string.unit_pts_fmt, GbcaPrefs.getRaPoints())})")
-                        } else {
-                            stringResource(R.string.ra_not_connected)
-                        }
-                        SettingsNavRow(Icons.Filled.EmojiEvents, stringResource(R.string.set_ra_title), raSub, Color(0xFFFACC15)) {
-                            currentPageName = SettingsPage.RETROACHIEVEMENTS.name
-                        }
-                    }
-
-                    // 3. Library & Data (STORM DS category #3)
-                    WatermelonSectionLabel(stringResource(R.string.cat_library_data))
-                    WatermelonCard {
-                        SettingsNavRow(Icons.Filled.Folder, stringResource(R.string.set_library_title), stringResource(R.string.set_library_summary)) {
-                            currentPageName = SettingsPage.LIBRARY.name
-                        }
-                    }
-
-                    // 4. App & System (STORM DS category #4)
-                    WatermelonSectionLabel(stringResource(R.string.cat_app_system))
-                    WatermelonCard {
-                        SettingsNavRow(Icons.Filled.Palette, stringResource(R.string.set_general_title), stringResource(R.string.set_general_summary)) {
-                            currentPageName = SettingsPage.GENERAL.name
-                        }
-                        WatermelonRowSeparator()
-                        SettingsNavRow(Icons.Filled.Info, stringResource(R.string.set_about_title), stringResource(R.string.set_about_summary)) {
-                            currentPageName = SettingsPage.ABOUT.name
-                        }
+                    } else {
+                        homeCards.forEach { card -> card() }
                     }
                 }
 
                 SettingsPage.SYSTEM -> {
                     // Device Optimization Profile (Old & New Devices)
-                    WatermelonSectionLabel(stringResource(R.string.opt_profile_title))
+                    StormSettingsSectionHeader(stringResource(R.string.opt_profile_title))
                     WatermelonCard {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             val recLabel = if (GbcaPrefs.isLowEndDevice) stringResource(R.string.opt_lite) else stringResource(R.string.opt_balanced)
@@ -597,7 +897,7 @@ private fun SettingsScreen(
                         }
                     }
 
-                    WatermelonSectionLabel(stringResource(R.string.set_system_title))
+                    StormSettingsSectionHeader(stringResource(R.string.set_system_title))
                     WatermelonCard {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             CoreChoiceRow(stringResource(R.string.sys_core_gb), cfg.preferredCoreGb) { id ->
@@ -687,6 +987,38 @@ private fun SettingsScreen(
                                 BiosChip("BIOS GBC", cfg.biosGbcPath.isNotBlank(), Modifier.weight(1f)) { onPickBios("gbc") }
                                 BiosChip("BIOS GBA", cfg.biosGbaPath.isNotBlank(), Modifier.weight(1f)) { onPickBios("gba") }
                             }
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                BiosChip(stringResource(R.string.bios_min_label), cfg.biosMinPath.isNotBlank(), Modifier.weight(1f)) {
+                                    onPickBios("min")
+                                }
+                                if (cfg.biosMinPath.isNotBlank()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(9.dp))
+                                            .background(colors.red.copy(alpha = 0.16f))
+                                            .clickable { GbcaPrefs.updateCoreConfig { it.copy(biosMinPath = "") } }
+                                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    ) {
+                                        Text(stringResource(R.string.reset), color = colors.red, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                            Text(
+                                text = stringResource(R.string.bios_min_optional),
+                                color = colors.text2,
+                                fontSize = 11.sp,
+                            )
+                            val pmPalIdx = cfg.pokeminiPaletteIndex.coerceIn(0, POKEMINI_PALETTE_RES_IDS.lastIndex)
+                            StormPreferenceCardRow(
+                                title = stringResource(R.string.pokemini_lcd_palette),
+                                valuePill = "$pmPalIdx - ${stringResource(POKEMINI_PALETTE_RES_IDS[pmPalIdx])}",
+                                leadingIcon = Icons.Filled.Palette,
+                                onClick = { showPokeMiniPaletteChoice = true },
+                            )
                         }
                     }
                 }
@@ -698,7 +1030,7 @@ private fun SettingsScreen(
                     )
                     val activeRendererSummary = rendererOptions[cfg.graphicsBackend.coerceIn(0, 1)].title
 
-                    WatermelonSectionLabel(stringResource(R.string.vid_renderer_section))
+                    StormSettingsSectionHeader(stringResource(R.string.vid_renderer_section))
                     WatermelonCard {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             StormPreferenceCardRow(
@@ -800,8 +1132,7 @@ private fun SettingsScreen(
                                 }
                             }
 
-                            // 2x3 Upscaler Grid (ZERO horizontal scrolling!)
-                            Text(stringResource(R.string.vid_upscaler), color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            // Upscaling Algorithm (Choice Modal)
                             val upscalers = listOf(
                                 NativeCore.UPSCALE_NONE to stringResource(R.string.upscaler_nearest),
                                 NativeCore.UPSCALE_XBRZ to stringResource(R.string.upscaler_xbrz),
@@ -810,18 +1141,21 @@ private fun SettingsScreen(
                                 NativeCore.UPSCALE_LCD_HD to stringResource(R.string.upscaler_lcd_hd),
                                 NativeCore.UPSCALE_CRT_HD to stringResource(R.string.upscaler_crt_hd),
                             )
-                            upscalers.chunked(2).forEach { pair ->
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                    pair.forEach { (id, title) ->
-                                        GridSelectChip(title, cfg.upscaleMode == id, Modifier.weight(1f)) {
-                                            GbcaPrefs.updateCoreConfig {
-                                                val sc = if (id != NativeCore.UPSCALE_NONE && it.resolutionScale < 2) 2 else it.resolutionScale
-                                                it.copy(upscaleMode = id, resolutionScale = sc)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                            val activeUpscalerLabel = upscalers.firstOrNull { it.first == cfg.upscaleMode }?.second
+                                ?: upscalers.first().second
+                            StormPreferenceCardRow(
+                                title = stringResource(R.string.vid_upscaler),
+                                valuePill = activeUpscalerLabel,
+                                leadingIcon = Icons.Filled.Tune,
+                                onClick = { showUpscalerChoice = true },
+                            )
+
+                            StormPreferenceCardRow(
+                                title = stringResource(R.string.skin_title),
+                                summary = GbcaSkinId.fromKey(GbcaPrefs.getSkinKey(ConsoleSystem.GBA), ConsoleSystem.GBA).localizedLabel(),
+                                leadingIcon = Icons.Filled.Devices,
+                                onClick = { skinDialogSystem = ConsoleSystem.GBA },
+                            )
 
                             Text(stringResource(R.string.vid_aspect), color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -839,16 +1173,10 @@ private fun SettingsScreen(
                     }
 
                     // AMD FSR 1/3, RCAS Sharpness & Frame Generation (60 -> 120 FPS)
-                    val gbOverlay = GbcaPrefs.gbOverlayState.value
-                    val gbcOverlay = GbcaPrefs.gbcOverlayState.value
-                    val gbaOverlay = GbcaPrefs.gbaOverlayState.value
-                    val activeTabSlangp = when (shaderTabSystem) {
-                        ConsoleSystem.GB -> gbOverlay.retroArchShaderPath
-                        ConsoleSystem.GBC -> gbcOverlay.retroArchShaderPath
-                        ConsoleSystem.GBA -> gbaOverlay.retroArchShaderPath
-                    }
+                    val activeTabSlangp = GbcaPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
                     val anySlangpPath = activeTabSlangp.ifBlank {
-                        listOf(gbOverlay.retroArchShaderPath, gbcOverlay.retroArchShaderPath, gbaOverlay.retroArchShaderPath)
+                        ConsoleSystem.entries
+                            .map { GbcaPrefs.getOverlayProfile(it).retroArchShaderPath }
                             .firstOrNull { it.isNotBlank() }
                             .orEmpty()
                     }
@@ -868,7 +1196,7 @@ private fun SettingsScreen(
                         fsrSharpness = cfg.fsrSharpness,
                     )
 
-                    WatermelonSectionLabel(stringResource(R.string.vid_fsr_section))
+                    StormSettingsSectionHeader(stringResource(R.string.vid_fsr_section))
                     WatermelonCard {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             VideoInterlockBanner(
@@ -877,7 +1205,6 @@ private fun SettingsScreen(
                                 onSwitchToBalanced = { applyBalancedProfile() },
                             )
 
-                            Text(stringResource(R.string.vid_builtin_filter), color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             if (interlock.builtinFiltersLocked) {
                                 InterlockInlineHint(
                                     message = stringResource(R.string.video_interlock_locked_by_slangp),
@@ -897,57 +1224,17 @@ private fun SettingsScreen(
                                 NativeCore.FILTER_FSR1 to R.string.filter_fsr1,
                                 NativeCore.FILTER_FSR3 to R.string.filter_fsr3,
                             )
-                            builtinFilters.forEach { (filterId, titleRes) ->
-                                val selected = cfg.videoFilter == filterId
-                                val isFsr3 = filterId == NativeCore.FILTER_FSR3
-                                val lockedByMaxPerf = isFsr3 && interlock.isMaxPerformance
-                                val rowEnabled = !interlock.builtinFiltersLocked && !lockedByMaxPerf
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .alpha(if (rowEnabled) 1f else 0.48f)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(if (selected) colors.green else colors.surface2)
-                                        .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
-                                        .clickable(enabled = rowEnabled) {
-                                            GbcaPrefs.updateCoreConfig { it.copy(videoFilter = filterId) }
-                                            ConsoleSystem.entries.forEach { sys ->
-                                                GbcaPrefs.updateOverlayProfile(sys) { it.copy(shaderOverlay = filterId, retroArchShaderPath = "") }
-                                            }
-                                            runCatching { NativeCore.nativeSetRetroArchShader("") }
-                                        }
-                                        .padding(horizontal = 12.dp, vertical = 9.dp),
-                                ) {
-                                    Text(
-                                        text = stringResource(titleRes),
-                                        color = if (selected) Color(0xFF05060A) else colors.text,
-                                        fontFamily = SpaceGrotesk,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    if (lockedByMaxPerf && !interlock.builtinFiltersLocked) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(6.dp))
-                                                .background(Color(0xFFF59E0B).copy(alpha = 0.2f))
-                                                .padding(horizontal = 6.dp, vertical = 2.dp),
-                                        ) {
-                                            Icon(Icons.Filled.Lock, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(11.dp))
-                                            Text(
-                                                text = stringResource(R.string.video_interlock_locked_by_max_perf_tag),
-                                                color = Color(0xFFF59E0B),
-                                                fontSize = 9.5.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                maxLines = 1,
-                                            )
-                                        }
-                                    }
-                                }
+                            val activeFilterRes = builtinFilters.firstOrNull { it.first == cfg.videoFilter }?.second
+                                ?: builtinFilters.first().second
+                            StormPreferenceCardRow(
+                                title = stringResource(R.string.vid_builtin_filter),
+                                valuePill = stringResource(activeFilterRes),
+                                leadingIcon = Icons.Filled.Tune,
+                                enabled = !interlock.builtinFiltersLocked,
+                                onClick = { showVideoFilterChoice = true },
+                            )
+                            if (!interlock.builtinFiltersLocked && interlock.isMaxPerformance) {
+                                InterlockInlineHint(message = stringResource(R.string.video_interlock_locked_by_max_perf_tag))
                             }
 
                             if (interlock.hasActiveSlangp) {
@@ -1045,7 +1332,7 @@ private fun SettingsScreen(
                         R.string.vid_depth3d_mode_anaglyph,
                         R.string.vid_depth3d_mode_sbs,
                     )
-                    WatermelonSectionLabel(stringResource(R.string.vid_depth3d_section))
+                    StormSettingsSectionHeader(stringResource(R.string.vid_depth3d_section))
                     WatermelonCard {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             StormPreferenceCardRow(
@@ -1066,7 +1353,7 @@ private fun SettingsScreen(
                     }
 
                     // RetroArch Shaders (Clean vertical list - ZERO horizontal scrolling!)
-                    WatermelonSectionLabel(stringResource(R.string.vid_shaders))
+                    StormSettingsSectionHeader(stringResource(R.string.vid_shaders))
                     WatermelonCard {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -1089,19 +1376,18 @@ private fun SettingsScreen(
                                 }
                             }
 
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                ConsoleSystem.entries.forEach { sys ->
-                                    GridSelectChip(sys.label, sys == shaderTabSystem, Modifier.weight(1f)) {
-                                        shaderTabSystem = sys
+                            ConsoleSystem.entries.chunked(3).forEach { rowSystems ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                    rowSystems.forEach { sys ->
+                                        GridSelectChip(sys.label, sys == shaderTabSystem, Modifier.weight(1f)) {
+                                            shaderTabSystem = sys
+                                        }
                                     }
+                                    repeat(3 - rowSystems.size) { Spacer(Modifier.weight(1f)) }
                                 }
                             }
 
-                            val activeShaderPath = when (shaderTabSystem) {
-                                ConsoleSystem.GB -> gbOverlay.retroArchShaderPath
-                                ConsoleSystem.GBC -> gbcOverlay.retroArchShaderPath
-                                ConsoleSystem.GBA -> gbaOverlay.retroArchShaderPath
-                            }
+                            val activeShaderPath = GbcaPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
                             val shaderTabInterlock = computeVideoInterlockState(
                                 cfg = cfg,
                                 activeSlangpPath = activeShaderPath,
@@ -1137,11 +1423,14 @@ private fun SettingsScreen(
                 }
 
                 SettingsPage.AUDIO -> {
-                    WatermelonSectionLabel(stringResource(R.string.set_audio_title))
+                    StormSettingsSectionHeader(stringResource(R.string.set_audio_title))
                     WatermelonCard {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             SettingsSwitchRow(stringResource(R.string.aud_mute), cfg.audioMuted) { m ->
                                 GbcaPrefs.updateCoreConfig { it.copy(audioMuted = m) }
+                            }
+                            SettingsSwitchRow(stringResource(R.string.aud_mute_ff), cfg.muteAudioOnFastForward) { m ->
+                                GbcaPrefs.updateCoreConfig { it.copy(muteAudioOnFastForward = m) }
                             }
                             var masterVolSlider by remember(cfg.masterVolume) {
                                 mutableFloatStateOf(cfg.masterVolume)
@@ -1158,6 +1447,27 @@ private fun SettingsScreen(
                                 },
                                 valueRange = 0f..1.5f,
                                 colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
+                            )
+
+                            StormPreferenceCardRow(
+                                title = stringResource(R.string.aud_latency_title),
+                                valuePill = stringResource(R.string.aud_latency_ms_fmt, cfg.audioLatencyMs),
+                                leadingIcon = Icons.Filled.GraphicEq,
+                                onClick = { showAudioLatencyChoice = true },
+                            )
+
+                            val interpLabel = stringResource(
+                                when (cfg.audioInterpMode) {
+                                    NativeCore.INTERP_NEAREST -> R.string.aud_interp_nearest
+                                    NativeCore.INTERP_HERMITE -> R.string.aud_interp_hermite
+                                    else -> R.string.aud_interp_linear
+                                },
+                            )
+                            StormPreferenceCardRow(
+                                title = stringResource(R.string.aud_interp_title),
+                                valuePill = interpLabel,
+                                leadingIcon = Icons.Filled.Tune,
+                                onClick = { showAudioInterpChoice = true },
                             )
 
                             Text(stringResource(R.string.aud_highpass), color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -1182,17 +1492,16 @@ private fun SettingsScreen(
 
                 SettingsPage.CONTROLS -> {
                     ConsoleSystem.entries.forEach { sys ->
-                        val ov = when (sys) {
-                            ConsoleSystem.GB -> GbcaPrefs.gbOverlayState.value
-                            ConsoleSystem.GBC -> GbcaPrefs.gbcOverlayState.value
-                            ConsoleSystem.GBA -> GbcaPrefs.gbaOverlayState.value
-                        }
+                        val ov = GbcaPrefs.getOverlayProfile(sys)
                         val sectionTitleRes = when (sys) {
                             ConsoleSystem.GB -> R.string.ctrl_section_gb
                             ConsoleSystem.GBC -> R.string.ctrl_section_gbc
                             ConsoleSystem.GBA -> R.string.ctrl_section_gba
+                            ConsoleSystem.POKEMON_MINI -> R.string.ctrl_section_pokemini
+                            ConsoleSystem.POCKET -> R.string.ctrl_section_pocket
+                            ConsoleSystem.GB_STUDIO -> R.string.ctrl_section_gb_studio
                         }
-                        WatermelonSectionLabel(stringResource(sectionTitleRes))
+                        StormSettingsSectionHeader(stringResource(sectionTitleRes))
                         WatermelonCard {
                             SettingsNavRow(
                                 icon = Icons.Filled.AspectRatio,
@@ -1222,7 +1531,7 @@ private fun SettingsScreen(
                         }
                     }
 
-                    WatermelonSectionLabel(stringResource(R.string.ctrl_gamepad))
+                    StormSettingsSectionHeader(stringResource(R.string.ctrl_gamepad))
                     WatermelonCard {
                         SettingsNavRow(
                             icon = Icons.Filled.Gamepad,
@@ -1240,6 +1549,54 @@ private fun SettingsScreen(
                     )
                 }
 
+                SettingsPage.SAVE_FILES -> {
+                    StormSettingsSectionHeader(stringResource(R.string.set_save_files))
+                    WatermelonCard {
+                        SettingsSwitchSubRow(
+                            title = stringResource(R.string.save_auto_exit_title),
+                            subtitle = stringResource(R.string.save_auto_exit_sub),
+                            checked = cfg.autoSaveOnExit,
+                        ) { c ->
+                            GbcaPrefs.updateCoreConfig { it.copy(autoSaveOnExit = c) }
+                        }
+                        WatermelonRowSeparator()
+                        SettingsSwitchSubRow(
+                            title = stringResource(R.string.save_auto_load_title),
+                            subtitle = stringResource(R.string.save_auto_load_sub),
+                            checked = cfg.autoLoadOnStart,
+                        ) { c ->
+                            GbcaPrefs.updateCoreConfig { it.copy(autoLoadOnStart = c) }
+                        }
+                        WatermelonRowSeparator()
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            StormPreferenceCardRow(
+                                title = stringResource(R.string.save_periodic_title),
+                                valuePill = periodicSub,
+                                leadingIcon = Icons.Filled.Save,
+                                onClick = { showPeriodicSaveChoice = true },
+                            )
+                        }
+                    }
+
+                    StormSettingsSectionHeader(stringResource(R.string.save_sram_info_title))
+                    WatermelonCard {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = stringResource(R.string.save_sram_info_title),
+                                color = colors.text,
+                                fontFamily = SpaceGrotesk,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = stringResource(R.string.save_sram_info_sub),
+                                color = colors.text2,
+                                fontSize = 12.sp,
+                            )
+                        }
+                    }
+                }
+
                 SettingsPage.MULTIPLAYER -> {
                     MultiplayerPanelContent(nativeHandle = 0L)
                 }
@@ -1251,7 +1608,7 @@ private fun SettingsScreen(
                 SettingsPage.LIBRARY -> {
                     // ROM Folders Management (multi-folder list + add/remove, matching STORM DS)
                     val romFolders = GbcaPrefs.romFoldersState.value
-                    WatermelonSectionLabel(stringResource(R.string.rom_folders_section))
+                    StormSettingsSectionHeader(stringResource(R.string.rom_folders_section))
                     WatermelonCard {
                         if (romFolders.isEmpty()) {
                             Text(
@@ -1337,7 +1694,7 @@ private fun SettingsScreen(
                     }
 
                     // Independent Cover Sources (ALL OFF BY DEFAULT - STORM DS Parity!)
-                    WatermelonSectionLabel(stringResource(R.string.sec_covers))
+                    StormSettingsSectionHeader(stringResource(R.string.sec_covers))
                     WatermelonCard {
                         SettingsSwitchSubRow(
                             title = stringResource(R.string.toggle_libretro_covers),
@@ -1363,7 +1720,7 @@ private fun SettingsScreen(
                     }
 
                     // Independent Card Badges (ALL OFF BY DEFAULT - STORM DS Parity!)
-                    WatermelonSectionLabel(stringResource(R.string.sec_badges))
+                    StormSettingsSectionHeader(stringResource(R.string.sec_badges))
                     WatermelonCard {
                         SettingsSwitchSubRow(stringResource(R.string.toggle_platform_badge), "", cfg.showPlatformBadge) { c ->
                             GbcaPrefs.updateCoreConfig { it.copy(showPlatformBadge = c) }
@@ -1382,54 +1739,69 @@ private fun SettingsScreen(
                         }
                     }
 
-                    WatermelonSectionLabel(stringResource(R.string.card_style_title))
+                    StormSettingsSectionHeader(stringResource(R.string.card_style_title))
                     WatermelonCard {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                listOf(
-                                    "3d_boxart" to stringResource(R.string.card_style_3d),
-                                    "glassmorphism" to stringResource(R.string.card_style_glass),
-                                    "flat_minimal" to stringResource(R.string.card_style_minimal),
-                                ).forEach { (k, label) ->
-                                    GridSelectChip(label, AppThemeManager.cardStyleState.value == k, Modifier.weight(1f)) {
-                                        AppThemeManager.updateCardStyle(context, k)
-                                    }
-                                }
-                            }
-                            Text(stringResource(R.string.display_name_mode), color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                GridSelectChip(stringResource(R.string.display_name_file), cfg.romDisplayNameMode == 0, Modifier.weight(1f)) {
-                                    GbcaPrefs.updateCoreConfig { it.copy(romDisplayNameMode = 0) }
-                                }
-                                GridSelectChip(stringResource(R.string.display_name_header), cfg.romDisplayNameMode == 1, Modifier.weight(1f)) {
-                                    GbcaPrefs.updateCoreConfig { it.copy(romDisplayNameMode = 1) }
-                                }
-                            }
+                            StormPreferenceCardRow(
+                                title = stringResource(R.string.card_style_title),
+                                valuePill = cardStyleLabel,
+                                leadingIcon = Icons.Filled.Palette,
+                                onClick = { showCardStyleChoice = true },
+                            )
+                            StormPreferenceCardRow(
+                                title = stringResource(R.string.display_name_mode),
+                                valuePill = stringResource(
+                                    if (cfg.romDisplayNameMode == 1) R.string.display_name_header else R.string.display_name_file,
+                                ),
+                                leadingIcon = Icons.Filled.Folder,
+                                onClick = { showDisplayNameChoice = true },
+                            )
                         }
                     }
                 }
 
                 SettingsPage.GENERAL -> {
-                    // 9 English Themes in clean 3x3 grid (ZERO horizontal scrolling!)
-                    WatermelonSectionLabel(stringResource(R.string.themes_title))
-                    WatermelonCard {
-                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Theme.entries.chunked(3).forEach { rowThemes ->
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                    rowThemes.forEach { t ->
-                                        GridSelectChip(t.displayName, AppThemeManager.themeState.value == t, Modifier.weight(1f)) {
-                                            AppThemeManager.updateTheme(context, t)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    val fpsPositionResList = listOf<Int>(
+                        R.string.fps_pos_top_left,
+                        R.string.fps_pos_top_right,
+                        R.string.fps_pos_bottom_left,
+                        R.string.fps_pos_bottom_right,
+                    )
+                    val langDisplayOptions = listOf(
+                        Triple("system", "\uD83C\uDF10", stringResource(R.string.language_system)),
+                        Triple("en", "\uD83C\uDDFA\uD83C\uDDF8", "English"),
+                        Triple("ru", "\uD83C\uDDF7\uD83C\uDDFA", "Русский"),
+                        Triple("de", "\uD83C\uDDE9\uD83C\uDDEA", "Deutsch"),
+                        Triple("fr", "\uD83C\uDDEB\uD83C\uDDF7", "Français"),
+                        Triple("es", "\uD83C\uDDEA\uD83C\uDDF8", "Español"),
+                        Triple("it", "\uD83C\uDDEE\uD83C\uDDF9", "Italiano"),
+                        Triple("pt-BR", "\uD83C\uDDE7\uD83C\uDDF7", "Português (BR)"),
+                        Triple("ja", "\uD83C\uDDEF\uD83C\uDDF5", "日本語"),
+                        Triple("zh-Hans", "\uD83C\uDDE8\uD83C\uDDF3", "简体中文"),
+                        Triple("ko", "\uD83C\uDDF0\uD83C\uDDF7", "한국어"),
+                        Triple("hi", "\uD83C\uDDEE\uD83C\uDDF3", "हिन्दी"),
+                    )
+                    val activeLangTriple = langDisplayOptions.firstOrNull { it.first == cfg.appLanguage }
+                        ?: langDisplayOptions.first()
+                    val currentOrientation = AppOrientation.fromPrefValue(cfg.appOrientation)
+                    val orientationLabel = stringResource(
+                        when (currentOrientation) {
+                            AppOrientation.PORTRAIT -> R.string.app_orientation_portrait
+                            AppOrientation.LANDSCAPE -> R.string.app_orientation_landscape
+                            AppOrientation.AUTO -> R.string.app_orientation_auto
+                        },
+                    )
 
-                    // 12 Accents in clean wrapped grid (ZERO horizontal scrolling!)
-                    WatermelonSectionLabel(stringResource(R.string.accents_title))
+                    StormSettingsSectionHeader(stringResource(R.string.themes_title))
                     WatermelonCard {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            StormPreferenceCardRow(
+                                title = stringResource(R.string.themes_title),
+                                valuePill = AppThemeManager.themeState.value.displayName,
+                                leadingIcon = Icons.Filled.Palette,
+                                onClick = { showThemeChoice = true },
+                            )
+                            Text(stringResource(R.string.accents_title), color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             ACCENT_PRESETS.chunked(5).forEach { rowPresets ->
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
@@ -1451,72 +1823,65 @@ private fun SettingsScreen(
                         }
                     }
 
-                    // 10 Languages in clean 2-column grid (ZERO horizontal scrolling!)
-                    WatermelonSectionLabel(stringResource(R.string.language_title))
+                    StormSettingsSectionHeader(stringResource(R.string.language_title))
                     WatermelonCard {
-                        val langs = listOf(
-                            "system" to stringResource(R.string.language_system),
-                            "en" to "English",
-                            "ru" to "Русский",
-                            "de" to "Deutsch",
-                            "fr" to "Français",
-                            "es" to "Español",
-                            "it" to "Italiano",
-                            "pt-BR" to "Português (BR)",
-                            "ja" to "日本語",
-                            "zh-Hans" to "简体中文",
-                            "ko" to "한국어",
-                            "hi" to "हिन्दी",
-                        )
-                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            langs.chunked(2).forEach { pair ->
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                    pair.forEach { (tag, label) ->
-                                        GridSelectChip(label, cfg.appLanguage == tag, Modifier.weight(1f)) {
-                                            GbcaPrefs.updateCoreConfig { it.copy(appLanguage = tag) }
-                                            GbcaPrefs.applyAppLanguage(tag)
-                                        }
-                                    }
-                                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                                }
-                            }
-                        }
-                    }
-
-                    // Screen Orientation Lock (STORM DS 8.9.9 parity)
-                    WatermelonSectionLabel(stringResource(R.string.app_orientation_title))
-                    WatermelonCard {
-                        val currentOrientation = AppOrientation.fromPrefValue(cfg.appOrientation)
-                        val orientationOptions = listOf(
-                            AppOrientation.AUTO to stringResource(R.string.app_orientation_auto),
-                            AppOrientation.PORTRAIT to stringResource(R.string.app_orientation_portrait),
-                            AppOrientation.LANDSCAPE to stringResource(R.string.app_orientation_landscape),
-                        )
-                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = stringResource(R.string.app_orientation_summary),
-                                color = colors.text2,
-                                fontSize = 11.5.sp,
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            StormPreferenceCardRow(
+                                title = stringResource(R.string.language_title),
+                                valuePill = "${activeLangTriple.second} ${activeLangTriple.third}",
+                                leadingIcon = Icons.Filled.Language,
+                                onClick = { showLanguageChoice = true },
                             )
-                            orientationOptions.forEach { (option, label) ->
-                                GridSelectChip(
-                                    label = label,
-                                    selected = currentOrientation == option,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    AppOrientationManager.applyAll(option)
-                                }
-                            }
+                            StormPreferenceCardRow(
+                                title = stringResource(R.string.app_orientation_title),
+                                valuePill = orientationLabel,
+                                leadingIcon = Icons.Filled.AspectRatio,
+                                onClick = { showOrientationChoice = true },
+                            )
                         }
                     }
 
-                    WatermelonSectionLabel(stringResource(R.string.cat_app_system))
+                    StormSettingsSectionHeader(stringResource(R.string.cat_app_system))
                     WatermelonCard {
+                        SettingsSwitchSubRow(
+                            title = stringResource(R.string.pause_extended_menu),
+                            subtitle = stringResource(R.string.general_extended_pause_sub),
+                            checked = cfg.extendedPauseMenu,
+                        ) { c ->
+                            GbcaPrefs.updateCoreConfig { it.copy(extendedPauseMenu = c) }
+                        }
+                        WatermelonRowSeparator()
+                        SettingsSwitchSubRow(
+                            title = stringResource(R.string.fps_counter_title),
+                            subtitle = stringResource(R.string.fps_counter_sub),
+                            checked = cfg.showFpsCounter,
+                        ) { c ->
+                            GbcaPrefs.updateCoreConfig { it.copy(showFpsCounter = c) }
+                        }
+                        if (cfg.showFpsCounter) {
+                            WatermelonRowSeparator()
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                StormPreferenceCardRow(
+                                    title = stringResource(R.string.fps_position_title),
+                                    valuePill = stringResource(fpsPositionResList[cfg.fpsCounterPosition.coerceIn(0, 3)]),
+                                    leadingIcon = Icons.Filled.Speed,
+                                    onClick = { showFpsPositionChoice = true },
+                                )
+                            }
+                        }
+                        WatermelonRowSeparator()
                         SettingsNavRow(
                             icon = Icons.Filled.Restore,
                             title = stringResource(R.string.export_backup),
                             subtitle = stringResource(R.string.export_backup_sub),
                         ) { onExportBackup() }
+                        WatermelonRowSeparator()
+                        SettingsNavRow(
+                            icon = Icons.Filled.RestartAlt,
+                            title = stringResource(R.string.reset_all_settings),
+                            subtitle = stringResource(R.string.reset_all_settings_sub),
+                            iconTint = colors.red,
+                        ) { showResetAllConfirm = true }
                     }
                 }
 
@@ -1526,20 +1891,46 @@ private fun SettingsScreen(
                         .trim()
                         .removePrefix("v")
                         .removePrefix("V")
-                    WatermelonSectionLabel("STORM GBCA")
+                    StormSettingsSectionHeader("STORM GBCA")
                     WatermelonCard {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("STORM GBCA $cleanAppVer", color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-                            Text("mGBA + SameBoy + rcheevos + librashader + Oboe", color = colors.green, fontFamily = WatermelonMono, fontSize = 11.5.sp)
+                            Text("mGBA + SameBoy + PokeMini + rcheevos + librashader + Oboe", color = colors.green, fontFamily = WatermelonMono, fontSize = 11.5.sp)
                             Spacer(Modifier.height(4.dp))
                             Text(stringResource(R.string.set_android_ver_fmt, Build.VERSION.RELEASE, Build.VERSION.SDK_INT), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.5.sp)
                             Text(stringResource(R.string.set_abi_ram_fmt, GbcaPrefs.detectedPrimaryAbi, GbcaPrefs.detectedTotalRamMb), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.5.sp)
                             Text(stringResource(R.string.set_core_ver_fmt, cleanCoreVer), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.5.sp)
                         }
                     }
+                    Spacer(Modifier.height(8.dp))
+                    WatermelonCard {
+                        SettingsNavRow(
+                            icon = Icons.Filled.ContentCopy,
+                            title = stringResource(R.string.about_copy_diagnostics),
+                            subtitle = stringResource(R.string.about_copy_diagnostics_sub),
+                        ) {
+                            val diag = buildString {
+                                appendLine("App: STORM GBCA $cleanAppVer (${BuildConfig.VERSION_CODE})")
+                                appendLine("Core: $cleanCoreVer")
+                                appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE}, API ${Build.VERSION.SDK_INT})")
+                                appendLine("ABI: ${GbcaPrefs.detectedPrimaryAbi}, RAM: ${GbcaPrefs.detectedTotalRamMb} MB")
+                                appendLine("GPU: ${vkGpuName.ifBlank { "Unknown" }}")
+                                appendLine("GLES: ${gfxTelemetry.glesVersion}, Vulkan: ${if (vkSupported) gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi } else "N/A"}")
+                                appendLine("Renderer: ${if (cfg.graphicsBackend == 1) "Vulkan" else "OpenGL ES"}, Librashader: $librashaderReady")
+                            }.trim()
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            cm?.setPrimaryClip(ClipData.newPlainText("STORM GBCA Diagnostics", diag))
+                            Toast.makeText(context, context.getString(R.string.about_diagnostics_copied), Toast.LENGTH_SHORT).show()
+                        }
+                    }
 
                     // STORM 3DS Updates section parity (pref_about.xml category_updates)
-                    WatermelonSectionLabel(stringResource(R.string.pref_cat_updates))
+                    StormSettingsSectionHeader(stringResource(R.string.pref_cat_updates))
+                    val updateSourceLabel = when (cfg.updateSourcePref) {
+                        "storm" -> "STORM GAMES WORLD"
+                        "github" -> stringResource(R.string.update_source_github)
+                        else -> stringResource(R.string.update_source_auto)
+                    }
                     WatermelonCard {
                         SettingsNavRow(
                             icon = Icons.Filled.Refresh,
@@ -1558,70 +1949,23 @@ private fun SettingsScreen(
                         }
                         if (cfg.autoCheckUpdates) {
                             WatermelonRowSeparator()
-                            Column(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.update_channel_title),
-                                    color = colors.text,
-                                    fontFamily = SpaceGrotesk,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold,
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                StormPreferenceCardRow(
+                                    title = stringResource(R.string.update_channel_title),
+                                    valuePill = stringResource(if (cfg.updateChannel == "beta") R.string.update_channel_beta else R.string.update_channel_stable),
+                                    leadingIcon = Icons.Filled.SystemUpdate,
+                                    onClick = { showUpdateChannelChoice = true },
                                 )
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                    GridSelectChip(
-                                        label = stringResource(R.string.update_channel_stable),
-                                        selected = cfg.updateChannel != "beta",
-                                        modifier = Modifier.weight(1f),
-                                    ) {
-                                        GbcaPrefs.updateCoreConfig { it.copy(updateChannel = "stable") }
-                                    }
-                                    GridSelectChip(
-                                        label = stringResource(R.string.update_channel_beta),
-                                        selected = cfg.updateChannel == "beta",
-                                        modifier = Modifier.weight(1f),
-                                    ) {
-                                        GbcaPrefs.updateCoreConfig { it.copy(updateChannel = "beta") }
-                                    }
-                                }
                             }
                         }
                         WatermelonRowSeparator()
-                        Column(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.update_source_default),
-                                color = colors.text,
-                                fontFamily = SpaceGrotesk,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            StormPreferenceCardRow(
+                                title = stringResource(R.string.update_source_default),
+                                valuePill = updateSourceLabel,
+                                leadingIcon = Icons.Filled.SystemUpdate,
+                                onClick = { showUpdateSourceChoice = true },
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                                GridSelectChip(
-                                    label = stringResource(R.string.update_source_auto),
-                                    selected = cfg.updateSourcePref == "auto",
-                                    modifier = Modifier.weight(0.75f),
-                                ) {
-                                    GbcaPrefs.updateCoreConfig { it.copy(updateSourcePref = "auto") }
-                                }
-                                GridSelectChip(
-                                    label = "STORM GAMES WORLD",
-                                    selected = cfg.updateSourcePref == "storm",
-                                    modifier = Modifier.weight(1.35f),
-                                ) {
-                                    GbcaPrefs.updateCoreConfig { it.copy(updateSourcePref = "storm") }
-                                }
-                                GridSelectChip(
-                                    label = "GitHub",
-                                    selected = cfg.updateSourcePref == "github",
-                                    modifier = Modifier.weight(0.8f),
-                                ) {
-                                    GbcaPrefs.updateCoreConfig { it.copy(updateSourcePref = "github") }
-                                }
-                            }
                         }
                         WatermelonRowSeparator()
                         SettingsSwitchSubRow(
@@ -1633,8 +1977,28 @@ private fun SettingsScreen(
                         }
                     }
 
-                    WatermelonSectionLabel(stringResource(R.string.about_legal_section))
+                    StormSettingsSectionHeader(stringResource(R.string.about_legal_section))
                     WatermelonCard {
+                        SettingsNavRow(
+                            icon = Icons.AutoMirrored.Filled.OpenInNew,
+                            title = stringResource(R.string.about_github_title),
+                            subtitle = "github.com/ReiKatari/STORM_GBCA",
+                        ) {
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ReiKatari/STORM_GBCA")))
+                            }
+                        }
+                        WatermelonRowSeparator()
+                        SettingsNavRow(
+                            icon = Icons.AutoMirrored.Filled.OpenInNew,
+                            title = stringResource(R.string.about_sgw_title),
+                            subtitle = stringResource(R.string.about_sgw_sub),
+                        ) {
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://stormgamesworld.ru")))
+                            }
+                        }
+                        WatermelonRowSeparator()
                         SettingsNavRow(
                             icon = Icons.Filled.Info,
                             title = stringResource(R.string.about_privacy_policy),
@@ -1652,20 +2016,14 @@ private fun SettingsScreen(
                         WatermelonRowSeparator()
                         SettingsNavRow(
                             icon = Icons.Filled.Info,
-                            title = stringResource(R.string.about_third_party_licenses),
+                            title = stringResource(R.string.about_credits_title),
                             subtitle = stringResource(R.string.about_third_party_licenses_sub),
                         ) {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(
-                                        Intent.ACTION_VIEW,
-                                        Uri.parse("https://github.com/ReiKatari/STORM_GBCA/blob/main/THIRD_PARTY_LICENSES.md"),
-                                    ),
-                                )
-                            }
+                            showCreditsDialog = true
                         }
                     }
                 }
+            }
             }
 
             Spacer(Modifier.height(16.dp))
@@ -1752,6 +2110,428 @@ private fun SettingsScreen(
             },
             onDismiss = { showDepth3dStrengthChoice = false },
         )
+    }
+
+    if (showPokeMiniPaletteChoice) {
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.pokemini_lcd_palette),
+            icon = Icons.Filled.Palette,
+            options = POKEMINI_PALETTE_RES_IDS.mapIndexed { idx, resId ->
+                StormChoiceOption(title = "$idx - ${stringResource(resId)}")
+            },
+            selectedIndex = cfg.pokeminiPaletteIndex.coerceIn(0, POKEMINI_PALETTE_RES_IDS.lastIndex),
+            onSelect = { idx -> GbcaPrefs.updateCoreConfig { it.copy(pokeminiPaletteIndex = idx) } },
+            onDismiss = { showPokeMiniPaletteChoice = false },
+        )
+    }
+
+    if (showVideoFilterChoice) {
+        val builtinFilters = listOf(
+            NativeCore.FILTER_RGB_SUBPIXEL to R.string.filter_rgb_subpixel,
+            NativeCore.FILTER_LCD_GRID to R.string.filter_lcd_grid,
+            NativeCore.FILTER_SHARP_BILINEAR to R.string.filter_sharp_bilinear,
+            NativeCore.FILTER_CRT_SCANLINES to R.string.filter_crt_scanlines,
+            NativeCore.FILTER_XBRZ_LITE to R.string.filter_xbrz_lite,
+            NativeCore.FILTER_NEAREST to R.string.filter_nearest,
+            NativeCore.FILTER_BILINEAR to R.string.filter_bilinear,
+            NativeCore.FILTER_FSR1 to R.string.filter_fsr1,
+            NativeCore.FILTER_FSR3 to R.string.filter_fsr3,
+        )
+        val isMaxPerf = GbcaPrefs.getEffectiveOptimizationProfile() == NativeCore.OPT_PERFORMANCE
+        val selIdx = builtinFilters.indexOfFirst { it.first == cfg.videoFilter }.coerceAtLeast(0)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.vid_builtin_filter),
+            icon = Icons.Filled.Tune,
+            options = builtinFilters.map { (id, titleRes) ->
+                val disabled = id == NativeCore.FILTER_FSR3 && isMaxPerf
+                StormChoiceOption(
+                    title = stringResource(titleRes),
+                    subtitle = if (disabled) stringResource(R.string.video_interlock_locked_by_max_perf_tag) else null,
+                    enabled = !disabled,
+                )
+            },
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val filterId = builtinFilters.getOrElse(idx) { builtinFilters.first() }.first
+                GbcaPrefs.updateCoreConfig { it.copy(videoFilter = filterId) }
+                ConsoleSystem.entries.forEach { sys ->
+                    GbcaPrefs.updateOverlayProfile(sys) { it.copy(shaderOverlay = filterId, retroArchShaderPath = "") }
+                }
+                runCatching { NativeCore.nativeSetRetroArchShader("") }
+            },
+            onDismiss = { showVideoFilterChoice = false },
+        )
+    }
+
+    if (showUpscalerChoice) {
+        val upscalers = listOf(
+            NativeCore.UPSCALE_NONE to R.string.upscaler_nearest,
+            NativeCore.UPSCALE_XBRZ to R.string.upscaler_xbrz,
+            NativeCore.UPSCALE_SCALE_EPX to R.string.upscaler_scale2x,
+            NativeCore.UPSCALE_MMPX to R.string.upscaler_mmpx,
+            NativeCore.UPSCALE_LCD_HD to R.string.upscaler_lcd_hd,
+            NativeCore.UPSCALE_CRT_HD to R.string.upscaler_crt_hd,
+        )
+        val selIdx = upscalers.indexOfFirst { it.first == cfg.upscaleMode }.coerceAtLeast(0)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.vid_upscaler),
+            icon = Icons.Filled.Tune,
+            options = upscalers.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) },
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val id = upscalers.getOrElse(idx) { upscalers.first() }.first
+                GbcaPrefs.updateCoreConfig {
+                    val sc = if (id != NativeCore.UPSCALE_NONE && it.resolutionScale < 2) 2 else it.resolutionScale
+                    it.copy(upscaleMode = id, resolutionScale = sc)
+                }
+            },
+            onDismiss = { showUpscalerChoice = false },
+        )
+    }
+
+    if (showAudioLatencyChoice) {
+        val latencies = listOf(24, 48, 64, 96)
+        val selIdx = latencies.indexOf(cfg.audioLatencyMs).let { if (it >= 0) it else 1 }
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.aud_latency_title),
+            icon = Icons.Filled.GraphicEq,
+            options = latencies.map { ms -> StormChoiceOption(title = stringResource(R.string.aud_latency_ms_fmt, ms)) },
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosen = latencies.getOrElse(idx) { 48 }
+                GbcaPrefs.updateCoreConfig { it.copy(audioLatencyMs = chosen) }
+            },
+            onDismiss = { showAudioLatencyChoice = false },
+        )
+    }
+
+    if (showAudioInterpChoice) {
+        val interps = listOf<Pair<Int, Int>>(
+            NativeCore.INTERP_NEAREST to R.string.aud_interp_nearest,
+            NativeCore.INTERP_LINEAR to R.string.aud_interp_linear,
+            NativeCore.INTERP_HERMITE to R.string.aud_interp_hermite,
+        )
+        val selIdx = interps.indexOfFirst { it.first == cfg.audioInterpMode }.coerceAtLeast(1)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.aud_interp_title),
+            icon = Icons.Filled.Tune,
+            options = interps.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) },
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosen = interps.getOrElse(idx) { interps[1] }.first
+                GbcaPrefs.updateCoreConfig { it.copy(audioInterpMode = chosen) }
+            },
+            onDismiss = { showAudioInterpChoice = false },
+        )
+    }
+
+    if (showPeriodicSaveChoice) {
+        val intervals = listOf(0, 1, 5, 10)
+        val selIdx = intervals.indexOf(cfg.periodicAutoSaveMin).coerceAtLeast(0)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.save_periodic_title),
+            icon = Icons.Filled.Save,
+            options = intervals.map { m ->
+                val label = if (m == 0) stringResource(R.string.off_label) else stringResource(R.string.save_periodic_min_fmt, m)
+                StormChoiceOption(title = label)
+            },
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosen = intervals.getOrElse(idx) { 0 }
+                GbcaPrefs.updateCoreConfig { it.copy(periodicAutoSaveMin = chosen) }
+            },
+            onDismiss = { showPeriodicSaveChoice = false },
+        )
+    }
+
+    if (showCardStyleChoice) {
+        val styles = listOf(
+            "3d_boxart" to R.string.card_style_3d,
+            "glassmorphism" to R.string.card_style_glass,
+            "flat_minimal" to R.string.card_style_minimal,
+        )
+        val selIdx = styles.indexOfFirst { it.first == AppThemeManager.cardStyleState.value }.coerceAtLeast(1)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.card_style_title),
+            icon = Icons.Filled.Palette,
+            options = styles.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) },
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosen = styles.getOrElse(idx) { styles[1] }.first
+                AppThemeManager.updateCardStyle(context, chosen)
+            },
+            onDismiss = { showCardStyleChoice = false },
+        )
+    }
+
+    if (showDisplayNameChoice) {
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.display_name_mode),
+            icon = Icons.Filled.Folder,
+            options = listOf(
+                StormChoiceOption(title = stringResource(R.string.display_name_file)),
+                StormChoiceOption(title = stringResource(R.string.display_name_header)),
+            ),
+            selectedIndex = cfg.romDisplayNameMode.coerceIn(0, 1),
+            onSelect = { idx -> GbcaPrefs.updateCoreConfig { it.copy(romDisplayNameMode = idx) } },
+            onDismiss = { showDisplayNameChoice = false },
+        )
+    }
+
+    if (showThemeChoice) {
+        val themes = Theme.entries
+        val selIdx = themes.indexOf(AppThemeManager.themeState.value).coerceAtLeast(0)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.themes_title),
+            icon = Icons.Filled.Palette,
+            options = themes.map { t -> StormChoiceOption(title = t.displayName) },
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                themes.getOrNull(idx)?.let { AppThemeManager.updateTheme(context, it) }
+            },
+            onDismiss = { showThemeChoice = false },
+        )
+    }
+
+    if (showLanguageChoice) {
+        val langs = listOf(
+            "system" to "\uD83C\uDF10 ${stringResource(R.string.language_system)}",
+            "en" to "\uD83C\uDDFA\uD83C\uDDF8 English",
+            "ru" to "\uD83C\uDDF7\uD83C\uDDFA Русский",
+            "de" to "\uD83C\uDDE9\uD83C\uDDEA Deutsch",
+            "fr" to "\uD83C\uDDEB\uD83C\uDDF7 Français",
+            "es" to "\uD83C\uDDEA\uD83C\uDDF8 Español",
+            "it" to "\uD83C\uDDEE\uD83C\uDDF9 Italiano",
+            "pt-BR" to "\uD83C\uDDE7\uD83C\uDDF7 Português (BR)",
+            "ja" to "\uD83C\uDDEF\uD83C\uDDF5 日本語",
+            "zh-Hans" to "\uD83C\uDDE8\uD83C\uDDF3 简体中文",
+            "ko" to "\uD83C\uDDF0\uD83C\uDDF7 한국어",
+            "hi" to "\uD83C\uDDEE\uD83C\uDDF3 हिन्दी",
+        )
+        val selIdx = langs.indexOfFirst { it.first == cfg.appLanguage }.coerceAtLeast(0)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.language_title),
+            icon = Icons.Filled.Language,
+            options = langs.map { (_, label) -> StormChoiceOption(title = label) },
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val tag = langs.getOrElse(idx) { langs.first() }.first
+                GbcaPrefs.updateCoreConfig { it.copy(appLanguage = tag) }
+                GbcaPrefs.applyAppLanguage(tag)
+            },
+            onDismiss = { showLanguageChoice = false },
+        )
+    }
+
+    if (showOrientationChoice) {
+        val opts = listOf(
+            AppOrientation.AUTO to R.string.app_orientation_auto,
+            AppOrientation.PORTRAIT to R.string.app_orientation_portrait,
+            AppOrientation.LANDSCAPE to R.string.app_orientation_landscape,
+        )
+        val cur = AppOrientation.fromPrefValue(cfg.appOrientation)
+        val selIdx = opts.indexOfFirst { it.first == cur }.coerceAtLeast(0)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.app_orientation_title),
+            icon = Icons.Filled.AspectRatio,
+            options = opts.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) },
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                opts.getOrNull(idx)?.first?.let { AppOrientationManager.applyAll(it) }
+            },
+            onDismiss = { showOrientationChoice = false },
+        )
+    }
+
+    if (showFpsPositionChoice) {
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.fps_position_title),
+            icon = Icons.Filled.Speed,
+            options = listOf(
+                StormChoiceOption(title = stringResource(R.string.fps_pos_top_left)),
+                StormChoiceOption(title = stringResource(R.string.fps_pos_top_right)),
+                StormChoiceOption(title = stringResource(R.string.fps_pos_bottom_left)),
+                StormChoiceOption(title = stringResource(R.string.fps_pos_bottom_right)),
+            ),
+            selectedIndex = cfg.fpsCounterPosition.coerceIn(0, 3),
+            onSelect = { idx -> GbcaPrefs.updateCoreConfig { it.copy(fpsCounterPosition = idx) } },
+            onDismiss = { showFpsPositionChoice = false },
+        )
+    }
+
+    if (showUpdateChannelChoice) {
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.update_channel_title),
+            icon = Icons.Filled.SystemUpdate,
+            options = listOf(
+                StormChoiceOption(title = stringResource(R.string.update_channel_stable)),
+                StormChoiceOption(title = stringResource(R.string.update_channel_beta)),
+            ),
+            selectedIndex = if (cfg.updateChannel == "beta") 1 else 0,
+            onSelect = { idx ->
+                val ch = if (idx == 1) "beta" else "stable"
+                GbcaPrefs.updateCoreConfig { it.copy(updateChannel = ch) }
+            },
+            onDismiss = { showUpdateChannelChoice = false },
+        )
+    }
+
+    if (showUpdateSourceChoice) {
+        val sources = listOf(
+            "auto" to stringResource(R.string.update_source_auto),
+            "storm" to "STORM GAMES WORLD",
+            "github" to stringResource(R.string.update_source_github),
+        )
+        val selIdx = sources.indexOfFirst { it.first == cfg.updateSourcePref }.coerceAtLeast(0)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.update_source_default),
+            icon = Icons.Filled.SystemUpdate,
+            options = sources.map { (_, label) -> StormChoiceOption(title = label) },
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosen = sources.getOrElse(idx) { sources.first() }.first
+                GbcaPrefs.updateCoreConfig { it.copy(updateSourcePref = chosen) }
+            },
+            onDismiss = { showUpdateSourceChoice = false },
+        )
+    }
+
+    if (showResetAllConfirm) {
+        StormModalDialog(onDismissRequest = { showResetAllConfirm = false }, showBottomBackButton = true, maxWidth = 380.dp) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = colors.surface,
+                modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(18.dp)),
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(Icons.Filled.RestartAlt, contentDescription = null, tint = colors.red, modifier = Modifier.size(34.dp))
+                    Text(
+                        text = stringResource(R.string.reset_all_settings),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 16.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = stringResource(R.string.reset_all_settings_confirm),
+                        color = colors.text2,
+                        fontSize = 13.sp,
+                        textAlign = TextAlign.Center,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(42.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(colors.surface2)
+                                .clickable { showResetAllConfirm = false },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(stringResource(R.string.cancel), color = colors.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(42.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(colors.red)
+                                .clickable {
+                                    GbcaPrefs.resetAllSettings()
+                                    showResetAllConfirm = false
+                                    Toast.makeText(context, context.getString(R.string.reset_all_done), Toast.LENGTH_SHORT).show()
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(stringResource(R.string.confirm), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showCreditsDialog) {
+        val creditsList = listOf(
+            "mGBA" to "MPL-2.0 - Game Boy Advance & GB/GBC emulation core",
+            "SameBoy" to "MIT - High-accuracy Game Boy & Game Boy Color core",
+            "PokeMini" to "GPL-3.0 - Pokemon Mini emulation core",
+            "rcheevos" to "MIT - RetroAchievements runtime & memory evaluation",
+            "Oboe" to "Apache-2.0 - Low-latency Android C++ audio engine",
+            "librashader" to "MPL-2.0/GPL-3.0 - RetroArch .slangp shader runtime",
+            "Coil" to "Apache-2.0 - Asynchronous box art image loading",
+            "Jetpack Compose" to "Apache-2.0 - Declarative Material UI toolkit",
+        )
+        StormModalDialog(onDismissRequest = { showCreditsDialog = false }, showBottomBackButton = true, maxWidth = 460.dp) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = colors.surface,
+                modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(18.dp)),
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = stringResource(R.string.about_credits_title),
+                            color = colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.close),
+                            tint = colors.text2,
+                            modifier = Modifier.size(20.dp).clickable { showCreditsDialog = false },
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        creditsList.forEach { (libName, desc) ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.surface2)
+                                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(libName, color = colors.green, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+                                Text(desc, color = colors.text2, fontSize = 11.5.sp)
+                            }
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.greenDim)
+                            .border(1.dp, colors.greenLine, RoundedCornerShape(10.dp))
+                            .clickable {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(
+                                            Intent.ACTION_VIEW,
+                                            Uri.parse("https://github.com/ReiKatari/STORM_GBCA/blob/main/THIRD_PARTY_LICENSES.md"),
+                                        ),
+                                    )
+                                }
+                            }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(stringResource(R.string.about_third_party_licenses), color = colors.green, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                    }
+                }
+            }
+        }
     }
 
     val hostActivity = remember(context) { context.findComponentActivity() }
@@ -1901,13 +2681,10 @@ private fun SettingsNavRow(
             .padding(horizontal = 14.dp, vertical = 13.dp),
     ) {
         Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background((iconTint ?: colors.green).copy(alpha = 0.16f)),
+            modifier = Modifier.size(44.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = iconTint ?: colors.green, modifier = Modifier.size(19.dp))
+            Icon(icon, contentDescription = null, tint = iconTint ?: colors.accent, modifier = Modifier.size(28.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -1971,6 +2748,9 @@ private fun actionLabelRes(action: PhysicalAction): Int = when (action) {
     PhysicalAction.QUICK_LOAD -> R.string.key_qload
     PhysicalAction.SOLAR_UP -> R.string.key_solar_up
     PhysicalAction.SOLAR_DOWN -> R.string.key_solar_down
+    PhysicalAction.C -> R.string.key_c
+    PhysicalAction.POWER -> R.string.key_power
+    PhysicalAction.SHAKE -> R.string.key_shake
 }
 
 private fun formatSafFolderLabel(

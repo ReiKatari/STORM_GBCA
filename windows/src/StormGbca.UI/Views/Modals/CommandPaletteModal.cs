@@ -86,11 +86,37 @@ public class CommandPaletteModal : AuroraGlassCard
             CloseRequested?.Invoke();
             await StormGbcaUiState.Instance.Library.ScanDirectoriesAsync(StormGbcaUiState.Instance.Settings.RomDirectories);
         }));
+        _actions.Add((AuroraIconKind.ThemePalette, GbcaLoc.T("CmdCycleThemeTitle"), GbcaLoc.T("CmdCycleThemeSub"), () =>
+        {
+            CloseRequested?.Invoke();
+            CycleTheme();
+        }));
         _actions.Add((AuroraIconKind.UpdateRocket, GbcaLoc.T("CmdCheckUpdatesTitle"), GbcaLoc.T("CmdCheckUpdatesSub"), () =>
         {
             CloseRequested?.Invoke();
             StormGbcaUiState.Instance.RequestUpdateCheck(true);
         }));
+    }
+
+    private static void CycleTheme()
+    {
+        string[] themes =
+        [
+            AuroraThemeManager.ThemeMidnight,
+            AuroraThemeManager.ThemeNight,
+            AuroraThemeManager.ThemeDark,
+            AuroraThemeManager.ThemeDay,
+            AuroraThemeManager.ThemeFantasy,
+            AuroraThemeManager.ThemeCyberpunk,
+            AuroraThemeManager.ThemeWarhammer40K,
+            AuroraThemeManager.ThemeElemental,
+            AuroraThemeManager.ThemeStorm
+        ];
+        int idx = Array.IndexOf(themes, AuroraThemeManager.Instance.CurrentTheme.Id);
+        string next = themes[(idx + 1) % themes.Length];
+        AuroraThemeManager.Instance.ApplyTheme(next);
+        StormGbcaUiState.Instance.Settings.Theme = "STORM " + next;
+        StormGbcaUiState.Instance.SaveSettings();
     }
 
     private void FilterActions(string q)

@@ -5,13 +5,13 @@
 <h1 align="center">STORM GBCA</h1>
 
 <p align="center">
-  <strong>Флагманский кроссплатформенный эмулятор Nintendo Game Boy, Game Boy Color и Game Boy Advance для Android и Windows x64 (mGBA + SameBoy + Vulkan 1.1 + RetroArch librashader + 40 аутентичных 3D-скинов + Link Cable / Wireless RFU / Dolphin JoyBus / GB Printer + интерфейс STORM DS Watermelon / AuroraFluid)</strong><br />
-  Версия <code>1.9.9</code> | Платформы: <code>Android (arm64-v8a, armeabi-v7a, x86_64)</code> и <code>Windows x64</code>
+  <strong>Флагманский кроссплатформенный эмулятор Nintendo Game Boy, Game Boy Color, Game Boy Advance, Pokemon Mini, Analogue Pocket (.pocket) и GB Studio для Android и Windows x64 (mGBA + SameBoy + PokeMini + Vulkan 1.1 + RetroArch librashader + 54 аутентичных 3D-скина + 19 стилей кнопок + Link Cable / Wireless RFU / Dolphin JoyBus / GB Printer + интерфейс STORM DS Watermelon / AuroraFluid)</strong><br />
+  Версия <code>2.0.0</code> | Платформы: <code>Android (arm64-v8a, armeabi-v7a, x86_64)</code> и <code>Windows x64</code>
 </p>
 
 <p align="center">
   <a href="https://github.com/ReiKatari/STORM_GBCA">GitHub Repository</a> -
-  <a href="https://github.com/ReiKatari/STORM_GBCA/releases/tag/1.9.9">Релиз STORM GBCA 1.9.9</a> -
+  <a href="https://github.com/ReiKatari/STORM_GBCA/releases/tag/2.0.0">Релиз STORM GBCA 2.0.0</a> -
   <a href="https://stormgamesworld.ru/programs?repo=STORM_GBCA">Страница на STORM GAMES WORLD</a> -
   <a href="PRIVACY_POLICY.md">Политика конфиденциальности (Privacy Policy)</a> -
   <a href="THIRD_PARTY_LICENSES.md">Лицензии и компоненты (Third-Party Licenses)</a>
@@ -21,12 +21,20 @@
 
 ## О проекте
 
-**STORM GBCA** - это современный 100% бесплатный эмулятор с открытым исходным кодом (MPL-2.0, без рекламы, без платных подписок и без телеметрии) для семейства портативных консолей **Nintendo Game Boy (DMG / Pocket / Light / Super Game Boy)**, **Nintendo Game Boy Color (GBC)** и **Nintendo Game Boy Advance (GBA / GBA SP / Game Boy Micro)** для **Android 8.0+ (API 26+)** и **Windows 10/11 (x64)**.
+**STORM GBCA** - это современный 100% бесплатный эмулятор с открытым исходным кодом (MPL-2.0, без рекламы, без платных подписок и без телеметрии) для семейства портативных консолей **Nintendo Game Boy (DMG / Pocket / Light / Super Game Boy)**, **Nintendo Game Boy Color (GBC)**, **Nintendo Game Boy Advance (GBA / GBA SP / Game Boy Micro)**, **Nintendo Pokemon Mini (`.min`)**, **Analogue Pocket (`.pocket`)** и проектов **GB Studio** для **Android 8.0+ (API 26+)** и **Windows 10/11 (x64)**.
 
-Проект выполнен в фирменном визуальном стиле экосистемы **STORM** (единая дизайн-система **Watermelon** на Android и **AuroraFluid** на Windows, полностью повторяющая эргономику **STORM DS** и **STORM 3DS**), открывается мгновенно в истинно полноэкранном режиме без системных панелей и стартовой заставки, полностью очищен от элементов Nintendo DS / 3DS и объединяет мощь ядер **mGBA** и **SameBoy** с поддержкой **Vulkan 1.1**, **шейдеров RetroArch (`.slangp` via `librashader`)**, внутреннего **апскейлинга `1x..4x`**, **40 аутентичных 3D-корпусов консолей**, **раздельных кнопок A/B и быстрых действий с полной настройкой расположения**, **полного сетевого и локального мультиплеера (Link Cable / Wireless RFU / IR / Dolphin JoyBus / GB Printer)** и **живого сканера читов в RAM**.
+Проект выполнен в фирменном визуальном стиле экосистемы **STORM** (единая дизайн-система **Watermelon** на Android и **AuroraFluid** на Windows, полностью повторяющая эргономику **STORM DS** и **STORM 3DS**), открывается мгновенно в истинно полноэкранном режиме без системных панелей и стартовой заставки, полностью очищен от элементов Nintendo DS / 3DS и объединяет мощь ядер **mGBA**, **SameBoy** и **PokeMini** с поддержкой **Vulkan 1.1**, **шейдеров RetroArch (`.slangp` via `librashader`)**, внутреннего **апскейлинга `1x..4x`**, **54 аутентичных 3D-корпусов консолей**, **19 стилей кнопок**, **раздельных кнопок A/B/C и быстрых действий с полной настройкой расположения**, **полного сетевого и локального мультиплеера (Link Cable / Wireless RFU / IR / Dolphin JoyBus / GB Printer)** и **живого сканера читов в RAM**.
 
 ---
 
+## Что нового в версии 2.0.0
+
+- **Нативная поддержка Nintendo Pokemon Mini (`.min`):** интегрировано ядро **PokeMini** (GPL-3.0) со встроенным **FreeBIOS** (внешний BIOS опционален), нативным экраном **`96x64 @ 72 Гц`**, 14 фирменными палитрами LCD, поддержкой EEPROM-сохранений, назначением клавиш **`C` / `Power` / `Shake` (датчик встряски)** в оверлее, меню паузы, физическом вводе и достижениями **RetroAchievements (`RC_CONSOLE_POKEMON_MINI`)**.
+- **Нативная поддержка Analogue Pocket (`.pocket`) и детектор GB Studio:** добавлен аппаратный режим **Analogue Pocket** в **SameBoy** с перестановкой битов регистров `0xFF4E` LCDC и `0xFF41` STAT для `.pocket`-образов, а также автоматическое распознавание ROM движка **GB Studio** (`.gb` / `.gbc` / `.pocket`) с выделенными профилями экрана, оверлея и фильтром библиотеки.
+- **14 новых 3D-корпусов консолей (всего 54) и 5 новых стилей кнопок (всего 19):** добавлены 4 скина **Pokemon Mini** (`Wooper Blue`, `Chikorita Green`, `Smoochum Purple`, `STORM Aurora Mini`), 6 скинов **Analogue Pocket** (`Obsidian Black`, `Classic White`, `Glow in the Dark`, `Transparent Smoke`, `Aluminum Silver`, `STORM Aurora Pocket`), 4 скина **GB Studio** (`DevKit Classic`, `Dark Studio`, `Cartridge Teal`, `STORM Aurora Studio`) и 5 тематических стилей оверлея (`PM Wooper Blue`, `PM Chikorita Leaf`, `Pocket Minimal Black`, `Pocket Smoked Glass`, `GBS Studio Cyan`).
+- **Полный 1:1 паритет UI/меню/настроек/библиотеки/паузы/инспектора/трея/окна со STORM DS и полная 11-язычная локализация:** выровнены разделы настроек (включая `Сохранения и автосохранение`, поиск по настройкам, счётчик FPS и позицию, задержку и интерполяцию звука, сброс всех настроек, копирование диагностики, статистику игрока, случайную игру и редактор раскладки с тестом нажатий и привязкой к сетке) на Android и Windows с 100% переводом на все 11 языков (`en`, `ru`, `de`, `fr`, `es`, `it`, `pt`, `ja`, `zh`, `ko`, `hi`).
+
+---
 ## Что нового в версии 1.9.9
 
 - **100% полная локализация на 11 языков (`ru`, `en`, `de`, `fr`, `es`, `it`, `pt`, `ja`, `zh`, `ko`, `hi`) на Android, Windows и в установщике:** добавлен полный перевод Android на **хинди (`values-b+hi/strings.xml`, `locales_config.xml`)**, переведены все 40 3D-корпусов, 14 стилей кнопок, 13 акцентов, 9 тем, шейдеры, экраны паузы, мультиплеера, RetroAchievements, RAM Finder, Bento-карточки, статус-бар и системные ошибки.
@@ -75,9 +83,11 @@
 
 ## Ключевые особенности и архитектура
 
-### 1. Объединенное нативное ядро: лучшее из лучших эмуляторов GB / GBC / GBA
+### 1. Объединенное нативное ядро: GB / GBC / GBA / Pokemon Mini / Analogue Pocket / GB Studio
 - **Основное ядро - mGBA (`master`, 2026)**: полная совместимость с **GBA, GBC, GB и Super Game Boy**, встроенный HLE BIOS GBA, поддержка архивов `.zip` и `.7z` (включая полную поддержку кириллических/Unicode путей на Windows), автоопределение типов сохранений (`SRAM`, `Flash 64K/128K`, `EEPROM`), `RTC`, `Solar Sensor`, `Gyro`, `Tilt`, `Rumble`, **Dolphin JoyBus (`GBASIODolphin`)** и **Game Boy Printer (`GBPrinter`)**.
-- **Дополнительное высокоточное ядро - SameBoy (`1.0.5`)**: независимый выбор ядра отдельно для **GB** и **GBC**, циклическая точность SM83, 7 режимов аппаратной цветокоррекции LCD, 3 режима фильтра верхних частот (`Off` / `Accurate` / `Remove DC`) и переносимость сохранений.
+- **Дополнительное высокоточное ядро - SameBoy (`1.0.5`)**: независимый выбор ядра отдельно для **GB** и **GBC**, циклическая точность SM83, нативный аппаратный режим **Analogue Pocket (`.pocket`)** с перестановкой битов регистров `0xFF4E` LCDC и `0xFF41` STAT, 7 режимов аппаратной цветокоррекции LCD, 3 режима фильтра верхних частот (`Off` / `Accurate` / `Remove DC`) и переносимость сохранений.
+- **Ядро Nintendo Pokemon Mini - PokeMini (`libretro-master`, GPL-3.0)**: нативная эмуляция `.min` на частоте **`96x64 @ 72 Гц`**, встроенный **FreeBIOS** (внешний BIOS опционален), 14 палитр LCD, сохранения EEPROM, аппаратные кнопки **`C` / `Power` / `Shake` (датчик встряски)** и поддержка достижений RetroAchievements (`RC_CONSOLE_POKEMON_MINI`).
+- **Поддержка движка GB Studio**: автоматическое определение сборок **GB Studio** (`.gb` / `.gbc` / `.pocket`) и выделенное пространство профилей, фильтров и скинов.
 - **Vulkan 1.1 + OpenGL ES 3.2 + RetroArch `librashader`**: полноценное аппаратное ускорение и многопроходные шейдеры `.slangp` в дополнение к встроенному постпроцессору `storm_gbca_lcd.glsl` (по мотивам **SkyEmu**).
 - **Улучшения звука и цвета из NanoBoyAdvance (`phoenix`)**: качественная кубическая/Эрмитова (Hermite) интерполяция звука 48 кГц для GBA DirectSound/MP2K и калиброванные цветовые матрицы экранов AGB-001 / AGS-101.
 - **Низкая задержка и плавность из ares (`148`)**: динамический контроль частоты (**Dynamic Rate Control, DRC**) для идеального звука без щелчков при синхронизации `59.7275 Гц -> 60 Гц` и упреждение кадров (**Run-Ahead `0..2` кадра**).
@@ -88,33 +98,33 @@
   - **Мягкое патчирование на лету (Soft-Patching)**: встроенная поддержка форматов **IPS, IPS32, UPS и BPS**.
   - **Аппаратные датчики и аксессуары**: датчик солнечного света Boktai (`0..10 LUX`), гироскоп и акселерометр, тактильная отдача `Rumble`, часы реального времени (`RTC`), **Game Boy Printer** и рамки **Super Game Boy (`256x224`)**.
 
-### 2. Независимые 3D-скины, темы, экраны, оверлеи и шейдеры отдельно для GB, GBC и GBA
-- **40 фотореалистичных процедурных 3D-корпусов + режим «Без корпуса (Полный экран)»** (единый каталог на Android и Windows: 12 GB + 12 GBC + 16 GBA).
-- **Независимые профили темы, экрана, оверлея и RetroArch-шейдера для GB, GBC и GBA**: для каждой консоли отдельно сохраняются тема интерфейса, пресет экрана (`Внутри 3D-корпуса` / `Максимум` / `Во весь экран 100%` / `Пиксель-в-пиксель` / `Свободная`), размеры/позиция/поворот экрана, независимые портретные и альбомные координаты всех кнопок (`D-Pad`, `A/B`, `SELECT`, `START`, `L/R` и 5 отдельных кнопок быстрых действий), стиль кнопок, шейдер RetroArch `.slangp`, прозрачность, масштаб и виброотклик.
+### 2. Независимые 3D-скины, темы, экраны, оверлеи и шейдеры для 6 систем
+- **54 фотореалистичных процедурных 3D-корпуса + режим «Без корпуса (Полный экран)»** (единый каталог на Android и Windows: 12 GB + 12 GBC + 16 GBA + 4 Pokemon Mini + 6 Analogue Pocket + 4 GB Studio) и **19 стилей кнопок оверлея**.
+- **Независимые профили темы, экрана, оверлея и RetroArch-шейдера для GB, GBC, GBA, Pokemon Mini, Analogue Pocket и GB Studio**: для каждой консоли отдельно сохраняются тема интерфейса, пресет экрана (`Внутри 3D-корпуса` / `Максимум` / `Во весь экран 100%` / `Пиксель-в-пиксель` / `Свободная`), размеры/позиция/поворот экрана, независимые портретные и альбомные координаты всех кнопок (`D-Pad`, `A/B`, `SELECT`, `START`, `L/R` и 5 отдельных кнопок быстрых действий), стиль кнопок, шейдер RetroArch `.slangp`, прозрачность, масштаб и виброотклик.
 
 ---
 
-## Релиз 1.9.9
+## Релиз 2.0.0
 
 | Файл релиза | Назначение | Ключевые возможности |
 | --- | --- | --- |
-| `STORM_GBCA_1.9.9.apk` | Подписанная универсальная сборка для Android 8.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | Единый каталог **STORM GAMES WORLD** (`Game Boy` / `Game Boy Color` / `Game Boy Advance`), точная проверка версий и чистая замена ROM при обновлении, библиотека STORM DS с бейджами по умолчанию и индексом `#` / `0-9` / `A-Z` / `А-Я`, глобальная блокировка ориентации экрана, шейдеры **AMD FSR 1** и **AMD FSR 3** |
-| `STORM_GBCA_1.9.9_Windows.zip` | Портативная сборка для Windows 10/11 (x64) | Автономный `STORM GBCA.exe` + нативное ядро `storm_gbca_core.dll`, единый каталог **STORM GAMES WORLD** и `/translations`, точное сопоставление установленных версий и чистая замена ROM с сохранением сейвов, слотов, `.raprog`, скриншотов и статистики |
-| `STORM_GBCA_1.9.9_Setup.exe` | Установщик для Windows 10/11 (x64) | Эталонный `STORM INSTALLER` (`840x580`, 11 языков, 9 тем, 13 акцентов, Standard/Portable, Drag-and-Drop, подпись `STORM TEAM`), распаковка в `C:\Program Files\STORM GBCA`, создание ярлыков, регистрация в Windows и чистое удаление |
+| `STORM_GBCA_2.0.0.apk` | Подписанная универсальная сборка для Android 8.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | Нативная поддержка **Pokemon Mini (`.min`)**, **Analogue Pocket (`.pocket`)** и **GB Studio**, **54 3D-скина** и **19 стилей кнопок**, полный 1:1 паритет UI/настроек со STORM DS, каталог **STORM GAMES WORLD**, шейдеры **AMD FSR 1/3** и 100% локализация на 11 языков |
+| `STORM_GBCA_2.0.0_Windows.zip` | Портативная сборка для Windows 10/11 (x64) | Автономный `STORM GBCA.exe` + нативное ядро `storm_gbca_core.dll` (`mGBA + SameBoy + PokeMini`), поддержка `.gb/.gbc/.gba/.sgb/.min/.pocket`, инспектор, системный трей, 54 3D-скина, каталог **STORM GAMES WORLD** и живое переключение 11 языков |
+| `STORM_GBCA_2.0.0_Setup.exe` | Установщик для Windows 10/11 (x64) | Эталонный `STORM INSTALLER` (`840x580`, 11 языков, 9 тем, 13 акцентов, Standard/Portable, Drag-and-Drop, подпись `STORM TEAM`), распаковка в `C:\Program Files\STORM GBCA`, создание ярлыков, регистрация в Windows и чистое удаление |
 
 ---
 
 ## Инструкция по использованию и горячие клавиши
 
 ### Быстрый старт (Android и Windows)
-1. Запустите **STORM GBCA** и добавьте папку с ROM в **«Настройки -> Библиотека, обложки и бейджи -> Папки с ROM»** (или откройте отдельный файл кнопкой **«Файл»**; на Windows также поддерживается перетаскивание файлов `.gb`, `.gbc`, `.gba`, `.sgb`, `.zip`, `.7z` прямо в окно программы).
+1. Запустите **STORM GBCA** и добавьте папку с ROM в **«Настройки -> Библиотека, обложки и бейджи -> Папки с ROM»** (или откройте отдельный файл кнопкой **«Файл»**; на Windows также поддерживается перетаскивание файлов `.gb`, `.gbc`, `.gba`, `.sgb`, `.min`, `.pocket`, `.zip`, `.7z` прямо в окно программы).
 2. На главном экране библиотеки по умолчанию отображаются информационные **бейджи** (регион, платформа, перевод RUS, RA, аппаратные модули, обновления) и правый индекс быстрого перехода (`#`, `0-9`, `A-Z`, `А-Я`); обложки и состав бейджей можно настроить в **«Настройки -> Библиотека, обложки и бейджи»**, а блокировку ориентации экрана (`Авто` / `Всегда вертикально` / `Всегда горизонтально`) - в общих настройках.
-3. Настройте **отдельные 3D-скин, тему, стиль кнопок, шейдер RetroArch и раскладку** для **GB**, **GBC** и **GBA** в **«Настройки -> Управление, экраны и 3D-скины»** или прямо из игрового меню паузы.
+3. Настройте **отдельные 3D-скин, тему, стиль кнопок, шейдер RetroArch и раскладку** для **GB**, **GBC**, **GBA**, **Pokemon Mini**, **Analogue Pocket** и **GB Studio** в **«Настройки -> Управление, экраны и 3D-скины»** или прямо из игрового меню паузы.
 4. Для переназначения физического геймпада и клавиатуры откройте **«Настройки -> Управление, экраны и 3D-скины -> Физический геймпад и клавиши»**.
 5. Для сетевой игры по Wi-Fi / LAN, подключения **GBA Wireless Adapter (RFU)**, **GBC IR**, **Dolphin GameCube JoyBus** или **Game Boy Printer** откройте **«Настройки -> Сетевая и локальная игра»**.
 
 ### Горячие клавиши (Windows)
-- **Управление**: Стрелки / `WASD` (D-Pad), `Z` / `J` (B), `X` / `K` (A), `A` / `Q` (L), `S` / `E` (R), `Enter` (Start), `Backspace` (Select) + полная поддержка геймпадов **XInput** с виброотдачей.
+- **Управление**: Стрелки / `WASD` (D-Pad), `Z` / `J` (B), `X` / `K` (A), `C` (кнопка `C` Pokemon Mini), `A` / `Q` (L), `S` / `E` (R), `Enter` (Start), `Backspace` (Select), клавиши `Power` и `Shake` (датчик встряски Pokemon Mini) + полная поддержка геймпадов **XInput** с виброотдачей.
 - **`Ctrl+K`** - Быстрый поиск и запуск игры
 - **`Esc`** - Открыть / закрыть меню паузы
 - **`F5` / `F8`** - Быстрое сохранение / Быстрая загрузка
@@ -154,9 +164,9 @@ dotnet publish windows/src/StormGbca.Desktop/StormGbca.Desktop.csproj -c Release
 ./gradlew :app:assembleRelease --max-workers=3 -Dorg.gradle.priority=low
 ```
 Готовые артефакты релиза сохраняются в папку `releases/`:
-- `releases/STORM_GBCA_1.9.9.apk`
-- `releases/STORM_GBCA_1.9.9_Windows.zip`
-- `releases/STORM_GBCA_1.9.9_Setup.exe`
+- `releases/STORM_GBCA_2.0.0.apk`
+- `releases/STORM_GBCA_2.0.0_Windows.zip`
+- `releases/STORM_GBCA_2.0.0_Setup.exe`
 
 ---
 
@@ -165,7 +175,8 @@ dotnet publish windows/src/StormGbca.Desktop/StormGbca.Desktop.csproj -c Release
 Проект **STORM GBCA** создан благодаря выдающейся работе авторов и сообществ следующих открытых проектов:
 
 - **[mGBA](https://github.com/mgba-emu/mgba)** (**endrift** и участники проекта) - основное высокоскоростное и точное ядро эмуляции Nintendo Game Boy, Game Boy Color, Super Game Boy и Game Boy Advance, поддержка Dolphin JoyBus и Game Boy Printer.
-- **[SameBoy](https://github.com/LIJI32/SameBoy)** (**Lior Halphon / LIJI32**) - дополнительное высокоточное ядро для GB/GBC/SGB, эталонные 7 режимов цветокоррекции LCD и 3-режимный фильтр верхних частот аудио.
+- **[SameBoy](https://github.com/LIJI32/SameBoy)** (**Lior Halphon / LIJI32**) - дополнительное высокоточное ядро для GB/GBC/SGB и **Analogue Pocket (`.pocket`)**, эталонные 7 режимов цветокоррекции LCD и 3-режимный фильтр верхних частот аудио.
+- **[PokeMini](https://github.com/libretro/PokeMini)** (**JustBurn** и участники libretro) - ядро эмуляции **Nintendo Pokemon Mini** (`.min`, `96x64 @ 72 Гц`, FreeBIOS, EEPROM, датчик встряски, GPL-3.0).
 - **[librashader](https://github.com/SnowflakePowered/librashader)** (**Ronny Chan / SnowflakePowered**) - высокопроизводительный кросс-API движок шейдеров RetroArch `.slangp` для OpenGL ES 3 и Vulkan.
 - **[SkyEmu](https://github.com/skylersaleh/SkyEmu)** (**Skyler Saleh**) - архитектура единого LCD/субпиксельного шейдера с гостингом и концепция 64-байтного XOR дельта-сжатия буфера перемотки назад.
 - **[NanoBoyAdvance (`phoenix`)](https://codeberg.org/nba-emu/NanoBoyAdvance)** (**fleroviux**) - референс высококачественной интерполяции GBA-аудио (MP2K / DirectSound) и цветовых матриц LCD AGB-001 / AGS-101.
@@ -183,4 +194,4 @@ dotnet publish windows/src/StormGbca.Desktop/StormGbca.Desktop.csproj -c Release
 
 - **Монетизация:** STORM GBCA полностью бесплатен и распространяется с открытым исходным кодом (**MPL-2.0**) без платных версий, встроенных покупок, подписок, рекламы и телеметрии.
 - **Политика конфиденциальности:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) (ноль телеметрии, хранение только локальных файлов и токена RA при явном входе, подробная таблица всех необязательных внешних подключений и прав GDPR).
-- **Сторонние лицензии:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) (полный перечень версий, лицензий и исходных репозиториев mGBA, SameBoy, rcheevos, librashader, Oboe, Avalonia UI, SkiaSharp и библиотек Android).
+- **Сторонние лицензии:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) (полный перечень версий, лицензий и исходных репозиториев mGBA, SameBoy, PokeMini, rcheevos, librashader, Oboe, Avalonia UI, SkiaSharp и библиотек Android).

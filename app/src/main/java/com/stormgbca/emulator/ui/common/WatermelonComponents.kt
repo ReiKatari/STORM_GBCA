@@ -145,7 +145,24 @@ fun WatermelonSectionLabel(
         fontSize = 10.sp,
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 0.8.sp,
-        modifier = modifier.padding(start = 2.dp, top = 18.dp, bottom = 8.dp),
+        modifier = modifier.padding(start = 2.dp, top = 20.dp, bottom = 9.dp),
+    )
+}
+
+@Composable
+fun StormSettingsSectionHeader(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    val colors = watermelon
+    Text(
+        text = text,
+        color = colors.accent,
+        fontFamily = SpaceGrotesk,
+        fontSize = 12.5.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 0.4.sp,
+        modifier = modifier.padding(start = 2.dp, top = 20.dp, bottom = 9.dp),
     )
 }
 
@@ -740,3 +757,20 @@ fun StormSettingsChoiceDialog(
         }
     }
 }
+
+val POKEMINI_PALETTE_RES_IDS: List<Int> = listOf(
+    R.string.pm_palette_0,
+    R.string.pm_palette_1,
+    R.string.pm_palette_2,
+    R.string.pm_palette_3,
+    R.string.pm_palette_4,
+    R.string.pm_palette_5,
+    R.string.pm_palette_6,
+    R.string.pm_palette_7,
+    R.string.pm_palette_8,
+    R.string.pm_palette_9,
+    R.string.pm_palette_10,
+    R.string.pm_palette_11,
+    R.string.pm_palette_12,
+    R.string.pm_palette_13,
+)

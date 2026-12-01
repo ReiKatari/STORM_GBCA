@@ -206,7 +206,7 @@ public class AchievementsView : ScrollViewer
             Cursor = new Cursor(StandardCursorType.Hand)
         };
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
-        g.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformShortName, StormGbcaUiState.GetPlatformBadgeColor(rom.Platform), true));
+        g.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformShortName, BentoRomCard.GetPlatformBadgeColor(rom.Platform), true));
 
         var info = new StackPanel { Spacing = 2, Margin = new Thickness(10, 0), VerticalAlignment = VerticalAlignment.Center };
         info.Children.Add(new TextBlock { Text = rom.GetDisplayTitle(), FontSize = 12.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, TextWrapping = TextWrapping.Wrap });
@@ -220,6 +220,12 @@ public class AchievementsView : ScrollViewer
         Grid.SetColumn(openLbl, 2);
 
         row.Child = g;
+        row.PointerEntered += (_, _) =>
+        {
+            row.Background = StormThemeBrushes.HoverSurface;
+            AuroraTactileFeedbackService.Instance.PlayHoverTick();
+        };
+        row.PointerExited += (_, _) => row.Background = StormThemeBrushes.RowSurface;
         row.PointerPressed += (_, _) =>
         {
             AuroraTactileFeedbackService.Instance.PlayClick();
@@ -405,6 +411,8 @@ public class AchievementsView : ScrollViewer
                 col.Children.Add(new TextBlock { Text = $"#{lb.Id}  {lb.Title} ({lb.Format})", FontSize = 12, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText });
                 col.Children.Add(new TextBlock { Text = lb.Description, FontSize = 11, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
                 card.Child = col;
+                card.PointerEntered += (_, _) => card.Background = StormThemeBrushes.HoverSurface;
+                card.PointerExited += (_, _) => card.Background = StormThemeBrushes.RowSurface;
                 _selectedGameStack.Children.Add(card);
             }
             return;
@@ -445,6 +453,8 @@ public class AchievementsView : ScrollViewer
             Grid.SetColumn(right, 1);
 
             card.Child = g;
+            card.PointerEntered += (_, _) => card.Background = StormThemeBrushes.HoverSurface;
+            card.PointerExited += (_, _) => card.Background = StormThemeBrushes.RowSurface;
             _selectedGameStack.Children.Add(card);
         }
     }

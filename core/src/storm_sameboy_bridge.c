@@ -25,6 +25,7 @@ struct StormSameboyHandle {
     int collect_audio;
     float rumble_amp;
     int skip_boot;
+    int analogue_pocket_mode;
     char bios_gb[512];
     char bios_gbc[512];
     char bios_sgb[512];
@@ -63,7 +64,7 @@ static void sb_log_cb(GB_gameboy_t* gb, const char* string, GB_log_attributes_t 
 static void sb_boot_rom_cb(GB_gameboy_t* gb, GB_boot_rom_t type) {
     struct StormSameboyHandle* h = (struct StormSameboyHandle*)GB_get_user_data(gb);
     const char* path = NULL;
-    if (h && !h->skip_boot) {
+    if (h && !h->skip_boot && !h->analogue_pocket_mode) {
         switch (type) {
             case GB_BOOT_ROM_DMG_0:
             case GB_BOOT_ROM_DMG:
@@ -156,12 +157,14 @@ int storm_sb_load_rom_buffer(StormSameboyHandle* h, const uint8_t* data, size_t 
     if (!h || !h->gb || !data || size < 0x150) return -1;
     GB_load_rom_from_buffer(h->gb, data, size);
     GB_reset(h->gb);
+    GB_set_analogue_pocket_mode(h->gb, h->analogue_pocket_mode != 0);
     return 0;
 }
 
 void storm_sb_reset(StormSameboyHandle* h) {
     if (!h || !h->gb) return;
     GB_reset(h->gb);
+    GB_set_analogue_pocket_mode(h->gb, h->analogue_pocket_mode != 0);
 }
 
 void storm_sb_set_keys(StormSameboyHandle* h, uint32_t storm_key_mask) {
@@ -259,6 +262,12 @@ void storm_sb_set_border_mode(StormSameboyHandle* h, int sgb_borders) {
 void storm_sb_set_accelerometer(StormSameboyHandle* h, float x, float y) {
     if (!h || !h->gb) return;
     GB_set_accelerometer_values(h->gb, (double)x, (double)y);
+}
+
+void storm_sb_set_analogue_pocket_mode(StormSameboyHandle* h, int enabled) {
+    if (!h || !h->gb) return;
+    h->analogue_pocket_mode = enabled ? 1 : 0;
+    GB_set_analogue_pocket_mode(h->gb, enabled != 0);
 }
 
 float storm_sb_get_rumble(const StormSameboyHandle* h) {

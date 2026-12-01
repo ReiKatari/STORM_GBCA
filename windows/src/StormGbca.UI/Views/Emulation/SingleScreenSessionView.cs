@@ -4,6 +4,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -50,14 +51,21 @@ public class SingleScreenSessionView : Grid
     private readonly Button _psBtn;
     private readonly TextBlock _exLabel;
     private readonly Button _exBtn;
+    private readonly TextBlock _shakeLabel;
+    private readonly Button _shakeBtn;
     private readonly List<TextBlock> _collapsibleHudLabels = [];
     private readonly Grid _stageHost;
     private readonly Image _chassisImage;
     private readonly SkiaLcdViewportControl _lcdViewport;
     private readonly Image _overlayImage;
+    private readonly Border _fpsHudOverlay;
+    private readonly TextBlock _fpsHudText;
+    private readonly Border _fsExitBanner;
+    private readonly TextBlock _fsExitBannerLabel;
     private readonly Gbca3DBootOverlay _bootSplash;
     private readonly EmulationPauseOverlay _pauseOverlay;
     private readonly DispatcherTimer _uiTimer;
+    private readonly DispatcherTimer _shakePulseTimer;
     private bool _fgLoopActive;
     private bool _fgLoopScheduled;
 
@@ -93,6 +101,7 @@ public class SingleScreenSessionView : Grid
     private List<OverlayHitbox> _hitboxes = [];
     private uint _keyboardMask;
     private uint _pointerOverlayMask;
+    private uint _hudShakeMask;
     private int _activeSlot;
     private bool _isPointerDownOnOverlay;
 
@@ -135,6 +144,13 @@ public class SingleScreenSessionView : Grid
         _ffBtn = ffPair.Btn;
         _ffText = ffPair.Label;
         actionsWrap.Children.Add(ffPair.Btn);
+
+        var shakeBtn = CreateHudPill(AuroraIconKind.Slot2Motion, GbcaLoc.T("HudShakeBtn"), Color.Parse("#3B82F6"), TriggerPokemonMiniShake);
+        _shakeBtn = shakeBtn.Btn;
+        _shakeLabel = shakeBtn.Label;
+        _shakeBtn.IsVisible = false;
+        _collapsibleHudLabels.Add(shakeBtn.Label);
+        actionsWrap.Children.Add(shakeBtn.Btn);
 
         var fsBtn = CreateHudPill(AuroraIconKind.FullScreenExpand, GbcaLoc.T("HudFullscreenBtn"), Color.Parse("#06B6D4"), () => StormGbcaUiState.Instance.RequestToggleFullscreen());
         _fsBtn = fsBtn.Btn;
@@ -217,6 +233,69 @@ public class SingleScreenSessionView : Grid
         _stageHost.Children.Add(_chassisImage);
         _stageHost.Children.Add(_lcdViewport);
         _stageHost.Children.Add(_overlayImage);
+
+        // Toggleable FPS / Frame-Time HUD Overlay (F3 + Settings.ShowFpsOverlay)
+        _fpsHudText = new TextBlock
+        {
+            Text = "59.7 FPS  |  16.7 ms",
+            FontSize = 11.5,
+            FontWeight = FontWeight.Bold,
+            FontFamily = new FontFamily("Consolas, Cascadia Mono, monospace"),
+            Foreground = new SolidColorBrush(Color.Parse("#38BDF8"))
+        };
+        _fpsHudOverlay = new Border
+        {
+            IsVisible = StormGbcaUiState.Instance.Settings.ShowFpsOverlay,
+            IsHitTestVisible = false,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(14, 14, 0, 0),
+            Padding = new Thickness(10, 5),
+            CornerRadius = new CornerRadius(8),
+            Background = new SolidColorBrush(Color.FromArgb(205, 10, 14, 24)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(95, 56, 189, 248)),
+            BorderThickness = new Thickness(1),
+            Child = _fpsHudText
+        };
+        _stageHost.Children.Add(_fpsHudOverlay);
+
+        // Fullscreen Top-Center Hover-Reveal Exit Banner (STORM DS Parity #15)
+        _fsExitBannerLabel = new TextBlock
+        {
+            Text = GbcaLoc.T("HudExitFullscreenBanner"),
+            FontSize = 12,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = Brushes.White,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        var fsExitRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+        fsExitRow.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.FullScreenExpand, Size = 14, VerticalAlignment = VerticalAlignment.Center });
+        fsExitRow.Children.Add(_fsExitBannerLabel);
+        _fsExitBanner = new Border
+        {
+            IsVisible = false,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, 12, 0, 0),
+            Padding = new Thickness(16, 8),
+            CornerRadius = new CornerRadius(10),
+            Background = new SolidColorBrush(Color.FromArgb(232, 12, 16, 28)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(140, 56, 189, 248)),
+            BorderThickness = new Thickness(1),
+            Cursor = new Cursor(StandardCursorType.Hand),
+            Child = fsExitRow
+        };
+        _fsExitBanner.PointerPressed += (_, e) =>
+        {
+            e.Handled = true;
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            _fsExitBanner.IsVisible = false;
+            StormGbcaUiState.Instance.RequestToggleFullscreen();
+        };
+        _stageHost.Children.Add(_fsExitBanner);
+
+        _stageHost.AddHandler(PointerMovedEvent, OnStagePointerMoved, RoutingStrategies.Tunnel);
+        _stageHost.PointerExited += (_, _) => _fsExitBanner.IsVisible = false;
 
         // Live RetroAchievements HUD Layer
         var raHudLayer = new Grid { IsHitTestVisible = false, Margin = new Thickness(14) };
@@ -367,11 +446,20 @@ public class SingleScreenSessionView : Grid
         _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
         _uiTimer.Tick += OnUiTick;
 
+        _shakePulseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(220) };
+        _shakePulseTimer.Tick += (_, _) =>
+        {
+            _shakePulseTimer.Stop();
+            _hudShakeMask = 0;
+            PushMasks();
+        };
+
         StormGbcaUiState.Instance.EmulationStarted += OnEmulationStarted;
         StormGbcaUiState.Instance.EmulationStopped += OnEmulationStopped;
         GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(RefreshLocalization);
         StormGbcaUiState.Instance.SettingsSaved += () => Dispatcher.UIThread.Post(() =>
         {
+            _fpsHudOverlay.IsVisible = StormGbcaUiState.Instance.Settings.ShowFpsOverlay;
             UpdateHardcoreHudButtons();
             EnsureFrameGenLoop();
         });
@@ -383,6 +471,7 @@ public class SingleScreenSessionView : Grid
         StormGbcaUiState.Instance.FullscreenChanged += fs =>
         {
             _hudBar.IsVisible = !fs;
+            if (!fs) _fsExitBanner.IsVisible = false;
             InvalidateStageVisuals(force: true);
         };
 
@@ -403,6 +492,8 @@ public class SingleScreenSessionView : Grid
         {
             _keyboardMask = 0;
             _pointerOverlayMask = 0;
+            _hudShakeMask = 0;
+            _shakePulseTimer.Stop();
             PushMasks();
         };
     }
@@ -412,6 +503,11 @@ public class SingleScreenSessionView : Grid
         _pauseOverlay.IsVisible = false;
         _keyboardMask = 0;
         _pointerOverlayMask = 0;
+        _hudShakeMask = 0;
+        _shakePulseTimer.Stop();
+        _shakeBtn.IsVisible = rom.Platform == StormPlatform.PokemonMini;
+        _fpsHudOverlay.IsVisible = StormGbcaUiState.Instance.Settings.ShowFpsOverlay;
+        _fsExitBanner.IsVisible = false;
         UpdateFastForwardLabel();
         _raBannerCard.IsVisible = false;
         _raToastCard.IsVisible = false;
@@ -422,11 +518,14 @@ public class SingleScreenSessionView : Grid
         InvalidateStageVisuals(force: true);
         if (StormGbcaUiState.Instance.Settings.Show3DBootSplash)
         {
-            string coreName = rom.Platform == StormPlatform.Gba
-                ? StormGbcaUiState.Instance.Settings.PreferredCoreGba.ToString()
-                : (rom.Platform == StormPlatform.Gbc
-                    ? StormGbcaUiState.Instance.Settings.PreferredCoreGbc.ToString()
-                    : StormGbcaUiState.Instance.Settings.PreferredCoreGb.ToString());
+            string coreName = rom.Platform switch
+            {
+                StormPlatform.Gba => StormGbcaUiState.Instance.Settings.PreferredCoreGba.ToString(),
+                StormPlatform.Gbc => StormGbcaUiState.Instance.Settings.PreferredCoreGbc.ToString(),
+                StormPlatform.PokemonMini => "PokeMini",
+                StormPlatform.Pocket => "SameBoy AP",
+                _ => StormGbcaUiState.Instance.Settings.PreferredCoreGb.ToString(),
+            };
             _bootSplash.PlayForPlatform(rom.Platform, coreName);
         }
         if (!_uiTimer.IsEnabled) _uiTimer.Start();
@@ -439,6 +538,10 @@ public class SingleScreenSessionView : Grid
         _fgLoopActive = false;
         _fgLoopScheduled = false;
         _uiTimer.Stop();
+        _shakePulseTimer.Stop();
+        _hudShakeMask = 0;
+        _fsExitBanner.IsVisible = false;
+        _fpsHudOverlay.IsVisible = false;
         _lcdViewport.ResetHistory();
         _raBannerTimer.Stop();
         _raToastTimer.Stop();
@@ -483,6 +586,9 @@ public class SingleScreenSessionView : Grid
         ToolTip.SetTip(_psBtn, _psLabel.Text);
         _exLabel.Text = GbcaLoc.T("HudExitBtn");
         ToolTip.SetTip(_exBtn, _exLabel.Text);
+        _shakeLabel.Text = GbcaLoc.T("HudShakeBtn");
+        ToolTip.SetTip(_shakeBtn, _shakeLabel.Text);
+        _fsExitBannerLabel.Text = GbcaLoc.T("HudExitFullscreenBanner");
         UpdateHardcoreHudButtons();
     }
 
@@ -605,7 +711,7 @@ public class SingleScreenSessionView : Grid
         }
 
         uint gpMask = emu.Gamepad.PollButtonMask(out _, out _);
-        uint visualMask = _keyboardMask | _pointerOverlayMask | gpMask;
+        uint visualMask = _keyboardMask | _pointerOverlayMask | _hudShakeMask | gpMask;
         if (visualMask != _lastOverlayMask)
         {
             _lastOverlayMask = visualMask;
@@ -618,6 +724,10 @@ public class SingleScreenSessionView : Grid
             string rumbleTxt = metrics.RumbleIntensity > 0.05f ? GbcaLoc.T("HudRumbleSuffix") : string.Empty;
             string fgTxt = StormGbcaUiState.Instance.Settings.FrameGeneration ? " | FG 120" : string.Empty;
             _statsText.Text = $"{metrics.MeasuredFps:0.0} FPS{fgTxt} | {metrics.ActiveCore} ({metrics.Width}x{metrics.Height}){rumbleTxt}";
+            if (_fpsHudOverlay.IsVisible)
+            {
+                _fpsHudText.Text = $"{metrics.MeasuredFps:0.0} FPS{fgTxt}  |  {metrics.FrameTimeMs:0.0} ms  |  {metrics.ActiveCore}";
+            }
         }
     }
 
@@ -718,9 +828,10 @@ public class SingleScreenSessionView : Grid
         var settings = StormGbcaUiState.Instance.Settings;
         var plat = StormGbcaUiState.Instance.Emulator.ActivePlatform;
         if (plat == StormPlatform.None) plat = StormPlatform.Gba;
+        _shakeBtn.IsVisible = plat == StormPlatform.PokemonMini;
 
-        int natW = _lcdW > 0 ? _lcdW : (plat == StormPlatform.Gba ? 240 : 160);
-        int natH = _lcdH > 0 ? _lcdH : (plat == StormPlatform.Gba ? 160 : 144);
+        int natW = _lcdW > 0 ? _lcdW : (plat == StormPlatform.Gba ? 240 : (plat == StormPlatform.PokemonMini ? 96 : 160));
+        int natH = _lcdH > 0 ? _lcdH : (plat == StormPlatform.Gba ? 160 : (plat == StormPlatform.PokemonMini ? 64 : 144));
 
         var palette = GbcaConsoleSkinRenderer.ResolvePalette(plat, settings);
         _skinLabel.Text = palette.DisplayName == "None" ? GbcaLoc.T("SkinNoneLabel") : palette.DisplayName;
@@ -757,7 +868,7 @@ public class SingleScreenSessionView : Grid
         if (force || ovKey != _lastOverlayKey)
         {
             _lastOverlayKey = ovKey;
-            _hitboxes = GbcaOverlayRenderer.ComputeHitboxes(w, h, prof);
+            _hitboxes = GbcaOverlayRenderer.ComputeHitboxes(w, h, prof, plat);
             RefreshOverlayBitmapOnly(_lastOverlayMask == uint.MaxValue ? 0 : _lastOverlayMask);
         }
     }
@@ -821,28 +932,85 @@ public class SingleScreenSessionView : Grid
         }
     }
 
+    private void OnStagePointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (!StormGbcaUiState.Instance.IsFullscreen)
+        {
+            if (_fsExitBanner.IsVisible) _fsExitBanner.IsVisible = false;
+            return;
+        }
+
+        Point pos = e.GetPosition(_stageHost);
+        if (pos.Y <= 54)
+        {
+            if (!_fsExitBanner.IsVisible) _fsExitBanner.IsVisible = true;
+        }
+        else if (pos.Y > 74 && _fsExitBanner.IsVisible)
+        {
+            _fsExitBanner.IsVisible = false;
+        }
+    }
+
     private void PushMasks()
     {
         StormGbcaUiState.Instance.Emulator.SetKeyboardMask(_keyboardMask);
-        StormGbcaUiState.Instance.Emulator.SetOverlayMask(_pointerOverlayMask);
+        StormGbcaUiState.Instance.Emulator.SetOverlayMask(_pointerOverlayMask | _hudShakeMask);
+    }
+
+    private void TriggerPokemonMiniShake()
+    {
+        _hudShakeMask = (uint)StormKeyMask.Shake;
+        PushMasks();
+        _shakePulseTimer.Stop();
+        _shakePulseTimer.Start();
+        Focus();
     }
 
     private void OnViewKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape)
+        if (e.Source is TextBox || TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is TextBox)
+        {
+            return;
+        }
+
+        var settings = StormGbcaUiState.Instance.Settings;
+        if (e.Key == Key.Escape || MatchesBindingOrDefault(e.Key, settings.KeyBindings, "Pause", Key.P))
         {
             TogglePauseMenu();
             e.Handled = true;
             return;
         }
-        if (_pauseOverlay.IsVisible || e.Source is TextBox || TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is TextBox)
+        if (_pauseOverlay.IsVisible)
         {
             return;
         }
-        var settings = StormGbcaUiState.Instance.Settings;
+
+        if (MatchesBindingOrDefault(e.Key, settings.KeyBindings, "ShowFps", Key.F3))
+        {
+            settings.ShowFpsOverlay = !settings.ShowFpsOverlay;
+            _fpsHudOverlay.IsVisible = settings.ShowFpsOverlay;
+            StormGbcaUiState.Instance.SaveSettings();
+            StormGbcaUiState.Instance.NotifyStatus(GbcaLoc.T(settings.ShowFpsOverlay ? "HudFpsOverlayOn" : "HudFpsOverlayOff"));
+            e.Handled = true;
+            return;
+        }
         if (MatchesBindingOrDefault(e.Key, settings.KeyBindings, "QuickSave", Key.F5))
         {
             PerformQuickSave(_activeSlot);
+            e.Handled = true;
+            return;
+        }
+        if (MatchesBindingOrDefault(e.Key, settings.KeyBindings, "SlotPrev", Key.F6))
+        {
+            _activeSlot = (_activeSlot + GbcaEmulatorSession.SavestateSlotCount - 1) % GbcaEmulatorSession.SavestateSlotCount;
+            StormGbcaUiState.Instance.NotifyStatus(GbcaLoc.Format("HudSlotSelectedFmt", _activeSlot + 1));
+            e.Handled = true;
+            return;
+        }
+        if (MatchesBindingOrDefault(e.Key, settings.KeyBindings, "SlotNext", Key.F7))
+        {
+            _activeSlot = (_activeSlot + 1) % GbcaEmulatorSession.SavestateSlotCount;
+            StormGbcaUiState.Instance.NotifyStatus(GbcaLoc.Format("HudSlotSelectedFmt", _activeSlot + 1));
             e.Handled = true;
             return;
         }
@@ -852,14 +1020,50 @@ public class SingleScreenSessionView : Grid
             e.Handled = true;
             return;
         }
-        if (e.Key == Key.F12)
+        if (MatchesBindingOrDefault(e.Key, settings.KeyBindings, "Reset", Key.F9))
+        {
+            StormGbcaUiState.Instance.Emulator.Reset();
+            e.Handled = true;
+            return;
+        }
+        if (MatchesBindingOrDefault(e.Key, settings.KeyBindings, "Screenshot", Key.F12))
         {
             TakeScreenshot();
             e.Handled = true;
             return;
         }
+        if (MatchesBindingOrDefault(e.Key, settings.KeyBindings, "Mute", Key.M))
+        {
+            settings.AudioMuted = !settings.AudioMuted;
+            StormGbcaUiState.Instance.SaveSettings();
+            StormGbcaUiState.Instance.NotifyStatus(GbcaLoc.T(settings.AudioMuted ? "HudAudioMuted" : "HudAudioUnmuted"));
+            e.Handled = true;
+            return;
+        }
+        if (MatchesBinding(e.Key, settings.KeyBindings, "VolumeUp") ||
+            ((e.KeyModifiers & KeyModifiers.Control) == 0 && e.Key is Key.VolumeUp or Key.OemPlus or Key.Add))
+        {
+            settings.MasterVolume = Math.Clamp((float)Math.Round(settings.MasterVolume + 0.1f, 2), 0.0f, 2.0f);
+            settings.AudioMuted = false;
+            StormGbcaUiState.Instance.SaveSettings();
+            StormGbcaUiState.Instance.NotifyStatus(GbcaLoc.Format("HudVolumeFmt", (int)Math.Round(settings.MasterVolume * 100)));
+            e.Handled = true;
+            return;
+        }
+        if (MatchesBinding(e.Key, settings.KeyBindings, "VolumeDown") ||
+            ((e.KeyModifiers & KeyModifiers.Control) == 0 && e.Key is Key.VolumeDown or Key.OemMinus or Key.Subtract))
+        {
+            settings.MasterVolume = Math.Clamp((float)Math.Round(settings.MasterVolume - 0.1f, 2), 0.0f, 2.0f);
+            StormGbcaUiState.Instance.SaveSettings();
+            StormGbcaUiState.Instance.NotifyStatus(GbcaLoc.Format("HudVolumeFmt", (int)Math.Round(settings.MasterVolume * 100)));
+            e.Handled = true;
+            return;
+        }
 
-        if (MatchesBinding(e.Key, settings.KeyBindings, "FastForward"))
+        bool isPmShakeKey = StormGbcaUiState.Instance.Emulator.ActivePlatform == StormPlatform.PokemonMini &&
+                            MatchesBinding(e.Key, settings.KeyBindings, "Shake");
+
+        if (!isPmShakeKey && MatchesBinding(e.Key, settings.KeyBindings, "FastForward"))
         {
             var emu = StormGbcaUiState.Instance.Emulator;
             if (!emu.IsFastForward)
@@ -893,7 +1097,10 @@ public class SingleScreenSessionView : Grid
             return;
         }
         var settings = StormGbcaUiState.Instance.Settings;
-        if (MatchesBinding(e.Key, settings.KeyBindings, "FastForward"))
+        bool isPmShakeKey = StormGbcaUiState.Instance.Emulator.ActivePlatform == StormPlatform.PokemonMini &&
+                            MatchesBinding(e.Key, settings.KeyBindings, "Shake");
+
+        if (!isPmShakeKey && MatchesBinding(e.Key, settings.KeyBindings, "FastForward"))
         {
             StormGbcaUiState.Instance.Emulator.SetFastForward(false, 1.0f);
             UpdateFastForwardLabel();
@@ -934,10 +1141,13 @@ public class SingleScreenSessionView : Grid
         if (MatchesBinding(key, map, "Right")) return (uint)StormKeyMask.Right;
         if (MatchesBinding(key, map, "A")) return (uint)StormKeyMask.A;
         if (MatchesBinding(key, map, "B")) return (uint)StormKeyMask.B;
+        if (MatchesBinding(key, map, "C")) return (uint)StormKeyMask.C;
         if (MatchesBinding(key, map, "L")) return (uint)StormKeyMask.L;
         if (MatchesBinding(key, map, "R")) return (uint)StormKeyMask.R;
         if (MatchesBinding(key, map, "Start")) return (uint)StormKeyMask.Start;
         if (MatchesBinding(key, map, "Select")) return (uint)StormKeyMask.Select;
+        if (MatchesBinding(key, map, "Power")) return (uint)StormKeyMask.Power;
+        if (MatchesBinding(key, map, "Shake")) return (uint)StormKeyMask.Shake;
         return 0;
     }
 
@@ -954,6 +1164,21 @@ public class SingleScreenSessionView : Grid
         {
             int n = Enum.GetValues<GbcConsoleSkin>().Length;
             s.GbcConsoleSkin = (GbcConsoleSkin)(((int)s.GbcConsoleSkin + 1) % n);
+        }
+        else if (plat == StormPlatform.PokemonMini)
+        {
+            int n = Enum.GetValues<PokemonMiniConsoleSkin>().Length;
+            s.PokemonMiniConsoleSkin = (PokemonMiniConsoleSkin)(((int)s.PokemonMiniConsoleSkin + 1) % n);
+        }
+        else if (plat == StormPlatform.Pocket)
+        {
+            int n = Enum.GetValues<PocketConsoleSkin>().Length;
+            s.PocketConsoleSkin = (PocketConsoleSkin)(((int)s.PocketConsoleSkin + 1) % n);
+        }
+        else if (plat == StormPlatform.GbStudio)
+        {
+            int n = Enum.GetValues<GbStudioConsoleSkin>().Length;
+            s.GbStudioConsoleSkin = (GbStudioConsoleSkin)(((int)s.GbStudioConsoleSkin + 1) % n);
         }
         else
         {

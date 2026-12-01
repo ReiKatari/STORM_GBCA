@@ -84,6 +84,10 @@
                 <data android:pathPattern=".*\\.GBA" />
                 <data android:pathPattern=".*\\.sgb" />
                 <data android:pathPattern=".*\\.SGB" />
+                <data android:pathPattern=".*\\.min" />
+                <data android:pathPattern=".*\\.MIN" />
+                <data android:pathPattern=".*\\.pocket" />
+                <data android:pathPattern=".*\\.POCKET" />
             </intent-filter>
         </activity>
 

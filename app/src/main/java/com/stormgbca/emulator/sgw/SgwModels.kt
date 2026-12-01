@@ -29,6 +29,9 @@ enum class SgwPlatform(val platformId: Int, val label: String) {
             ConsoleSystem.GB -> GB
             ConsoleSystem.GBC -> GBC
             ConsoleSystem.GBA -> GBA
+            ConsoleSystem.POKEMON_MINI -> GB
+            ConsoleSystem.POCKET -> GBC
+            ConsoleSystem.GB_STUDIO -> GBC
         }
 
         fun fromNativePlatform(platform: Int): SgwPlatform = when (platform) {

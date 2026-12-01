@@ -53,13 +53,13 @@ public class CustomTitleBar : Grid
         {
             Orientation = Orientation.Horizontal,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(14, 0, 16, 0),
+            Margin = new Thickness(14, 0, 14, 0),
             Spacing = 6
         };
 
         titleStack.Children.Add(new AuroraVectorIcon
         {
-            Kind = AuroraIconKind.RomCartridge,
+            Kind = AuroraIconKind.LibraryGrid,
             Size = 18,
             VerticalAlignment = VerticalAlignment.Center
         });
@@ -107,8 +107,8 @@ public class CustomTitleBar : Grid
         _fpsText = new TextBlock
         {
             Text = GbcaLoc.T("StatusReady"),
-            FontSize = 11,
-            FontWeight = FontWeight.SemiBold,
+            FontSize = 10.5,
+            FontWeight = FontWeight.Medium,
             VerticalAlignment = VerticalAlignment.Center
         };
         _fpsPill = CreateCustomPill(AuroraIconKind.SpeedGauge, _fpsText, Color.Parse("#06B6D4"));
@@ -122,6 +122,7 @@ public class CustomTitleBar : Grid
             VerticalAlignment = VerticalAlignment.Center
         };
         _themePill = CreateCustomPill(AuroraIconKind.ThemePalette, _themeLabelText, Color.Parse("#A855F7"));
+        _themePill.Tag = "Interactive";
         _themePill.Cursor = new Cursor(StandardCursorType.Hand);
         _themePill.PointerPressed += (_, e) =>
         {
@@ -134,10 +135,20 @@ public class CustomTitleBar : Grid
         SetColumn(badgesStack, 1);
         Children.Add(badgesStack);
 
+        var dragArea = new Border
+        {
+            Background = Brushes.Transparent,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch
+        };
+        SetColumn(dragArea, 2);
+        Children.Add(dragArea);
+
         var winControls = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            VerticalAlignment = VerticalAlignment.Stretch
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(8, 0, 0, 0)
         };
 
         (_minBtn, _minIcon) = CreateWindowControlButton(AuroraIconKind.WindowMinimize, () =>
@@ -230,6 +241,13 @@ public class CustomTitleBar : Grid
 
     private bool IsInteractiveSource(Visual? source)
     {
+        Visual? cur = source;
+        while (cur != null && cur != this)
+        {
+            if (cur is Button) return true;
+            if (cur is Border b && Equals(b.Tag, "Interactive")) return true;
+            cur = cur.GetVisualParent();
+        }
         return IsDescendantOrSelf(source, _themePill)
             || IsDescendantOrSelf(source, _minBtn)
             || IsDescendantOrSelf(source, _maxBtn)
@@ -267,15 +285,13 @@ public class CustomTitleBar : Grid
         _themeLabelText.Text = theme.DisplayName;
         _themeLabelText.Foreground = StormThemeBrushes.PrimaryText;
         _coreText.Foreground = StormThemeBrushes.PrimaryText;
-        _fpsText.Foreground = theme.IsDark
-            ? new SolidColorBrush(Color.Parse("#22D3EE"))
-            : new SolidColorBrush(Color.Parse("#0369A1"));
+        _fpsText.Foreground = StormThemeBrushes.PrimaryText;
         _titleBrand.Foreground = StormThemeBrushes.Accent;
         _versionLabel.Foreground = StormThemeBrushes.SecondaryText;
 
-        UpdatePillChrome(_corePill, Color.Parse("#10B981"), theme.IsDark);
-        UpdatePillChrome(_fpsPill, Color.Parse("#06B6D4"), theme.IsDark);
-        UpdatePillChrome(_themePill, Color.Parse("#A855F7"), theme.IsDark);
+        UpdatePillChrome(_corePill, Color.Parse("#10B981"));
+        UpdatePillChrome(_fpsPill, Color.Parse("#06B6D4"));
+        UpdatePillChrome(_themePill, Color.Parse("#A855F7"));
 
         var captionHover = new SolidColorBrush(theme.IsDark ? Color.Parse("#22FFFFFF") : Color.Parse("#16000000"));
         var captionPressed = new SolidColorBrush(theme.IsDark ? Color.Parse("#33FFFFFF") : Color.Parse("#24000000"));
@@ -288,10 +304,10 @@ public class CustomTitleBar : Grid
         _closeIcon.CustomColorOverride = _isCloseHovered ? Brushes.White : null;
     }
 
-    private static void UpdatePillChrome(Border pill, Color accent, bool isDark)
+    private static void UpdatePillChrome(Border pill, Color accent)
     {
-        pill.Background = new SolidColorBrush(Color.FromArgb(isDark ? (byte)35 : (byte)24, accent.R, accent.G, accent.B));
-        pill.BorderBrush = new SolidColorBrush(Color.FromArgb(isDark ? (byte)90 : (byte)115, accent.R, accent.G, accent.B));
+        pill.Background = StormThemeBrushes.BadgeFill(accent);
+        pill.BorderBrush = StormThemeBrushes.BadgeBorder(accent);
     }
 
     private static void ApplyCaptionButtonBrushes(Button btn, IBrush hover, IBrush pressed)
@@ -405,9 +421,8 @@ public class CustomTitleBar : Grid
         var icon = new AuroraVectorIcon { Kind = iconKind, Size = 12 };
         var btn = new Button
         {
-            Width = 46,
-            Height = 42,
-            VerticalAlignment = VerticalAlignment.Stretch,
+            Width = 42,
+            Height = 32,
             Padding = new Thickness(0),
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),

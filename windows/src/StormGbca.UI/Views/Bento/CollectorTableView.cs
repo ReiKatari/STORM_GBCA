@@ -28,6 +28,8 @@ public class CollectorTableView : Border
     private readonly List<(GbcaRomRecord Rom, Grid Row, List<Border> AllCells, List<TextBlock> BodyTexts, List<Control> SecondaryCols)> _rows = [];
     private bool _isNarrow;
 
+    public Func<IReadOnlyList<GbcaRomRecord>>? CustomRomProvider { get; set; }
+
     public CollectorTableView()
     {
         BorderThickness = new Thickness(1);
@@ -152,10 +154,11 @@ public class CollectorTableView : Border
             Dispatcher.UIThread.Post(() => UpdateSelectionVisual(selected));
             return;
         }
+        var selBrush = new SolidColorBrush(Color.FromArgb(60, 56, 189, 248));
         foreach (var item in _rows)
         {
             bool isSel = selected != null && string.Equals(selected.FilePath, item.Rom.FilePath, StringComparison.OrdinalIgnoreCase);
-            item.Row.Background = isSel ? StormThemeBrushes.HoverSurface : Brushes.Transparent;
+            item.Row.Background = isSel ? selBrush : Brushes.Transparent;
         }
     }
 
@@ -189,21 +192,22 @@ public class CollectorTableView : Border
         }
         _rowsStack.Children.Clear();
         _rows.Clear();
-        var roms = StormGbcaUiState.Instance.GetFilteredRoms();
+        var roms = CustomRomProvider != null ? CustomRomProvider() : StormGbcaUiState.Instance.GetFilteredRoms();
         var selected = StormGbcaUiState.Instance.SelectedRom;
         string cols = _isNarrow ? NarrowColumns : WideColumns;
         var subtle = StormThemeBrushes.SubtleBorder;
         var bodyText = StormThemeBrushes.BodyText;
+        var selBrush = new SolidColorBrush(Color.FromArgb(60, 56, 189, 248));
 
         foreach (var rom in roms)
         {
             bool isSel = string.Equals(selected?.FilePath, rom.FilePath, StringComparison.OrdinalIgnoreCase);
-            Color platColor = StormGbcaUiState.GetPlatformBadgeColor(rom.Platform);
+            Color platColor = BentoRomCard.GetPlatformBadgeColor(rom.Platform);
 
             var row = new Grid
             {
-                Height = 42,
-                Background = isSel ? StormThemeBrushes.HoverSurface : Brushes.Transparent,
+                Height = 48,
+                Background = isSel ? selBrush : Brushes.Transparent,
                 Cursor = new Cursor(StandardCursorType.Hand),
                 ColumnDefinitions = new ColumnDefinitions(cols)
             };
@@ -249,6 +253,20 @@ public class CollectorTableView : Border
 
             row.Children.Add(CreateDataCell(rom.LastPlayedUtc.HasValue ? $"{rom.LastPlayedUtc.Value.ToLocalTime():dd.MM.yyyy HH:mm}" : "-", 7, subtle, bodyText, allCells, bodyTexts));
 
+            row.PointerEntered += (_, _) =>
+            {
+                if (!string.Equals(StormGbcaUiState.Instance.SelectedRom?.FilePath, rom.FilePath, StringComparison.OrdinalIgnoreCase))
+                {
+                    row.Background = StormThemeBrushes.HoverSurface;
+                }
+            };
+            row.PointerExited += (_, _) =>
+            {
+                if (!string.Equals(StormGbcaUiState.Instance.SelectedRom?.FilePath, rom.FilePath, StringComparison.OrdinalIgnoreCase))
+                {
+                    row.Background = Brushes.Transparent;
+                }
+            };
             row.PointerPressed += (_, _) =>
             {
                 AuroraTactileFeedbackService.Instance.PlayClick();

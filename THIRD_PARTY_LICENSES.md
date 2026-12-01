@@ -1,6 +1,6 @@
 # Third-Party Licenses & Open-Source Attributions - STORM GBCA
 
-**STORM GBCA (version 1.9.2)** is distributed under the **Mozilla Public License Version 2.0 (MPL-2.0)**. See [LICENSE](LICENSE) for the full project license notice.
+**STORM GBCA (version 2.0.0)** original code is distributed under the **Mozilla Public License Version 2.0 (MPL-2.0)** and incorporates open-source emulation cores including **PokeMini (GPL-3.0)**. See [LICENSE](LICENSE) and [`core/third_party/pokemini/LICENSE`](core/third_party/pokemini/LICENSE) for full license terms.
 
 ---
 
@@ -24,15 +24,16 @@
 | **zlib** (bundled in mGBA) | 1.3.2 | **zlib License** | Jean-loup Gailly & Mark Adler | https://github.com/madler/zlib |
 | **LZMA SDK** (bundled in mGBA) | 19.00 | **Public Domain** | Igor Pavlov | https://7-zip.org/sdk.html |
 | **SameBoy** | 1.0.5 | **MIT (Expat)** | Lior Halphon (LIJI32) | https://github.com/LIJI32/SameBoy |
+| **PokeMini** (Nintendo Pokemon Mini) | libretro-master | **GPL-3.0** | JustBurn & libretro contributors | https://github.com/libretro/PokeMini |
 | **rcheevos** | 12.5.0 | **MIT** | RetroAchievements.org (Jamiras & contributors) | https://github.com/RetroAchievements/rcheevos |
 | **librashader** | 0.8+ | **MPL-2.0 / MIT** | Ronny Chan (SnowflakePowered) | https://github.com/SnowflakePowered/librashader |
 | **Google Oboe** | 1.11.2 | **Apache-2.0** | Google LLC | https://github.com/google/oboe |
 | **AMD FidelityFX FSR (EASU / RCAS)** | 1.0 | **MIT** | Advanced Micro Devices, Inc. | https://github.com/GPUOpen-Effects/FidelityFX-FSR |
 
-### MPL-2.0 Source Availability Notice (mGBA & librashader)
+### MPL-2.0 & GPL-3.0 Source Availability Notice (mGBA, PokeMini & librashader)
 
-In compliance with **MPL-2.0 Section 3.2**:
-- The complete source code of **mGBA** (including bundled `zlib` and `LZMA SDK`), along with all modifications and CMake build scripts used by STORM GBCA, is included directly in this public repository under [`core/third_party/mgba`](core/third_party/mgba).
+In compliance with **MPL-2.0 Section 3.2** and **GPL-3.0 Sections 4-6**:
+- The complete source code of **mGBA** (including bundled `zlib` and `LZMA SDK`) and **PokeMini** (including FreeBIOS), along with all modifications and CMake build scripts used by STORM GBCA, is included directly in this public repository under [`core/third_party/mgba`](core/third_party/mgba) and [`core/third_party/pokemini`](core/third_party/pokemini).
 - For **librashader**, the MIT C integration headers (`librashader.h`, `librashader_ld.h`) are vendored in [`core/third_party/librashader`](core/third_party/librashader), and the complete upstream source code for the prebuilt Android `liblibrashader.so` binaries (MPL-2.0 / MIT) is publicly available at https://github.com/SnowflakePowered/librashader.
 - All original STORM GBCA core wrapper code (`core/src/`, `core/include/`) is also licensed under **MPL-2.0**.
 - Our GPU shaders across Android (OpenGL ES 3.2, Vulkan, `.slangp`) and Windows (`SkiaSharp` SkSL) implement the MIT-licensed AMD FidelityFX FSR 1.0 EASU/RCAS algorithm alongside original STORM GBCA **MPL-2.0** temporal accumulation and optical-flow passes.
@@ -83,4 +84,5 @@ The following open-source projects served as technical references and inspiratio
 - **ares** (ISC - https://github.com/ares-emulator/ares) - Dynamic Rate Control (DRC) audio synchronization and Run-Ahead latency reduction concepts.
 - **Standard Public DMG / GBC / SGB LCD Palettes** - Classic monochrome DMG olive, Pocket, Light, GBC, and SGB public color palette definitions implemented independently in C (`storm_gbca_core`).
 - **VisualBoyAdvance-M, MesenCE, GBE+** - Cheat format specifications and peripheral documentation.
+- **GBDK-2020 & GB Studio** (MIT - https://github.com/gbdk-2020/gbdk-2020 , https://github.com/chrismaltby/gb-studio) - Open-source Analogue Pocket (`.pocket`) hardware register specification and GB Studio ROM engine metadata reference.
 - **Libretro Thumbnails** (https://github.com/libretro-thumbnails) - Optional public cover art repository (fetched via GitHub Raw and jsDelivr CDN mirrors).

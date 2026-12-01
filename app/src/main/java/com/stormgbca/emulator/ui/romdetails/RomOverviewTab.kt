@@ -93,6 +93,7 @@ import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.WatermelonColors
 import com.stormgbca.emulator.ui.theme.WatermelonMono
 import com.stormgbca.emulator.ui.theme.watermelon
+import ru.stormgames.gbca.NativeCore
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -188,26 +189,22 @@ fun RomDetailsCompactTopBar(
                 Spacer(Modifier.width(8.dp))
                 Box(
                     modifier = Modifier
+                        .size(34.dp)
+                        .shadow(6.dp, RoundedCornerShape(10.dp), spotColor = colors.redGlow)
                         .clip(RoundedCornerShape(10.dp))
                         .background(colors.red)
-                        .bouncingClickable(onClick = onLaunchRom)
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .bouncingClickable(onClick = onLaunchRom),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
-                        Text(
-                            text = stringResource(R.string.play).uppercase(),
-                            color = Color.White,
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Filled.PlayArrow,
+                        contentDescription = stringResource(R.string.play),
+                        tint = Color.White,
+                        modifier = Modifier.size(19.dp),
+                    )
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
     }
 }
 
@@ -439,6 +436,18 @@ private fun HeroShowcaseCard(
                             text = rom.platformLabel,
                             accent = platformCoverPillColor(rom.platform),
                         )
+                        if (rom.isAnaloguePocket && rom.platform != NativeCore.PLATFORM_POCKET) {
+                            StormCoverPlatformPill(
+                                text = "POCKET",
+                                accent = platformCoverPillColor(NativeCore.PLATFORM_POCKET),
+                            )
+                        }
+                        if (rom.isGbStudio && rom.platform != NativeCore.PLATFORM_GB_STUDIO) {
+                            StormCoverPlatformPill(
+                                text = "GB STUDIO",
+                                accent = platformCoverPillColor(NativeCore.PLATFORM_GB_STUDIO),
+                            )
+                        }
                         RegionBadge(flag = regFlag, code = regCode)
                         if (versionLabel.isNotBlank()) {
                             StormColorPill(
@@ -639,14 +648,29 @@ private fun RomTechPassportCard(
     val solarLabel = stringResource(R.string.hw_solar)
     val gyroLabel = stringResource(R.string.hw_gyro)
     val tiltLabel = stringResource(R.string.hw_tilt)
-    val hwSummary = remember(rom.hwFlags, rtcLabel, rumbleLabel, solarLabel, gyroLabel, tiltLabel) {
+    val hwSummary = remember(rom.hwFlags, rom.isGbStudio, rom.isAnaloguePocket, rtcLabel, rumbleLabel, solarLabel, gyroLabel, tiltLabel) {
         buildList {
             if (rom.hasRtc) add(rtcLabel)
             if (rom.hasRumble) add(rumbleLabel)
             if (rom.hasSolar) add(solarLabel)
             if (rom.hasGyro) add(gyroLabel)
             if (rom.hasTilt) add(tiltLabel)
+            if ((rom.hwFlags and NativeCore.HW_SHOCK) != 0) add("Shock")
+            if (rom.isAnaloguePocket) add("Analogue Pocket")
+            if (rom.isGbStudio) add("GB Studio")
         }.joinToString(", ")
+    }
+    val platformFullSpec = remember(rom.platform, rom.platformLabel) {
+        when (rom.platform) {
+            NativeCore.PLATFORM_GB -> "Game Boy"
+            NativeCore.PLATFORM_GBC -> "Game Boy Color"
+            NativeCore.PLATFORM_GBA -> "Game Boy Advance"
+            NativeCore.PLATFORM_SGB -> "Super Game Boy"
+            NativeCore.PLATFORM_POKEMON_MINI -> "Pokemon Mini"
+            NativeCore.PLATFORM_POCKET -> "Analogue Pocket"
+            NativeCore.PLATFORM_GB_STUDIO -> "GB Studio"
+            else -> rom.platformLabel
+        }
     }
 
     Column(
@@ -691,7 +715,7 @@ private fun RomTechPassportCard(
         AnimatedVisibility(visible = expanded) {
             Column(modifier = Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    RomInfoChip(stringResource(R.string.v870_rom_header_platform), rom.platformLabel, Modifier.weight(1f))
+                    RomInfoChip(stringResource(R.string.v870_rom_header_platform), platformFullSpec, Modifier.weight(1f))
                     RomInfoChip(stringResource(R.string.v870_rom_header_format), rom.fileExtension, Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {

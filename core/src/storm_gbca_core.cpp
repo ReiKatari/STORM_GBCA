@@ -2,6 +2,7 @@
 #include "storm_internal.hpp"
 #include "storm_multiplayer.hpp"
 #include "storm_sameboy_bridge.h"
+#include "storm_pokemini_bridge.h"
 
 extern "C" {
 #include <mgba/core/core.h>
@@ -111,7 +112,8 @@ static bool load_rom_from_path_or_archive(const char* path, std::vector<uint8_t>
             for (struct VDirEntry* ent = dir->listNext(dir); ent; ent = dir->listNext(dir)) {
                 const char* ename = ent->name(ent);
                 std::string eext = to_lower_ext(ename);
-                if (eext == ".gba" || eext == ".gb" || eext == ".gbc" || eext == ".sgb" || eext == ".bin") {
+                if (eext == ".gba" || eext == ".gb" || eext == ".gbc" || eext == ".sgb" ||
+                    eext == ".min" || eext == ".pocket" || eext == ".bin") {
                     struct VFile* vf = dir->openFile(dir, ename, O_RDONLY);
                     if (vf) {
                         ssize_t sz = vf->size(vf);
@@ -168,16 +170,59 @@ static bool load_rom_from_path_or_archive(const char* path, std::vector<uint8_t>
     return false;
 }
 
+static const uint8_t kAnaloguePocketLogo[48] = {
+    0x01, 0x10, 0xCE, 0xEF, 0x00, 0x00, 0x44, 0xAA, 0x00, 0x74, 0x00, 0x18, 0x11, 0x95, 0x00, 0x34,
+    0x00, 0x1A, 0x00, 0xD5, 0x00, 0x22, 0x00, 0x69, 0x6F, 0xF6, 0xF7, 0x73, 0x09, 0x90, 0xE1, 0x10,
+    0x44, 0x40, 0x9A, 0x90, 0xD5, 0xD0, 0x44, 0x30, 0xA9, 0x21, 0x5D, 0x48, 0x22, 0xE0, 0xF8, 0x60
+};
+
+static const uint8_t kNintendoLogoHeader[48] = {
+    0xCE, 0xED, 0x66, 0x66, 0xCC, 0x0D, 0x00, 0x0B, 0x03, 0x73, 0x00, 0x83, 0x00, 0x0C, 0x00, 0x0D,
+    0x00, 0x08, 0x11, 0x1F, 0x88, 0x89, 0x00, 0x0E, 0xDC, 0xCC, 0x6E, 0xE6, 0xDD, 0xDD, 0xD9, 0x99,
+    0xBB, 0xBB, 0x67, 0x63, 0x6E, 0x0E, 0xEC, 0xCC, 0xDD, 0xDC, 0x99, 0x9F, 0xBB, 0xB9, 0x33, 0x3E
+};
+
+static bool is_analogue_pocket_header(const uint8_t* data, size_t size) {
+    return size >= 0x150 && std::memcmp(data + 0x0104, kAnaloguePocketLogo, sizeof(kAnaloguePocketLogo)) == 0;
+}
+
+static bool is_pokemon_mini_header(const uint8_t* data, size_t size) {
+    return size > 0x21B8 && data[0x2100] == 'M' && data[0x2101] == 'N';
+}
+
+static bool is_gb_studio_rom(const uint8_t* data, size_t size) {
+    if (size < 0x4000) return false;
+    if (std::memcmp(data + 0x0104, kNintendoLogoHeader, sizeof(kNintendoLogoHeader)) != 0) return false;
+    if (std::memcmp(data + 0x0134, "GBSTUDIO", 8) == 0) return true;
+    uint8_t cart = data[0x0147];
+    bool gbs_mbc = (cart == 0x10 || cart == 0x13 || cart == 0x19 || cart == 0x1B || cart == 0x1E);
+    if (!gbs_mbc) return false;
+    size_t scan_end = std::min<size_t>(size, 0x0300);
+    for (size_t i = 0x0100; i + 2 < scan_end; ++i) {
+        if (data[i] == 0x31 && data[i + 1] == 0x00 && data[i + 2] == 0xDF) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static int detect_platform_from_buffer(const uint8_t* data, size_t size, const char* name_hint) {
     std::string ext = to_lower_ext(name_hint);
+    if (ext == ".min" || is_pokemon_mini_header(data, size)) return STORM_PLATFORM_POKEMON_MINI;
+    if (ext == ".pocket" || is_analogue_pocket_header(data, size)) return STORM_PLATFORM_POCKET;
     if (ext == ".gba") return STORM_PLATFORM_GBA;
-    if (ext == ".gbc") return STORM_PLATFORM_GBC;
-    if (ext == ".sgb") return STORM_PLATFORM_SGB;
 
     // Check GBA header: ARM branch at 0x00 (byte 3 == 0xEA) and fixed 0x96 at 0xB2
     if (size >= 0xC0 && data[0xB2] == 0x96 && data[3] == 0xEA) {
         return STORM_PLATFORM_GBA;
     }
+
+    if (size >= 0x150 && (ext == ".gb" || ext == ".gbc" || ext.empty())) {
+        if (is_gb_studio_rom(data, size)) return STORM_PLATFORM_GB_STUDIO;
+    }
+
+    if (ext == ".gbc") return STORM_PLATFORM_GBC;
+    if (ext == ".sgb") return STORM_PLATFORM_SGB;
 
     // Check GB/GBC header at 0x104..0x14F
     if (size >= 0x150) {
@@ -258,6 +303,23 @@ static void fill_rom_info_from_buffer(const uint8_t* data, size_t size, const ch
         if (std::strncmp(out->game_code, "V49", 3) == 0) {
             out->hw_flags |= STORM_HW_RUMBLE;
         }
+    } else if (plat == STORM_PLATFORM_POKEMON_MINI && size >= 0x21B8) {
+        for (size_t i = 0; i < 12; ++i) {
+            char c = static_cast<char>(data[0x21AC + i]);
+            out->title[i] = (c >= 0x20 && c < 0x7F) ? c : '\0';
+        }
+        out->title[12] = '\0';
+        for (size_t i = 0; i < 4; ++i) {
+            char c = static_cast<char>(data[0x21A8 + i]);
+            out->game_code[i] = (c >= 0x20 && c < 0x7F) ? c : '\0';
+        }
+        out->game_code[4] = '\0';
+        char rc = out->game_code[3];
+        if (rc == 'J') snprintf(out->region, sizeof(out->region), "Japan");
+        else if (rc == 'E') snprintf(out->region, sizeof(out->region), "USA");
+        else if (rc == 'P') snprintf(out->region, sizeof(out->region), "Europe");
+        else snprintf(out->region, sizeof(out->region), "World");
+        out->hw_flags |= STORM_HW_RTC | STORM_HW_RUMBLE | STORM_HW_SHOCK;
     } else if (size >= 0x150) {
         size_t tlen = (data[0x143] & 0x80) ? 11 : 15;
         for (size_t i = 0; i < tlen; ++i) {
@@ -274,6 +336,11 @@ static void fill_rom_info_from_buffer(const uint8_t* data, size_t size, const ch
         }
         if (data[0x146] == 0x03 && data[0x14B] == 0x33) {
             out->hw_flags |= STORM_HW_SGB;
+        }
+        if (plat == STORM_PLATFORM_POCKET) {
+            out->hw_flags |= STORM_HW_ANALOGUE_POCKET | STORM_HW_GB_STUDIO;
+        } else if (plat == STORM_PLATFORM_GB_STUDIO) {
+            out->hw_flags |= STORM_HW_GB_STUDIO;
         }
         uint8_t cart_type = data[0x147];
         if (cart_type == 0x0F || cart_type == 0x10) out->hw_flags |= STORM_HW_RTC;
@@ -366,6 +433,7 @@ struct StormGbcaContext {
 
     bool rom_loaded = false;
     bool using_sameboy = false;
+    bool using_pokemini = false;
 
     // mGBA backend
     struct mCore* mgba = nullptr;
@@ -381,6 +449,9 @@ struct StormGbcaContext {
 
     // SameBoy backend
     StormSameboyHandle* sb = nullptr;
+
+    // PokeMini backend
+    StormPokeminiHandle* pm = nullptr;
 
     // Peripherals
     StormRotationPeriph rot_periph{};
@@ -578,6 +649,12 @@ static void apply_sameboy_config(StormGbcaContext* ctx) {
     storm_sb_set_dmg_palette(ctx->sb, bg);
 }
 
+static void apply_pokemini_config(StormGbcaContext* ctx) {
+    if (!ctx->pm) return;
+    storm_pm_set_palette(ctx->pm, ctx->cfg.pokemini_palette_index);
+    storm_pm_set_lcd_filter(ctx->pm, ctx->cfg.video_filter);
+}
+
 static void rebuild_cheats_on_core(StormGbcaContext* ctx) {
     if (!ctx->rom_loaded) return;
     if (!ctx->using_sameboy && ctx->mgba && ctx->mgba->cheatDevice) {
@@ -625,8 +702,13 @@ static void unload_active_cores(StormGbcaContext* ctx) {
         storm_sb_destroy(ctx->sb);
         ctx->sb = nullptr;
     }
+    if (ctx->pm) {
+        storm_pm_destroy(ctx->pm);
+        ctx->pm = nullptr;
+    }
     ctx->rom_loaded = false;
     ctx->using_sameboy = false;
+    ctx->using_pokemini = false;
     ctx->video_pp.reset();
     ctx->audio_dsp.reset();
     ctx->rewind.reset();
@@ -642,24 +724,64 @@ static int init_core_with_loaded_rom(StormGbcaContext* ctx) {
                                            ctx->rom_virtual_name.c_str());
     if (plat == STORM_PLATFORM_NONE) return -1;
 
-    bool want_sameboy = false;
-    if (plat == STORM_PLATFORM_GB || plat == STORM_PLATFORM_SGB) {
-        want_sameboy = (ctx->cfg.preferred_core_gb == STORM_CORE_SAMEBOY);
-    } else if (plat == STORM_PLATFORM_GBC) {
-        want_sameboy = (ctx->cfg.preferred_core_gbc == STORM_CORE_SAMEBOY);
+    if (plat == STORM_PLATFORM_POKEMON_MINI) {
+        ctx->pm = storm_pm_create(ctx->cfg.bios_min_path, ctx->cfg.pokemini_palette_index, 0);
+        if (!ctx->pm) return -1;
+        if (storm_pm_load_rom_buffer(ctx->pm, ctx->rom_data.data(), ctx->rom_data.size()) != 0) {
+            storm_pm_destroy(ctx->pm);
+            ctx->pm = nullptr;
+            return -1;
+        }
+        apply_pokemini_config(ctx);
+        ctx->using_pokemini = true;
+        ctx->using_sameboy = false;
+        ctx->rom_loaded = true;
+        fill_rom_info_from_buffer(ctx->rom_data.data(), ctx->rom_data.size(),
+                                  ctx->rom_virtual_name.c_str(), "PokeMini", &ctx->rom_info);
+        ctx->rewind.configure(ctx->cfg.rewind_enabled != 0 && !ctx->hardcore_mode,
+                              ctx->cfg.rewind_buffer_mb,
+                              ctx->cfg.rewind_interval);
+        ctx->rewind.reset();
+        ctx->audio_dsp.reset();
+        ctx->video_pp.reset();
+        return 0;
+    }
+
+    const bool header_is_cgb = (ctx->rom_data.size() >= 0x150) && ((ctx->rom_data[0x143] & 0x80) != 0);
+    const bool header_is_sgb = (ctx->rom_data.size() >= 0x150) && (ctx->rom_data[0x146] == 0x03 && ctx->rom_data[0x14B] == 0x33);
+    const bool is_pocket = (plat == STORM_PLATFORM_POCKET);
+
+    bool want_sameboy = is_pocket;
+    if (!is_pocket) {
+        if (plat == STORM_PLATFORM_GB || plat == STORM_PLATFORM_SGB) {
+            want_sameboy = (ctx->cfg.preferred_core_gb == STORM_CORE_SAMEBOY);
+        } else if (plat == STORM_PLATFORM_GBC) {
+            want_sameboy = (ctx->cfg.preferred_core_gbc == STORM_CORE_SAMEBOY);
+        } else if (plat == STORM_PLATFORM_GB_STUDIO) {
+            want_sameboy = header_is_cgb
+                ? (ctx->cfg.preferred_core_gbc == STORM_CORE_SAMEBOY)
+                : (ctx->cfg.preferred_core_gb == STORM_CORE_SAMEBOY);
+        }
     }
 
     if (want_sameboy) {
         int model = ctx->cfg.gb_model;
         if (model == STORM_GB_MODEL_AUTO) {
-            if (plat == STORM_PLATFORM_GBC) model = STORM_GB_MODEL_CGB;
-            else if (plat == STORM_PLATFORM_SGB) model = STORM_GB_MODEL_SGB;
-            else model = STORM_GB_MODEL_DMG;
+            if (plat == STORM_PLATFORM_GBC || ((is_pocket || plat == STORM_PLATFORM_GB_STUDIO) && header_is_cgb)) {
+                model = STORM_GB_MODEL_CGB;
+            } else if (plat == STORM_PLATFORM_SGB || (plat == STORM_PLATFORM_GB_STUDIO && header_is_sgb)) {
+                model = STORM_GB_MODEL_SGB;
+            } else {
+                model = STORM_GB_MODEL_DMG;
+            }
         }
         ctx->sb = storm_sb_create(model, ctx->cfg.sgb_borders,
                                   ctx->cfg.bios_gb_path, ctx->cfg.bios_gbc_path,
                                   ctx->cfg.bios_sgb_path, ctx->cfg.skip_bios_intro);
         if (!ctx->sb) return -1;
+        if (is_pocket) {
+            storm_sb_set_analogue_pocket_mode(ctx->sb, 1);
+        }
         if (storm_sb_load_rom_buffer(ctx->sb, ctx->rom_data.data(), ctx->rom_data.size()) != 0) {
             storm_sb_destroy(ctx->sb);
             ctx->sb = nullptr;
@@ -668,9 +790,11 @@ static int init_core_with_loaded_rom(StormGbcaContext* ctx) {
         apply_sameboy_config(ctx);
         storm_sb_set_accelerometer(ctx->sb, ctx->rot_periph.tilt_x, ctx->rot_periph.tilt_y);
         ctx->using_sameboy = true;
+        ctx->using_pokemini = false;
         ctx->rom_loaded = true;
         fill_rom_info_from_buffer(ctx->rom_data.data(), ctx->rom_data.size(),
-                                  ctx->rom_virtual_name.c_str(), "SameBoy", &ctx->rom_info);
+                                  ctx->rom_virtual_name.c_str(),
+                                  is_pocket ? "SameBoy AP" : "SameBoy", &ctx->rom_info);
     } else {
         enum mPlatform mp = (plat == STORM_PLATFORM_GBA) ? mPLATFORM_GBA : mPLATFORM_GB;
         struct mCore* core = mCoreCreate(mp);
@@ -731,6 +855,13 @@ static int init_core_with_loaded_rom(StormGbcaContext* ctx) {
 
 static bool save_raw_state(StormGbcaContext* ctx, std::vector<uint8_t>& out) {
     if (!ctx->rom_loaded) return false;
+    if (ctx->using_pokemini) {
+        if (!ctx->pm) return false;
+        size_t sz = storm_pm_state_size(ctx->pm);
+        if (sz == 0) return false;
+        out.resize(sz);
+        return storm_pm_save_state(ctx->pm, out.data(), sz) == 0;
+    }
     if (ctx->using_sameboy) {
         if (!ctx->sb) return false;
         size_t sz = storm_sb_state_size(ctx->sb);
@@ -748,6 +879,10 @@ static bool save_raw_state(StormGbcaContext* ctx, std::vector<uint8_t>& out) {
 
 static bool load_raw_state(StormGbcaContext* ctx, const uint8_t* data, size_t size) {
     if (!ctx->rom_loaded || !data || size == 0) return false;
+    if (ctx->using_pokemini) {
+        if (!ctx->pm) return false;
+        return storm_pm_load_state(ctx->pm, data, size) == 0;
+    }
     if (ctx->using_sameboy) {
         if (!ctx->sb) return false;
         size_t expected = storm_sb_state_size(ctx->sb);
@@ -763,7 +898,20 @@ static bool load_raw_state(StormGbcaContext* ctx, const uint8_t* data, size_t si
 
 static void run_single_core_frame(StormGbcaContext* ctx, bool collect_audio) {
     uint32_t keys = ctx->key_mask.load(std::memory_order_acquire);
-    if (ctx->using_sameboy) {
+    if (ctx->using_pokemini) {
+        if (!ctx->pm) return;
+        storm_pm_set_keys(ctx->pm, keys);
+        storm_pm_run_frame(ctx->pm, collect_audio ? 1 : 0);
+        if (collect_audio) {
+            ctx->scratch_audio.resize(2048 * 2);
+            int got = storm_pm_drain_audio(ctx->pm, ctx->scratch_audio.data(), 2048);
+            if (got > 0) {
+                std::lock_guard<std::mutex> alock(ctx->audio_mu);
+                ctx->audio_dsp.push_source_frames(ctx->scratch_audio.data(), got,
+                                                  44100.0, make_audio_cfg(ctx->cfg));
+            }
+        }
+    } else if (ctx->using_sameboy) {
         if (!ctx->sb) return;
         apply_sameboy_frame_cheats(ctx);
         storm_sb_set_keys(ctx->sb, keys);
@@ -877,7 +1025,9 @@ STORM_GBCA_API void storm_gbca_reset(StormGbcaContext* ctx) {
     std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
     if (!ctx->rom_loaded) return;
     ctx->has_runahead_fb = false;
-    if (ctx->using_sameboy) {
+    if (ctx->using_pokemini) {
+        storm_pm_reset(ctx->pm);
+    } else if (ctx->using_sameboy) {
         storm_sb_reset(ctx->sb);
     } else if (ctx->mgba) {
         ctx->mgba->reset(ctx->mgba);
@@ -898,7 +1048,8 @@ STORM_GBCA_API int storm_gbca_set_config(StormGbcaContext* ctx, const StormGbcaC
     bool core_choice_changed =
         (cfg->preferred_core_gb != ctx->cfg.preferred_core_gb) ||
         (cfg->preferred_core_gbc != ctx->cfg.preferred_core_gbc) ||
-        (cfg->gb_model != ctx->cfg.gb_model);
+        (cfg->gb_model != ctx->cfg.gb_model) ||
+        (ctx->using_pokemini && std::strncmp(cfg->bios_min_path, ctx->cfg.bios_min_path, sizeof(ctx->cfg.bios_min_path) - 1) != 0);
 
     ctx->cfg = *cfg;
     ctx->cfg.run_ahead_frames = std::clamp(ctx->cfg.run_ahead_frames, 0, 2);
@@ -920,8 +1071,30 @@ STORM_GBCA_API int storm_gbca_set_config(StormGbcaContext* ctx, const StormGbcaC
             storm_gbca_ra_reset(ctx);
             return rc;
         }
-        if (ctx->using_sameboy) apply_sameboy_config(ctx);
+        if (ctx->using_pokemini) apply_pokemini_config(ctx);
+        else if (ctx->using_sameboy) apply_sameboy_config(ctx);
         else apply_mgba_config(ctx);
+    }
+    return 0;
+}
+
+STORM_GBCA_API int storm_gbca_set_pokemini_config(StormGbcaContext* ctx, const char* bios_min_path, int palette_index) {
+    if (!ctx) return -1;
+    std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
+    const char* new_bios = bios_min_path ? bios_min_path : "";
+    bool bios_changed = std::strncmp(ctx->cfg.bios_min_path, new_bios, sizeof(ctx->cfg.bios_min_path) - 1) != 0;
+    snprintf(ctx->cfg.bios_min_path, sizeof(ctx->cfg.bios_min_path), "%s", new_bios);
+    ctx->cfg.pokemini_palette_index = palette_index;
+    if (ctx->rom_loaded && ctx->using_pokemini) {
+        if (bios_changed) {
+            std::vector<uint8_t> rom_copy = ctx->rom_data;
+            std::string name_copy = ctx->rom_virtual_name;
+            unload_active_cores(ctx);
+            ctx->rom_data = std::move(rom_copy);
+            ctx->rom_virtual_name = std::move(name_copy);
+            return init_core_with_loaded_rom(ctx);
+        }
+        apply_pokemini_config(ctx);
     }
     return 0;
 }
@@ -937,7 +1110,8 @@ STORM_GBCA_API int storm_gbca_set_audio_config(StormGbcaContext* ctx, const Stor
     ctx->cfg.drc_max_skew = cfg->drc_max_skew;
 
     if (ctx->rom_loaded) {
-        if (ctx->using_sameboy) apply_sameboy_config(ctx);
+        if (ctx->using_pokemini) apply_pokemini_config(ctx);
+        else if (ctx->using_sameboy) apply_sameboy_config(ctx);
         else apply_mgba_config(ctx);
     }
     return 0;
@@ -1068,7 +1242,10 @@ STORM_GBCA_API int storm_gbca_run_frame(StormGbcaContext* ctx) {
             }
             const uint32_t* spec_ptr = nullptr;
             int sw = 0, sh = 0;
-            if (ctx->using_sameboy && ctx->sb) {
+            if (ctx->using_pokemini && ctx->pm) {
+                storm_pm_get_video_size(ctx->pm, &sw, &sh, nullptr);
+                spec_ptr = storm_pm_get_pixels(ctx->pm);
+            } else if (ctx->using_sameboy && ctx->sb) {
                 storm_sb_get_video_size(ctx->sb, &sw, &sh, nullptr);
                 spec_ptr = storm_sb_get_pixels(ctx->sb);
             } else if (ctx->mgba) {
@@ -1107,6 +1284,11 @@ STORM_GBCA_API int storm_gbca_get_video_info(const StormGbcaContext* ctx, int* o
     if (!ctx) return -1;
     std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
     if (!ctx->rom_loaded) return -1;
+    if (ctx->using_pokemini) {
+        if (!ctx->pm) return -1;
+        storm_pm_get_video_size(ctx->pm, out_w, out_h, out_fps);
+        return 0;
+    }
     if (ctx->using_sameboy) {
         if (!ctx->sb) return -1;
         storm_sb_get_video_size(ctx->sb, out_w, out_h, out_fps);
@@ -1132,6 +1314,12 @@ STORM_GBCA_API int storm_gbca_get_raw_frame_rgba(const StormGbcaContext* ctx, co
         *out_ptr = ctx->runahead_fb.data();
         return 0;
     }
+    if (ctx->using_pokemini) {
+        if (!ctx->pm) return -1;
+        storm_pm_get_video_size(ctx->pm, out_w, out_h, nullptr);
+        *out_ptr = storm_pm_get_pixels(ctx->pm);
+        return *out_ptr ? 0 : -1;
+    }
     if (ctx->using_sameboy) {
         if (!ctx->sb) return -1;
         storm_sb_get_video_size(ctx->sb, out_w, out_h, nullptr);
@@ -1153,8 +1341,10 @@ STORM_GBCA_API int storm_gbca_copy_frame(StormGbcaContext* ctx, uint32_t* dst, i
     int w = 0, h = 0;
     if (storm_gbca_get_raw_frame_rgba(ctx, &raw, &w, &h) != 0 || !raw) return -1;
     const bool is_gba = (ctx->rom_info.platform == STORM_PLATFORM_GBA);
-    // SameBoy already runs its own 7-mode color correction internally, so only apply LUT for mGBA
-    const int cc_mode = ctx->using_sameboy ? STORM_COLOR_CORRECTION_DISABLED : ctx->cfg.color_correction_mode;
+    // SameBoy and PokeMini already apply hardware palettes internally, so only apply LUT for mGBA
+    const int cc_mode = (ctx->using_sameboy || ctx->using_pokemini)
+        ? STORM_COLOR_CORRECTION_DISABLED
+        : ctx->cfg.color_correction_mode;
     ctx->video_pp.process_frame(raw, w, h, cc_mode, ctx->cfg.lcd_ghosting,
                                 ctx->cfg.video_filter, is_gba, dst, dst_stride_px, pixel_format);
     return 0;
@@ -1219,6 +1409,14 @@ STORM_GBCA_API int storm_gbca_save_sram_file(StormGbcaContext* ctx, const char* 
     if (!ctx || !path) return -1;
     std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
     if (!ctx->rom_loaded) return -1;
+    if (ctx->using_pokemini) {
+        if (!ctx->pm) return -1;
+        size_t sz = storm_pm_sram_size();
+        if (sz == 0) return 0;
+        std::vector<uint8_t> buf(sz);
+        if (storm_pm_save_sram_buffer(ctx->pm, buf.data(), buf.size()) != 0) return -1;
+        return write_file_bytes(path, buf.data(), buf.size()) ? 0 : -1;
+    }
     if (ctx->using_sameboy) {
         if (!ctx->sb) return -1;
         size_t sz = storm_sb_sram_size(ctx->sb);
@@ -1244,6 +1442,12 @@ STORM_GBCA_API int storm_gbca_load_sram_file(StormGbcaContext* ctx, const char* 
     if (!ctx || !path) return -1;
     std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
     if (!ctx->rom_loaded) return -1;
+    if (ctx->using_pokemini) {
+        if (!ctx->pm) return -1;
+        std::vector<uint8_t> buf;
+        if (!read_file_bytes(path, buf)) return -1;
+        return storm_pm_load_sram_buffer(ctx->pm, buf.data(), buf.size());
+    }
     if (ctx->using_sameboy) {
         if (!ctx->sb) return -1;
         std::vector<uint8_t> buf;
@@ -1265,6 +1469,9 @@ STORM_GBCA_API int storm_gbca_is_sram_dirty(const StormGbcaContext* ctx) {
     if (!ctx) return 0;
     std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
     if (!ctx->rom_loaded) return 0;
+    if (ctx->using_pokemini) {
+        return ctx->pm ? storm_pm_is_sram_dirty(ctx->pm) : 0;
+    }
     if (ctx->using_sameboy) {
         if (!ctx->sb) return 0;
         return storm_sb_is_sram_dirty(ctx->sb);
@@ -1348,6 +1555,9 @@ STORM_GBCA_API float storm_gbca_get_rumble(const StormGbcaContext* ctx) {
     if (!ctx) return 0.0f;
     std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
     if (!ctx->rom_loaded) return 0.0f;
+    if (ctx->using_pokemini) {
+        return ctx->pm ? storm_pm_get_rumble(ctx->pm) : 0.0f;
+    }
     if (ctx->using_sameboy) {
         return ctx->sb ? storm_sb_get_rumble(ctx->sb) : 0.0f;
     }
@@ -1392,6 +1602,10 @@ STORM_GBCA_API size_t storm_gbca_read_memory(const StormGbcaContext* ctx, int re
     if (!ctx || !dst || len == 0) return 0;
     std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
     if (!ctx->rom_loaded) return 0;
+    if (ctx->using_pokemini) {
+        if (!ctx->pm) return 0;
+        return storm_pm_read_memory(ctx->pm, region, addr, dst, len);
+    }
     if (ctx->using_sameboy) {
         if (!ctx->sb) return 0;
         return storm_sb_read_memory(ctx->sb, region, addr, dst, len);
@@ -1450,7 +1664,7 @@ STORM_GBCA_API size_t storm_gbca_read_memory(const StormGbcaContext* ctx, int re
     return to_copy;
 }
 
-static uint32_t map_ra_console(int platform) {
+static uint32_t map_ra_console(int platform, const uint8_t* data = nullptr, size_t size = 0) {
     switch (platform) {
         case STORM_PLATFORM_GB:
         case STORM_PLATFORM_SGB:
@@ -1459,6 +1673,14 @@ static uint32_t map_ra_console(int platform) {
             return RC_CONSOLE_GAMEBOY_COLOR;
         case STORM_PLATFORM_GBA:
             return RC_CONSOLE_GAMEBOY_ADVANCE;
+        case STORM_PLATFORM_POKEMON_MINI:
+            return RC_CONSOLE_POKEMON_MINI;
+        case STORM_PLATFORM_POCKET:
+        case STORM_PLATFORM_GB_STUDIO:
+            if (data && size >= 0x150 && (data[0x143] & 0x80)) {
+                return RC_CONSOLE_GAMEBOY_COLOR;
+            }
+            return RC_CONSOLE_GAMEBOY;
         default:
             return RC_CONSOLE_UNKNOWN;
     }
@@ -1477,13 +1699,13 @@ STORM_GBCA_API int storm_gbca_compute_ra_hash(const char* rom_path, int platform
 
 STORM_GBCA_API int storm_gbca_compute_ra_hash_buffer(const void* data, size_t size, int platform, char* out_hash_33) {
     if (!data || size == 0 || !out_hash_33) return -1;
-    uint32_t console_id = map_ra_console(platform);
+    const uint8_t* bytes = static_cast<const uint8_t*>(data);
+    uint32_t console_id = map_ra_console(platform, bytes, size);
     if (console_id == RC_CONSOLE_UNKNOWN) {
-        console_id = map_ra_console(detect_platform_from_buffer(static_cast<const uint8_t*>(data), size, ""));
+        console_id = map_ra_console(detect_platform_from_buffer(bytes, size, ""), bytes, size);
     }
     if (console_id == RC_CONSOLE_UNKNOWN) return -1;
-    return rc_hash_generate_from_buffer(out_hash_33, console_id,
-                                        static_cast<const uint8_t*>(data), size) ? 0 : -1;
+    return rc_hash_generate_from_buffer(out_hash_33, console_id, bytes, size) ? 0 : -1;
 }
 
 STORM_GBCA_API int storm_gbca_get_loaded_ra_hash(const StormGbcaContext* ctx, char* out_hash_33) {
@@ -1499,6 +1721,13 @@ STORM_GBCA_API int storm_gbca_write_memory(StormGbcaContext* ctx, int region, ui
     std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
     if (ctx->hardcore_mode) return STORM_ERR_HARDCORE_BLOCKED;
     if (!ctx->rom_loaded) return -1;
+    if (ctx->using_pokemini && ctx->pm) {
+        uint32_t base = (region == STORM_MEM_WRAM) ? 0x1000u : 0u;
+        for (size_t i = 0; i < len; ++i) {
+            storm_pm_write_memory_u8(ctx->pm, base + addr + static_cast<uint32_t>(i), src[i]);
+        }
+        return 0;
+    }
     if (ctx->using_sameboy && ctx->sb) {
         uint32_t base = 0;
         switch (region) {
@@ -1586,7 +1815,9 @@ STORM_GBCA_API int storm_gbca_copy_upscaled_frame(StormGbcaContext* ctx, uint32_
     if (storm_gbca_get_raw_frame_rgba(ctx, &raw, &w, &h) != 0 || !raw || w <= 0 || h <= 0) return -1;
     const int scale = std::clamp(ctx->upscale_scale, 1, 4);
     const bool is_gba = (ctx->rom_info.platform == STORM_PLATFORM_GBA);
-    const int cc_mode = ctx->using_sameboy ? STORM_COLOR_CORRECTION_DISABLED : ctx->cfg.color_correction_mode;
+    const int cc_mode = (ctx->using_sameboy || ctx->using_pokemini)
+        ? STORM_COLOR_CORRECTION_DISABLED
+        : ctx->cfg.color_correction_mode;
 
     if (scale <= 1) {
         if (out_w) *out_w = w;
@@ -1640,6 +1871,10 @@ static size_t read_region_snapshot(const StormGbcaContext* ctx, int region, std:
         if (region == STORM_MEM_EWRAM) expected = 0x40000;       // 256 KiB
         else if (region == STORM_MEM_IWRAM || region == STORM_MEM_WRAM) expected = 0x8000;
         else if (region == STORM_MEM_CART_RAM) expected = 0x10000;
+    } else if (ctx->rom_info.platform == STORM_PLATFORM_POKEMON_MINI) {
+        if (region == STORM_MEM_WRAM) expected = 0x1000;         // 4 KiB PM_RAM
+        else if (region == STORM_MEM_CART_RAM) expected = 0x2000; // 8 KiB EEPROM
+        else if (region == STORM_MEM_IO) expected = 0x100;
     } else {
         if (region == STORM_MEM_WRAM) expected = 0x2000;         // 8 KiB (CGB bank0+1 via bus or block)
         else if (region == STORM_MEM_CART_RAM) expected = 0x2000;
@@ -1867,8 +2102,24 @@ uint32_t ra_peek_core_memory(const StormGbcaContext* ctx, uint32_t address, uint
         return num_bytes;
     }
 
-    // GB / SGB / GBC memory layout matching rcheevos rc_consoleinfo.c
-    const bool is_gbc = (ctx->rom_info.platform == STORM_PLATFORM_GBC);
+    if (ctx->rom_info.platform == STORM_PLATFORM_POKEMON_MINI) {
+        if (!ctx->pm) return 0;
+        for (uint32_t i = 0; i < num_bytes; ++i) {
+            uint32_t addr = address + i;
+            uint8_t val = 0;
+            if (addr <= 0x0FFFu) {
+                storm_pm_read_memory(ctx->pm, STORM_MEM_SYSTEM_BUS, addr, &val, 1);
+            } else if (addr >= 0x1000u && addr <= 0x1FFFu) {
+                storm_pm_read_memory(ctx->pm, STORM_MEM_WRAM, addr - 0x1000u, &val, 1);
+            }
+            buffer[i] = val;
+        }
+        return num_bytes;
+    }
+
+    // GB / SGB / GBC / Pocket / GB Studio memory layout matching rcheevos rc_consoleinfo.c
+    const bool is_gbc = (ctx->rom_info.platform == STORM_PLATFORM_GBC) ||
+                        ((ctx->rom_info.hw_flags & STORM_HW_CGB) != 0);
     if (ctx->using_sameboy && ctx->sb) {
         for (uint32_t i = 0; i < num_bytes; ++i) {
             uint32_t addr = address + i;

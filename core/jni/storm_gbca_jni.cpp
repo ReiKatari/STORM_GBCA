@@ -299,6 +299,18 @@ Java_ru_stormgames_gbca_NativeCore_nativeSetConfig(
     return storm_gbca_set_config(ctx, &cfg);
 }
 
+JNIEXPORT jint JNICALL
+Java_ru_stormgames_gbca_NativeCore_nativeSetPokemonMiniConfig(
+    JNIEnv* env, jclass, jlong handle, jstring biosMinPath, jint paletteIndex
+) {
+    auto* ctx = reinterpret_cast<StormGbcaContext*>(handle);
+    if (!ctx) return -1;
+    const char* cbios = biosMinPath ? env->GetStringUTFChars(biosMinPath, nullptr) : nullptr;
+    int rc = storm_gbca_set_pokemini_config(ctx, cbios ? cbios : "", paletteIndex);
+    if (biosMinPath && cbios) env->ReleaseStringUTFChars(biosMinPath, cbios);
+    return rc;
+}
+
 JNIEXPORT void JNICALL
 Java_ru_stormgames_gbca_NativeCore_nativeSetKeys(JNIEnv*, jclass, jlong handle, jint mask) {
     storm_gbca_set_keys(reinterpret_cast<StormGbcaContext*>(handle), static_cast<uint32_t>(mask));

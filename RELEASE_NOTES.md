@@ -1,3 +1,79 @@
+# STORM GBCA 2.0.0
+
+## Русский
+- **Нативная поддержка Nintendo Pokemon Mini (`.min`):** интегрировано ядро **PokeMini** (GPL-3.0) со встроенным **FreeBIOS**, экраном `96x64 @ 72 Гц`, 14 палитрами LCD, EEPROM-сохранениями, поддержкой кнопок **`C` / `Power` / `Shake` (датчик встряски)** в оверлее, меню паузы и на геймпаде, а также достижениями **RetroAchievements (`RC_CONSOLE_POKEMON_MINI`)**.
+- **Нативная поддержка Analogue Pocket (`.pocket`) и GB Studio:** добавлен аппаратный режим **Analogue Pocket** в **SameBoy** с перестановкой битов регистров `0xFF4E` LCDC и `0xFF41` STAT, а также автоопределение ROM-движка **GB Studio** (`.gb` / `.gbc` / `.pocket`) с выделенным пространством профилей и фильтров.
+- **14 новых 3D-корпусов консолей (всего 54) и 5 новых стилей кнопок (всего 19):** добавлены 4 модели **Pokemon Mini**, 6 моделей **Analogue Pocket**, 4 модели **GB Studio** и 5 новых стилей виртуальных кнопок (`PM Wooper Blue`, `PM Chikorita Leaf`, `Pocket Minimal Black`, `Pocket Smoked Glass`, `GBS Studio Cyan`).
+- **Полный 1:1 паритет UI со STORM DS на Android и Windows + 11-язычная локализация:** выровнены настройки, разделы сохранений, поиск настроек, статистика игрока, случайная игра, счётчик FPS, интерполяция и задержка звука, редактор раскладки с тестом нажатий и все 11 языков интерфейса.
+
+## English
+- **Native Nintendo Pokemon Mini (`.min`) Support:** integrated vendored **PokeMini** (GPL-3.0) with built-in **FreeBIOS**, native `96x64 @ 72 Hz` LCD, 14 LCD palettes, EEPROM saves, **`C` / `Power` / `Shake` shock sensor** controls across touch overlay, pause menu and physical input, plus **RetroAchievements (`RC_CONSOLE_POKEMON_MINI`)**.
+- **Native Analogue Pocket (`.pocket`) & GB Studio Support:** added native `.pocket` hardware mode in **SameBoy** with bit-reversed `0xFF4E` LCDC and `0xFF41` STAT register remapping, plus automatic **GB Studio** ROM engine detection (`.gb` / `.gbc` / `.pocket`) with dedicated profiles and library filters.
+- **14 New 3D Console Skins (54 Total) & 5 New Button Styles (19 Total):** added 4 **Pokemon Mini** skins, 6 **Analogue Pocket** skins, 4 **GB Studio** skins, and 5 matching overlay button styles (`PM Wooper Blue`, `PM Chikorita Leaf`, `Pocket Minimal Black`, `Pocket Smoked Glass`, `GBS Studio Cyan`).
+- **1:1 UI/Menu/Inspector/Window Parity with STORM DS & Complete 11-Language Localization:** unified settings search, Save Files & Auto-Save, audio latency/interpolation, FPS counter & position, Reset All, Copy Diagnostics, Player Statistics, Random Game, layout editor Live Test & Snap Grid, and complete 11-language Android & Windows translations.
+
+## Deutsch
+- **Native Unterstützung für Nintendo Pokemon Mini (`.min`):** integrierter **PokeMini**-Kern (GPL-3.0) mit eingebautem **FreeBIOS**, `96x64 @ 72 Hz`-Display, 14 LCD-Paletten, EEPROM-Speicherständen, **`C` / `Power` / `Shake`-Erschütterungssensor** und **RetroAchievements (`RC_CONSOLE_POKEMON_MINI`)**.
+- **Native Unterstützung für Analogue Pocket (`.pocket`) & GB Studio:** `.pocket`-Hardwaremodus in **SameBoy** mit Bit-Remapping für `0xFF4E` LCDC und `0xFF41` STAT sowie automatische **GB Studio**-ROM-Erkennung mit eigenen Profilen und Filtern.
+- **14 neue 3D-Konsolen-Skins (insgesamt 54) & 5 neue Button-Stile (insgesamt 19):** 4 Pokemon Mini-, 6 Analogue Pocket- und 4 GB Studio-Gehäuse sowie 5 passende Overlay-Stile.
+- **1:1 UI-/Menü-/Inspektor-/Fenster-Parität zu STORM DS & vollständige 11-Sprachen-Lokalisierung:** einheitliche Einstellungen, Suche, Spielstand-Optionen, FPS-Anzeige, Diagnose-Export, Spielerstatistik und vollständige Übersetzungen auf Android und Windows.
+
+## Español
+- **Soporte nativo de Nintendo Pokemon Mini (`.min`):** núcleo **PokeMini** (GPL-3.0) integrado con **FreeBIOS**, pantalla `96x64 @ 72 Hz`, 14 paletas LCD, guardado EEPROM, controles **`C` / `Power` / `Shake` (sensor de agitación)** y **RetroAchievements (`RC_CONSOLE_POKEMON_MINI`)**.
+- **Soporte nativo de Analogue Pocket (`.pocket`) y GB Studio:** modo de hardware `.pocket` en **SameBoy** con remapeo de bits `0xFF4E` LCDC y `0xFF41` STAT, junto con detección automática de ROMs **GB Studio** (`.gb` / `.gbc` / `.pocket`) y espacio de trabajo dedicado.
+- **14 nuevas carcasas 3D (54 en total) y 5 estilos de botones (19 en total):** 4 modelos de Pokemon Mini, 6 de Analogue Pocket, 4 de GB Studio y 5 estilos táctiles dedicados.
+- **Paridad 1:1 de interfaz, menús, biblioteca e inspector con STORM DS y localización en 11 idiomas:** búsqueda de ajustes, autoguardado, latencia/interpolación de audio, contador FPS, estadísticas, juego aleatorio y traducción completa en Android y Windows.
+
+## Français
+- **Prise en charge native de Nintendo Pokemon Mini (`.min`) :** cœur **PokeMini** (GPL-3.0) avec **FreeBIOS** intégré, écran `96x64 @ 72 Hz`, 14 palettes LCD, sauvegardes EEPROM, commandes **`C` / `Power` / `Shake` (capteur de secousse)** et **RetroAchievements (`RC_CONSOLE_POKEMON_MINI`)**.
+- **Prise en charge native d'Analogue Pocket (`.pocket`) et GB Studio :** mode matériel `.pocket` dans **SameBoy** avec remappage des registres `0xFF4E` LCDC et `0xFF41` STAT, plus détection automatique des ROM **GB Studio** (`.gb` / `.gbc` / `.pocket`).
+- **14 nouveaux skins 3D de consoles (54 au total) et 5 styles de boutons (19 au total) :** 4 skins Pokemon Mini, 6 Analogue Pocket, 4 GB Studio et 5 thèmes de boutons associés.
+- **Parité 1:1 d'interface, menus, bibliothèque, inspecteur et fenêtres avec STORM DS + localisation complète en 11 langues :** recherche dans les paramètres, sauvegardes auto, compteur FPS, statistiques joueur, jeu aléatoire et traduction intégrale sur Android et Windows.
+
+## Bahasa Indonesia
+- **Dukungan Native Nintendo Pokemon Mini (`.min`):** inti **PokeMini** (GPL-3.0) dengan **FreeBIOS** bawaan, layar `96x64 @ 72 Hz`, 14 palet LCD, penyimpanan EEPROM, kontrol **`C` / `Power` / `Shake` (sensor guncangan)**, dan **RetroAchievements (`RC_CONSOLE_POKEMON_MINI`)**.
+- **Dukungan Native Analogue Pocket (`.pocket`) & GB Studio:** mode perangkat keras `.pocket` di **SameBoy** dengan pemetaan ulang bit `0xFF4E` LCDC & `0xFF41` STAT, serta deteksi ROM **GB Studio** (`.gb` / `.gbc` / `.pocket`) dengan profil khusus.
+- **14 Skin 3D Konsol Baru (Total 54) & 5 Gaya Tombol Baru (Total 19):** 4 model Pokemon Mini, 6 Analogue Pocket, 4 GB Studio, serta 5 gaya tombol overlay baru.
+- **Paritas UI/Menu/Pengaturan/Pustaka/Inspektor 1:1 dengan STORM DS & Lokalisasi Penuh 11 Bahasa:** pencarian pengaturan, autosave, latensi/interpolasi audio, penghitung FPS, statistik pemain, dan terjemahan lengkap di Android & Windows.
+
+## Italiano
+- **Supporto nativo Nintendo Pokemon Mini (`.min`):** core **PokeMini** (GPL-3.0) integrato con **FreeBIOS**, schermo `96x64 @ 72 Hz`, 14 tavolozze LCD, salvataggi EEPROM, comandi **`C` / `Power` / `Shake` (sensore di movimento)** e **RetroAchievements (`RC_CONSOLE_POKEMON_MINI`)**.
+- **Supporto nativo Analogue Pocket (`.pocket`) e GB Studio:** modalità hardware `.pocket` in **SameBoy** con rimappatura dei bit `0xFF4E` LCDC e `0xFF41` STAT, oltre al rilevamento automatico delle ROM **GB Studio** (`.gb` / `.gbc` / `.pocket`).
+- **14 nuove skin 3D per console (54 totali) e 5 nuovi stili di pulsanti (19 totali):** 4 modelli Pokemon Mini, 6 Analogue Pocket, 4 GB Studio e 5 stili overlay dedicati.
+- **Parità 1:1 UI/menu/impostazioni/libreria/ispettore con STORM DS e localizzazione completa in 11 lingue:** ricerca impostazioni, salvataggio automatico, contatore FPS, statistiche giocatore, gioco casuale e traduzione completa su Android e Windows.
+
+## 日本語
+- **Nintendo Pokemon Mini (`.min`) ネイティブ対応:** **PokeMini** (GPL-3.0) コアと内蔵 **FreeBIOS** を統合し、`96x64 @ 72 Hz` 画面、14種類の LCD パレット、EEPROM セーブ、**`C` / `Power` / `Shake` (振動センサー)** 操作、**RetroAchievements (`RC_CONSOLE_POKEMON_MINI`)** に対応しました。
+- **Analogue Pocket (`.pocket`) & GB Studio ネイティブ対応:** **SameBoy** に `0xFF4E` LCDC / `0xFF41` STAT ビット再配置を含む `.pocket` ハードウェアモードを実装し、**GB Studio** ROM (`.gb` / `.gbc` / `.pocket`) の自動判別と専用プロファイルを追加しました。
+- **14種類の 3D コンソールスキン追加 (全54種) & 5種類のボタンスタイル追加 (全19種):** Pokemon Mini 4種、Analogue Pocket 6種、GB Studio 4種の 3D スキンと、5種類のオーバーレイボタンスタイルを追加しました。
+- **STORM DS との 1:1 UI・メニュー・設定・ライブラリ・インスペクタ完全パリティと 11言語フルローカライズ:** 設定検索、自動セーブ、FPS カウンター、プレイヤー統計、ランダム起動、レイアウトテストを含め Android と Windows で 11言語を 100% 統一しました。
+
+## Português
+- **Suporte nativo a Nintendo Pokemon Mini (`.min`):** núcleo **PokeMini** (GPL-3.0) integrado com **FreeBIOS**, tela `96x64 @ 72 Hz`, 14 paletas LCD, saves EEPROM, controles **`C` / `Power` / `Shake` (sensor de agitação)** e **RetroAchievements (`RC_CONSOLE_POKEMON_MINI`)**.
+- **Suporte nativo a Analogue Pocket (`.pocket`) e GB Studio:** modo de hardware `.pocket` no **SameBoy** com remapeamento de bits `0xFF4E` LCDC e `0xFF41` STAT, além de detecção automática de ROMs **GB Studio** (`.gb` / `.gbc` / `.pocket`).
+- **14 novas skins 3D de consoles (54 no total) e 5 novos estilos de botões (19 no total):** 4 modelos Pokemon Mini, 6 Analogue Pocket, 4 GB Studio e 5 estilos de overlay dedicados.
+- **Paridade 1:1 de interface, menus, biblioteca, inspetor e janelas com o STORM DS + localização completa em 11 idiomas:** busca nas configurações, salvamento automático, contador FPS, estatísticas do jogador, jogo aleatório e tradução integral no Android e Windows.
+
+## 简体中文
+- **原生支持 Nintendo Pokemon Mini (`.min`):** 集成 **PokeMini**（GPL-3.0）核心与内置 **FreeBIOS**，支持 `96x64 @ 72 Hz` 屏幕、14 种 LCD 调色板、EEPROM 存档、**`C` / `Power` / `Shake`（摇晃传感器）** 按键映射与 **RetroAchievements (`RC_CONSOLE_POKEMON_MINI`)**。
+- **原生支持 Analogue Pocket (`.pocket`) 与 GB Studio:** 在 **SameBoy** 中实现包含 `0xFF4E` LCDC 与 `0xFF41` STAT 位重映射的 `.pocket` 硬件模式，并加入 **GB Studio** ROM（`.gb` / `.gbc` / `.pocket`）自动识别与专属配置空间。
+- **新增 14 款 3D 主机外壳（共 54 款）与 5 款虚拟按键样式（共 19 款）:** 包含 4 款 Pokemon Mini、6 款 Analogue Pocket、4 款 GB Studio 外壳以及 5 款配套按键皮肤。
+- **与 STORM DS 实现 1:1 界面/菜单/设置/游戏库/检查器/窗口对齐及 11 种语言全量本地化:** 在 Android 与 Windows 上全面统一设置搜索、自动存档、FPS 计数器、玩家统计、随机游戏、布局实时测试及 11 种语言翻译。
+
+## 한국어
+- **Nintendo Pokemon Mini (`.min`) 네이티브 지원:** 내장 **FreeBIOS**가 포함된 **PokeMini** (GPL-3.0) 코어를 통합하여 `96x64 @ 72 Hz` 화면, 14종 LCD 팔레트, EEPROM 저장, **`C` / `Power` / `Shake`(흔들기 센서)** 조작 및 **RetroAchievements (`RC_CONSOLE_POKEMON_MINI`)**를 지원합니다.
+- **Analogue Pocket (`.pocket`) 및 GB Studio 네이티브 지원:** **SameBoy**에 `0xFF4E` LCDC 및 `0xFF41` STAT 비트 재매핑이 포함된 `.pocket` 하드웨어 모드를 추가하고, **GB Studio** ROM(`.gb` / `.gbc` / `.pocket`) 자동 감지 및 전용 프로필을 제공합니다.
+- **신규 3D 콘솔 스킨 14종(총 54종) 및 버튼 스타일 5종(총 19종) 추가:** Pokemon Mini 4종, Analogue Pocket 6종, GB Studio 4종 스킨과 5종의 오버레이 버튼 스타일을 추가했습니다.
+- **STORM DS와의 1:1 UI/메뉴/설정/라이브러리/인스펙터 패리티 및 11개 언어 완전 현지화:** 설정 검색, 자동 저장, FPS 카운터, 플레이어 통계, 무작위 실행, 레이아웃 실시간 테스트를 포함한 Android 및 Windows 11개 언어 번역을 100% 완성했습니다.
+
+## हिन्दी
+- **नेटिव Nintendo Pokemon Mini (`.min`) समर्थन:** अंतर्निहित **FreeBIOS**, `96x64 @ 72 Hz` स्क्रीन, 14 LCD पैलेट, EEPROM सेव, **`C` / `Power` / `Shake` (शेक सेंसर)** नियंत्रण और **RetroAchievements (`RC_CONSOLE_POKEMON_MINI`)** के साथ **PokeMini** (GPL-3.0) कोर जोड़ा गया।
+- **नेटिव Analogue Pocket (`.pocket`) और GB Studio समर्थन:** **SameBoy** में `0xFF4E` LCDC और `0xFF41` STAT बिट रीमैपिंग के साथ `.pocket` हार्डवेयर मोड तथा **GB Studio** ROM (`.gb` / `.gbc` / `.pocket`) का स्वचालित पहचान व समर्पित प्रोफ़ाइल जोड़ा गया।
+- **14 नए 3D कंसोल स्किन (कुल 54) और 5 नए बटन स्टाइल (कुल 19):** 4 Pokemon Mini, 6 Analogue Pocket, 4 GB Studio स्किन और 5 मैचिंग ओवरले बटन स्टाइल जोड़े गए।
+- **STORM DS के साथ 1:1 UI/मेनू/सेटिंग्स/लाइब्रेरी/इंस्पेक्टर पैरिटी और 11 भाषाओं का पूर्ण अनुवाद:** सेटिंग्स खोज, ऑटो-सेव, FPS काउंटर, खिलाड़ी आंकड़े, रैंडम गेम, लेआउट लाइव टेस्ट और Android व Windows पर सभी 11 भाषाओं का पूर्ण अनुवाद लागू किया गया।
+
+---
+
 # STORM GBCA 1.9.9
 
 ## Русский

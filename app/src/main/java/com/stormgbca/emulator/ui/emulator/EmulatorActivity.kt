@@ -143,6 +143,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private val fastForward = AtomicBoolean(false)
     private val touchKeyMask = AtomicInteger(0)
     private val physicalKeyMask = AtomicInteger(0)
+    private val sensorKeyMask = AtomicInteger(0)
 
     private var emuThread: Thread? = null
     private var sensorManager: SensorManager? = null
@@ -150,6 +151,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private var thermalListenerObj: Any? = null
     private var vibrator: Vibrator? = null
     private var lastRumbleTimeMs = 0L
+    @Volatile private var lastShakeTriggerMs = 0L
+    private var shakeReleaseJob: Job? = null
     private var sessionStartMs = 0L
     private val isThermalThrottled = AtomicBoolean(false)
     @Volatile private var romSupportsTilt = false
@@ -197,6 +200,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private var raMeasuredPillJob: Job? = null
     private val videoWidthState = androidx.compose.runtime.mutableIntStateOf(240)
     private val videoHeightState = androidx.compose.runtime.mutableIntStateOf(160)
+    private val fpsValueState = androidx.compose.runtime.mutableIntStateOf(60)
 
     private val patchPickerLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) applySoftPatchFromUri(uri)
@@ -229,8 +233,16 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             return
         }
         activeSystem = rom.consoleSystem
-        videoWidthState.intValue = if (activeSystem == ConsoleSystem.GBA) 240 else 160
-        videoHeightState.intValue = if (activeSystem == ConsoleSystem.GBA) 160 else 144
+        videoWidthState.intValue = when (activeSystem) {
+            ConsoleSystem.GBA -> 240
+            ConsoleSystem.POKEMON_MINI -> 96
+            else -> 160
+        }
+        videoHeightState.intValue = when (activeSystem) {
+            ConsoleSystem.GBA -> 160
+            ConsoleSystem.POKEMON_MINI -> 64
+            else -> 144
+        }
 
         ShaderRepository.ensureExtracted(this)
         shaderSource = runCatching {
@@ -272,6 +284,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 ConsoleSystem.GB -> GbcaPrefs.gbOverlayState.value
                 ConsoleSystem.GBC -> GbcaPrefs.gbcOverlayState.value
                 ConsoleSystem.GBA -> GbcaPrefs.gbaOverlayState.value
+                ConsoleSystem.POKEMON_MINI -> GbcaPrefs.pmOverlayState.value
+                ConsoleSystem.POCKET -> GbcaPrefs.pocketOverlayState.value
+                ConsoleSystem.GB_STUDIO -> GbcaPrefs.gbsOverlayState.value
             }
             val systemThemeOverride = remember(initOverlayForTheme.uiThemeKey) {
                 initOverlayForTheme.uiThemeKey.takeIf { it.isNotBlank() }?.let { Theme.fromPreference(it) }
@@ -281,16 +296,25 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     ConsoleSystem.GB -> GbcaPrefs.gbSkinState.value
                     ConsoleSystem.GBC -> GbcaPrefs.gbcSkinState.value
                     ConsoleSystem.GBA -> GbcaPrefs.gbaSkinState.value
+                    ConsoleSystem.POKEMON_MINI -> GbcaPrefs.pmSkinState.value
+                    ConsoleSystem.POCKET -> GbcaPrefs.pocketSkinState.value
+                    ConsoleSystem.GB_STUDIO -> GbcaPrefs.gbsSkinState.value
                 }
                 val skinDim = when (activeSystem) {
                     ConsoleSystem.GB -> GbcaPrefs.gbSkinDimmingState.intValue
                     ConsoleSystem.GBC -> GbcaPrefs.gbcSkinDimmingState.intValue
                     ConsoleSystem.GBA -> GbcaPrefs.gbaSkinDimmingState.intValue
+                    ConsoleSystem.POKEMON_MINI -> GbcaPrefs.pmSkinDimmingState.intValue
+                    ConsoleSystem.POCKET -> GbcaPrefs.pocketSkinDimmingState.intValue
+                    ConsoleSystem.GB_STUDIO -> GbcaPrefs.gbsSkinDimmingState.intValue
                 }
                 val overlayProfile = when (activeSystem) {
                     ConsoleSystem.GB -> GbcaPrefs.gbOverlayState.value
                     ConsoleSystem.GBC -> GbcaPrefs.gbcOverlayState.value
                     ConsoleSystem.GBA -> GbcaPrefs.gbaOverlayState.value
+                    ConsoleSystem.POKEMON_MINI -> GbcaPrefs.pmOverlayState.value
+                    ConsoleSystem.POCKET -> GbcaPrefs.pocketOverlayState.value
+                    ConsoleSystem.GB_STUDIO -> GbcaPrefs.gbsOverlayState.value
                 }
                 val skinId = remember(skinKey, activeSystem) { GbcaSkinId.fromKey(skinKey, activeSystem) }
                 val coreCfg = GbcaPrefs.coreConfigState.value
@@ -394,17 +418,39 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         onQuickLoad = { loadStateSlot(0) },
                         onToggleFastForward = {
                             val next = !fastForward.get()
-                            fastForward.set(next)
-                            val rawMult = if (next) GbcaPrefs.coreConfigState.value.fastForwardMultiplier else 1.0f
-                            val mult = if (raHardcoreActive.get()) rawMult.coerceAtLeast(1.0f) else rawMult
-                            coreLock.withLock {
-                                if (nativeHandle != 0L) NativeCore.nativeSetFastForward(nativeHandle, mult)
-                            }
+                            val mult = applyFastForwardState(next)
                             showToast(if (next) getString(R.string.toast_ff_on_fmt, mult.toInt()) else getString(R.string.toast_ff_off))
                         },
                         onRewindTap = { performRewindStep() },
                         onOpenMenu = { togglePauseMenu() },
                     )
+
+                    if (coreCfg.showFpsCounter) {
+                        val fpsAlign = when (coreCfg.fpsCounterPosition) {
+                            1 -> Alignment.TopEnd
+                            2 -> Alignment.BottomStart
+                            3 -> Alignment.BottomEnd
+                            else -> Alignment.TopStart
+                        }
+                        val isTop = coreCfg.fpsCounterPosition == 0 || coreCfg.fpsCounterPosition == 1
+                        Box(
+                            modifier = Modifier
+                                .align(fpsAlign)
+                                .then(if (isTop) Modifier.stormTopSystemBarPadding() else Modifier.stormBottomSystemBarPadding())
+                                .stormHorizontalSafePadding()
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xAA05070E))
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                        ) {
+                            Text(
+                                text = "${fpsValueState.intValue} FPS",
+                                color = Color(0xFF00E5FF),
+                                fontFamily = WatermelonMono,
+                                fontSize = 11.sp,
+                            )
+                        }
+                    }
 
                     // RetroAchievements Section E Startup Mode Banner
                     AnimatedVisibility(
@@ -524,12 +570,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             onRewindStep = { performRewindStep() },
                             onToggleFastForward = {
                                 val next = !fastForward.get()
-                                fastForward.set(next)
-                                val rawMult = if (next) GbcaPrefs.coreConfigState.value.fastForwardMultiplier else 1.0f
-                                val mult = if (raHardcoreActive.get()) rawMult.coerceAtLeast(1.0f) else rawMult
-                                coreLock.withLock {
-                                    if (nativeHandle != 0L) NativeCore.nativeSetFastForward(nativeHandle, mult)
-                                }
+                                applyFastForwardState(next)
                             },
                             onToggleHardcoreMode = { targetHc -> requestRaModeSwitch(targetHc) },
                             onHardcoreBlocked = { msg -> showToast(msg) },
@@ -550,6 +591,21 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             },
                             onOpenMultiplayer = { showMultiplayerState.value = true },
                             onOpenRaAccount = { showRaAccountState.value = true },
+                            onTriggerShake = if (activeSystem == ConsoleSystem.POKEMON_MINI) {
+                                {
+                                    sensorKeyMask.updateAndGet { it or NativeCore.KEY_SHAKE }
+                                    pushCombinedKeys()
+                                    shakeReleaseJob?.cancel()
+                                    shakeReleaseJob = activityScope.launch(Dispatchers.Main) {
+                                        delay(180L)
+                                        sensorKeyMask.updateAndGet { it and NativeCore.KEY_SHAKE.inv() }
+                                        pushCombinedKeys()
+                                    }
+                                    setPaused(false)
+                                }
+                            } else {
+                                null
+                            },
                             onConfigApplied = { applyCoreConfig() },
                             onCheatsUpdated = { list -> applyCheats(list) },
                             onApplySoftPatch = {
@@ -561,7 +617,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             },
                             onTakeScreenshot = { captureScreenshot() },
                             onOpenSettings = {
-                                startActivity(Intent(this@EmulatorActivity, SettingsActivity::class.java))
+                                startActivity(
+                                    Intent(this@EmulatorActivity, SettingsActivity::class.java).apply {
+                                        putExtra("in_game", true)
+                                    }
+                                )
                             },
                             onReset = {
                                 coreLock.withLock {
@@ -1104,6 +1164,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY)
             var nextTickNs = System.nanoTime()
             var frameCounter = 0
+            var fpsFrameCount = 0
+            var fpsLastMs = System.currentTimeMillis()
 
             while (isRunning.get()) {
                 if (isPaused.get() || nativeHandle == 0L) {
@@ -1166,6 +1228,15 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 }
 
                 frameCounter++
+                fpsFrameCount++
+                val nowFpsMs = System.currentTimeMillis()
+                val elapsedFpsMs = nowFpsMs - fpsLastMs
+                if (elapsedFpsMs >= 500L) {
+                    val measured = ((fpsFrameCount * 1000L) / elapsedFpsMs).toInt().coerceAtLeast(0)
+                    fpsValueState.intValue = measured
+                    fpsFrameCount = 0
+                    fpsLastMs = nowFpsMs
+                }
                 if (frameCounter % 30 == 0) {
                     pollAndSavePrinterImage()
                 }
@@ -1237,6 +1308,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             cfg.biosGbPath, cfg.biosGbcPath, cfg.biosGbaPath, cfg.biosSgbPath,
             cfg.skipBiosIntro, cfg.dynamicRateControl, cfg.drcMaxSkew,
         )
+        NativeCore.nativeSetPokemonMiniConfig(h, cfg.biosMinPath, cfg.pokeminiPaletteIndex)
         NativeCore.nativeSetUpscale(h, effResScale, effUpscaleMode)
         NativeCore.nativeSetPerformance(h, effOverclockPct, cfg.frameSkip)
         NativeCore.nativeSetOptimizationProfile(h, GbcaPrefs.getEffectiveOptimizationProfile())
@@ -1459,6 +1531,23 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         }
     }
 
+    private fun shouldMuteAudio(): Boolean {
+        val cfg = GbcaPrefs.coreConfigState.value
+        return isPaused.get() || cfg.audioMuted || (fastForward.get() && cfg.muteAudioOnFastForward)
+    }
+
+    private fun applyFastForwardState(enabled: Boolean): Float {
+        fastForward.set(enabled)
+        val cfg = GbcaPrefs.coreConfigState.value
+        val rawMult = if (enabled) cfg.fastForwardMultiplier else 1.0f
+        val mult = if (raHardcoreActive.get()) rawMult.coerceAtLeast(1.0f) else rawMult
+        coreLock.withLock {
+            if (nativeHandle != 0L) NativeCore.nativeSetFastForward(nativeHandle, mult)
+        }
+        NativeCore.nativeAudioPause(shouldMuteAudio())
+        return mult
+    }
+
     private fun togglePauseMenu() {
         setPaused(!showPauseMenuState.value)
     }
@@ -1466,7 +1555,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private fun setPaused(paused: Boolean) {
         isPaused.set(paused)
         showPauseMenuState.value = paused
-        NativeCore.nativeAudioPause(paused || GbcaPrefs.coreConfigState.value.audioMuted)
+        NativeCore.nativeAudioPause(shouldMuteAudio())
         if (paused) {
             coreLock.withLock {
                 if (nativeHandle != 0L) {
@@ -1478,7 +1567,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun pushCombinedKeys() {
-        val combined = touchKeyMask.get() or physicalKeyMask.get()
+        val combined = touchKeyMask.get() or physicalKeyMask.get() or sensorKeyMask.get()
         if (nativeHandle != 0L) {
             NativeCore.nativeSetKeys(nativeHandle, combined)
         }
@@ -1543,7 +1632,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             mgr.registerListener(this, rotSensor, SensorManager.SENSOR_DELAY_GAME)
         }
 
-        if (romSupportsTilt || (wantDepthParallax && !depthUsesRotationVector)) {
+        if (romSupportsTilt || activeSystem == ConsoleSystem.POKEMON_MINI || (wantDepthParallax && !depthUsesRotationVector)) {
             mgr.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
                 mgr.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
             }
@@ -1651,7 +1740,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         NativeCore.nativeSetRetroArchShader(GbcaPrefs.getOverlayProfile(activeSystem).retroArchShaderPath)
         if (!showPauseMenuState.value) {
             isPaused.set(false)
-            NativeCore.nativeAudioPause(GbcaPrefs.coreConfigState.value.audioMuted)
+            NativeCore.nativeAudioPause(shouldMuteAudio())
         }
         registerMotionSensorsIfNeeded()
     }
@@ -1667,6 +1756,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         super.onPause()
         isActivityResumed = false
         isPaused.set(true)
+        shakeReleaseJob?.cancel()
+        sensorKeyMask.set(0)
+        pushCombinedKeys()
         NativeCore.nativeAudioPause(true)
         flushSram()
         sensorManager?.unregisterListener(this)
@@ -1682,6 +1774,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     override fun onDestroy() {
+        shakeReleaseJob?.cancel()
+        sensorKeyMask.set(0)
         isRunning.set(false)
         isPaused.set(false)
         pendingVkRender.set(false)
@@ -1745,6 +1839,33 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     val tx = (event.values[0] / 9.81f).coerceIn(-2f, 2f)
                     val ty = (event.values[1] / 9.81f).coerceIn(-2f, 2f)
                     NativeCore.nativeSetTilt(nativeHandle, tx, ty)
+                }
+                if (activeSystem == ConsoleSystem.POKEMON_MINI && !isPaused.get()) {
+                    val ax = event.values[0]
+                    val ay = event.values[1]
+                    val az = event.values[2]
+                    val mag = kotlin.math.sqrt(ax * ax + ay * ay + az * az)
+                    val nowMs = System.currentTimeMillis()
+                    if (mag > 14.5f && nowMs - lastShakeTriggerMs > 220L) {
+                        lastShakeTriggerMs = nowMs
+                        sensorKeyMask.updateAndGet { it or NativeCore.KEY_SHAKE }
+                        pushCombinedKeys()
+                        if (cfg.rumbleEnabled) {
+                            runCatching {
+                                vibrator?.let { v ->
+                                    if (v.hasVibrator()) {
+                                        v.vibrate(VibrationEffect.createOneShot(24L, 120))
+                                    }
+                                }
+                            }
+                        }
+                        shakeReleaseJob?.cancel()
+                        shakeReleaseJob = activityScope.launch(Dispatchers.Main) {
+                            delay(180L)
+                            sensorKeyMask.updateAndGet { it and NativeCore.KEY_SHAKE.inv() }
+                            pushCombinedKeys()
+                        }
+                    }
                 }
                 if (wantDepthParallax && !depthUsesRotationVector) {
                     val dispRot = @Suppress("DEPRECATION") windowManager?.defaultDisplay?.rotation ?: Surface.ROTATION_0
@@ -1849,12 +1970,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private fun handleHotkey(action: PhysicalAction, pressed: Boolean) {
         when (action) {
             PhysicalAction.FAST_FORWARD -> {
-                fastForward.set(pressed)
-                val rawMult = if (pressed) GbcaPrefs.coreConfigState.value.fastForwardMultiplier else 1.0f
-                val mult = if (raHardcoreActive.get()) rawMult.coerceAtLeast(1.0f) else rawMult
-                coreLock.withLock {
-                    if (nativeHandle != 0L) NativeCore.nativeSetFastForward(nativeHandle, mult)
-                }
+                applyFastForwardState(pressed)
             }
             PhysicalAction.REWIND -> if (pressed) performRewindStep()
             PhysicalAction.QUICK_SAVE -> if (pressed) saveStateSlot(0)

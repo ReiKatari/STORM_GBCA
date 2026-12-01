@@ -19,7 +19,7 @@ import java.security.MessageDigest
 import java.util.zip.ZipInputStream
 
 object RomRepository {
-    private val ROM_EXTENSIONS = setOf("gb", "gbc", "gba", "sgb")
+    private val ROM_EXTENSIONS = setOf("gb", "gbc", "gba", "sgb", "min", "pocket")
     private val ARCHIVE_EXTENSIONS = setOf("zip", "7z")
 
     fun getDefaultFallbackRomsDir(context: Context): File =

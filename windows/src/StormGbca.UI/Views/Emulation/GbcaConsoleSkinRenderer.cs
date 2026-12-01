@@ -23,6 +23,9 @@ public enum HardwareShellForm
     GbaSp = 6,
     GbMicro = 7,
     Aurora = 8,
+    PokemonMini = 9,
+    AnaloguePocket = 10,
+    GbStudio = 11,
 }
 
 public sealed record ConsoleSkinPalette(
@@ -109,10 +112,42 @@ public static class GbcaConsoleSkinRenderer
         _ => new("None", SKColors.Transparent, SKColors.Transparent, SKColor.Parse("#11131A"), SKColor.Parse("#11131A"), SKColor.Parse("#4F46E5"), SKColor.Parse("#4F46E5"), SKColors.White, SKColor.Parse("#22C55E"), HardwareShellForm.Agb, false, false, "GAME BOY ADVANCE"),
     };
 
+    public static ConsoleSkinPalette GetPokemonMiniPalette(PokemonMiniConsoleSkin skin) => skin switch
+    {
+        PokemonMiniConsoleSkin.WooperBlue => new("Wooper Blue", SKColor.Parse("#3B82F6"), SKColor.Parse("#1D4ED8"), SKColor.Parse("#1E293B"), SKColor.Parse("#0F172A"), SKColor.Parse("#93C5FD"), SKColor.Parse("#60A5FA"), SKColor.Parse("#E0F2FE"), SKColor.Parse("#38BDF8"), HardwareShellForm.PokemonMini, false, false, "POKEMON mini"),
+        PokemonMiniConsoleSkin.ChikoritaGreen => new("Chikorita Green", SKColor.Parse("#4ADE80"), SKColor.Parse("#15803D"), SKColor.Parse("#1E2922"), SKColor.Parse("#0E1612"), SKColor.Parse("#BEF264"), SKColor.Parse("#22C55E"), SKColor.Parse("#ECFDF5"), SKColor.Parse("#84CC16"), HardwareShellForm.PokemonMini, false, false, "POKEMON mini"),
+        PokemonMiniConsoleSkin.SmoochumPurple => new("Smoochum Purple", SKColor.Parse("#C084FC"), SKColor.Parse("#6D28D9"), SKColor.Parse("#261B38"), SKColor.Parse("#130D1E"), SKColor.Parse("#F5D0FE"), SKColor.Parse("#A855F7"), SKColor.Parse("#FAF5FF"), SKColor.Parse("#E879F9"), HardwareShellForm.PokemonMini, false, false, "POKEMON mini"),
+        PokemonMiniConsoleSkin.StormAurora => new("STORM Aurora Mini", SKColor.Parse("#0E1526"), SKColor.Parse("#050810"), SKColor.Parse("#00E5FF"), SKColor.Parse("#070A12"), SKColor.Parse("#00E5FF"), SKColor.Parse("#A855F7"), SKColor.Parse("#E0F2FE"), SKColor.Parse("#00E5FF"), HardwareShellForm.Aurora, false, false, "STORM MINI AURORA"),
+        _ => new("None", SKColors.Transparent, SKColors.Transparent, SKColor.Parse("#11131A"), SKColor.Parse("#11131A"), SKColor.Parse("#3B82F6"), SKColor.Parse("#3B82F6"), SKColors.White, SKColor.Parse("#38BDF8"), HardwareShellForm.PokemonMini, false, false, "POKEMON mini"),
+    };
+
+    public static ConsoleSkinPalette GetPocketPalette(PocketConsoleSkin skin) => skin switch
+    {
+        PocketConsoleSkin.ObsidianBlack => new("Obsidian Black", SKColor.Parse("#1F222A"), SKColor.Parse("#0D0F14"), SKColor.Parse("#2D323E"), SKColor.Parse("#08090D"), SKColor.Parse("#E2E8F0"), SKColor.Parse("#334155"), SKColor.Parse("#CBD5E1"), SKColor.Parse("#22C55E"), HardwareShellForm.AnaloguePocket, false, false, "ANALOGUE POCKET"),
+        PocketConsoleSkin.ClassicWhite => new("Classic White", SKColor.Parse("#F8FAFC"), SKColor.Parse("#DCE2EA"), SKColor.Parse("#CBD5E1"), SKColor.Parse("#181A20"), SKColor.Parse("#0F172A"), SKColor.Parse("#94A3B8"), SKColor.Parse("#E2E8F0"), SKColor.Parse("#22C55E"), HardwareShellForm.AnaloguePocket, false, false, "ANALOGUE POCKET"),
+        PocketConsoleSkin.GlowDark => new("Glow in the Dark", SKColor.Parse("#86EFAC"), SKColor.Parse("#34D399"), SKColor.Parse("#1B3B2B"), SKColor.Parse("#0A140F"), SKColor.Parse("#BBF7D0"), SKColor.Parse("#4ADE80"), SKColor.Parse("#ECFDF5"), SKColor.Parse("#4ADE80"), HardwareShellForm.AnaloguePocket, true, false, "POCKET GLOW"),
+        PocketConsoleSkin.TransparentSmoke => new("Transparent Smoke (PCB)", SKColor.Parse("#4B5563"), SKColor.Parse("#1F2937"), SKColor.Parse("#374151"), SKColor.Parse("#0B0E14"), SKColor.Parse("#9CA3AF"), SKColor.Parse("#4B5563"), SKColor.Parse("#E5E7EB"), SKColor.Parse("#38BDF8"), HardwareShellForm.AnaloguePocket, true, false, "POCKET SMOKE"),
+        PocketConsoleSkin.AluminumSilver => new("Aluminum Silver", SKColor.Parse("#E5E7EB"), SKColor.Parse("#9CA3AF"), SKColor.Parse("#6B7280"), SKColor.Parse("#111318"), SKColor.Parse("#F9FAFB"), SKColor.Parse("#D1D5DB"), SKColor.Parse("#F3F4F6"), SKColor.Parse("#22C55E"), HardwareShellForm.AnaloguePocket, false, true, "POCKET ALUMINUM"),
+        PocketConsoleSkin.StormAurora => new("STORM Aurora Pocket", SKColor.Parse("#0D1429"), SKColor.Parse("#050814"), SKColor.Parse("#00E5FF"), SKColor.Parse("#070B16"), SKColor.Parse("#00E5FF"), SKColor.Parse("#7C3AED"), SKColor.Parse("#E0F2FE"), SKColor.Parse("#00E5FF"), HardwareShellForm.Aurora, false, false, "STORM POCKET AURORA"),
+        _ => new("None", SKColors.Transparent, SKColors.Transparent, SKColor.Parse("#11131A"), SKColor.Parse("#11131A"), SKColor.Parse("#10B981"), SKColor.Parse("#10B981"), SKColors.White, SKColor.Parse("#22C55E"), HardwareShellForm.AnaloguePocket, false, false, "ANALOGUE POCKET"),
+    };
+
+    public static ConsoleSkinPalette GetGbStudioPalette(GbStudioConsoleSkin skin) => skin switch
+    {
+        GbStudioConsoleSkin.DevKitClassic => new("DevKit Classic", SKColor.Parse("#334155"), SKColor.Parse("#1E293B"), SKColor.Parse("#38BDF8"), SKColor.Parse("#0F172A"), SKColor.Parse("#38BDF8"), SKColor.Parse("#64748B"), SKColor.Parse("#E0F2FE"), SKColor.Parse("#38BDF8"), HardwareShellForm.GbStudio, false, false, "GB STUDIO DEVKIT"),
+        GbStudioConsoleSkin.DarkStudio => new("Dark Studio", SKColor.Parse("#18181B"), SKColor.Parse("#09090B"), SKColor.Parse("#22D3EE"), SKColor.Parse("#0A0C12"), SKColor.Parse("#22D3EE"), SKColor.Parse("#27272A"), SKColor.Parse("#F4F4F5"), SKColor.Parse("#06B6D4"), HardwareShellForm.GbStudio, false, false, "GB STUDIO PRO"),
+        GbStudioConsoleSkin.CartridgeTeal => new("Cartridge Teal", SKColor.Parse("#0D9488"), SKColor.Parse("#115E59"), SKColor.Parse("#5EEAD4"), SKColor.Parse("#0B1A19"), SKColor.Parse("#5EEAD4"), SKColor.Parse("#14B8A6"), SKColor.Parse("#CCFBF1"), SKColor.Parse("#2DD4BF"), HardwareShellForm.GbStudio, false, false, "GB STUDIO CART"),
+        GbStudioConsoleSkin.StormAurora => new("STORM Aurora Studio", SKColor.Parse("#0B1528"), SKColor.Parse("#040710"), SKColor.Parse("#00E5FF"), SKColor.Parse("#070B16"), SKColor.Parse("#00E5FF"), SKColor.Parse("#22D3EE"), SKColor.Parse("#E0F2FE"), SKColor.Parse("#00E5FF"), HardwareShellForm.Aurora, false, false, "STORM GB STUDIO"),
+        _ => new("None", SKColors.Transparent, SKColors.Transparent, SKColor.Parse("#11131A"), SKColor.Parse("#11131A"), SKColor.Parse("#06B6D4"), SKColor.Parse("#06B6D4"), SKColors.White, SKColor.Parse("#38BDF8"), HardwareShellForm.GbStudio, false, false, "GB STUDIO DEVKIT"),
+    };
+
     public static bool IsSkinNone(StormPlatform platform, GbcaAppSettings settings) => platform switch
     {
         StormPlatform.Gb or StormPlatform.Sgb => settings.GbConsoleSkin == GbConsoleSkin.None,
         StormPlatform.Gbc => settings.GbcConsoleSkin == GbcConsoleSkin.None,
+        StormPlatform.PokemonMini => settings.PokemonMiniConsoleSkin == PokemonMiniConsoleSkin.None,
+        StormPlatform.Pocket => settings.PocketConsoleSkin == PocketConsoleSkin.None,
+        StormPlatform.GbStudio => settings.GbStudioConsoleSkin == GbStudioConsoleSkin.None,
         _ => settings.GbaConsoleSkin == GbaConsoleSkin.None,
     };
 
@@ -132,6 +167,9 @@ public static class GbcaConsoleSkinRenderer
     {
         StormPlatform.Gb or StormPlatform.Sgb => GetGbPalette(settings.GbConsoleSkin),
         StormPlatform.Gbc => GetGbcPalette(settings.GbcConsoleSkin),
+        StormPlatform.PokemonMini => GetPokemonMiniPalette(settings.PokemonMiniConsoleSkin),
+        StormPlatform.Pocket => GetPocketPalette(settings.PocketConsoleSkin),
+        StormPlatform.GbStudio => GetGbStudioPalette(settings.GbStudioConsoleSkin),
         _ => GetGbaPalette(settings.GbaConsoleSkin),
     };
 
@@ -349,6 +387,9 @@ public static class GbcaConsoleSkinRenderer
         {
             HardwareShellForm.Agb => isPreview ? 14f : 42f,
             HardwareShellForm.GbMicro => isPreview ? 12f : 34f,
+            HardwareShellForm.GbStudio => isPreview ? 9f : 28f,
+            HardwareShellForm.PokemonMini => isPreview ? 8f : 26f,
+            HardwareShellForm.AnaloguePocket => isPreview ? 7f : 22f,
             _ => isPreview ? 7f : 24f,
         };
         float shellLeft = Math.Max(margin, sx - bezelPadX - extraSide);
@@ -356,7 +397,15 @@ public static class GbcaConsoleSkinRenderer
         float shellRight = Math.Min(w - margin, sx + sw + bezelPadX + extraSide);
         float shellBottom = Math.Min(h - margin, sy + sh + bezelPadBottom + (isPreview ? 16f : 28f));
 
-        float rTL = p.Form == HardwareShellForm.GbaSp ? 16f : (p.Form == HardwareShellForm.GbMicro ? 22f : (p.Form == HardwareShellForm.Agb ? 28f : 18f));
+        float rTL = p.Form switch
+        {
+            HardwareShellForm.GbaSp => 16f,
+            HardwareShellForm.GbMicro => 22f,
+            HardwareShellForm.Agb => 28f,
+            HardwareShellForm.PokemonMini => isPreview ? 18f : 30f,
+            HardwareShellForm.AnaloguePocket => 14f,
+            _ => 18f,
+        };
         float rTR = rTL;
         float rBL = p.Form == HardwareShellForm.Dmg ? 14f : rTL;
         float rBR = p.Form == HardwareShellForm.Dmg ? (isPreview ? 22f : 42f) : rTL;
@@ -469,6 +518,37 @@ public static class GbcaConsoleSkinRenderer
             fpRect.Inflate(isPreview ? -3.5f : -8f, isPreview ? -3.5f : -8f);
             using var fpPaint = new SKPaint { Color = p.BezelOuter, Style = SKPaintStyle.Stroke, StrokeWidth = isPreview ? 2.2f : 4.5f, IsAntialias = true };
             canvas.DrawRoundRect(new SKRoundRect(fpRect, 16f), fpPaint);
+        }
+        else if (p.Form == HardwareShellForm.PokemonMini)
+        {
+            // Top keychain strap loop recess + IR transceiver window
+            float loopW = isPreview ? 12f : 26f;
+            float loopH = isPreview ? 3.5f : 7f;
+            using var loopPaint = new SKPaint { Color = new SKColor(0, 0, 0, 110), IsAntialias = true };
+            canvas.DrawRoundRect(new SKRoundRect(new SKRect(shellRight - loopW - (isPreview ? 10 : 20), shellTop + 2f, shellRight - (isPreview ? 10 : 20), shellTop + 2f + loopH), 3f), loopPaint);
+            float irW = isPreview ? 10f : 22f;
+            using var irPaint = new SKPaint { Color = SKColor.Parse("#1A0B14"), IsAntialias = true };
+            canvas.DrawRoundRect(new SKRoundRect(new SKRect(shellRect.MidX - irW * 0.5f, shellTop + 2f, shellRect.MidX + irW * 0.5f, shellTop + 2f + loopH), 2.5f), irPaint);
+        }
+        else if (p.Form == HardwareShellForm.AnaloguePocket)
+        {
+            // Minimalist top cartridge slot ridge & subtle side volume/power rail notch
+            float ridgeW = (shellRight - shellLeft) * 0.42f;
+            using var ridgePaint = new SKPaint { Color = new SKColor(0, 0, 0, 55), StrokeWidth = isPreview ? 1.1f : 2f, IsAntialias = true };
+            canvas.DrawLine(shellRect.MidX - ridgeW * 0.5f, shellTop + (isPreview ? 3.5f : 8f), shellRect.MidX + ridgeW * 0.5f, shellTop + (isPreview ? 3.5f : 8f), ridgePaint);
+        }
+        else if (p.Form == HardwareShellForm.GbStudio)
+        {
+            // DevKit subtle blueprint grid & corner fiducial marks
+            canvas.Save();
+            canvas.ClipRoundRect(shellRr, SKClipOperation.Intersect, true);
+            using var gridPaint = new SKPaint { Color = p.AccentColor.WithAlpha(28), StrokeWidth = 1f, IsAntialias = false };
+            float gStep = isPreview ? 14f : 28f;
+            for (float gx = shellLeft + gStep; gx < shellRight; gx += gStep)
+                canvas.DrawLine(gx, shellTop, gx, shellBottom, gridPaint);
+            for (float gy = shellTop + gStep; gy < shellBottom; gy += gStep)
+                canvas.DrawLine(shellLeft, gy, shellRight, gy, gridPaint);
+            canvas.Restore();
         }
 
         // 5. Outer 3D Bevel Rim
@@ -634,7 +714,14 @@ public static class GbcaConsoleSkinRenderer
             canvas.DrawRect(lcdRect, lcdFill);
             using var dotFont = new SKFont(SKTypeface.Default, 8.5f);
             using var dotPaint = new SKPaint { Color = p.AccentColor, IsAntialias = true };
-            canvas.DrawText(platform.ToString().ToUpperInvariant(), lcdRect.MidX, lcdRect.MidY + 3f, SKTextAlign.Center, dotFont, dotPaint);
+            string platCode = platform switch
+            {
+                StormPlatform.PokemonMini => "MINI",
+                StormPlatform.Pocket => "POCKET",
+                StormPlatform.GbStudio => "STUDIO",
+                _ => platform.ToString().ToUpperInvariant(),
+            };
+            canvas.DrawText(platCode, lcdRect.MidX, lcdRect.MidY + 3f, SKTextAlign.Center, dotFont, dotPaint);
         }
         else
         {
@@ -662,6 +749,25 @@ public static class GbcaConsoleSkinRenderer
                 for (int r = 0; r < 4; r++)
                     for (int c = 0; c < 4; c++)
                         canvas.DrawCircle(gx + (c - 1.5f) * 5.2f, gy + (r - 1.5f) * 5.2f, 1.3f, spPaint);
+            }
+            else if (p.Form == HardwareShellForm.PokemonMini)
+            {
+                // Compact 3-dot triangular piezo speaker cluster
+                float gx = shellRight - 36f;
+                float gy = shellBottom - 18f;
+                canvas.DrawCircle(gx, gy, 1.8f, spPaint);
+                canvas.DrawCircle(gx + 8f, gy, 1.8f, spPaint);
+                canvas.DrawCircle(gx + 4f, gy + 6.5f, 1.8f, spPaint);
+            }
+            else if (p.Form == HardwareShellForm.AnaloguePocket)
+            {
+                // 4 horizontal precision speaker slots at bottom-right
+                float sx0 = shellRight - 52f;
+                float sy0 = shellBottom - 20f;
+                for (int i = 0; i < 4; i++)
+                {
+                    canvas.DrawLine(sx0 + i * 9f, sy0, sx0 + i * 9f + 4f, sy0 + 8f, spPaint);
+                }
             }
             else
             {

@@ -1,5 +1,6 @@
 package com.stormgbca.emulator.ui.romdetails
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -34,14 +35,18 @@ import androidx.compose.material.TextFieldDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -52,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -70,11 +76,14 @@ import com.stormgbca.emulator.data.RetroAchievementsClient
 import com.stormgbca.emulator.data.RomRepository
 import com.stormgbca.emulator.model.CheatItem
 import com.stormgbca.emulator.model.RomEntry
+import com.stormgbca.emulator.ui.common.StormChoiceOption
 import com.stormgbca.emulator.ui.common.StormColorPill
 import com.stormgbca.emulator.ui.common.StormModalDialog
+import com.stormgbca.emulator.ui.common.StormPreferenceCardRow
+import com.stormgbca.emulator.ui.common.StormSettingsChoiceDialog
+import com.stormgbca.emulator.ui.common.StormSettingsSectionHeader
 import com.stormgbca.emulator.ui.common.WatermelonCard
 import com.stormgbca.emulator.ui.common.WatermelonRowSeparator
-import com.stormgbca.emulator.ui.common.WatermelonSectionLabel
 import com.stormgbca.emulator.ui.common.WatermelonSwitch
 import com.stormgbca.emulator.ui.common.rememberStormPillPalette
 import com.stormgbca.emulator.ui.theme.Manrope
@@ -107,15 +116,48 @@ fun RomConfigTab(
 ) {
     val colors = watermelon
     val context = LocalContext.current
+    val romKey = remember(rom.uriString) { RomRepository.getRomStorageKey(rom) }
+    val romUiPrefs = remember(context) { context.getSharedPreferences("gbca_ui_prefs", Context.MODE_PRIVATE) }
+    var romFilterOverride by remember(romKey) { mutableIntStateOf(romUiPrefs.getInt("rom_override_filter_$romKey", -1)) }
+    var romAspectOverride by remember(romKey) { mutableIntStateOf(romUiPrefs.getInt("rom_override_aspect_$romKey", -1)) }
     var showRenameDialog by remember { mutableStateOf(false) }
     var showCoreDialog by remember { mutableStateOf(false) }
+    var showVideoFilterDialog by remember { mutableStateOf(false) }
+    var showAspectDialog by remember { mutableStateOf(false) }
     var showResetStatsDialog by remember { mutableStateOf(false) }
 
-    val coreLabel = when (rom.coreOverride) {
-        NativeCore.CORE_MGBA -> "mGBA"
-        NativeCore.CORE_SAMEBOY -> "SameBoy"
+    val coreLabel = when {
+        rom.platform == NativeCore.PLATFORM_POKEMON_MINI -> "PokeMini"
+        rom.coreOverride == NativeCore.CORE_MGBA -> "mGBA"
+        rom.coreOverride == NativeCore.CORE_SAMEBOY -> "SameBoy"
         else -> stringResource(R.string.auto)
     }
+
+    val filterOptions = listOf(
+        -1 to R.string.use_global_setting,
+        NativeCore.FILTER_NEAREST to R.string.filter_nearest,
+        NativeCore.FILTER_BILINEAR to R.string.filter_bilinear,
+        NativeCore.FILTER_LCD_GRID to R.string.filter_lcd_grid,
+        NativeCore.FILTER_CRT_SCANLINES to R.string.filter_crt_scanlines,
+        NativeCore.FILTER_RGB_SUBPIXEL to R.string.filter_rgb_subpixel,
+        NativeCore.FILTER_XBRZ_LITE to R.string.filter_xbrz_lite,
+        NativeCore.FILTER_SHARP_BILINEAR to R.string.filter_sharp_bilinear,
+        NativeCore.FILTER_FSR1 to R.string.filter_fsr1,
+        NativeCore.FILTER_FSR3 to R.string.filter_fsr3,
+    )
+    val aspectOptions = listOf(
+        -1 to R.string.use_global_setting,
+        0 to R.string.vid_aspect_orig,
+        1 to R.string.vid_aspect_int,
+        2 to R.string.vid_aspect_full,
+    )
+    val activeOverridesCount = listOf(
+        rom.coreOverride != -1,
+        rom.customName.isNotBlank(),
+        rom.softPatchUri.isNotBlank(),
+        romFilterOverride != -1,
+        romAspectOverride != -1,
+    ).count { it }
 
     Column(
         modifier = modifier
@@ -124,7 +166,54 @@ fun RomConfigTab(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        WatermelonSectionLabel(stringResource(R.string.rom_config_section_profile), modifier = Modifier.padding(top = 0.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (activeOverridesCount > 0) colors.greenDim else colors.surface2)
+                .border(1.dp, if (activeOverridesCount > 0) colors.greenLine else colors.line, RoundedCornerShape(12.dp))
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+        ) {
+            Icon(
+                imageVector = if (activeOverridesCount > 0) Icons.Filled.CheckCircle else Icons.Filled.Palette,
+                contentDescription = null,
+                tint = if (activeOverridesCount > 0) colors.green else colors.text2,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = if (activeOverridesCount > 0) {
+                    stringResource(R.string.rom_config_overrides_active, activeOverridesCount)
+                } else {
+                    stringResource(R.string.rom_config_overrides_none)
+                },
+                color = if (activeOverridesCount > 0) colors.green else colors.text2,
+                fontFamily = SpaceGrotesk,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
+            if (romFilterOverride != -1 || romAspectOverride != -1) {
+                Text(
+                    text = stringResource(R.string.reset),
+                    color = colors.red,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable {
+                        romFilterOverride = -1
+                        romAspectOverride = -1
+                        romUiPrefs.edit()
+                            .remove("rom_override_filter_$romKey")
+                            .remove("rom_override_aspect_$romKey")
+                            .apply()
+                    },
+                )
+            }
+        }
+
+        StormSettingsSectionHeader(stringResource(R.string.rom_config_section_profile), modifier = Modifier.padding(top = 4.dp))
         WatermelonCard {
             Column {
                 ConfigRow(
@@ -181,13 +270,18 @@ fun RomConfigTab(
             }
         }
 
-        WatermelonSectionLabel(stringResource(R.string.rom_config_section_system))
+        StormSettingsSectionHeader(stringResource(R.string.rom_config_section_system))
         WatermelonCard {
             Column {
+                val coreEditable = rom.platform != NativeCore.PLATFORM_GBA && rom.platform != NativeCore.PLATFORM_POKEMON_MINI
                 ConfigRow(
                     title = stringResource(R.string.ctx_core_fmt, coreLabel),
-                    subtitle = if (rom.platform == NativeCore.PLATFORM_GBA) "mGBA (GBA)" else "mGBA / SameBoy",
-                    enabled = rom.platform != NativeCore.PLATFORM_GBA,
+                    subtitle = when (rom.platform) {
+                        NativeCore.PLATFORM_GBA -> "mGBA (GBA)"
+                        NativeCore.PLATFORM_POKEMON_MINI -> "PokeMini"
+                        else -> "mGBA / SameBoy"
+                    },
+                    enabled = coreEditable,
                     onClick = { showCoreDialog = true },
                 )
                 WatermelonRowSeparator()
@@ -212,7 +306,23 @@ fun RomConfigTab(
             }
         }
 
-        WatermelonSectionLabel(stringResource(R.string.rom_config_section_saves))
+        StormSettingsSectionHeader(stringResource(R.string.set_video_title))
+        val selectedFilterRes = filterOptions.firstOrNull { it.first == romFilterOverride }?.second ?: R.string.use_global_setting
+        val selectedAspectRes = aspectOptions.firstOrNull { it.first == romAspectOverride }?.second ?: R.string.use_global_setting
+        StormPreferenceCardRow(
+            title = stringResource(R.string.vid_builtin_filter),
+            valuePill = stringResource(selectedFilterRes),
+            leadingIcon = Icons.Filled.Palette,
+            onClick = { showVideoFilterDialog = true },
+        )
+        StormPreferenceCardRow(
+            title = stringResource(R.string.vid_aspect),
+            valuePill = stringResource(selectedAspectRes),
+            leadingIcon = Icons.Filled.AspectRatio,
+            onClick = { showAspectDialog = true },
+        )
+
+        StormSettingsSectionHeader(stringResource(R.string.rom_config_section_saves))
         WatermelonCard {
             Column {
                 ConfigRow(
@@ -380,6 +490,46 @@ fun RomConfigTab(
                 }
             }
         }
+    }
+
+    if (showVideoFilterDialog) {
+        val currentIdx = filterOptions.indexOfFirst { it.first == romFilterOverride }.coerceAtLeast(0)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.vid_builtin_filter),
+            icon = Icons.Filled.Palette,
+            options = filterOptions.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) },
+            selectedIndex = currentIdx,
+            onSelect = { idx ->
+                val chosen = filterOptions.getOrElse(idx) { filterOptions.first() }.first
+                romFilterOverride = chosen
+                if (chosen == -1) {
+                    romUiPrefs.edit().remove("rom_override_filter_$romKey").apply()
+                } else {
+                    romUiPrefs.edit().putInt("rom_override_filter_$romKey", chosen).apply()
+                }
+            },
+            onDismiss = { showVideoFilterDialog = false },
+        )
+    }
+
+    if (showAspectDialog) {
+        val currentIdx = aspectOptions.indexOfFirst { it.first == romAspectOverride }.coerceAtLeast(0)
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.vid_aspect),
+            icon = Icons.Filled.AspectRatio,
+            options = aspectOptions.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) },
+            selectedIndex = currentIdx,
+            onSelect = { idx ->
+                val chosen = aspectOptions.getOrElse(idx) { aspectOptions.first() }.first
+                romAspectOverride = chosen
+                if (chosen == -1) {
+                    romUiPrefs.edit().remove("rom_override_aspect_$romKey").apply()
+                } else {
+                    romUiPrefs.edit().putInt("rom_override_aspect_$romKey", chosen).apply()
+                }
+            },
+            onDismiss = { showAspectDialog = false },
+        )
     }
 
     if (showResetStatsDialog) {
@@ -764,7 +914,11 @@ fun RomRetroAchievementsTab(
     val colors = watermelon
     val pills = rememberStormPillPalette()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var filterIndex by remember { mutableIntStateOf(0) } // 0=All, 1=Unlocked, 2=Locked
+    var typeFilterIndex by remember { mutableIntStateOf(0) } // 0=All, 1=Core, 2=Unofficial
+    var pendingQueueCount by remember { mutableIntStateOf(GbcaPrefs.getRaPendingQueueCount()) }
+    var syncingPending by remember { mutableStateOf(false) }
 
     if (!isLoggedIn) {
         Box(modifier = modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -852,11 +1006,20 @@ fun RomRetroAchievementsTab(
         return
     }
 
-    val filtered = remember(session.achievements, filterIndex) {
-        when (filterIndex) {
-            1 -> session.achievements.filter { it.unlocked || it.unlockedCasual || it.unlockedHardcore }
-            2 -> session.achievements.filterNot { it.unlocked || it.unlockedCasual || it.unlockedHardcore }
-            else -> session.achievements
+    val filtered = remember(session.achievements, filterIndex, typeFilterIndex) {
+        session.achievements.filter { ach ->
+            val unlocked = ach.unlocked || ach.unlockedCasual || ach.unlockedHardcore
+            val statusOk = when (filterIndex) {
+                1 -> unlocked
+                2 -> !unlocked
+                else -> true
+            }
+            val typeOk = when (typeFilterIndex) {
+                1 -> !ach.isUnofficial
+                2 -> ach.isUnofficial
+                else -> true
+            }
+            statusOk && typeOk
         }
     }
 
@@ -866,6 +1029,50 @@ fun RomRetroAchievementsTab(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        if (pendingQueueCount > 0) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFF59E0B).copy(alpha = 0.14f))
+                    .border(1.dp, Color(0xFFF59E0B).copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                    .clickable(enabled = !syncingPending) {
+                        scope.launch {
+                            syncingPending = true
+                            val flushed = RetroAchievementsClient.syncPendingSubmissions()
+                            pendingQueueCount = GbcaPrefs.getRaPendingQueueCount()
+                            syncingPending = false
+                            val msg = if (flushed > 0) {
+                                context.getString(R.string.rom_offline_sync_done, flushed)
+                            } else {
+                                context.getString(R.string.rom_offline_sync_none)
+                            }
+                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+            ) {
+                Icon(Icons.Filled.CloudSync, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(18.dp))
+                Text(
+                    text = stringResource(R.string.ra_pending_count_fmt, pendingQueueCount),
+                    color = colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = if (syncingPending) "..." else stringResource(R.string.rom_offline_sync_now),
+                    color = Color(0xFFF59E0B),
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+
         // Summary Card
         Column(
             modifier = Modifier
@@ -934,7 +1141,7 @@ fun RomRetroAchievementsTab(
             )
         }
 
-        // Filter Chips
+        // Status Filter Chips
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             listOf(
                 0 to R.string.rom_ra_filter_all,
@@ -954,6 +1161,33 @@ fun RomRetroAchievementsTab(
                         color = if (selected) Color(0xFF05060A) else colors.text2,
                         fontFamily = SpaceGrotesk,
                         fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        }
+
+        // Type Filter Chips (All / Core / Unofficial)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            listOf(
+                0 to R.string.rom_ra_filter_all,
+                1 to R.string.rom_ra_type_core,
+                2 to R.string.rom_ra_type_unofficial,
+            ).forEach { (idx, labelRes) ->
+                val selected = typeFilterIndex == idx
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(if (selected) colors.greenDim else colors.surface2)
+                        .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(16.dp))
+                        .clickable { typeFilterIndex = idx }
+                        .padding(horizontal = 12.dp, vertical = 5.dp),
+                ) {
+                    Text(
+                        text = stringResource(labelRes),
+                        color = if (selected) colors.green else colors.text2,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
                     )
                 }
@@ -1045,6 +1279,8 @@ fun RomRetroAchievementsTab(
 
 @Composable
 fun RomOfflineAchievementsTab(
+    isRaLoggedIn: Boolean = GbcaPrefs.getRaUsername().isNotBlank() && GbcaPrefs.getRaToken().isNotBlank(),
+    hasCachedAchievements: Boolean = GbcaPrefs.getCachedRaGameIds().isNotEmpty(),
     modifier: Modifier = Modifier,
 ) {
     val colors = watermelon
@@ -1066,6 +1302,14 @@ fun RomOfflineAchievementsTab(
         }
     }
 
+    val isEnabledBanner = isRaLoggedIn && hasCachedAchievements
+    val bannerColor = if (isEnabledBanner) colors.green else Color(0xFFF59E0B)
+    val bannerTitleRes = when {
+        !isRaLoggedIn -> R.string.offline_ach_status_not_logged_in
+        !hasCachedAchievements -> R.string.offline_ach_status_no_cache
+        else -> R.string.offline_ach_status_enabled
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -1073,6 +1317,46 @@ fun RomOfflineAchievementsTab(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            bannerColor.copy(alpha = 0.22f),
+                            bannerColor.copy(alpha = 0.08f),
+                        ),
+                    ),
+                )
+                .border(1.dp, bannerColor.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                .padding(14.dp),
+        ) {
+            Icon(
+                imageVector = if (isEnabledBanner) Icons.Filled.CheckCircle else Icons.Filled.Warning,
+                contentDescription = null,
+                tint = bannerColor,
+                modifier = Modifier.size(24.dp),
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = stringResource(bannerTitleRes),
+                    color = colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = stringResource(R.string.rom_offline_queue_title),
+                    color = colors.text2,
+                    fontFamily = Manrope,
+                    fontSize = 11.5.sp,
+                )
+            }
+        }
+
         WatermelonCard {
             Row(
                 modifier = Modifier

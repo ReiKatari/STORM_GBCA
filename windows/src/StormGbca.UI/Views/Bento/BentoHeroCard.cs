@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Storm.AuroraFluid.Kit.Controls;
 using Storm.AuroraFluid.Kit.Icons;
 using Storm.AuroraFluid.Kit.Services;
@@ -127,9 +128,36 @@ public class BentoHeroCard : AuroraGlassCard
         _launchBtnText = new TextBlock { Text = GbcaLoc.T("HeroLaunchGame"), FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
         btnContent.Children.Add(_launchBtnText);
         launchBtn.Content = btnContent;
-        launchBtn.Click += (_, _) =>
+        launchBtn.Click += async (_, _) =>
         {
-            if (_currentRom != null) StormGbcaUiState.Instance.StartEmulation(_currentRom);
+            if (_currentRom != null)
+            {
+                StormGbcaUiState.Instance.StartEmulation(_currentRom);
+                return;
+            }
+
+            var top = TopLevel.GetTopLevel(this);
+            if (top?.StorageProvider != null)
+            {
+                var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+                {
+                    Title = GbcaLoc.T("MenuOpenRom"),
+                    AllowMultiple = false,
+                    FileTypeFilter =
+                    [
+                        new FilePickerFileType(GbcaLoc.T("DialogRomFilterName"))
+                        {
+                            Patterns = ["*.gb", "*.gbc", "*.gba", "*.sgb", "*.min", "*.pocket", "*.zip", "*.7z"]
+                        },
+                        FilePickerFileTypes.All
+                    ]
+                });
+                string? localPath = files.Count > 0 ? files[0].TryGetLocalPath() : null;
+                if (!string.IsNullOrWhiteSpace(localPath) && File.Exists(localPath))
+                {
+                    StormGbcaUiState.Instance.StartRomFromPath(localPath);
+                }
+            }
         };
         actionStack.Children.Add(launchBtn);
 
@@ -241,9 +269,12 @@ public class BentoHeroCard : AuroraGlassCard
         {
             if (s.ShowPlatformBadge)
             {
-                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("GB", StormGbcaUiState.GetPlatformBadgeColor(StormPlatform.Gb), true));
-                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("GBC", StormGbcaUiState.GetPlatformBadgeColor(StormPlatform.Gbc), true));
-                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("GBA", StormGbcaUiState.GetPlatformBadgeColor(StormPlatform.Gba), true));
+                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("GB", BentoRomCard.GetPlatformBadgeColor(StormPlatform.Gb), true));
+                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("GBC", BentoRomCard.GetPlatformBadgeColor(StormPlatform.Gbc), true));
+                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("GBA", BentoRomCard.GetPlatformBadgeColor(StormPlatform.Gba), true));
+                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("MINI", BentoRomCard.GetPlatformBadgeColor(StormPlatform.PokemonMini), true));
+                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("POCKET", BentoRomCard.GetPlatformBadgeColor(StormPlatform.Pocket), true));
+                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("GB STUDIO", BentoRomCard.GetPlatformBadgeColor(StormPlatform.GbStudio), true));
             }
             _badgesRow.IsVisible = _badgesRow.Children.Count > 0;
             _titleText.Text = GbcaLoc.Format("HeroReadyBannerFmt", GbcaLoc.AppVersion);
@@ -257,7 +288,7 @@ public class BentoHeroCard : AuroraGlassCard
 
         if (s.ShowPlatformBadge)
         {
-            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformShortName, StormGbcaUiState.GetPlatformBadgeColor(rom.Platform), true));
+            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformShortName, BentoRomCard.GetPlatformBadgeColor(rom.Platform), true));
         }
         if (s.ShowRegionBadge)
         {

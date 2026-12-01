@@ -86,7 +86,7 @@ public sealed partial class GbcaRomLibrary
 
     public GbcaRomLibrary()
     {
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-GBCA/1.9.9 (Windows)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-GBCA/2.0.0 (Windows)");
         try
         {
             var initial = GbcaSettingsStore.Load();
@@ -150,7 +150,7 @@ public sealed partial class GbcaRomLibrary
     public static bool IsSupportedRomExtension(string filePath)
     {
         string ext = Path.GetExtension(filePath).ToLowerInvariant();
-        return ext is ".gb" or ".gbc" or ".gba" or ".sgb" or ".zip" or ".7z";
+        return ext is ".gb" or ".gbc" or ".gba" or ".sgb" or ".min" or ".pocket" or ".zip" or ".7z";
     }
 
     public async Task ScanDirectoriesAsync(IEnumerable<string>? userFolders, CancellationToken ct = default)
@@ -238,7 +238,7 @@ public sealed partial class GbcaRomLibrary
             {
                 if (string.IsNullOrEmpty(entry.Name) || entry.Length <= 0 || entry.Length > maxRomBytes) continue;
                 string ext = Path.GetExtension(entry.Name).ToLowerInvariant();
-                if (ext is ".gba" or ".gbc" or ".gb" or ".sgb")
+                if (ext is ".gba" or ".gbc" or ".gb" or ".sgb" or ".min" or ".pocket")
                 {
                     match = entry;
                     break;
@@ -364,12 +364,18 @@ public sealed partial class GbcaRomLibrary
             ".gbc" => StormPlatform.Gbc,
             ".sgb" => StormPlatform.Sgb,
             ".gb" => StormPlatform.Gb,
+            ".min" => StormPlatform.PokemonMini,
+            ".pocket" => StormPlatform.Pocket,
             _ => StormPlatform.None,
         };
 
         if (plat == StormPlatform.None)
         {
-            if (data.Length >= 0xC0 && data[0xB2] == 0x96 && data[3] == 0xEA)
+            if (data.Length > 0x21B8 && data[0x2100] == (byte)'M' && data[0x2101] == (byte)'N')
+            {
+                plat = StormPlatform.PokemonMini;
+            }
+            else if (data.Length >= 0xC0 && data[0xB2] == 0x96 && data[3] == 0xEA)
             {
                 plat = StormPlatform.Gba;
             }
@@ -701,6 +707,8 @@ public sealed partial class GbcaRomLibrary
             {
                 StormPlatform.Gb or StormPlatform.Sgb => new[] { "gb", "gbc" },
                 StormPlatform.Gbc => new[] { "gbc", "gb" },
+                StormPlatform.PokemonMini => new[] { "pokemini" },
+                StormPlatform.Pocket or StormPlatform.GbStudio => new[] { "gbc", "gb" },
                 _ => new[] { "gba" },
             };
 
@@ -893,6 +901,7 @@ public sealed partial class GbcaRomLibrary
     {
         "gb" => "Nintendo_-_Game_Boy",
         "gbc" => "Nintendo_-_Game_Boy_Color",
+        "pokemini" => "Nintendo_-_Pokemon_Mini",
         _ => "Nintendo_-_Game_Boy_Advance",
     };
 
@@ -950,6 +959,8 @@ public sealed partial class GbcaRomLibrary
         {
             StormPlatform.Gb or StormPlatform.Sgb => new[] { "gb", "gbc" },
             StormPlatform.Gbc => new[] { "gbc", "gb" },
+            StormPlatform.PokemonMini => new[] { "pokemini" },
+            StormPlatform.Pocket or StormPlatform.GbStudio => new[] { "gbc", "gb" },
             _ => new[] { "gba" },
         };
 

@@ -5,7 +5,10 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +35,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -221,6 +225,8 @@ fun RomDetailsScreen(
                             .focusRequester(pageFocusRequester),
                     )
                     RomDetailsTab.OFFLINE_ACHIEVEMENTS.tabIndex -> RomOfflineAchievementsTab(
+                        isRaLoggedIn = isRaLoggedIn,
+                        hasCachedAchievements = raSession != null && raSession.achievements.isNotEmpty(),
                         modifier = Modifier
                             .fillMaxSize()
                             .focusRequester(pageFocusRequester),
@@ -263,29 +269,42 @@ private fun RomDetailsTabRow(
         ) {
             tabs.forEach { (tab, icon, labelRes) ->
                 val selected = tab == currentTab
+                val tabInteraction = remember(tab) { MutableInteractionSource() }
+                val isFocused by tabInteraction.collectIsFocusedAsState()
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
-                        .background(if (selected) colors.green.copy(alpha = 0.22f) else colors.surface.copy(alpha = 0.7f))
+                        .background(
+                            when {
+                                selected -> colors.green.copy(alpha = 0.22f)
+                                isFocused -> colors.surface2
+                                else -> colors.surface.copy(alpha = 0.7f)
+                            },
+                        )
                         .border(
-                            width = if (selected) 1.dp else 0.5.dp,
-                            color = if (selected) colors.green else colors.line,
+                            width = if (selected || isFocused) 1.dp else 0.5.dp,
+                            color = when {
+                                selected -> colors.green
+                                isFocused -> colors.green.copy(alpha = 0.5f)
+                                else -> colors.line
+                            },
                             shape = RoundedCornerShape(10.dp),
                         )
-                        .clickable { onTabClicked(tab) }
+                        .focusable(interactionSource = tabInteraction)
+                        .clickable(interactionSource = tabInteraction, indication = null) { onTabClicked(tab) }
                         .padding(horizontal = 12.dp, vertical = 7.dp),
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = if (selected) colors.green else colors.text3,
+                        tint = if (selected) colors.green else if (isFocused) colors.text else colors.text3,
                         modifier = Modifier.size(15.dp),
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = stringResource(labelRes),
-                        color = if (selected) colors.green else colors.text2,
+                        color = if (selected) colors.green else if (isFocused) colors.text else colors.text2,
                         fontFamily = SpaceGrotesk,
                         fontSize = 12.sp,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,

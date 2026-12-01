@@ -54,7 +54,7 @@ public class BentoRomCard : AuroraGlassCard
         var rootGrid = new Grid { RowDefinitions = new RowDefinitions("152,*,Auto") };
 
         // 1. 3D Boxart Frame with Spine Shading
-        Color platColor = StormGbcaUiState.GetPlatformBadgeColor(rom.Platform);
+        Color platColor = GetPlatformBadgeColor(rom.Platform);
         _box3D = new Border
         {
             Width = 148,
@@ -455,6 +455,14 @@ public class BentoRomCard : AuroraGlassCard
         return s;
     }
 
+    public static Color GetPlatformBadgeColor(StormPlatform platform) => platform switch
+    {
+        StormPlatform.PokemonMini => Color.Parse("#0EA5E9"),
+        StormPlatform.Pocket => Color.Parse("#475569"),
+        StormPlatform.GbStudio => Color.Parse("#EC4899"),
+        _ => StormGbcaUiState.GetPlatformBadgeColor(platform),
+    };
+
     public static void AddHardwareBadges(WrapPanel host, StormHwFlags flags)
     {
         if (flags.HasFlag(StormHwFlags.Rtc)) host.Children.Add(CreateTagBadge("RTC", Color.Parse("#10B981"), false));
@@ -463,6 +471,9 @@ public class BentoRomCard : AuroraGlassCard
         if (flags.HasFlag(StormHwFlags.Gyro)) host.Children.Add(CreateTagBadge("GYRO", Color.Parse("#06B6D4"), false));
         if (flags.HasFlag(StormHwFlags.Tilt)) host.Children.Add(CreateTagBadge("TILT", Color.Parse("#8B5CF6"), false));
         if (flags.HasFlag(StormHwFlags.Sgb)) host.Children.Add(CreateTagBadge("SGB", Color.Parse("#F59E0B"), false));
+        if (flags.HasFlag(StormHwFlags.Shock)) host.Children.Add(CreateTagBadge("SHOCK", Color.Parse("#EF4444"), false));
+        if (flags.HasFlag(StormHwFlags.GbStudio)) host.Children.Add(CreateTagBadge("GB STUDIO", Color.Parse("#EC4899"), false));
+        if (flags.HasFlag(StormHwFlags.AnaloguePocket)) host.Children.Add(CreateTagBadge("POCKET", Color.Parse("#475569"), false));
     }
 
     public static Border CreateTagBadge(string text, Color color, bool isSolid)

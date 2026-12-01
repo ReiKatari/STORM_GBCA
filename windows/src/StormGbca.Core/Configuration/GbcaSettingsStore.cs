@@ -64,6 +64,35 @@ public enum GbaConsoleSkin
     StormAuroraGba = 16,
 }
 
+public enum PokemonMiniConsoleSkin
+{
+    None = 0,
+    WooperBlue = 1,
+    ChikoritaGreen = 2,
+    SmoochumPurple = 3,
+    StormAurora = 4,
+}
+
+public enum PocketConsoleSkin
+{
+    None = 0,
+    ObsidianBlack = 1,
+    ClassicWhite = 2,
+    GlowDark = 3,
+    TransparentSmoke = 4,
+    AluminumSilver = 5,
+    StormAurora = 6,
+}
+
+public enum GbStudioConsoleSkin
+{
+    None = 0,
+    DevKitClassic = 1,
+    DarkStudio = 2,
+    CartridgeTeal = 3,
+    StormAurora = 4,
+}
+
 public enum OverlayBezelStyle
 {
     None = 0,
@@ -89,6 +118,11 @@ public enum OverlayButtonStyle
     CrystalGlass = 8,
     Cyberpunk = 9,
     Sakura = 10,
+    PmWooperBlue = 11,
+    PmChikoritaLeaf = 12,
+    PocketMinimalBlack = 13,
+    PocketSmokedGlass = 14,
+    GbsStudioCyan = 15,
 }
 
 public enum GbcaScaleMode
@@ -138,8 +172,22 @@ public sealed class GbcaAppSettings
     public double WindowHeight { get; set; } = 840;
     public bool WindowMaximized { get; set; } = false;
     public bool UiTactileAudioEnabled { get; set; } = true;
+    public bool MinimizeToTrayOnClose { get; set; } = true;
     public bool AutoCheckUpdates { get; set; } = true;
     public string DefaultUpdateSource { get; set; } = "storm";
+    [JsonIgnore]
+    public int DefaultUpdateSourceSetting
+    {
+        get => string.Equals(DefaultUpdateSource, "github", StringComparison.OrdinalIgnoreCase)
+            ? 2
+            : (string.Equals(DefaultUpdateSource, "ask", StringComparison.OrdinalIgnoreCase) ? 0 : 1);
+        set => DefaultUpdateSource = value switch
+        {
+            0 => "ask",
+            2 => "github",
+            _ => "storm",
+        };
+    }
     public bool AutoCheckGameUpdates { get; set; } = true;
     public string SkippedUpdateVersion { get; set; } = string.Empty;
     public bool Show3DBootSplash { get; set; } = false;
@@ -183,6 +231,8 @@ public sealed class GbcaAppSettings
     public string BiosGbcPath { get; set; } = string.Empty;
     public string BiosGbaPath { get; set; } = string.Empty;
     public string BiosSgbPath { get; set; } = string.Empty;
+    public string BiosMinPath { get; set; } = string.Empty;
+    public int PokeminiPaletteIndex { get; set; } = 0;
 
     // Video & Color
     public StormColorCorrectionMode ColorCorrectionMode { get; set; } = StormColorCorrectionMode.ModernBalanced;
@@ -200,6 +250,7 @@ public sealed class GbcaAppSettings
     public StormUpscaleMode UpscaleMode { get; set; } = StormUpscaleMode.None;
     public int CpuOverclockPct { get; set; } = 100; // 50..400%
     public int FrameSkip { get; set; } = 0; // 0..4
+    public bool ShowFpsOverlay { get; set; } = false;
 
     // Audio & 6-Channel Mixer
     public StormAudioHighpassMode AudioHighpassMode { get; set; } = StormAudioHighpassMode.Accurate;
@@ -209,11 +260,15 @@ public sealed class GbcaAppSettings
     public bool DynamicRateControl { get; set; } = true;
     public float DrcMaxSkew { get; set; } = 0.005f;
     public bool AudioMuted { get; set; } = false;
+    public bool MuteAudioOnFastForward { get; set; } = false;
 
     // Independent Per-System 3D Console Skins
     public GbConsoleSkin GbConsoleSkin { get; set; } = GbConsoleSkin.DmgClassicGray;
     public GbcConsoleSkin GbcConsoleSkin { get; set; } = GbcConsoleSkin.AtomicPurple;
     public GbaConsoleSkin GbaConsoleSkin { get; set; } = GbaConsoleSkin.GbaIndigo;
+    public PokemonMiniConsoleSkin PokemonMiniConsoleSkin { get; set; } = PokemonMiniConsoleSkin.WooperBlue;
+    public PocketConsoleSkin PocketConsoleSkin { get; set; } = PocketConsoleSkin.ObsidianBlack;
+    public GbStudioConsoleSkin GbStudioConsoleSkin { get; set; } = GbStudioConsoleSkin.DevKitClassic;
     public bool SkinNightDimming { get; set; } = false;
 
     // Independent Per-System Overlay Profiles
@@ -250,6 +305,39 @@ public sealed class GbcaAppSettings
         ShowLR = true,
     };
 
+    public SystemOverlayProfile PokemonMiniOverlayProfile { get; set; } = new()
+    {
+        OverlayLayout = OverlayBezelStyle.PocketMono,
+        ButtonStyle = OverlayButtonStyle.PmWooperBlue,
+        LcdFilter = StormVideoFilter.LcdGrid,
+        Opacity = 0.92f,
+        Scale = 1.0f,
+        ShowControlsDeck = true,
+        ShowLR = false,
+    };
+
+    public SystemOverlayProfile PocketOverlayProfile { get; set; } = new()
+    {
+        OverlayLayout = OverlayBezelStyle.MinimalFrame,
+        ButtonStyle = OverlayButtonStyle.PocketMinimalBlack,
+        LcdFilter = StormVideoFilter.LcdGrid,
+        Opacity = 0.90f,
+        Scale = 1.0f,
+        ShowControlsDeck = true,
+        ShowLR = false,
+    };
+
+    public SystemOverlayProfile GbStudioOverlayProfile { get; set; } = new()
+    {
+        OverlayLayout = OverlayBezelStyle.GlassDeck,
+        ButtonStyle = OverlayButtonStyle.GbsStudioCyan,
+        LcdFilter = StormVideoFilter.SharpBilinear,
+        Opacity = 0.90f,
+        Scale = 1.0f,
+        ShowControlsDeck = true,
+        ShowLR = false,
+    };
+
     // Peripherals & Sensors
     public int SolarLuxLevel { get; set; } = 5;
     public bool UseHostRtc { get; set; } = true;
@@ -269,6 +357,9 @@ public sealed class GbcaAppSettings
         ["R"] = "S",
         ["Start"] = "Return",
         ["Select"] = "Back",
+        ["C"] = "C",
+        ["Power"] = "Enter",
+        ["Shake"] = "Space",
         ["FastForward"] = "Space",
         ["Rewind"] = "R",
         ["QuickSave"] = "F5",
@@ -301,6 +392,9 @@ public sealed class GbcaAppSettings
     {
         StormPlatform.Gb or StormPlatform.Sgb => GbOverlayProfile,
         StormPlatform.Gbc => GbcOverlayProfile,
+        StormPlatform.PokemonMini => PokemonMiniOverlayProfile,
+        StormPlatform.Pocket => PocketOverlayProfile,
+        StormPlatform.GbStudio => GbStudioOverlayProfile,
         _ => GbaOverlayProfile,
     };
 }
@@ -336,6 +430,9 @@ public sealed class GbcaRomRecord
         StormPlatform.Gbc => "GBC",
         StormPlatform.Gba => "GBA",
         StormPlatform.Sgb => "SGB",
+        StormPlatform.PokemonMini => "MINI",
+        StormPlatform.Pocket => "POCKET",
+        StormPlatform.GbStudio => "GB STUDIO",
         _ => "ROM",
     };
 
@@ -396,6 +493,10 @@ public sealed class RetroAchievementsQueueItem
 [JsonSerializable(typeof(GbcaAppSettings))]
 [JsonSerializable(typeof(SystemOverlayProfile))]
 [JsonSerializable(typeof(ScreenRectSettings))]
+[JsonSerializable(typeof(PokemonMiniConsoleSkin))]
+[JsonSerializable(typeof(PocketConsoleSkin))]
+[JsonSerializable(typeof(GbStudioConsoleSkin))]
+[JsonSerializable(typeof(OverlayButtonStyle))]
 [JsonSerializable(typeof(List<GbcaRomRecord>))]
 [JsonSerializable(typeof(List<GbcaCheatEntry>))]
 [JsonSerializable(typeof(List<RetroAchievementsQueueItem>))]
@@ -475,9 +576,16 @@ public static class GbcaSettingsStore
         s.GbOverlayProfile ??= new SystemOverlayProfile { ButtonStyle = OverlayButtonStyle.DmgMagenta, ShowLR = false };
         s.GbcOverlayProfile ??= new SystemOverlayProfile { ButtonStyle = OverlayButtonStyle.GbcAtomicPurple, ShowLR = false };
         s.GbaOverlayProfile ??= new SystemOverlayProfile { ButtonStyle = OverlayButtonStyle.GbaIndigo, ShowLR = true };
+        s.PokemonMiniOverlayProfile ??= new SystemOverlayProfile { OverlayLayout = OverlayBezelStyle.PocketMono, ButtonStyle = OverlayButtonStyle.PmWooperBlue, ShowLR = false };
+        s.PocketOverlayProfile ??= new SystemOverlayProfile { OverlayLayout = OverlayBezelStyle.MinimalFrame, ButtonStyle = OverlayButtonStyle.PocketMinimalBlack, ShowLR = false };
+        s.GbStudioOverlayProfile ??= new SystemOverlayProfile { OverlayLayout = OverlayBezelStyle.GlassDeck, ButtonStyle = OverlayButtonStyle.GbsStudioCyan, ShowLR = false };
         s.GbOverlayProfile.ScreenRect ??= new ScreenRectSettings();
         s.GbcOverlayProfile.ScreenRect ??= new ScreenRectSettings();
         s.GbaOverlayProfile.ScreenRect ??= new ScreenRectSettings();
+        s.PokemonMiniOverlayProfile.ScreenRect ??= new ScreenRectSettings();
+        s.PocketOverlayProfile.ScreenRect ??= new ScreenRectSettings();
+        s.GbStudioOverlayProfile.ScreenRect ??= new ScreenRectSettings();
+        s.PokeminiPaletteIndex = Math.Clamp(s.PokeminiPaletteIndex, 0, 13);
         s.ResolutionScale = Math.Clamp(s.ResolutionScale, 1, 4);
         s.FsrSharpness = Math.Clamp(s.FsrSharpness, 0, 100);
         s.FsrQualityMode = Math.Clamp(s.FsrQualityMode, 0, 3);
@@ -486,11 +594,14 @@ public static class GbcaSettingsStore
         s.CpuOverclockPct = Math.Clamp(s.CpuOverclockPct, 50, 400);
         s.FrameSkip = Math.Clamp(s.FrameSkip, 0, 4);
         s.KeyBindings ??= new Dictionary<string, string>();
+        s.KeyBindings.TryAdd("C", "C");
+        s.KeyBindings.TryAdd("Power", "Enter");
+        s.KeyBindings.TryAdd("Shake", "Space");
         s.RomDirectories ??= [];
         s.FavoriteRoms ??= [];
         s.RecentRoms ??= [];
         s.DefaultUpdateSource = string.Equals(s.DefaultUpdateSource, "github", StringComparison.OrdinalIgnoreCase)
             ? "github"
-            : "storm";
+            : (string.Equals(s.DefaultUpdateSource, "ask", StringComparison.OrdinalIgnoreCase) ? "ask" : "storm");
     }
 }

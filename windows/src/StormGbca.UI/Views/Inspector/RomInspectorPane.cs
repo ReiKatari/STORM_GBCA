@@ -7,6 +7,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Storm.AuroraFluid.Kit.Controls;
 using Storm.AuroraFluid.Kit.Icons;
 using Storm.AuroraFluid.Kit.Services;
@@ -120,9 +121,36 @@ public class RomInspectorPane : Border
         _playBtnText = new TextBlock { Text = GbcaLoc.T("HeroLaunchGame"), FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
         playStack.Children.Add(_playBtnText);
         playBtn.Content = playStack;
-        playBtn.Click += (_, _) =>
+        playBtn.Click += async (_, _) =>
         {
-            if (_currentRom != null) StormGbcaUiState.Instance.StartEmulation(_currentRom);
+            if (_currentRom != null)
+            {
+                StormGbcaUiState.Instance.StartEmulation(_currentRom);
+                return;
+            }
+
+            var top = TopLevel.GetTopLevel(this);
+            if (top?.StorageProvider != null)
+            {
+                var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+                {
+                    Title = GbcaLoc.T("MenuOpenRom"),
+                    AllowMultiple = false,
+                    FileTypeFilter =
+                    [
+                        new FilePickerFileType(GbcaLoc.T("DialogRomFilterName"))
+                        {
+                            Patterns = ["*.gb", "*.gbc", "*.gba", "*.sgb", "*.min", "*.pocket", "*.zip", "*.7z"]
+                        },
+                        FilePickerFileTypes.All
+                    ]
+                });
+                string? localPath = files.Count > 0 ? files[0].TryGetLocalPath() : null;
+                if (!string.IsNullOrWhiteSpace(localPath) && File.Exists(localPath))
+                {
+                    StormGbcaUiState.Instance.StartRomFromPath(localPath);
+                }
+            }
         };
         stack.Children.Add(playBtn);
 
@@ -323,12 +351,18 @@ public class RomInspectorPane : Border
         {
             StormPlatform.Gb or StormPlatform.Sgb => s.PreferredCoreGb.ToString(),
             StormPlatform.Gbc => s.PreferredCoreGbc.ToString(),
+            StormPlatform.PokemonMini => "PokeMini",
+            StormPlatform.Pocket => s.PreferredCoreGbc.ToString(),
+            StormPlatform.GbStudio => s.PreferredCoreGbc.ToString(),
             _ => s.PreferredCoreGba.ToString(),
         };
         string skinRaw = plat switch
         {
             StormPlatform.Gb or StormPlatform.Sgb => s.GbConsoleSkin.ToString(),
             StormPlatform.Gbc => s.GbcConsoleSkin.ToString(),
+            StormPlatform.PokemonMini => s.PokemonMiniConsoleSkin.ToString(),
+            StormPlatform.Pocket => s.PocketConsoleSkin.ToString(),
+            StormPlatform.GbStudio => s.GbStudioConsoleSkin.ToString(),
             _ => s.GbaConsoleSkin.ToString(),
         };
         _skinVal.Text = string.Equals(skinRaw, "None", StringComparison.OrdinalIgnoreCase)
@@ -375,7 +409,7 @@ public class RomInspectorPane : Border
 
         if (s.ShowPlatformBadge)
         {
-            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformShortName, StormGbcaUiState.GetPlatformBadgeColor(rom.Platform), true));
+            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformShortName, BentoRomCard.GetPlatformBadgeColor(rom.Platform), true));
         }
         if (s.ShowRegionBadge)
         {
@@ -401,12 +435,14 @@ public class RomInspectorPane : Border
     private Control CreateSlotTile(int slotIdx)
     {
         string timeText = GbcaLoc.T("SlotEmptyWord");
+        bool hasFile = false;
         if (_currentRom != null)
         {
             string key = !string.IsNullOrWhiteSpace(_currentRom.FileName) ? _currentRom.FileName : _currentRom.GameCode;
             string path = StormGbcaPaths.GetSaveStateFilePath(key, slotIdx);
             if (File.Exists(path))
             {
+                hasFile = true;
                 timeText = $"{File.GetLastWriteTime(path):HH:mm dd.MM}";
             }
         }
@@ -418,12 +454,61 @@ public class RomInspectorPane : Border
             CornerRadius = new CornerRadius(8),
             Background = StormThemeBrushes.RowSurface,
             BorderBrush = StormThemeBrushes.SubtleBorder,
-            BorderThickness = new Thickness(1)
+            BorderThickness = new Thickness(1),
+            Cursor = new Cursor(StandardCursorType.Hand)
         };
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
         var sp = new StackPanel { Spacing = 2 };
         sp.Children.Add(new TextBlock { Text = GbcaLoc.Format("SlotNumberFmt", slotIdx + 1), FontSize = 10.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText });
         sp.Children.Add(new TextBlock { Text = timeText, FontSize = 9.5, Foreground = StormThemeBrushes.SecondaryText });
-        border.Child = sp;
+        row.Children.Add(sp);
+        Grid.SetColumn(sp, 0);
+
+        var slotIcon = new AuroraVectorIcon
+        {
+            Kind = hasFile ? AuroraIconKind.LoadSlotArrow : AuroraIconKind.SaveSlotRibbon,
+            Size = 13,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        row.Children.Add(slotIcon);
+        Grid.SetColumn(slotIcon, 1);
+
+        border.Child = row;
+        border.PointerEntered += (_, _) =>
+        {
+            border.Background = StormThemeBrushes.HoverSurface;
+            AuroraTactileFeedbackService.Instance.PlayHoverTick();
+        };
+        border.PointerExited += (_, _) => border.Background = StormThemeBrushes.RowSurface;
+        border.PointerPressed += (_, e) =>
+        {
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            if (!StormGbcaUiState.Instance.IsEmulationActive)
+            {
+                if (_currentRom == null) return;
+                if (StormGbcaUiState.Instance.StartEmulation(_currentRom) &&
+                    hasFile &&
+                    StormGbcaUiState.Instance.RetroAchievements.IsFeatureAllowedInCurrentMode("loadstate"))
+                {
+                    StormGbcaUiState.Instance.Emulator.LoadState(slotIdx);
+                }
+                return;
+            }
+
+            bool isRight = e.GetCurrentPoint(border).Properties.IsRightButtonPressed;
+            if (hasFile && !isRight)
+            {
+                if (StormGbcaUiState.Instance.RetroAchievements.IsFeatureAllowedInCurrentMode("loadstate"))
+                {
+                    StormGbcaUiState.Instance.Emulator.LoadState(slotIdx);
+                }
+            }
+            else
+            {
+                StormGbcaUiState.Instance.Emulator.SaveState(slotIdx);
+                UpdatePane(_currentRom);
+            }
+        };
         return border;
     }
 

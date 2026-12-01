@@ -76,6 +76,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
     private uint _overlayMask;
     private float _fastForwardMult = 1.0f;
     private bool _fastForwardActive;
+    private volatile bool _muteAudioOnFastForward;
 
     private byte[] _frameBgra = new byte[240 * 160 * 4];
     private byte[] _prevFrameBgra = new byte[240 * 160 * 4];
@@ -196,17 +197,20 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
         cfg.skip_bios_intro = settings.SkipBiosIntro ? 1 : 0;
         cfg.dynamic_rate_control = settings.DynamicRateControl ? 1 : 0;
         cfg.drc_max_skew = Math.Clamp(settings.DrcMaxSkew, 0.001f, 0.05f);
+        cfg.pokemini_palette_index = Math.Clamp(settings.PokeminiPaletteIndex, 0, 13);
 
         if (File.Exists(settings.BiosGbPath)) cfg.SetBiosGbPath(settings.BiosGbPath);
         if (File.Exists(settings.BiosGbcPath)) cfg.SetBiosGbcPath(settings.BiosGbcPath);
         if (File.Exists(settings.BiosGbaPath)) cfg.SetBiosGbaPath(settings.BiosGbaPath);
         if (File.Exists(settings.BiosSgbPath)) cfg.SetBiosSgbPath(settings.BiosSgbPath);
+        if (File.Exists(settings.BiosMinPath)) cfg.SetBiosMinPath(settings.BiosMinPath);
 
         int effectiveOverclock = effHardcore ? 100 : Math.Clamp(settings.CpuOverclockPct, 50, 400);
 
         lock (_coreLock)
         {
             NativeCoreBindings.storm_gbca_set_config(_ctx, &cfg);
+            NativeCoreBindings.storm_gbca_set_pokemini_config(_ctx, File.Exists(settings.BiosMinPath) ? settings.BiosMinPath : string.Empty, cfg.pokemini_palette_index);
             NativeCoreBindings.storm_gbca_set_optimization_profile(_ctx, (int)settings.OptimizationProfile);
             NativeCoreBindings.storm_gbca_set_upscale(_ctx, Math.Clamp(settings.ResolutionScale, 1, 4), (int)settings.UpscaleMode);
             NativeCoreBindings.storm_gbca_set_performance(_ctx, effectiveOverclock, Math.Clamp(settings.FrameSkip, 0, 4));
@@ -215,6 +219,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
             RefreshVideoInfoLocked();
         }
 
+        _muteAudioOnFastForward = settings.MuteAudioOnFastForward;
         _audioOut.IsMuted = settings.AudioMuted;
         _audioOut.Volume = 1.0f;
         _fastForwardMult = effHardcore
@@ -278,6 +283,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
             NativeCoreBindings.storm_gbca_get_rom_info(_ctx, &info);
             ActivePlatform = (StormPlatform)info.platform;
             ActiveHardwareFlags = (StormHwFlags)info.hw_flags;
+            _gamepad.CurrentPlatform = ActivePlatform;
             _activeCoreName = info.GetActiveCore();
             _raService.SetActiveCore(_activeCoreName);
 
@@ -346,6 +352,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
             StormGbcaRomInfo info = default;
             NativeCoreBindings.storm_gbca_get_rom_info(_ctx, &info);
             ActivePlatform = (StormPlatform)info.platform;
+            _gamepad.CurrentPlatform = ActivePlatform;
             _activeCoreName = info.GetActiveCore();
             RefreshVideoInfoLocked();
             return true;
@@ -379,6 +386,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
             _runnerThread.Join(1500);
         }
         _runnerThread = null;
+        _gamepad.CurrentPlatform = StormPlatform.None;
         _gamepad.StopRumble();
         _audioOut.ResetQueue();
         _audioOut.EndHighResTimer();
@@ -729,7 +737,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
                 NativeCoreBindings.storm_gbca_set_audio_buffer_level(_ctx, _audioOut.GetQueueFillRatio());
                 fixed (short* aPtr = _audioScratch)
                 {
-                    bool submitAudio = !_fastForwardActive || steps <= 2;
+                    bool submitAudio = !_fastForwardActive || (!_muteAudioOnFastForward && steps <= 2);
                     while (true)
                     {
                         int gotFrames = NativeCoreBindings.storm_gbca_read_audio(_ctx, aPtr, 4096);

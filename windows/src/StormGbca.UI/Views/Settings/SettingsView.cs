@@ -122,6 +122,10 @@ public class SettingsView : Grid
 
 
 
+    public void FocusSearchBox() => _searchBox.Focus();
+
+
+
     public SettingsView()
 
     {
@@ -132,7 +136,7 @@ public class SettingsView : Grid
 
         RowDefinitions = new RowDefinitions("Auto,*");
 
-        ColumnDefinitions = new ColumnDefinitions("200,*");
+        ColumnDefinitions = new ColumnDefinitions("268,*");
 
 
 
@@ -158,6 +162,8 @@ public class SettingsView : Grid
 
             ColumnDefinitions = new ColumnDefinitions("*,Auto"),
 
+            ColumnSpacing = 14,
+
             Margin = new Thickness(0, 0, 0, 10)
 
         };
@@ -174,11 +180,7 @@ public class SettingsView : Grid
 
             Height = 36,
 
-            MaxWidth = 360,
-
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-
-            Margin = new Thickness(0, 0, 14, 0)
+            HorizontalAlignment = HorizontalAlignment.Stretch
 
         };
 
@@ -406,7 +408,9 @@ public class SettingsView : Grid
 
 
 
-        bool compact = width < 960;
+        bool compact = width < 640;
+
+        string railCols = width < 780 ? "230,*" : "268,*";
 
         if (compact != _isCompactLayout)
 
@@ -456,7 +460,7 @@ public class SettingsView : Grid
 
                 RowDefinitions = new RowDefinitions("Auto,*");
 
-                ColumnDefinitions = new ColumnDefinitions("200,*");
+                ColumnDefinitions = new ColumnDefinitions(railCols);
 
                 _tabsRail.Orientation = Orientation.Vertical;
 
@@ -485,6 +489,14 @@ public class SettingsView : Grid
                 Grid.SetColumnSpan(_glassCard, 1);
 
             }
+
+        }
+
+        else if (!compact)
+
+        {
+
+            ColumnDefinitions = new ColumnDefinitions(railCols);
 
         }
 
@@ -630,7 +642,7 @@ public class SettingsView : Grid
 
         {
 
-            Height = 42,
+            Height = 44,
 
             CornerRadius = new CornerRadius(10),
 
@@ -646,7 +658,7 @@ public class SettingsView : Grid
 
         row.Children.Add(new AuroraVectorIcon { Kind = icon, Size = 18, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
 
-        var tb = new TextBlock { Text = GbcaLoc.T(title), FontSize = 12, FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        var tb = new TextBlock { Text = GbcaLoc.T(title), FontSize = 12, FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center };
 
         row.Children.Add(tb);
 
@@ -908,6 +920,12 @@ public class SettingsView : Grid
 
                 if (s.GbaOverlayProfile.LcdFilter == StormVideoFilter.Fsr3) s.GbaOverlayProfile.LcdFilter = StormVideoFilter.Bilinear;
 
+                if (s.PokemonMiniOverlayProfile.LcdFilter == StormVideoFilter.Fsr3) s.PokemonMiniOverlayProfile.LcdFilter = StormVideoFilter.Bilinear;
+
+                if (s.PocketOverlayProfile.LcdFilter == StormVideoFilter.Fsr3) s.PocketOverlayProfile.LcdFilter = StormVideoFilter.Bilinear;
+
+                if (s.GbStudioOverlayProfile.LcdFilter == StormVideoFilter.Fsr3) s.GbStudioOverlayProfile.LcdFilter = StormVideoFilter.Bilinear;
+
             }
 
             else if (s.OptimizationProfile == StormOptimizationProfile.Balanced)
@@ -1011,6 +1029,46 @@ public class SettingsView : Grid
         p.Children.Add(CreatePathRow(GbcaLoc.T("SetBiosGba"), s.BiosGbaPath, ["*.bin"], t => { s.BiosGbaPath = t; ScheduleDebouncedSave(); }, tImmediate => { s.BiosGbaPath = tImmediate; CommitSave(); }));
 
         p.Children.Add(CreatePathRow(GbcaLoc.T("SetBiosSgb"), s.BiosSgbPath, ["*.bin"], t => { s.BiosSgbPath = t; ScheduleDebouncedSave(); }, tImmediate => { s.BiosSgbPath = tImmediate; CommitSave(); }));
+
+        p.Children.Add(CreatePathRow(GbcaLoc.T("SetBiosMin"), s.BiosMinPath, ["*.min", "*.bin"], t => { s.BiosMinPath = t; ScheduleDebouncedSave(); }, tImmediate => { s.BiosMinPath = tImmediate; CommitSave(); }));
+
+
+
+        string[] pmPalettes =
+
+        [
+
+            GbcaLoc.T("PmPalClassicLcd"),
+
+            GbcaLoc.T("PmPalOldPokemini"),
+
+            GbcaLoc.T("PmPalBlackWhite"),
+
+            GbcaLoc.T("PmPalGreen"),
+
+            GbcaLoc.T("PmPalGreenVector"),
+
+            GbcaLoc.T("PmPalRed"),
+
+            GbcaLoc.T("PmPalRedVector"),
+
+            GbcaLoc.T("PmPalBlueLcd"),
+
+            GbcaLoc.T("PmPalLedBacklight"),
+
+            GbcaLoc.T("PmPalGirlish"),
+
+            GbcaLoc.T("PmPalBlue"),
+
+            GbcaLoc.T("PmPalBlueVector"),
+
+            GbcaLoc.T("PmPalSepia"),
+
+            GbcaLoc.T("PmPalInvertedBw")
+
+        ];
+
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetPmPaletteLabel"), pmPalettes, Math.Clamp(s.PokeminiPaletteIndex, 0, 13), i => s.PokeminiPaletteIndex = Math.Clamp(i, 0, 13)));
 
     }
 
@@ -1524,6 +1582,12 @@ public class SettingsView : Grid
 
                 s.GbaOverlayProfile.LcdFilter = StormVideoFilter.Bilinear;
 
+                s.PokemonMiniOverlayProfile.LcdFilter = StormVideoFilter.Bilinear;
+
+                s.PocketOverlayProfile.LcdFilter = StormVideoFilter.Bilinear;
+
+                s.GbStudioOverlayProfile.LcdFilter = StormVideoFilter.Bilinear;
+
             }
 
         }
@@ -1603,6 +1667,12 @@ public class SettingsView : Grid
             s.GbcOverlayProfile.LcdFilter = filter;
 
             s.GbaOverlayProfile.LcdFilter = filter;
+
+            s.PokemonMiniOverlayProfile.LcdFilter = filter;
+
+            s.PocketOverlayProfile.LcdFilter = filter;
+
+            s.GbStudioOverlayProfile.LcdFilter = filter;
 
             StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
 
@@ -1844,6 +1914,16 @@ public class SettingsView : Grid
 
         p.Children.Add(CreateCheck(GbcaLoc.T("SetBoot3dCheck"), s.Show3DBootSplash, v => s.Show3DBootSplash = v));
 
+        p.Children.Add(CreateCheck(GbcaLoc.T("SetShowFpsOverlayChk"), s.ShowFpsOverlay, v =>
+
+        {
+
+            s.ShowFpsOverlay = v;
+
+            StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
+
+        }));
+
     }
 
 
@@ -1867,6 +1947,12 @@ public class SettingsView : Grid
         if (!string.IsNullOrWhiteSpace(s.GbcOverlayProfile.RetroArchShaderPath)) return s.GbcOverlayProfile.RetroArchShaderPath;
 
         if (!string.IsNullOrWhiteSpace(s.GbOverlayProfile.RetroArchShaderPath)) return s.GbOverlayProfile.RetroArchShaderPath;
+
+        if (!string.IsNullOrWhiteSpace(s.PokemonMiniOverlayProfile.RetroArchShaderPath)) return s.PokemonMiniOverlayProfile.RetroArchShaderPath;
+
+        if (!string.IsNullOrWhiteSpace(s.PocketOverlayProfile.RetroArchShaderPath)) return s.PocketOverlayProfile.RetroArchShaderPath;
+
+        if (!string.IsNullOrWhiteSpace(s.GbStudioOverlayProfile.RetroArchShaderPath)) return s.GbStudioOverlayProfile.RetroArchShaderPath;
 
         return string.Empty;
 
@@ -1989,6 +2075,12 @@ public class SettingsView : Grid
                     s.GbcOverlayProfile.RetroArchShaderPath = string.Empty;
 
                     s.GbaOverlayProfile.RetroArchShaderPath = string.Empty;
+
+                    s.PokemonMiniOverlayProfile.RetroArchShaderPath = string.Empty;
+
+                    s.PocketOverlayProfile.RetroArchShaderPath = string.Empty;
+
+                    s.GbStudioOverlayProfile.RetroArchShaderPath = string.Empty;
 
                 }
 
@@ -2601,6 +2693,7 @@ public class SettingsView : Grid
         p.Children.Add(CreateCheck(GbcaLoc.T("AudDrcLabel"), s.DynamicRateControl, v => s.DynamicRateControl = v));
 
         p.Children.Add(CreateCheck(GbcaLoc.T("AudMuteLabel"), s.AudioMuted, v => s.AudioMuted = v));
+        p.Children.Add(CreateCheck(GbcaLoc.T("AudMuteFfLabel"), s.MuteAudioOnFastForward, v => s.MuteAudioOnFastForward = v));
 
         p.Children.Add(CreateSlider(GbcaLoc.T("AudMasterVolLabel"), 0.0, 2.0, s.MasterVolume, "x", v => s.MasterVolume = (float)v));
 
@@ -2647,6 +2740,9 @@ public class SettingsView : Grid
         p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbcLabel"), Enum.GetNames<GbcConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.GbcConsoleSkin, i => { s.GbcConsoleSkin = (GbcConsoleSkin)i; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
 
         p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbaLabel"), Enum.GetNames<GbaConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.GbaConsoleSkin, i => { s.GbaConsoleSkin = (GbaConsoleSkin)i; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinPmLabel"), Enum.GetNames<PokemonMiniConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.PokemonMiniConsoleSkin, i => { s.PokemonMiniConsoleSkin = (PokemonMiniConsoleSkin)i; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinPocketLabel"), Enum.GetNames<PocketConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.PocketConsoleSkin, i => { s.PocketConsoleSkin = (PocketConsoleSkin)i; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbStudioLabel"), Enum.GetNames<GbStudioConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.GbStudioConsoleSkin, i => { s.GbStudioConsoleSkin = (GbStudioConsoleSkin)i; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
 
         p.Children.Add(CreateCheck(GbcaLoc.T("SetSkinDimLabel"), s.SkinNightDimming, v => { s.SkinNightDimming = v; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
 
@@ -2701,6 +2797,12 @@ public class SettingsView : Grid
             ("Start", GbcaLoc.T("KeyStartLabel")),
 
             ("Select", GbcaLoc.T("KeySelectLabel")),
+
+            ("C", GbcaLoc.T("KeyCLabel")),
+
+            ("Power", GbcaLoc.T("KeyPowerLabel")),
+
+            ("Shake", GbcaLoc.T("KeyShakeLabel")),
 
             ("FastForward", GbcaLoc.T("KeyFfLabel")),
 
@@ -2795,6 +2897,34 @@ public class SettingsView : Grid
         }
 
         p.Children.Add(grid);
+
+
+
+        var resetKeysBtn = new AuroraVolumetricButton { Height = 32, Width = 240, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 4) };
+
+        resetKeysBtn.Content = new TextBlock { Text = GbcaLoc.T("SetResetKeysDefaultBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+
+        resetKeysBtn.Click += (_, _) =>
+
+        {
+
+            AuroraTactileFeedbackService.Instance.PlayClick();
+
+            var defaults = new GbcaAppSettings().KeyBindings;
+
+            s.KeyBindings.Clear();
+
+            foreach (var kv in defaults) s.KeyBindings[kv.Key] = kv.Value;
+
+            _listeningActionKey = null;
+
+            CommitSave(showBanner: true);
+
+            ReloadActiveTabPreservingScroll();
+
+        };
+
+        p.Children.Add(resetKeysBtn);
 
 
 
@@ -3374,23 +3504,23 @@ public class SettingsView : Grid
 
         [
 
-            ("MIDNIGHT", "STORM MIDNIGHT", "Deep Violet"),
+            ("MIDNIGHT", "STORM MIDNIGHT", GbcaLoc.T("ThemeSubMidnight")),
 
-            ("NIGHT", "STORM NIGHT", "OLED Dark"),
+            ("NIGHT", "STORM NIGHT", GbcaLoc.T("ThemeSubNight")),
 
-            ("DARK", "STORM DARK", "Slate Cyber"),
+            ("DARK", "STORM DARK", GbcaLoc.T("ThemeSubDark")),
 
-            ("DAY", "STORM DAY", "Light Mode"),
+            ("DAY", "STORM DAY", GbcaLoc.T("ThemeSubDay")),
 
-            ("FANTASY", "STORM FANTASY", "Royal Gold"),
+            ("FANTASY", "STORM FANTASY", GbcaLoc.T("ThemeSubFantasy")),
 
-            ("CYBERPUNK", "STORM CYBERPUNK", "Night City Neon"),
+            ("CYBERPUNK", "STORM CYBERPUNK", GbcaLoc.T("ThemeSubCyberpunk")),
 
-            ("WARHAMMER 40K", "STORM WARHAMMER 40K", "Imperial Gothic"),
+            ("WARHAMMER 40K", "STORM WARHAMMER 40K", GbcaLoc.T("ThemeSubWh40k")),
 
-            ("ELEMENTAL", "STORM ELEMENTAL", "Emerald Matrix"),
+            ("ELEMENTAL", "STORM ELEMENTAL", GbcaLoc.T("ThemeSubElemental")),
 
-            ("STORM", "STORM AURORA", "Plasma Gradient")
+            ("STORM", "STORM AURORA", GbcaLoc.T("ThemeSubStorm"))
 
         ];
 
@@ -3440,7 +3570,7 @@ public class SettingsView : Grid
 
                 AuroraTactileFeedbackService.Instance.PlayClick();
 
-                s.Theme = t.Title;
+                s.Theme = "STORM " + t.Id;
 
                 CommitSave();
 
@@ -3600,11 +3730,11 @@ public class SettingsView : Grid
 
             GbcaLoc.T("DefaultUpdateSourceSetting"),
 
-            ["STORM GAMES WORLD", "GitHub"],
+            [GbcaLoc.T("UpdateSourceAsk"), "STORM GAMES WORLD", "GitHub"],
 
-            string.Equals(s.DefaultUpdateSource, "github", StringComparison.OrdinalIgnoreCase) ? 1 : 0,
+            Math.Clamp(s.DefaultUpdateSourceSetting, 0, 2),
 
-            idx => s.DefaultUpdateSource = idx == 1 ? "github" : "storm"));
+            idx => s.DefaultUpdateSourceSetting = Math.Clamp(idx, 0, 2)));
 
         p.Children.Add(CreateCheck(GbcaLoc.T("AutoCheckGameUpdatesSetting"), s.AutoCheckGameUpdates, v =>
 
@@ -3616,11 +3746,19 @@ public class SettingsView : Grid
 
         }));
 
+        p.Children.Add(CreateCheck(GbcaLoc.T("SetCloseToTrayChk"), s.MinimizeToTrayOnClose, v => s.MinimizeToTrayOnClose = v));
+
 
 
         var updBtn = new AuroraVolumetricButton { Height = 34, Padding = new Thickness(16, 0), HorizontalAlignment = HorizontalAlignment.Left };
 
-        updBtn.Content = new TextBlock { Text = GbcaLoc.T("SetBtnCheckUpdatesNow"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var updStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+
+        updStack.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.UpdateRocket, Size = 14, VerticalAlignment = VerticalAlignment.Center });
+
+        updStack.Children.Add(new TextBlock { Text = GbcaLoc.T("SetBtnCheckUpdatesNow"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center });
+
+        updBtn.Content = updStack;
 
         updBtn.Click += (_, _) => StormGbcaUiState.Instance.RequestUpdateCheck(true);
 
@@ -3808,7 +3946,7 @@ public class SettingsView : Grid
 
     {
 
-        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,210"), Margin = new Thickness(0, 4) };
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 4) };
 
         g.Children.Add(new TextBlock
 
@@ -3832,9 +3970,13 @@ public class SettingsView : Grid
 
         {
 
-            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalAlignment = HorizontalAlignment.Right,
 
-            MinWidth = 0,
+            MinWidth = 200,
+
+            MaxWidth = 260,
+
+            Width = 240,
 
             ItemsSource = options,
 
@@ -3880,7 +4022,7 @@ public class SettingsView : Grid
 
     {
 
-        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,210"), Margin = new Thickness(0, 4) };
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 4) };
 
         g.Children.Add(new TextBlock
 
@@ -3900,7 +4042,7 @@ public class SettingsView : Grid
 
         });
 
-        var tb = new TextBox { Text = initial, Height = 30, MinWidth = 0 };
+        var tb = new TextBox { Text = initial, HorizontalAlignment = HorizontalAlignment.Right, MinWidth = 200, MaxWidth = 260, Width = 240, Height = 30 };
 
         tb.TextChanged += (_, _) =>
 
@@ -3926,7 +4068,7 @@ public class SettingsView : Grid
 
     {
 
-        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,180,Auto"), Margin = new Thickness(0, 4) };
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,210,Auto"), Margin = new Thickness(0, 4) };
 
         g.Children.Add(new TextBlock
 
@@ -3958,17 +4100,21 @@ public class SettingsView : Grid
 
         {
 
-            Content = GbcaLoc.T("BtnBrowse"),
+            Content = "...",
 
             Foreground = StormThemeBrushes.PrimaryText,
+
+            Width = 34,
 
             Height = 30,
 
             Margin = new Thickness(6, 0, 0, 0),
 
-            Padding = new Thickness(10, 0),
+            Cursor = new Cursor(StandardCursorType.Hand),
 
-            Cursor = new Cursor(StandardCursorType.Hand)
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+
+            VerticalContentAlignment = VerticalAlignment.Center
 
         };
 

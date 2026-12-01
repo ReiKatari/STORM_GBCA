@@ -77,7 +77,7 @@ public sealed class VolumetricButton : Button
 public sealed class InstallerForm : Form
 {
     private const string AppDisplayName = "STORM GBCA";
-    private static readonly string AppVersion = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.9.2";
+    private static readonly string AppVersion = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "2.0.0";
     private const string AppFolderName = "STORM GBCA";
     private const string ExeName = "STORM GBCA.exe";
     private const string IcoName = "app.ico";
@@ -87,6 +87,7 @@ public sealed class InstallerForm : Form
     private Panel bottomPanel = null!;
     private Label lblTitle = null!;
     private Label lblSubtitle = null!;
+    private Label lblConsoles = null!;
     private Label lblModeTitle = null!;
     private RadioButton rbStandard = null!;
     private RadioButton rbPortable = null!;
@@ -227,7 +228,8 @@ public sealed class InstallerForm : Form
             "Алый красный (#EF4444)",
             "Нежно-розовый (#F43F5E)",
             "Маджента фуксия (#EC4899)",
-            "Платиновое серебро (#E2E8F0)"
+            "Платиновое серебро (#E2E8F0)",
+            "GB / GBC / GBA / Pokemon Mini / Pocket (.pocket) / GB Studio"
         },
         ["en"] = new[] {
             $"Setup Wizard • Version {AppVersion}",
@@ -268,7 +270,8 @@ public sealed class InstallerForm : Form
             "Crimson Red (#EF4444)",
             "Rose Pink (#F43F5E)",
             "Magenta Fuchsia (#EC4899)",
-            "Platinum Silver (#E2E8F0)"
+            "Platinum Silver (#E2E8F0)",
+            "GB / GBC / GBA / Pokemon Mini / Pocket (.pocket) / GB Studio"
         },
         ["de"] = new[] {
             $"Installationsassistent • Version {AppVersion}",
@@ -309,7 +312,8 @@ public sealed class InstallerForm : Form
             "Karmesinrot (#EF4444)",
             "Rosarot (#F43F5E)",
             "Magenta-Fuchsie (#EC4899)",
-            "Platinsilber (#E2E8F0)"
+            "Platinsilber (#E2E8F0)",
+            "GB / GBC / GBA / Pokemon Mini / Pocket (.pocket) / GB Studio"
         },
         ["fr"] = new[] {
             $"Assistant d'installation • Version {AppVersion}",
@@ -350,7 +354,8 @@ public sealed class InstallerForm : Form
             "Rouge cramoisi (#EF4444)",
             "Rose pétale (#F43F5E)",
             "Fuchsia magenta (#EC4899)",
-            "Argent platine (#E2E8F0)"
+            "Argent platine (#E2E8F0)",
+            "GB / GBC / GBA / Pokemon Mini / Pocket (.pocket) / GB Studio"
         },
         ["zh"] = new[] {
             $"安装向导 • 版本 {AppVersion}",
@@ -391,7 +396,8 @@ public sealed class InstallerForm : Form
             "绯红 (#EF4444)",
             "玫瑰粉 (#F43F5E)",
             "洋红品红 (#EC4899)",
-            "铂金银 (#E2E8F0)"
+            "铂金银 (#E2E8F0)",
+            "支持 GB / GBC / GBA / Pokemon Mini / Pocket (.pocket) / GB Studio"
         },
         ["ko"] = new[] {
             $"설치 마법사 • 버전 {AppVersion}",
@@ -432,7 +438,8 @@ public sealed class InstallerForm : Form
             "크림슨 레드 (#EF4444)",
             "로즈 핑크 (#F43F5E)",
             "마젠타 퓨시아 (#EC4899)",
-            "플래티넘 실버 (#E2E8F0)"
+            "플래티넘 실버 (#E2E8F0)",
+            "GB / GBC / GBA / Pokemon Mini / Pocket (.pocket) / GB Studio 지원"
         },
         ["ja"] = new[] {
             $"セットアップウィザード • バージョン {AppVersion}",
@@ -473,7 +480,8 @@ public sealed class InstallerForm : Form
             "クリムゾンレッド (#EF4444)",
             "ローズピンク (#F43F5E)",
             "マゼンタフクシア (#EC4899)",
-            "プラチナシルバー (#E2E8F0)"
+            "プラチナシルバー (#E2E8F0)",
+            "GB / GBC / GBA / Pokemon Mini / Pocket (.pocket) / GB Studio 対応"
         },
         ["es"] = new[] {
             $"Asistente de instalación • Versión {AppVersion}",
@@ -514,7 +522,8 @@ public sealed class InstallerForm : Form
             "Rojo carmesí (#EF4444)",
             "Rosa vivo (#F43F5E)",
             "Magenta fucsia (#EC4899)",
-            "Plata platino (#E2E8F0)"
+            "Plata platino (#E2E8F0)",
+            "GB / GBC / GBA / Pokemon Mini / Pocket (.pocket) / GB Studio"
         },
         ["it"] = new[] {
             $"Procedura d'installazione • Versione {AppVersion}",
@@ -555,7 +564,8 @@ public sealed class InstallerForm : Form
             "Rosso cremisi (#EF4444)",
             "Rosa acceso (#F43F5E)",
             "Magenta fucsia (#EC4899)",
-            "Argento platino (#E2E8F0)"
+            "Argento platino (#E2E8F0)",
+            "GB / GBC / GBA / Pokemon Mini / Pocket (.pocket) / GB Studio"
         },
         ["pt"] = new[] {
             $"Assistente de instalação • Versão {AppVersion}",
@@ -596,7 +606,8 @@ public sealed class InstallerForm : Form
             "Vermelho carmesim (#EF4444)",
             "Rosa choque (#F43F5E)",
             "Magenta fúcsia (#EC4899)",
-            "Prata platina (#E2E8F0)"
+            "Prata platina (#E2E8F0)",
+            "GB / GBC / GBA / Pokemon Mini / Pocket (.pocket) / GB Studio"
         },
         ["hi"] = new[] {
             $"इंस्टॉलेशन विज़ार्ड • संस्करण {AppVersion}",
@@ -637,7 +648,8 @@ public sealed class InstallerForm : Form
             "क्रिमसन रेड (#EF4444)",
             "रोज़ पिंक (#F43F5E)",
             "मैजेंटा फ्यूशिया (#EC4899)",
-            "प्लैटिनम सिल्वर (#E2E8F0)"
+            "प्लैटिनम सिल्वर (#E2E8F0)",
+            "GB / GBC / GBA / Pokemon Mini / Pocket (.pocket) / GB Studio"
         }
     };
 
@@ -802,11 +814,24 @@ public sealed class InstallerForm : Form
             Text = $"Мастер установки • Версия {AppVersion}",
             Font = new Font("Segoe UI", 9.2f, FontStyle.Regular),
             ForeColor = currentAccent,
-            Location = new Point(90, 48),
+            Location = new Point(90, 44),
             AutoSize = true,
             UseMnemonic = false
         };
         headerPanel.Controls.Add(lblSubtitle);
+
+        lblConsoles = new Label
+        {
+            Text = "GB / GBC / GBA / Pokemon Mini / Pocket (.pocket) / GB Studio",
+            Font = new Font("Segoe UI", 8.0f, FontStyle.Regular),
+            ForeColor = Color.FromArgb(165, 180, 203),
+            Location = new Point(90, 66),
+            Size = new Size(406, 17),
+            AutoSize = false,
+            AutoEllipsis = true,
+            UseMnemonic = false
+        };
+        headerPanel.Controls.Add(lblConsoles);
 
         // Dropdowns shifted right to X=504 per standard (>170px clearance)
         cmbLang = new ComboBox
@@ -1144,6 +1169,7 @@ public sealed class InstallerForm : Form
         }
         finally { cmbAccent.EndUpdate(); }
         lblSubtitle.Text = T(0);
+        lblConsoles.Text = T(39);
         lblModeTitle.Text = T(1);
         rbStandard.Text = T(2);
         rbPortable.Text = T(3);
@@ -1187,6 +1213,7 @@ public sealed class InstallerForm : Form
         headerPanel.BackColor = hdr;
         bottomPanel.BackColor = hdr;
         lblTitle.ForeColor = fg;
+        lblConsoles.ForeColor = theme == "DAY" ? Color.FromArgb(71, 85, 105) : Color.FromArgb(165, 180, 203);
         lblModeTitle.ForeColor = fg;
         lblPathTitle.ForeColor = fg;
         lblOptionsTitle.ForeColor = fg;
@@ -1366,7 +1393,7 @@ public sealed class InstallerForm : Form
             if (chkDesktop.Checked)
             {
                 string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-                CreateShortcut(Path.Combine(desktop, $"{AppDisplayName}.lnk"), targetExe, targetIco, $"{AppDisplayName} {AppVersion}");
+                CreateShortcut(Path.Combine(desktop, $"{AppDisplayName}.lnk"), targetExe, targetIco, $"{AppDisplayName} {AppVersion} - GB / GBC / GBA / Pokemon Mini / Pocket / GB Studio");
             }
 
             try { DeleteFileW(targetExe + ":Zone.Identifier"); } catch { }

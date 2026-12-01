@@ -51,6 +51,7 @@ public class StormGbcaMainView : Grid
     private AuroraSearchBox? _searchBox;
     private Button? _fileMenuBtn;
     private Button? _emuMenuBtn;
+    private Button? _toolsMenuBtn;
     private Button? _skinsMenuBtn;
     private Button? _configMenuBtn;
     private Button? _helpMenuBtn;
@@ -123,6 +124,13 @@ public class StormGbcaMainView : Grid
         Grid.SetRowSpan(_dropOverlay, totalRows);
 
         _modalHost = new AuroraModalHost();
+        _modalHost.Closed += (_, _) =>
+        {
+            if (_emulationView.IsVisible && StormGbcaUiState.Instance.IsEmulationActive)
+            {
+                _emulationView.Focus();
+            }
+        };
         Children.Add(_modalHost);
         Grid.SetRowSpan(_modalHost, totalRows);
 
@@ -182,12 +190,14 @@ public class StormGbcaMainView : Grid
         var menuStrip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(14, 2, 14, 2) };
         _fileMenuBtn = CreateMenuButton(GbcaLoc.T("MenuFile"), ShowFileMenu);
         _emuMenuBtn = CreateMenuButton(GbcaLoc.T("MenuEmulation"), ShowEmulationMenu);
+        _toolsMenuBtn = CreateMenuButton(GbcaLoc.T("MenuTools"), ShowToolsMenu);
         _skinsMenuBtn = CreateMenuButton(GbcaLoc.T("MenuSkins"), _ => StormGbcaUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays));
         _configMenuBtn = CreateMenuButton(GbcaLoc.T("MenuSettings"), _ => StormGbcaUiState.Instance.SetNavSection(NavSectionKind.Settings));
         _helpMenuBtn = CreateMenuButton(GbcaLoc.T("MenuHelp"), ShowHelpMenu);
 
         menuStrip.Children.Add(_fileMenuBtn);
         menuStrip.Children.Add(_emuMenuBtn);
+        menuStrip.Children.Add(_toolsMenuBtn);
         menuStrip.Children.Add(_skinsMenuBtn);
         menuStrip.Children.Add(_configMenuBtn);
         menuStrip.Children.Add(_helpMenuBtn);
@@ -198,7 +208,7 @@ public class StormGbcaMainView : Grid
             Margin = new Thickness(16, 6, 16, 6),
             ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto")
         };
-        var brandStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, VerticalAlignment = VerticalAlignment.Center };
+        var brandStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         _stormTitleText = new TextBlock { Text = "STORM", FontSize = 18, FontWeight = FontWeight.Black, Foreground = StormThemeBrushes.Accent, VerticalAlignment = VerticalAlignment.Center };
         _gbcaTitleText = new TextBlock { Text = "GBCA", FontSize = 18, FontWeight = FontWeight.Black, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
         _subTitleText = new TextBlock { Text = "- " + GbcaLoc.T("AppSubtitle"), FontSize = 12, Foreground = StormThemeBrushes.SecondaryText, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
@@ -211,8 +221,8 @@ public class StormGbcaMainView : Grid
         {
             PlaceholderText = GbcaLoc.T("SearchLibraryPlaceholder"),
             HotkeyHint = "Ctrl+K",
-            MinWidth = 220,
-            MaxWidth = 340,
+            MinWidth = 200,
+            MaxWidth = 320,
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center
         };
@@ -224,7 +234,12 @@ public class StormGbcaMainView : Grid
         {
             if (ch.Property == BoundsProperty && headerBar.Bounds.Width > 0)
             {
-                _subTitleText.IsVisible = headerBar.Bounds.Width >= 900;
+                double hw = headerBar.Bounds.Width;
+                _subTitleText.IsVisible = hw >= 880;
+                if (_searchBox != null)
+                {
+                    _searchBox.Width = hw >= 980 ? 320 : Math.Max(200, hw * 0.34);
+                }
             }
         };
 
@@ -249,6 +264,7 @@ public class StormGbcaMainView : Grid
         }
         SetMenuText(_fileMenuBtn, GbcaLoc.T("MenuFile"));
         SetMenuText(_emuMenuBtn, GbcaLoc.T("MenuEmulation"));
+        SetMenuText(_toolsMenuBtn, GbcaLoc.T("MenuTools"));
         SetMenuText(_skinsMenuBtn, GbcaLoc.T("MenuSkins"));
         SetMenuText(_configMenuBtn, GbcaLoc.T("MenuSettings"));
         SetMenuText(_helpMenuBtn, GbcaLoc.T("MenuHelp"));
@@ -335,6 +351,17 @@ public class StormGbcaMainView : Grid
         flyout.ShowAt(anchor, true);
     }
 
+    private void ShowToolsMenu(Button anchor)
+    {
+        var flyout = new MenuFlyout();
+        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("NavCatalog"), () => StormGbcaUiState.Instance.SetNavSection(NavSectionKind.Catalog)));
+        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuSkins"), () => StormGbcaUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays)));
+        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("NavAchievements"), () => StormGbcaUiState.Instance.SetNavSection(NavSectionKind.Achievements)));
+        flyout.Items.Add(new Separator());
+        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuCommandPalette"), ShowCommandPalette));
+        flyout.ShowAt(anchor, true);
+    }
+
     private void ShowHelpMenu(Button anchor)
     {
         var flyout = new MenuFlyout();
@@ -345,12 +372,35 @@ public class StormGbcaMainView : Grid
 
     private void ShowAboutModal()
     {
-        var card = new AuroraGlassCard { Width = 500, Padding = new Thickness(22), SpotlightEnabled = true };
+        var card = new AuroraGlassCard { Width = 520, Padding = new Thickness(22), SpotlightEnabled = true };
         var sp = new StackPanel { Spacing = 10 };
         sp.Children.Add(new TextBlock { Text = $"STORM GBCA {GbcaLoc.AppVersion}", FontSize = 18, FontWeight = FontWeight.Black, Foreground = StormThemeBrushes.Accent });
         sp.Children.Add(new TextBlock { Text = GbcaLoc.T("AppSubtitle"), FontSize = 12.5, Foreground = StormThemeBrushes.PrimaryText, TextWrapping = TextWrapping.Wrap });
         sp.Children.Add(new TextBlock { Text = GbcaLoc.Format("MainCoresVersionFmt", NativeCoreBindings.GetVersionString()), FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
+        sp.Children.Add(new TextBlock { Text = $"{GbcaLoc.T("StatusGpuDeviceLabel")}: {SkiaLcdViewportControl.ActiveRendererInfo}", FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
         sp.Children.Add(new TextBlock { Text = GbcaLoc.T("AboutOpenSourceDesc"), FontSize = 11.5, Foreground = StormThemeBrushes.BodyText, TextWrapping = TextWrapping.Wrap });
+
+        sp.Children.Add(new TextBlock
+        {
+            Text = GbcaLoc.T("AboutCreditsTitle"),
+            FontSize = 13,
+            FontWeight = FontWeight.Bold,
+            Foreground = StormThemeBrushes.Accent,
+            Margin = new Thickness(0, 4, 0, 0)
+        });
+        var creditsScroll = new ScrollViewer
+        {
+            MaxHeight = 160,
+            Content = new TextBlock
+            {
+                Text = GbcaLoc.T("AboutCreditsBody"),
+                FontSize = 11,
+                LineHeight = 16,
+                Foreground = StormThemeBrushes.SecondaryText,
+                TextWrapping = TextWrapping.Wrap
+            }
+        };
+        sp.Children.Add(creditsScroll);
 
         var linkRow = new WrapPanel { Orientation = Orientation.Horizontal };
         void AddLink(string title, string url)
@@ -382,7 +432,7 @@ public class StormGbcaMainView : Grid
             AllowMultiple = false,
             FileTypeFilter =
             [
-                new FilePickerFileType(GbcaLoc.T("DialogRomFilterName")) { Patterns = ["*.gb", "*.gbc", "*.gba", "*.sgb", "*.zip", "*.7z"] },
+                new FilePickerFileType(GbcaLoc.T("DialogRomFilterName")) { Patterns = ["*.gb", "*.gbc", "*.gba", "*.sgb", "*.min", "*.pocket", "*.zip", "*.7z"] },
                 FilePickerFileTypes.All
             ]
         });
@@ -497,6 +547,7 @@ public class StormGbcaMainView : Grid
         if (_catalogView.IsVisible) _ = _catalogView.EnsureLoadedAsync();
         if (_skinsView.IsVisible) _skinsView.RefreshBody();
         if (_achievementsView.IsVisible) _achievementsView.RefreshData();
+        UpdateResponsiveChrome();
     }
 
     private void SwitchToEmulation(bool active)
@@ -532,7 +583,8 @@ public class StormGbcaMainView : Grid
         bool isDesktop = w >= 840;
         _navRail.IsVisible = !emulating && isDesktop;
         _navDock.IsVisible = !emulating && !isDesktop;
-        _inspectorPane.IsVisible = !emulating && w >= 1240;
+        bool isLibrarySection = StormGbcaUiState.Instance.ActiveNavSection is NavSectionKind.Library or NavSectionKind.Favorites or NavSectionKind.Recent;
+        _inspectorPane.IsVisible = !emulating && isDesktop && isLibrarySection && w >= 1120;
         _centerGrid.Margin = _navDock.IsVisible ? new Thickness(0, 0, 0, 76) : new Thickness(0);
     }
 
@@ -558,6 +610,19 @@ public class StormGbcaMainView : Grid
             e.Handled = true;
             return;
         }
+        if (e.Key == Key.F && (e.KeyModifiers & KeyModifiers.Control) != 0)
+        {
+            if (_settingsView.IsVisible)
+            {
+                _settingsView.FocusSearchBox();
+            }
+            else
+            {
+                _searchBox?.Focus();
+            }
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Escape && TryDismissOpenModal())
         {
             e.Handled = true;
@@ -576,11 +641,18 @@ public class StormGbcaMainView : Grid
             if (string.IsNullOrWhiteSpace(path)) continue;
             if (Directory.Exists(path))
             {
+                if (!StormGbcaUiState.Instance.Settings.RomDirectories.Contains(path, StringComparer.OrdinalIgnoreCase))
+                {
+                    StormGbcaUiState.Instance.Settings.RomDirectories.Add(path);
+                    StormGbcaUiState.Instance.SaveSettings();
+                }
                 _ = StormGbcaUiState.Instance.Library.ScanDirectoriesAsync([path]);
+                AuroraTactileFeedbackService.Instance.PlayAchievementChime();
             }
             else if (File.Exists(path) && GbcaRomLibrary.IsSupportedRomExtension(path))
             {
                 StormGbcaUiState.Instance.StartRomFromPath(path);
+                AuroraTactileFeedbackService.Instance.PlayLaunchChord();
                 break;
             }
         }

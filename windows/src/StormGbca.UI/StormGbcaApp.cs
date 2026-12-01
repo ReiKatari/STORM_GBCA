@@ -31,6 +31,10 @@ public class StormGbcaApp : Application
         string savedTheme = uiState.Settings.Theme;
         if (string.IsNullOrWhiteSpace(savedTheme)) savedTheme = AuroraThemeManager.ThemeMidnight;
         string themeKey = savedTheme.Replace("STORM ", "").Trim();
+        if (string.Equals(themeKey, "AURORA", StringComparison.OrdinalIgnoreCase))
+        {
+            themeKey = AuroraThemeManager.ThemeStorm;
+        }
 
         AuroraAccentKind? parsedAccent = Enum.TryParse<AuroraAccentKind>(uiState.Settings.AccentName, true, out var acc) ? acc : null;
         AuroraTypographyPreset? parsedTypo = Enum.TryParse<AuroraTypographyPreset>(uiState.Settings.TypographyName, true, out var typ) ? typ : null;
@@ -152,11 +156,14 @@ public class StormGbcaApp : Application
                 {
                     StormGbcaUiState.Instance.SetHiddenToTray(false);
                     mainWindow.Activate();
-                });
+                },
+                shouldCloseToTray: () => StormGbcaUiState.Instance.Settings.MinimizeToTrayOnClose);
 
             mainWindow.Closing += (_, _) =>
             {
-                if (!AuroraTrayManager.Instance.IsExitRequestedFromTray)
+                bool minimizingToTray = StormGbcaUiState.Instance.Settings.MinimizeToTrayOnClose &&
+                                        !AuroraTrayManager.Instance.IsExitRequestedFromTray;
+                if (minimizingToTray)
                 {
                     StormGbcaUiState.Instance.SetHiddenToTray(true);
                 }

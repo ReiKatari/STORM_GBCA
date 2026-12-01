@@ -27,7 +27,7 @@ object VulkanDriverRepository {
     private const val CACHE_TTL_MS = 30L * 60L * 1000L
     private const val RELEASES_PER_PAGE = 12
     private const val MAX_CONCURRENT_REQUESTS = 4
-    const val USER_AGENT = "STORM-GBCA/1.9.9 (Android)"
+    const val USER_AGENT = "STORM-GBCA/2.0.0 (Android)"
 
     val STORM_DRIVER_MIRRORS: List<String> = listOf(
         "https://stormgamesworld.ru/uploads/programs/STORM_DRIVER/STORM_DRIVER_12.0.0.zip",

@@ -12,13 +12,16 @@ using StormGbca.Core.Engine;
 using StormGbca.Core.Library;
 using StormGbca.Core.Localization;
 using StormGbca.Core.Configuration;
+using StormGbca.Core.Native;
 using StormGbca.UI.Common;
+using StormGbca.UI.Views.Emulation;
 
 namespace StormGbca.UI.Views.StatusBar;
 
 public class StormStatusBar : Border
 {
     private readonly TextBlock _countText;
+    private readonly TextBlock _gpuText;
     private readonly TextBlock _audioText;
     private readonly TextBlock _statusText;
     private readonly TextBlock _clockText;
@@ -48,9 +51,15 @@ public class StormStatusBar : Border
             VerticalAlignment = VerticalAlignment.Center
         };
 
+        var gpuRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+        gpuRow.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.VulkanFlame, Size = 13, VerticalAlignment = VerticalAlignment.Center });
+        _gpuText = new TextBlock { Text = FormatGpuPillText(), FontSize = 10.5, VerticalAlignment = VerticalAlignment.Center };
+        gpuRow.Children.Add(_gpuText);
+        midStack.Children.Add(gpuRow);
+
         var audioRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
         audioRow.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.AudioWaveDsp, Size = 13, VerticalAlignment = VerticalAlignment.Center });
-        _audioText = new TextBlock { Text = GbcaLoc.T("StatusAudioDsp"), FontSize = 10.5, VerticalAlignment = VerticalAlignment.Center };
+        _audioText = new TextBlock { Text = FormatAudioText(null), FontSize = 10.5, VerticalAlignment = VerticalAlignment.Center };
         audioRow.Children.Add(_audioText);
         midStack.Children.Add(audioRow);
 
@@ -74,12 +83,17 @@ public class StormStatusBar : Border
 
         Child = grid;
 
-        _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _timer.Tick += (_, _) => _clockText.Text = $"{DateTime.Now:dd.MM.yyyy HH:mm}";
+        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        _timer.Tick += (_, _) =>
+        {
+            _clockText.Text = $"{DateTime.Now:dd.MM.yyyy HH:mm}";
+            _audioText.Text = FormatAudioText(StormGbcaUiState.Instance.IsEmulationActive ? StormGbcaUiState.Instance.LastMetrics : null);
+        };
         _timer.Start();
 
         StormGbcaUiState.Instance.Library.LibraryChanged += UpdateCount;
         StormGbcaUiState.Instance.FilterChanged += UpdateCount;
+        StormGbcaUiState.Instance.SettingsSaved += RefreshLiveIndicators;
         StormGbcaUiState.Instance.StatusNotification += msg =>
         {
             if (!string.IsNullOrWhiteSpace(msg))
@@ -103,6 +117,8 @@ public class StormStatusBar : Border
         {
             GbcaLoc.LanguageChanged -= OnLanguageChanged;
             GbcaLoc.LanguageChanged += OnLanguageChanged;
+            SkiaLcdViewportControl.RendererInfoDetected -= OnRendererInfoDetected;
+            SkiaLcdViewportControl.RendererInfoDetected += OnRendererInfoDetected;
             StormGbcaUiState.Instance.Emulator.FrameCompleted -= OnFrameCompleted;
             StormGbcaUiState.Instance.Emulator.FrameCompleted += OnFrameCompleted;
             StormGbcaUiState.Instance.EmulationStarted -= OnEmulationStarted;
@@ -115,6 +131,7 @@ public class StormStatusBar : Border
         DetachedFromVisualTree += (_, _) =>
         {
             GbcaLoc.LanguageChanged -= OnLanguageChanged;
+            SkiaLcdViewportControl.RendererInfoDetected -= OnRendererInfoDetected;
             StormGbcaUiState.Instance.Emulator.FrameCompleted -= OnFrameCompleted;
             StormGbcaUiState.Instance.EmulationStarted -= OnEmulationStarted;
             StormGbcaUiState.Instance.EmulationStopped -= OnEmulationStopped;
@@ -125,6 +142,7 @@ public class StormStatusBar : Border
             Background = StormThemeBrushes.ChromeSurface;
             BorderBrush = StormThemeBrushes.SubtleBorder;
             _countText.Foreground = StormThemeBrushes.BodyText;
+            _gpuText.Foreground = new SolidColorBrush(StormThemeBrushes.IsDark ? Color.Parse("#10B981") : Color.Parse("#047857"));
             _audioText.Foreground = StormThemeBrushes.IsDark
                 ? StormThemeBrushes.Accent
                 : new SolidColorBrush(Color.Parse("#0369A1"));
@@ -137,14 +155,69 @@ public class StormStatusBar : Border
         UpdateCount();
     }
 
+    private void OnRendererInfoDetected(string _)
+    {
+        Dispatcher.UIThread.Post(() => _gpuText.Text = FormatGpuPillText());
+    }
+
+    private void RefreshLiveIndicators()
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            _gpuText.Text = FormatGpuPillText();
+            _audioText.Text = FormatAudioText(StormGbcaUiState.Instance.IsEmulationActive ? StormGbcaUiState.Instance.LastMetrics : null);
+        });
+    }
+
+    private static string FormatGpuPillText()
+    {
+        string raw = SkiaLcdViewportControl.ActiveRendererInfo;
+        if (string.IsNullOrWhiteSpace(raw) || string.Equals(raw, GbcaLoc.T("GpuBackendAuto"), StringComparison.Ordinal))
+        {
+            return GbcaLoc.T("StatusGpuAuto");
+        }
+        int paren = raw.IndexOf(" (");
+        return paren > 0 ? raw[..paren] : raw;
+    }
+
+    private static string FormatAudioText(GbcaFrameMetrics? metrics)
+    {
+        var state = StormGbcaUiState.Instance;
+        var s = state.Settings;
+        bool ffMuted = state.IsEmulationActive && state.Emulator.IsFastForward && s.MuteAudioOnFastForward;
+        if (s.AudioMuted || ffMuted)
+        {
+            return GbcaLoc.T("StatusAudioMuted");
+        }
+        string interp = s.AudioInterpMode switch
+        {
+            StormAudioInterpMode.Nearest => "Nearest",
+            StormAudioInterpMode.Linear => "Linear",
+            _ => "Hermite",
+        };
+        if (metrics.HasValue && metrics.Value.FrameTimeMs > 0.05)
+        {
+            return $"48 {GbcaLoc.T("UnitKhz")} {interp} | {metrics.Value.FrameTimeMs:0.1} {GbcaLoc.T("UnitMs")}";
+        }
+        return GbcaLoc.T("StatusAudioDsp");
+    }
+
     private void OnEmulationStarted(GbcaRomRecord _)
     {
-        Dispatcher.UIThread.Post(ResetIdleStatusText);
+        Dispatcher.UIThread.Post(() =>
+        {
+            RefreshLiveIndicators();
+            ResetIdleStatusText();
+        });
     }
 
     private void OnEmulationStopped()
     {
-        Dispatcher.UIThread.Post(ResetIdleStatusText);
+        Dispatcher.UIThread.Post(() =>
+        {
+            RefreshLiveIndicators();
+            ResetIdleStatusText();
+        });
     }
 
     private void OnFrameCompleted(GbcaFrameMetrics metrics)
@@ -158,6 +231,7 @@ public class StormStatusBar : Border
         Dispatcher.UIThread.Post(() =>
         {
             if (!StormGbcaUiState.Instance.IsEmulationActive || Environment.TickCount64 < _notificationUntilTickMs) return;
+            _audioText.Text = FormatAudioText(metrics);
             _statusText.Text = GbcaLoc.Format("StatusMetricsFmt", metrics.ActiveCore, metrics.MeasuredFps, metrics.FrameTimeMs);
         });
     }
@@ -172,7 +246,8 @@ public class StormStatusBar : Border
             return;
         }
         UpdateCount();
-        _audioText.Text = GbcaLoc.T("StatusAudioDsp");
+        _gpuText.Text = FormatGpuPillText();
+        _audioText.Text = FormatAudioText(StormGbcaUiState.Instance.IsEmulationActive ? StormGbcaUiState.Instance.LastMetrics : null);
         if (Environment.TickCount64 >= _notificationUntilTickMs)
         {
             ResetIdleStatusText();

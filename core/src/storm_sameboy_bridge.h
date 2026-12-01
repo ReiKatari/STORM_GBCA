@@ -30,6 +30,7 @@ void storm_sb_set_channel_muted(StormSameboyHandle* h, int channel, int muted);
 void storm_sb_set_dmg_palette(StormSameboyHandle* h, const uint32_t rgb[4]);
 void storm_sb_set_border_mode(StormSameboyHandle* h, int sgb_borders);
 void storm_sb_set_accelerometer(StormSameboyHandle* h, float x, float y);
+void storm_sb_set_analogue_pocket_mode(StormSameboyHandle* h, int enabled);
 float storm_sb_get_rumble(const StormSameboyHandle* h);
 
 size_t storm_sb_state_size(StormSameboyHandle* h);

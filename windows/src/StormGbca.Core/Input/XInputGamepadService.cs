@@ -59,6 +59,7 @@ public sealed unsafe class XInputGamepadService
 
     public bool IsSupported => _xInputGetState != null;
     public bool IsConnected { get; private set; }
+    public StormPlatform CurrentPlatform { get; set; } = StormPlatform.None;
 
     public XInputGamepadService()
     {
@@ -114,15 +115,24 @@ public sealed unsafe class XInputGamepadService
         if ((b & XINPUT_GAMEPAD_B) != 0 || (b & XINPUT_GAMEPAD_X) != 0) mask |= (uint)StormKeyMask.A;
         if ((b & XINPUT_GAMEPAD_A) != 0 || (b & XINPUT_GAMEPAD_Y) != 0) mask |= (uint)StormKeyMask.B;
         if ((b & XINPUT_GAMEPAD_BACK) != 0) mask |= (uint)StormKeyMask.Select;
-        if ((b & XINPUT_GAMEPAD_START) != 0) mask |= (uint)StormKeyMask.Start;
 
         if ((b & XINPUT_GAMEPAD_DPAD_RIGHT) != 0 || state.Gamepad.sThumbLX > Deadzone) mask |= (uint)StormKeyMask.Right;
         if ((b & XINPUT_GAMEPAD_DPAD_LEFT) != 0 || state.Gamepad.sThumbLX < -Deadzone) mask |= (uint)StormKeyMask.Left;
         if ((b & XINPUT_GAMEPAD_DPAD_UP) != 0 || state.Gamepad.sThumbLY > Deadzone) mask |= (uint)StormKeyMask.Up;
         if ((b & XINPUT_GAMEPAD_DPAD_DOWN) != 0 || state.Gamepad.sThumbLY < -Deadzone) mask |= (uint)StormKeyMask.Down;
 
-        if ((b & XINPUT_GAMEPAD_RIGHT_SHOULDER) != 0 || state.Gamepad.bRightTrigger > 80) mask |= (uint)StormKeyMask.R;
-        if ((b & XINPUT_GAMEPAD_LEFT_SHOULDER) != 0 || state.Gamepad.bLeftTrigger > 80) mask |= (uint)StormKeyMask.L;
+        if (CurrentPlatform == StormPlatform.PokemonMini)
+        {
+            if ((b & XINPUT_GAMEPAD_START) != 0) mask |= (uint)StormKeyMask.Power;
+            if ((b & XINPUT_GAMEPAD_RIGHT_SHOULDER) != 0 || state.Gamepad.bRightTrigger > 80) mask |= (uint)StormKeyMask.C;
+            if ((b & XINPUT_GAMEPAD_LEFT_SHOULDER) != 0 || state.Gamepad.bLeftTrigger > 80) mask |= (uint)StormKeyMask.Shake;
+        }
+        else
+        {
+            if ((b & XINPUT_GAMEPAD_START) != 0) mask |= (uint)StormKeyMask.Start;
+            if ((b & XINPUT_GAMEPAD_RIGHT_SHOULDER) != 0 || state.Gamepad.bRightTrigger > 80) mask |= (uint)StormKeyMask.R;
+            if ((b & XINPUT_GAMEPAD_LEFT_SHOULDER) != 0 || state.Gamepad.bLeftTrigger > 80) mask |= (uint)StormKeyMask.L;
+        }
 
         return mask;
     }

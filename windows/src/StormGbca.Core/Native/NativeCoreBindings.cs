@@ -20,6 +20,9 @@ public enum StormKeyMask : uint
     Down = 1u << 7,
     R = 1u << 8,
     L = 1u << 9,
+    C = 1u << 10,
+    Power = 1u << 11,
+    Shake = 1u << 12,
 }
 
 public enum StormPlatform : int
@@ -29,12 +32,16 @@ public enum StormPlatform : int
     Gbc = 2,
     Gba = 3,
     Sgb = 4,
+    PokemonMini = 5,
+    Pocket = 6,
+    GbStudio = 7,
 }
 
 public enum StormCoreBackend : int
 {
     Mgba = 0,
     SameBoy = 1,
+    PokeMini = 2,
 }
 
 public enum StormGbModel : int
@@ -104,6 +111,9 @@ public enum StormHwFlags : uint
     Tilt = 1u << 4,
     Sgb = 1u << 5,
     Cgb = 1u << 6,
+    Shock = 1u << 7,
+    GbStudio = 1u << 8,
+    AnaloguePocket = 1u << 9,
 }
 
 public enum StormMemoryRegion : int
@@ -320,6 +330,8 @@ public unsafe struct StormGbcaConfig
     public int skip_bios_intro;
     public int dynamic_rate_control;
     public float drc_max_skew;
+    public fixed byte bios_min_path[512];
+    public int pokemini_palette_index;
 
     public void SetBiosGbPath(string? path)
     {
@@ -339,6 +351,11 @@ public unsafe struct StormGbcaConfig
     public void SetBiosSgbPath(string? path)
     {
         fixed (byte* p = bios_sgb_path) WriteFixedUtf8(p, 512, path);
+    }
+
+    public void SetBiosMinPath(string? path)
+    {
+        fixed (byte* p = bios_min_path) WriteFixedUtf8(p, 512, path);
     }
 
     private static void WriteFixedUtf8(byte* dst, int maxLen, string? value)
@@ -437,6 +454,9 @@ public static unsafe class NativeCoreBindings
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int storm_gbca_set_config(nint ctx, StormGbcaConfig* cfg);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int storm_gbca_set_pokemini_config(nint ctx, [MarshalAs(UnmanagedType.LPUTF8Str)] string bios_min_path, int palette_index);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int storm_gbca_set_audio_config(nint ctx, StormGbcaAudioConfig* cfg);

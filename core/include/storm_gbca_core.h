@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_GBCA_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_GBCA_VERSION_STRING "1.9.9"
+#define STORM_GBCA_VERSION_STRING "2.0.0"
 
 /* Key bitmask */
 enum {
@@ -34,21 +34,28 @@ enum {
     STORM_KEY_DOWN   = 1u << 7,
     STORM_KEY_R      = 1u << 8,
     STORM_KEY_L      = 1u << 9,
+    STORM_KEY_C      = 1u << 10,
+    STORM_KEY_POWER  = 1u << 11,
+    STORM_KEY_SHAKE  = 1u << 12,
 };
 
 /* Platform identifiers */
 enum {
-    STORM_PLATFORM_NONE = 0,
-    STORM_PLATFORM_GB   = 1,
-    STORM_PLATFORM_GBC  = 2,
-    STORM_PLATFORM_GBA  = 3,
-    STORM_PLATFORM_SGB  = 4,
+    STORM_PLATFORM_NONE         = 0,
+    STORM_PLATFORM_GB           = 1,
+    STORM_PLATFORM_GBC          = 2,
+    STORM_PLATFORM_GBA          = 3,
+    STORM_PLATFORM_SGB          = 4,
+    STORM_PLATFORM_POKEMON_MINI = 5,
+    STORM_PLATFORM_POCKET       = 6,
+    STORM_PLATFORM_GB_STUDIO    = 7,
 };
 
 /* Core backend selection */
 enum {
-    STORM_CORE_MGBA    = 0,
-    STORM_CORE_SAMEBOY = 1,
+    STORM_CORE_MGBA     = 0,
+    STORM_CORE_SAMEBOY  = 1,
+    STORM_CORE_POKEMINI = 2,
 };
 
 /* Game Boy hardware model override */
@@ -122,8 +129,11 @@ enum {
     STORM_HW_SOLAR  = 1u << 2,
     STORM_HW_GYRO   = 1u << 3,
     STORM_HW_TILT   = 1u << 4,
-    STORM_HW_SGB    = 1u << 5,
-    STORM_HW_CGB    = 1u << 6,
+    STORM_HW_SGB             = 1u << 5,
+    STORM_HW_CGB             = 1u << 6,
+    STORM_HW_SHOCK           = 1u << 7,
+    STORM_HW_GB_STUDIO       = 1u << 8,
+    STORM_HW_ANALOGUE_POCKET = 1u << 9,
 };
 
 /* Memory regions for storm_gbca_read_memory */
@@ -235,6 +245,8 @@ typedef struct StormGbcaConfig {
     int      skip_bios_intro;
     int      dynamic_rate_control;
     float    drc_max_skew;
+    char     bios_min_path[512];
+    int      pokemini_palette_index;
 } StormGbcaConfig;
 
 typedef struct StormGbcaLinkStatus {
@@ -269,6 +281,7 @@ STORM_GBCA_API void storm_gbca_reset(StormGbcaContext* ctx);
 /* Configuration */
 STORM_GBCA_API void storm_gbca_get_default_config(StormGbcaConfig* out_cfg);
 STORM_GBCA_API int storm_gbca_set_config(StormGbcaContext* ctx, const StormGbcaConfig* cfg);
+STORM_GBCA_API int storm_gbca_set_pokemini_config(StormGbcaContext* ctx, const char* bios_min_path, int palette_index);
 STORM_GBCA_API int storm_gbca_set_audio_config(StormGbcaContext* ctx, const StormGbcaAudioConfig* cfg);
 
 /* ROM loading & inspection */

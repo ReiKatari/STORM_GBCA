@@ -7,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Storm.AuroraFluid.Kit.Icons;
+using StormGbca.Core.Library;
 using StormGbca.Core.Localization;
 using StormGbca.UI.Common;
 
@@ -14,6 +15,8 @@ namespace StormGbca.UI.Views.Modals;
 
 public class DropImportOverlay : Border
 {
+    public static bool IsSupportedImportFile(string path) => GbcaRomLibrary.IsSupportedRomExtension(path);
+
     public DropImportOverlay()
     {
         HorizontalAlignment = HorizontalAlignment.Stretch;
@@ -51,7 +54,7 @@ public class DropImportOverlay : Border
         };
         var subText = new TextBlock
         {
-            Text = GbcaLoc.T("DropImportSub"),
+            Text = GbcaLoc.T("DropImportSubAll"),
             FontSize = 11.5,
             TextWrapping = TextWrapping.Wrap,
             TextAlignment = TextAlignment.Center,
@@ -66,7 +69,7 @@ public class DropImportOverlay : Border
         GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() =>
         {
             titleText.Text = GbcaLoc.T("DropImportTitle");
-            subText.Text = GbcaLoc.T("DropImportSub");
+            subText.Text = GbcaLoc.T("DropImportSubAll");
         });
 
         StormThemeBrushes.BindTheme(this, () =>

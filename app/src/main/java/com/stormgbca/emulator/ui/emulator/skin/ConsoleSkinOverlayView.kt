@@ -89,7 +89,27 @@ enum class GbcaSkinId(
     GBASP_ZELDA_GOLD("gbasp_zelda_gold", ConsoleSystem.GBA, R.string.skin_gbasp_zelda_gold),
     GBM_FAMICOM("gbm_famicom", ConsoleSystem.GBA, R.string.skin_gbm_famicom),
     GBM_SILVER("gbm_silver", ConsoleSystem.GBA, R.string.skin_gbm_silver),
-    GBA_STORM_AURORA("gba_storm_aurora", ConsoleSystem.GBA, R.string.skin_gba_storm_aurora);
+    GBA_STORM_AURORA("gba_storm_aurora", ConsoleSystem.GBA, R.string.skin_gba_storm_aurora),
+
+    // ==================== POKEMON MINI (4 models) ====================
+    PM_WOOPER_BLUE("pm_wooper_blue", ConsoleSystem.POKEMON_MINI, R.string.skin_pm_wooper_blue),
+    PM_CHIKORITA_GREEN("pm_chikorita_green", ConsoleSystem.POKEMON_MINI, R.string.skin_pm_chikorita_green),
+    PM_SMOOCHUM_PURPLE("pm_smoochum_purple", ConsoleSystem.POKEMON_MINI, R.string.skin_pm_smoochum_purple),
+    PM_STORM_AURORA("pm_storm_aurora", ConsoleSystem.POKEMON_MINI, R.string.skin_pm_storm_aurora),
+
+    // ==================== ANALOGUE POCKET (6 models) ====================
+    POCKET_OBSIDIAN_BLACK("pocket_obsidian_black", ConsoleSystem.POCKET, R.string.skin_pocket_obsidian_black),
+    POCKET_CLASSIC_WHITE("pocket_classic_white", ConsoleSystem.POCKET, R.string.skin_pocket_classic_white),
+    POCKET_GLOW_DARK("pocket_glow_dark", ConsoleSystem.POCKET, R.string.skin_pocket_glow_dark),
+    POCKET_TRANSPARENT_SMOKE("pocket_transparent_smoke", ConsoleSystem.POCKET, R.string.skin_pocket_transparent_smoke),
+    POCKET_ALUMINUM_SILVER("pocket_aluminum_silver", ConsoleSystem.POCKET, R.string.skin_pocket_aluminum_silver),
+    POCKET_STORM_AURORA("pocket_storm_aurora", ConsoleSystem.POCKET, R.string.skin_pocket_storm_aurora),
+
+    // ==================== GB STUDIO (4 models) ====================
+    GBS_DEVKIT_CLASSIC("gbs_devkit_classic", ConsoleSystem.GB_STUDIO, R.string.skin_gbs_devkit_classic),
+    GBS_DARK_STUDIO("gbs_dark_studio", ConsoleSystem.GB_STUDIO, R.string.skin_gbs_dark_studio),
+    GBS_CARTRIDGE_TEAL("gbs_cartridge_teal", ConsoleSystem.GB_STUDIO, R.string.skin_gbs_cartridge_teal),
+    GBS_STORM_AURORA("gbs_storm_aurora", ConsoleSystem.GB_STUDIO, R.string.skin_gbs_storm_aurora);
 
     fun localizedLabel(@Suppress("UNUSED_PARAMETER") context: Context): String =
         StormGbcaApplication.appString(labelRes)
@@ -109,6 +129,9 @@ enum class GbcaSkinId(
                 ConsoleSystem.GB -> DMG_CLASSIC
                 ConsoleSystem.GBC -> GBC_ATOMIC_PURPLE
                 ConsoleSystem.GBA -> GBA_INDIGO
+                ConsoleSystem.POKEMON_MINI -> PM_WOOPER_BLUE
+                ConsoleSystem.POCKET -> POCKET_OBSIDIAN_BLACK
+                ConsoleSystem.GB_STUDIO -> GBS_DEVKIT_CLASSIC
             }
         }
     }
@@ -123,6 +146,9 @@ private enum class HardwareShellForm {
     AGB,
     GBA_SP,
     GB_MICRO,
+    POKEMON_MINI,
+    ANALOGUE_POCKET,
+    GB_STUDIO,
     AURORA,
 }
 
@@ -194,6 +220,26 @@ private fun resolvePalette(id: GbcaSkinId): SkinColors = when (id) {
 
     // STORM Aurora GBA
     GbcaSkinId.GBA_STORM_AURORA, GbcaSkinId.NONE -> SkinColors(Color(0xFF0D1429), Color(0xFF050814), Color(0xFF00E5FF), Color(0xFF070B16), Color(0xFF00E5FF), Color(0xFF7C3AED), Color(0xFFE0F2FE), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false, "STORM GBA AURORA", true)
+
+    // Pokemon Mini
+    GbcaSkinId.PM_WOOPER_BLUE -> SkinColors(Color(0xFF4BB3F7), Color(0xFF1D7EC2), Color(0xFF334155), Color(0xFF141D2E), Color(0xFFFDE047), Color(0xFF0284C7), Color(0xFFF8FAFC), Color(0xFFFF2442), HardwareShellForm.POKEMON_MINI, false, false, "POKEMON mini", true)
+    GbcaSkinId.PM_CHIKORITA_GREEN -> SkinColors(Color(0xFF7CE26B), Color(0xFF2E9632), Color(0xFF2B3D2C), Color(0xFF142117), Color(0xFFBEF264), Color(0xFF15803D), Color(0xFFF0FDF4), Color(0xFFFF2442), HardwareShellForm.POKEMON_MINI, false, false, "POKEMON mini", false)
+    GbcaSkinId.PM_SMOOCHUM_PURPLE -> SkinColors(Color(0xFFC084FC), Color(0xFF7E22CE), Color(0xFF3B244F), Color(0xFF1C1029), Color(0xFFF472B6), Color(0xFF6B21A8), Color(0xFFFAF5FF), Color(0xFFFF2442), HardwareShellForm.POKEMON_MINI, false, false, "POKEMON mini", true)
+    GbcaSkinId.PM_STORM_AURORA -> SkinColors(Color(0xFF0D1529), Color(0xFF040812), Color(0xFF00E5FF), Color(0xFF070B16), Color(0xFF00E5FF), Color(0xFFA855F7), Color(0xFFE0F2FE), Color(0xFF00E5FF), HardwareShellForm.POKEMON_MINI, false, false, "STORM mini AURORA", true)
+
+    // Analogue Pocket
+    GbcaSkinId.POCKET_OBSIDIAN_BLACK -> SkinColors(Color(0xFF1E222B), Color(0xFF0D1016), Color(0xFF334155), Color(0xFF080A0F), Color(0xFF94A3B8), Color(0xFF475569), Color(0xFFCBD5E1), Color(0xFF22C55E), HardwareShellForm.ANALOGUE_POCKET, false, false, "Analogue Pocket", true)
+    GbcaSkinId.POCKET_CLASSIC_WHITE -> SkinColors(Color(0xFFF8FAFC), Color(0xFFDCE3EC), Color(0xFFCBD5E1), Color(0xFF141820), Color(0xFF64748B), Color(0xFF94A3B8), Color(0xFFE2E8F0), Color(0xFF22C55E), HardwareShellForm.ANALOGUE_POCKET, false, false, "Analogue Pocket", false)
+    GbcaSkinId.POCKET_GLOW_DARK -> SkinColors(Color(0xFFA7F3D0), Color(0xFF5EEAD4), Color(0xFF2DD4BF), Color(0xFF0F1A18), Color(0xFF34D399), Color(0xFF0D9488), Color(0xFFCCFBF1), Color(0xFF34D399), HardwareShellForm.ANALOGUE_POCKET, false, false, "Analogue Pocket", false)
+    GbcaSkinId.POCKET_TRANSPARENT_SMOKE -> SkinColors(Color(0xFF475569), Color(0xFF1E293B), Color(0xFF64748B), Color(0xFF0A0D14), Color(0xFF94A3B8), Color(0xFF334155), Color(0xFFE2E8F0), Color(0xFF22C55E), HardwareShellForm.ANALOGUE_POCKET, true, false, "Analogue Pocket", true)
+    GbcaSkinId.POCKET_ALUMINUM_SILVER -> SkinColors(Color(0xFFE2E8F0), Color(0xFF94A3B8), Color(0xFFCBD5E1), Color(0xFF151820), Color(0xFFF8FAFC), Color(0xFF475569), Color(0xFFE2E8F0), Color(0xFF22C55E), HardwareShellForm.ANALOGUE_POCKET, false, true, "Analogue Pocket", false)
+    GbcaSkinId.POCKET_STORM_AURORA -> SkinColors(Color(0xFF0B1224), Color(0xFF040710), Color(0xFF00E5FF), Color(0xFF070A12), Color(0xFF00E5FF), Color(0xFF7C3AED), Color(0xFFE0F2FE), Color(0xFF00E5FF), HardwareShellForm.ANALOGUE_POCKET, false, false, "STORM POCKET", true)
+
+    // GB Studio
+    GbcaSkinId.GBS_DEVKIT_CLASSIC -> SkinColors(Color(0xFFD6D3CD), Color(0xFFA8A29E), Color(0xFF57534E), Color(0xFF1C1917), Color(0xFF06B6D4), Color(0xFFEC4899), Color(0xFFE7E5E4), Color(0xFF22C55E), HardwareShellForm.GB_STUDIO, false, false, "GB STUDIO DEVKIT", false)
+    GbcaSkinId.GBS_DARK_STUDIO -> SkinColors(Color(0xFF1E293B), Color(0xFF0F172A), Color(0xFF334155), Color(0xFF090D16), Color(0xFF22D3EE), Color(0xFFF472B6), Color(0xFFE0F2FE), Color(0xFF22D3EE), HardwareShellForm.GB_STUDIO, false, false, "GB STUDIO", true)
+    GbcaSkinId.GBS_CARTRIDGE_TEAL -> SkinColors(Color(0xFF14B8A6), Color(0xFF0F766E), Color(0xFF2DD4BF), Color(0xFF0D1D1C), Color(0xFF5EEAD4), Color(0xFF115E59), Color(0xFFCCFBF1), Color(0xFF22C55E), HardwareShellForm.GB_STUDIO, true, false, "GB STUDIO", true)
+    GbcaSkinId.GBS_STORM_AURORA -> SkinColors(Color(0xFF101228), Color(0xFF050712), Color(0xFFEC4899), Color(0xFF080A14), Color(0xFFEC4899), Color(0xFF00E5FF), Color(0xFFFCE7F3), Color(0xFFEC4899), HardwareShellForm.GB_STUDIO, false, false, "STORM GB STUDIO", true)
 }
 
 /**
@@ -212,8 +258,8 @@ fun computeGameViewportRect(
     customScreen: ScreenRectConfig? = null,
 ): Rect {
     val rotated = customScreen != null && (customScreen.rotationDeg == 90 || customScreen.rotationDeg == 270)
-    val srcW = (if (rotated) nativeH else nativeW).coerceAtLeast(144).toFloat()
-    val srcH = (if (rotated) nativeW else nativeH).coerceAtLeast(144).toFloat()
+    val srcW = (if (rotated) nativeH else nativeW).coerceAtLeast(64).toFloat()
+    val srcH = (if (rotated) nativeW else nativeH).coerceAtLeast(64).toFloat()
     val srcAspect = srcW / srcH
     val cw = containerW.toFloat().coerceAtLeast(1f)
     val ch = containerH.toFloat().coerceAtLeast(1f)
@@ -469,6 +515,9 @@ private fun DrawScope.drawAuthenticHardwareChassis(
         HardwareShellForm.AGB -> drawAgbBodySculpting(w, h, bezelRect, isLandscape, p, dim)
         HardwareShellForm.GBA_SP -> drawGbaSpBodySculpting(w, h, bezelRect, skinId, isLandscape, p, dim)
         HardwareShellForm.GB_MICRO -> drawGbMicroFaceplate(w, h, bezelRect, skinId, p, dim)
+        HardwareShellForm.POKEMON_MINI -> drawPokemonMiniBodySculpting(w, h, bezelRect, skinId, p, dim)
+        HardwareShellForm.ANALOGUE_POCKET -> drawAnaloguePocketBodySculpting(w, h, bezelRect, skinId, p, dim)
+        HardwareShellForm.GB_STUDIO -> drawGbStudioBodySculpting(w, h, bezelRect, skinId, p, dim)
         HardwareShellForm.AURORA -> drawAuroraPlasmaAccents(w, h, bezelRect, p, dim)
     }
 
@@ -477,6 +526,9 @@ private fun DrawScope.drawAuthenticHardwareChassis(
         HardwareShellForm.DMG -> 14f
         HardwareShellForm.AGB -> 24f
         HardwareShellForm.GB_MICRO -> 18f
+        HardwareShellForm.POKEMON_MINI -> 26f
+        HardwareShellForm.ANALOGUE_POCKET -> 10f
+        HardwareShellForm.GB_STUDIO -> 12f
         else -> 16f
     }
     // Outer lens shadow
@@ -529,6 +581,35 @@ private fun DrawScope.drawAuthenticHardwareChassis(
             size = Size(bezelRect.width, bezelRect.height),
             cornerRadius = CornerRadius(lensRadius, lensRadius),
             style = Stroke(width = 2.6f),
+        )
+        HardwareShellForm.ANALOGUE_POCKET -> drawRoundRect(
+            brush = Brush.linearGradient(
+                listOf(
+                    p.accent.copy(alpha = 0.72f * dim),
+                    Color.White.copy(alpha = 0.28f * dim),
+                    p.secondaryTrim.copy(alpha = 0.72f * dim),
+                ),
+            ),
+            topLeft = Offset(bezelRect.left, bezelRect.top),
+            size = Size(bezelRect.width, bezelRect.height),
+            cornerRadius = CornerRadius(lensRadius, lensRadius),
+            style = Stroke(width = 2.2f),
+        )
+        HardwareShellForm.GB_STUDIO -> drawRoundRect(
+            brush = Brush.horizontalGradient(
+                listOf(p.accent.copy(alpha = 0.85f * dim), p.secondaryTrim.copy(alpha = 0.85f * dim)),
+            ),
+            topLeft = Offset(bezelRect.left, bezelRect.top),
+            size = Size(bezelRect.width, bezelRect.height),
+            cornerRadius = CornerRadius(lensRadius, lensRadius),
+            style = Stroke(width = 2.6f),
+        )
+        HardwareShellForm.POKEMON_MINI -> drawRoundRect(
+            color = p.accent.copy(alpha = 0.78f * dim),
+            topLeft = Offset(bezelRect.left, bezelRect.top),
+            size = Size(bezelRect.width, bezelRect.height),
+            cornerRadius = CornerRadius(lensRadius, lensRadius),
+            style = Stroke(width = 2.8f),
         )
         else -> drawRoundRect(
             color = p.bezelOuter.copy(alpha = 0.65f * dim),
@@ -871,6 +952,156 @@ private fun DrawScope.drawAuroraPlasmaAccents(w: Float, h: Float, bezelRect: Rec
         end = Offset(w - 3f, h * 0.90f),
         strokeWidth = 3.5f,
     )
+}
+
+private fun DrawScope.drawPokemonMiniBodySculpting(
+    w: Float,
+    h: Float,
+    bezelRect: Rect,
+    skinId: GbcaSkinId,
+    p: SkinColors,
+    dim: Float,
+) {
+    // Top IR transceiver pill window
+    val irW = (w * 0.14f).coerceIn(28f, 64f)
+    drawRoundRect(
+        color = Color(0xFF140812).copy(alpha = 0.88f),
+        topLeft = Offset(w / 2f - irW / 2f, 2f),
+        size = Size(irW, 9f),
+        cornerRadius = CornerRadius(5f, 5f),
+    )
+
+    // Soft rounded keychain-handheld inner contour & strap eyelet
+    val inset = (minOf(w, h) * 0.045f).coerceIn(10f, 22f)
+    drawRoundRect(
+        color = Color.White.copy(alpha = 0.16f * dim),
+        topLeft = Offset(inset, inset),
+        size = Size(w - inset * 2f, h - inset * 2f),
+        cornerRadius = CornerRadius(34f, 34f),
+        style = Stroke(width = 1.6f),
+    )
+    val eyeletCenter = Offset(w - inset * 1.4f, inset * 1.5f)
+    drawCircle(Color.Black.copy(alpha = 0.35f), radius = 6f, center = eyeletCenter)
+    drawCircle(Color.White.copy(alpha = 0.24f * dim), radius = 4f, center = eyeletCenter, style = Stroke(1.4f))
+
+    // Cute 7-dot circular piezo speaker grille (bottom-right)
+    val spCx = w - minOf(w, h) * 0.16f
+    val spCy = h - minOf(w, h) * 0.11f
+    val spStep = (minOf(w, h) * 0.022f).coerceIn(4.5f, 8.5f)
+    drawCircle(Color.Black.copy(alpha = 0.48f), radius = 2.2f, center = Offset(spCx, spCy))
+    for (k in 0 until 6) {
+        val ang = Math.toRadians(k * 60.0)
+        val dx = (kotlin.math.cos(ang) * spStep * 1.35f).toFloat()
+        val dy = (kotlin.math.sin(ang) * spStep * 1.35f).toFloat()
+        drawCircle(Color.Black.copy(alpha = 0.45f), radius = 2.0f, center = Offset(spCx + dx, spCy + dy))
+    }
+
+    if (skinId == GbcaSkinId.PM_STORM_AURORA) {
+        drawAuroraPlasmaAccents(w, h, bezelRect, p, dim)
+    }
+}
+
+private fun DrawScope.drawAnaloguePocketBodySculpting(
+    w: Float,
+    h: Float,
+    bezelRect: Rect,
+    skinId: GbcaSkinId,
+    p: SkinColors,
+    dim: Float,
+) {
+    // Sleek CNC machined edge buttons (power/volume notches on left & right)
+    val notchH = (h * 0.055f).coerceIn(14f, 30f)
+    drawRoundRect(
+        color = Color.Black.copy(alpha = 0.35f),
+        topLeft = Offset(0f, bezelRect.top + 20f),
+        size = Size(4f, notchH),
+        cornerRadius = CornerRadius(2f, 2f),
+    )
+    drawRoundRect(
+        color = Color.Black.copy(alpha = 0.35f),
+        topLeft = Offset(w - 4f, bezelRect.top + 20f),
+        size = Size(4f, notchH * 1.4f),
+        cornerRadius = CornerRadius(2f, 2f),
+    )
+
+    // Precision horizontal front speaker slits in lower chin
+    val slitW = (w * 0.065f).coerceIn(18f, 36f)
+    val slitY = h - minOf(w, h) * 0.095f
+    listOf(w * 0.16f, w * 0.84f - slitW).forEach { sx ->
+        for (row in 0..1) {
+            drawRoundRect(
+                color = Color.Black.copy(alpha = 0.52f),
+                topLeft = Offset(sx, slitY + row * 6f),
+                size = Size(slitW, 2.8f),
+                cornerRadius = CornerRadius(1.5f, 1.5f),
+            )
+        }
+    }
+
+    // Subtle geometric Analogue bottom chin bar
+    val chinY = (bezelRect.bottom + 14f).coerceAtMost(h - 24f)
+    drawLine(
+        color = p.accent.copy(alpha = 0.25f * dim),
+        start = Offset(w * 0.12f, chinY),
+        end = Offset(w * 0.88f, chinY),
+        strokeWidth = 1.2f,
+    )
+
+    if (skinId == GbcaSkinId.POCKET_STORM_AURORA) {
+        drawAuroraPlasmaAccents(w, h, bezelRect, p, dim)
+    }
+}
+
+private fun DrawScope.drawGbStudioBodySculpting(
+    w: Float,
+    h: Float,
+    bezelRect: Rect,
+    skinId: GbcaSkinId,
+    p: SkinColors,
+    dim: Float,
+) {
+    // Devkit pixel-grid frame trim around bezel
+    val gridStep = 14f
+    val gridCol = p.accent.copy(alpha = 0.14f * dim)
+    val gx0 = (bezelRect.left - 18f).coerceAtLeast(4f)
+    val gy0 = (bezelRect.top - 18f).coerceAtLeast(4f)
+    val gx1 = (bezelRect.right + 18f).coerceAtMost(w - 4f)
+    val gy1 = (bezelRect.bottom + 18f).coerceAtMost(h - 4f)
+    var tx = gx0
+    while (tx <= gx1) {
+        drawLine(gridCol, Offset(tx, gy0), Offset(tx, gy0 + 6f), 1.4f)
+        drawLine(gridCol, Offset(tx, gy1 - 6f), Offset(tx, gy1), 1.4f)
+        tx += gridStep
+    }
+    var ty = gy0
+    while (ty <= gy1) {
+        drawLine(gridCol, Offset(gx0, ty), Offset(gx0 + 6f, ty), 1.4f)
+        drawLine(gridCol, Offset(gx1 - 6f, ty), Offset(gx1, ty), 1.4f)
+        ty += gridStep
+    }
+
+    // Top devkit cartridge edge pins
+    val pinStart = w * 0.34f
+    val pinSpan = w * 0.32f
+    val pinCount = 12
+    for (i in 0 until pinCount) {
+        val px = pinStart + (pinSpan / pinCount) * i
+        drawRect(
+            color = Color(0xFFD4AF37).copy(alpha = 0.35f * dim),
+            topLeft = Offset(px, 0f),
+            size = Size(3f, 8f),
+        )
+    }
+
+    // Studio tri-color status dots (bottom-left)
+    val dotY = h - minOf(w, h) * 0.08f
+    listOf(p.accent, p.secondaryTrim, p.powerLed).forEachIndexed { idx, col ->
+        drawCircle(col.copy(alpha = 0.78f * dim), radius = 3.2f, center = Offset(w * 0.10f + idx * 12f, dotY))
+    }
+
+    if (skinId == GbcaSkinId.GBS_STORM_AURORA) {
+        drawAuroraPlasmaAccents(w, h, bezelRect, p, dim)
+    }
 }
 
 private fun DrawScope.drawLensAuthenticDetails(
