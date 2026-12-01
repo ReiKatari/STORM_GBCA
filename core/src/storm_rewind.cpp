@@ -20,15 +20,11 @@ void RewindRingBuffer::configure(bool enabled, int buffer_mb, int interval) {
 void RewindRingBuffer::reset() {
     has_first_ = false;
     write_idx_ = 0;
+    tail_idx_ = 0;
     delta_count_ = 0;
     frame_count_ = 0;
     frame_divider_ = 0;
     last_state_.clear();
-}
-
-bool RewindRingBuffer::more_deltas(uint32_t idx) const {
-    if (capacity_deltas_ == 0) return false;
-    return (deltas_[idx % capacity_deltas_].offset_and_flag & kLastDeltaFlag) == 0;
 }
 
 bool RewindRingBuffer::should_capture_frame() {
@@ -38,87 +34,94 @@ bool RewindRingBuffer::should_capture_frame() {
     return true;
 }
 
+void RewindRingBuffer::evict_oldest_transaction() {
+    if (delta_count_ == 0 || capacity_deltas_ == 0) return;
+    // Every transaction's first pushed segment has kLastDeltaFlag set; subsequent segments have it clear.
+    // Advance tail_idx_ past the initial flagged segment and any following unflagged segments of that frame.
+    tail_idx_ = (tail_idx_ + 1) % capacity_deltas_;
+    --delta_count_;
+    while (delta_count_ > 0 && (deltas_[tail_idx_].offset_and_flag & kLastDeltaFlag) == 0) {
+        tail_idx_ = (tail_idx_ + 1) % capacity_deltas_;
+        --delta_count_;
+    }
+    if (frame_count_ > 0) {
+        --frame_count_;
+    }
+}
+
 void RewindRingBuffer::push_state(const uint8_t* state, size_t size) {
     if (!enabled_ || !state || size == 0) return;
     if (capacity_deltas_ == 0) configure(true, 16, interval_);
 
-    // Pad to multiple of 64 bytes for aligned uint64_t segment comparisons (SkyEmu algorithm)
-    size_t padded_size = ((size + kSegmentSize - 1) / kSegmentSize) * kSegmentSize;
-    scratch_aligned_.resize(padded_size);
-    std::memcpy(scratch_aligned_.data(), state, size);
-    if (padded_size > size) {
-        std::memset(scratch_aligned_.data() + size, 0, padded_size - size);
-    }
+    const size_t full_segments = size / kSegmentSize;
+    const size_t tail_bytes = size % kSegmentSize;
+    const size_t total_segments = full_segments + (tail_bytes > 0 ? 1u : 0u);
+    const size_t padded_size = total_segments * kSegmentSize;
 
     if (!has_first_ || last_state_.size() != padded_size) {
         has_first_ = true;
-        last_state_.assign(scratch_aligned_.begin(), scratch_aligned_.end());
+        last_state_.resize(padded_size);
+        std::memcpy(last_state_.data(), state, size);
+        if (padded_size > size) {
+            std::memset(last_state_.data() + size, 0, padded_size - size);
+        }
         write_idx_ = 0;
+        tail_idx_ = 0;
         delta_count_ = 0;
         frame_count_ = 0;
         return;
     }
 
-    const size_t total_segments = padded_size / kSegmentSize;
     uint64_t* old_data = reinterpret_cast<uint64_t*>(last_state_.data());
-    const uint64_t* new_data = reinterpret_cast<const uint64_t*>(scratch_aligned_.data());
     size_t total_deltas = 0;
 
     for (size_t s = 0; s < total_segments; ++s) {
-        const size_t base_off = s * (kSegmentSize / 8);
-        bool diff = false;
-        for (size_t k = 0; k < kSegmentSize / 8; ++k) {
-            if (new_data[base_off + k] != old_data[base_off + k]) {
-                diff = true;
-                break;
-            }
+        uint64_t blk[kSegmentSize / 8] = {};
+        if (s < full_segments) {
+            std::memcpy(blk, state + s * kSegmentSize, kSegmentSize);
+        } else {
+            std::memcpy(blk, state + s * kSegmentSize, tail_bytes);
         }
-        if (diff) {
-            size_t slot = write_idx_ % capacity_deltas_;
+
+        const size_t base_off = s * (kSegmentSize / 8);
+        const uint64_t* old_blk = old_data + base_off;
+        const uint64_t diff_mask =
+            (blk[0] ^ old_blk[0]) | (blk[1] ^ old_blk[1]) |
+            (blk[2] ^ old_blk[2]) | (blk[3] ^ old_blk[3]) |
+            (blk[4] ^ old_blk[4]) | (blk[5] ^ old_blk[5]) |
+            (blk[6] ^ old_blk[6]) | (blk[7] ^ old_blk[7]);
+
+        if (diff_mask != 0) {
+            if (delta_count_ >= capacity_deltas_ - 1) {
+                evict_oldest_transaction();
+            }
+            DeltaSegment& seg = deltas_[write_idx_];
             uint32_t off = static_cast<uint32_t>(s);
             if (total_deltas == 0) off |= kLastDeltaFlag;
             for (size_t k = 0; k < kSegmentSize / 8; ++k) {
-                deltas_[slot].data[k] = old_data[base_off + k] ^ new_data[base_off + k];
-                old_data[base_off + k] = new_data[base_off + k];
+                seg.data[k] = old_blk[k] ^ blk[k];
+                old_data[base_off + k] = blk[k];
             }
-            deltas_[slot].offset_and_flag = off;
+            seg.offset_and_flag = off;
             write_idx_ = (write_idx_ + 1) % capacity_deltas_;
-            if (delta_count_ < capacity_deltas_) {
-                ++delta_count_;
-            }
+            ++delta_count_;
             ++total_deltas;
         }
     }
 
-    // If no bytes changed, push one zeroed delta marker so frame_count stays accurate
+    // Push one zeroed marker when identical so frame_count stays aligned
     if (total_deltas == 0) {
-        size_t slot = write_idx_ % capacity_deltas_;
-        deltas_[slot].offset_and_flag = kLastDeltaFlag;
-        std::memset(deltas_[slot].data, 0, kSegmentSize);
-        write_idx_ = (write_idx_ + 1) % capacity_deltas_;
-        if (delta_count_ < capacity_deltas_) {
-            ++delta_count_;
+        if (delta_count_ >= capacity_deltas_ - 1) {
+            evict_oldest_transaction();
         }
+        DeltaSegment& seg = deltas_[write_idx_];
+        seg.offset_and_flag = kLastDeltaFlag;
+        std::memset(seg.data, 0, kSegmentSize);
+        write_idx_ = (write_idx_ + 1) % capacity_deltas_;
+        ++delta_count_;
     }
 
     ++frame_count_;
-
-    // Trim partial transaction at the tail if ring wrapped
-    if (delta_count_ >= capacity_deltas_) {
-        delta_count_ = capacity_deltas_ - 1;
-        while (delta_count_ > 0) {
-            uint32_t tail = static_cast<uint32_t>((write_idx_ + capacity_deltas_ - delta_count_) % capacity_deltas_);
-            if (!more_deltas(tail)) break;
-            --delta_count_;
-        }
-        // Recount available frames accurately after wrap trim
-        int frames = 0;
-        for (size_t i = 0; i < delta_count_; ++i) {
-            size_t idx = (write_idx_ + capacity_deltas_ - delta_count_ + i) % capacity_deltas_;
-            if (!more_deltas(static_cast<uint32_t>(idx))) ++frames;
-        }
-        frame_count_ = frames;
-    }
 }
 
 bool RewindRingBuffer::pop_state(std::vector<uint8_t>& out_state) {

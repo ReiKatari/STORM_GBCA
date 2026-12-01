@@ -107,8 +107,8 @@ internal static class Program
         using var emu = new GbcaEmulatorSession();
         byte[] frameBuf = [];
 
-        bool gbOk = TestSyntheticRom(emu, MakeSyntheticGbRom(false), "smoke_gb.gb", StormCoreBackend.SameBoy, 160, 144, ref frameBuf, out int gbW, out int gbH);
-        bool gbcOk = TestSyntheticRom(emu, MakeSyntheticGbRom(true), "smoke_gbc.gbc", StormCoreBackend.SameBoy, 160, 144, ref frameBuf, out int gbcW, out int gbcH);
+        bool gbOk = TestSyntheticRom(emu, MakeSyntheticGbRom(false), "smoke_gb.gb", StormCoreBackend.Mgba, 160, 144, ref frameBuf, out int gbW, out int gbH);
+        bool gbcOk = TestSyntheticRom(emu, MakeSyntheticGbRom(true), "smoke_gbc.gbc", StormCoreBackend.Mgba, 160, 144, ref frameBuf, out int gbcW, out int gbcH);
         bool gbaOk = TestSyntheticRom(emu, MakeSyntheticGbaRom(), "smoke_gba.gba", StormCoreBackend.Mgba, 240, 160, ref frameBuf, out int gbaW, out int gbaH);
 
         Console.WriteLine($"[OK] Synthetic Frame Tests: GB({gbW}x{gbH})={gbOk}, GBC({gbcW}x{gbcH})={gbcOk}, GBA({gbaW}x{gbaH})={gbaOk}");

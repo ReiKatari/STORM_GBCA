@@ -39,7 +39,6 @@
     <string name="ctx_fav_add">添加到收藏</string>
     <string name="ctx_fav_remove">取消收藏</string>
     <string name="ctx_achievements">成就 (RetroAchievements)</string>
-    <string name="ctx_core_fmt">游戏核心: %s</string>
     <string name="ctx_patch">应用补丁 (IPS / UPS / BPS)</string>
     <string name="ctx_refresh_cover">刷新封面 (Libretro)</string>
     <string name="ctx_custom_cover">选择自定义封面</string>
@@ -62,7 +61,7 @@
     <string name="cat_library_data">游戏库与数据</string>
     <string name="cat_app_system">应用与系统</string>
     <string name="set_system_title">系统</string>
-    <string name="set_system_summary">mGBA/SameBoy 核心、新旧设备优化、BIOS 与倒带</string>
+    <string name="set_system_summary">统一 STORM GBCA 核心、新旧设备优化、BIOS 与倒带</string>
     <string name="set_video_title">视频</string>
     <string name="set_video_summary">OpenGL ES / Vulkan、AMD FSR 1/3、120 FPS 帧生成、着色器</string>
     <string name="set_audio_title">音频</string>
@@ -78,8 +77,8 @@
     <string name="set_general_summary">9 套英文主题、12 种强调色、界面语言与备份</string>
     <string name="set_about_title">关于与致谢</string>
     <string name="set_about_summary">版本、设备诊断与双镜像自动更新</string>
-    <string name="sec_covers">封面来源（默认关闭）</string>
-    <string name="sec_badges">卡片角标（默认关闭）</string>
+    <string name="sec_covers">封面来源</string>
+    <string name="sec_badges">卡片角标</string>
     <string name="toggle_libretro_covers">Libretro 官方封面</string>
     <string name="toggle_libretro_covers_sub">从内置 9,132 款 GB/GBC/GBA 索引下载官方封面</string>
     <string name="toggle_ra_covers">RetroAchievements 封面</string>
@@ -102,8 +101,6 @@
     <string name="opt_performance">高性能模式</string>
     <string name="opt_accuracy">高精度模式</string>
     <string name="opt_device_info_fmt">硬件: %1$s | 内存: %2$d MB | 推荐: %3$s</string>
-    <string name="sys_core_gb">Game Boy (GB) 核心</string>
-    <string name="sys_core_gbc">Game Boy Color (GBC) 核心</string>
     <string name="sys_run_ahead">输入预判 (Run-Ahead)</string>
     <string name="sys_rewind">倒带</string>
     <string name="sys_skip_bios">跳过 BIOS 开机动画</string>
@@ -119,7 +116,7 @@
     <string name="vid_aspect_int">整数缩放</string>
     <string name="vid_aspect_full">全屏拉伸</string>
     <string name="vid_turnip_pick">选择自定义 Turnip Vulkan 驱动 (.so)</string>
-    <string name="aud_highpass">高通滤波器 (SameBoy)</string>
+    <string name="aud_highpass">高通滤波器</string>
     <string name="aud_hp_accurate">精准</string>
     <string name="aud_hp_dc">去除直流</string>
     <string name="aud_drc">动态音频速率控制 (DRC)</string>
@@ -218,7 +215,6 @@
     <string name="pause_multiplayer">联机 / Link</string>
     <string name="pause_patch">软补丁</string>
     <string name="pause_sensors">传感器</string>
-    <string name="pause_core">核心</string>
     <string name="pause_achievements">成就</string>
     <string name="pause_reset">重启</string>
     <string name="pause_exit">退出</string>
@@ -686,7 +682,7 @@
     <string name="rom_config_reset_stats_confirm">清除此 ROM 的总游玩时间和上次游玩记录。</string>
     <string name="rom_config_section_profile">游戏资料与封面</string>
     <string name="rom_config_section_saves">存档与统计</string>
-    <string name="rom_config_section_system">系统、核心与补丁</string>
+    <string name="rom_config_section_system">系统与补丁</string>
     <string name="rom_config_stats_reset_done">游玩统计已重置</string>
     <string name="rom_details_cheats_tab">作弊码</string>
     <string name="rom_details_configuration_tab">配置</string>
@@ -924,8 +920,6 @@
     <string name="sensor_tilt">倾斜 / 加速度计</string>
     <string name="sensor_gyro">陀螺仪 (瓦力欧制造)</string>
     <string name="sensor_rumble">卡带震动反馈</string>
-    <string name="core_mgba_desc">mGBA (主核心 GB/GBC/GBA + 联机 + 打印机)</string>
-    <string name="core_sameboy_desc">SameBoy (周期精确 GB/GBC)</string>
     <string name="mp_status_active_fmt">已连接 (P%1$d / %2$dP)</string>
     <string name="mp_hosted_fmt">已在端口 :%d 创建房间</string>
     <string name="mp_host_failed_fmt">端口 :%d 创建房间失败</string>
@@ -1039,7 +1033,6 @@
     <string name="btn_style_pm_wooper_blue">PM 乌波蓝</string>
     <string name="btn_style_pocket_minimal_black">Pocket 极简黑</string>
     <string name="btn_style_pocket_smoked_glass">Pocket 烟熏玻璃</string>
-    <string name="core_pokemini_desc">PokeMini (Pokemon Mini 96x64 @ 72 Hz + FreeBIOS)</string>
     <string name="ctrl_section_gb_studio">GB Studio</string>
     <string name="ctrl_section_pocket">Analogue Pocket</string>
     <string name="ctrl_section_pokemini">Pokemon Mini</string>
@@ -1075,7 +1068,7 @@
     <string name="offline_ach_status_not_logged_in">登录 RetroAchievements 以缓存成就</string>
     <string name="pause_shake">摇晃</string>
     <string name="pm_palette_0">经典 LCD</string>
-    <string name="pm_palette_1">旧版 PokeMini</string>
+    <string name="pm_palette_1">经典高对比度</string>
     <string name="pm_palette_10">蓝色</string>
     <string name="pm_palette_11">蓝色矢量</string>
     <string name="pm_palette_12">复古棕褐</string>
@@ -1206,4 +1199,20 @@
     <string name="theme_opt_solar">STORM SOLAR (耀眼等离子金)</string>
     <string name="vid_scale_native_fmt">%dx 原生</string>
     <string name="vid_vulkan_driver_cat">Vulkan 驱动</string>
+    <string name="mp_cat_interface">界面与快捷入口</string>
+    <string name="mp_show_topbar_title">在顶部栏显示联机按钮</string>
+    <string name="mp_show_topbar_sub">在主工具栏显示联机图标（关闭时可在 ... 菜单中打开）</string>
+    <string name="menu_multiplayer">多人联机</string>
+    <string name="vid_color_correction_title">屏幕色彩校正</string>
+    <string name="vid_dmg_palette_title">DMG 调色板 (Game Boy)</string>
+    <string name="vid_sgb_borders_sub">显示 Super Game Boy 硬件边框</string>
+    <string name="cc_off">禁用（原始 RGB）</string>
+    <string name="cc_curves">精准曲线 (Correct Curves)</string>
+    <string name="cc_modern_balanced">现代均衡 (Modern Balanced)</string>
+    <string name="cc_modern_boost">现代增强 (Modern Boost)</string>
+    <string name="cc_reduce_contrast">降低对比度</string>
+    <string name="cc_low_contrast">低对比度</string>
+    <string name="cc_modern_accurate">现代精准 (Modern Accurate)</string>
+    <string name="cc_gba_agb_ags">原版 GBA AGB/AGS 屏幕</string>
+    <string name="ctrl_select_console">选择掌机平台</string>
 </resources>

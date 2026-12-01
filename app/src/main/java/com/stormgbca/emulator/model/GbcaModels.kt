@@ -213,7 +213,7 @@ data class RomEntry(
     val romSize: Long,
     val hwFlags: Int,
     val isFavorite: Boolean = false,
-    val coreOverride: Int = -1, // -1 = auto/global, 0 = mGBA, 1 = SameBoy
+    val coreOverride: Int = -1, // -1 = unified core default
     val softPatchUri: String = "",
     val customName: String = "",
     val lastPlayedEpochMs: Long = 0L,
@@ -353,6 +353,7 @@ data class GbcaCoreConfig(
     val autoSaveOnExit: Boolean = true,
     val autoLoadOnStart: Boolean = false,
     val periodicAutoSaveMin: Int = 0,
+    val showMultiplayerInTopBar: Boolean = false,
 )
 
 enum class PhysicalAction(val defaultKeyCode: Int, val coreKeyMask: Int = 0) {

@@ -39,7 +39,6 @@
     <string name="ctx_fav_add">お気に入りに追加</string>
     <string name="ctx_fav_remove">お気に入りから削除</string>
     <string name="ctx_achievements">実績 (RetroAchievements)</string>
-    <string name="ctx_core_fmt">ゲームのコア: %s</string>
     <string name="ctx_patch">ソフトパッチ適用 (IPS/UPS/BPS)</string>
     <string name="ctx_refresh_cover">カバーを更新 (Libretro)</string>
     <string name="ctx_custom_cover">カスタムカバーを選択</string>
@@ -62,7 +61,7 @@
     <string name="cat_library_data">ライブラリとデータ</string>
     <string name="cat_app_system">アプリとシステム</string>
     <string name="set_system_title">システム</string>
-    <string name="set_system_summary">mGBA/SameBoyコア、旧型・新型端末最適化、BIOS</string>
+    <string name="set_system_summary">統合STORM GBCAコア、旧型・新型端末最適化、BIOS、巻き戻し</string>
     <string name="set_video_title">画面</string>
     <string name="set_video_summary">OpenGL ES / Vulkan、AMD FSR 1/3、120 FPSフレーム生成、シェーダー</string>
     <string name="set_audio_title">音声</string>
@@ -78,8 +77,8 @@
     <string name="set_general_summary">9種のテーマ、12種のアクセント、表示言語、バックアップ</string>
     <string name="set_about_title">アプリ情報とクレジット</string>
     <string name="set_about_summary">バージョン・端末診断・自動アップデート</string>
-    <string name="sec_covers">カバーアート設定（初期値OFF）</string>
-    <string name="sec_badges">カードバッジ設定（初期値OFF）</string>
+    <string name="sec_covers">カバーアート設定</string>
+    <string name="sec_badges">カードバッジ設定</string>
     <string name="toggle_libretro_covers">Libretro ボックスアート</string>
     <string name="toggle_libretro_covers_sub">9,132タイトル収録のGB/GBC/GBA公式カバーを取得</string>
     <string name="toggle_ra_covers">RetroAchievements カバー</string>
@@ -102,8 +101,6 @@
     <string name="opt_performance">パフォーマンス</string>
     <string name="opt_accuracy">高精度</string>
     <string name="opt_device_info_fmt">端末: %1$s | RAM: %2$d MB | 推奨: %3$s</string>
-    <string name="sys_core_gb">Game Boy (GB) コア</string>
-    <string name="sys_core_gbc">Game Boy Color (GBC) コア</string>
     <string name="sys_run_ahead">入力先読み (Run-Ahead)</string>
     <string name="sys_rewind">巻き戻し</string>
     <string name="sys_skip_bios">BIOSイントロをスキップ</string>
@@ -119,7 +116,7 @@
     <string name="vid_aspect_int">整数倍</string>
     <string name="vid_aspect_full">全画面</string>
     <string name="vid_turnip_pick">カスタムTurnipドライバ選択 (.so)</string>
-    <string name="aud_highpass">ハイパスフィルタ (SameBoy)</string>
+    <string name="aud_highpass">ハイパスフィルタ</string>
     <string name="aud_hp_accurate">高精度</string>
     <string name="aud_hp_dc">DC除去</string>
     <string name="aud_drc">ダイナミックレート制御 (DRC)</string>
@@ -218,7 +215,6 @@
     <string name="pause_multiplayer">通信 / Link</string>
     <string name="pause_patch">パッチ</string>
     <string name="pause_sensors">センサー</string>
-    <string name="pause_core">コア</string>
     <string name="pause_achievements">実績</string>
     <string name="pause_reset">リセット</string>
     <string name="pause_exit">終了</string>
@@ -686,7 +682,7 @@
     <string name="rom_config_reset_stats_confirm">この ROM のプレイ時間と最終プレイ日時をリセットします。</string>
     <string name="rom_config_section_profile">ゲームプロフィールとカバー</string>
     <string name="rom_config_section_saves">セーブデータと統計</string>
-    <string name="rom_config_section_system">システム・コア・パッチ</string>
+    <string name="rom_config_section_system">システムとパッチ</string>
     <string name="rom_config_stats_reset_done">プレイ統計をリセットしました</string>
     <string name="rom_details_cheats_tab">チート</string>
     <string name="rom_details_configuration_tab">設定</string>
@@ -924,8 +920,6 @@
     <string name="sensor_tilt">傾き / 加速度センサー</string>
     <string name="sensor_gyro">ジャイロ (メイドインワリオ)</string>
     <string name="sensor_rumble">振動フィードバック</string>
-    <string name="core_mgba_desc">mGBA (標準 GB/GBC/GBA + 通信 + プリンタ)</string>
-    <string name="core_sameboy_desc">SameBoy (高精度 GB/GBC)</string>
     <string name="mp_status_active_fmt">接続中 (P%1$d / %2$dP)</string>
     <string name="mp_hosted_fmt">ポート :%d でルーム作成</string>
     <string name="mp_host_failed_fmt">ポート :%d の作成に失敗</string>
@@ -1039,7 +1033,6 @@
     <string name="btn_style_pm_wooper_blue">PM ウパーブルー</string>
     <string name="btn_style_pocket_minimal_black">Pocket ミニマルブラック</string>
     <string name="btn_style_pocket_smoked_glass">Pocket スモークガラス</string>
-    <string name="core_pokemini_desc">PokeMini (Pokemon Mini 96x64 @ 72 Hz + FreeBIOS)</string>
     <string name="ctrl_section_gb_studio">GB Studio</string>
     <string name="ctrl_section_pocket">Analogue Pocket</string>
     <string name="ctrl_section_pokemini">Pokemon Mini</string>
@@ -1075,7 +1068,7 @@
     <string name="offline_ach_status_not_logged_in">実績をキャッシュするには RetroAchievements にサインインしてください</string>
     <string name="pause_shake">シェイク</string>
     <string name="pm_palette_0">クラシック LCD</string>
-    <string name="pm_palette_1">旧 PokeMini</string>
+    <string name="pm_palette_1">クラシック（高コントラスト）</string>
     <string name="pm_palette_10">ブルー</string>
     <string name="pm_palette_11">ブルーベクター</string>
     <string name="pm_palette_12">セピア</string>
@@ -1206,4 +1199,20 @@
     <string name="theme_opt_solar">STORM SOLAR (プラズマゴールド)</string>
     <string name="vid_scale_native_fmt">%dx ネイティブ</string>
     <string name="vid_vulkan_driver_cat">Vulkanドライバー</string>
+    <string name="mp_cat_interface">インターフェースとクイックアクセス</string>
+    <string name="mp_show_topbar_title">上部バーにマルチプレイヤーボタンを表示</string>
+    <string name="mp_show_topbar_sub">メインツールバーに通信アイコンを表示（オフ時は ... メニューから開きます）</string>
+    <string name="menu_multiplayer">マルチプレイヤー</string>
+    <string name="vid_color_correction_title">ディスプレイ色補正</string>
+    <string name="vid_dmg_palette_title">DMGパレット (Game Boy)</string>
+    <string name="vid_sgb_borders_sub">スーパーゲームボーイの枠を表示する</string>
+    <string name="cc_off">無効 (Raw RGB)</string>
+    <string name="cc_curves">正確カーブ (Correct Curves)</string>
+    <string name="cc_modern_balanced">モダンバランス (Modern Balanced)</string>
+    <string name="cc_modern_boost">モダンブースト (Modern Boost)</string>
+    <string name="cc_reduce_contrast">低コントラスト</string>
+    <string name="cc_low_contrast">弱コントラスト</string>
+    <string name="cc_modern_accurate">モダン正確 (Modern Accurate)</string>
+    <string name="cc_gba_agb_ags">初代 GBA AGB/AGS 画面</string>
+    <string name="ctrl_select_console">機種の選択</string>
 </resources>

@@ -39,7 +39,6 @@
     <string name="ctx_fav_add">즐겨찾기 추가</string>
     <string name="ctx_fav_remove">즐겨찾기 제거</string>
     <string name="ctx_achievements">도전과제 (RetroAchievements)</string>
-    <string name="ctx_core_fmt">게임 코어: %s</string>
     <string name="ctx_patch">소프트 패치 적용 (IPS / UPS / BPS)</string>
     <string name="ctx_refresh_cover">표지 새로고침 (Libretro)</string>
     <string name="ctx_custom_cover">사용자 지정 표지 선택</string>
@@ -62,7 +61,7 @@
     <string name="cat_library_data">라이브러리 및 데이터</string>
     <string name="cat_app_system">앱 및 시스템</string>
     <string name="set_system_title">시스템</string>
-    <string name="set_system_summary">mGBA/SameBoy 코어, 구형/신형 기기 최적화, BIOS</string>
+    <string name="set_system_summary">통합 STORM GBCA 코어, 구형/신형 기기 최적화, BIOS, 되감기</string>
     <string name="set_video_title">비디오</string>
     <string name="set_video_summary">OpenGL ES / Vulkan, AMD FSR 1/3, 120 FPS 프레임 생성, 셰이더</string>
     <string name="set_audio_title">오디오</string>
@@ -78,8 +77,8 @@
     <string name="set_general_summary">9개 테마, 12개 강조색, 인터페이스 언어, 백업</string>
     <string name="set_about_title">정보 및 크레딧</string>
     <string name="set_about_summary">버전, 기기 진단, 듀얼 미러 업데이터</string>
-    <string name="sec_covers">표지 소스 (기본 꺼짐)</string>
-    <string name="sec_badges">카드 배지 (기본 꺼짐)</string>
+    <string name="sec_covers">표지 소스</string>
+    <string name="sec_badges">카드 배지</string>
     <string name="toggle_libretro_covers">Libretro 박스아트 표지</string>
     <string name="toggle_libretro_covers_sub">9,132개 GB/GBC/GBA 타이틀 공식 표지 다운로드</string>
     <string name="toggle_ra_covers">RetroAchievements 표지</string>
@@ -102,8 +101,6 @@
     <string name="opt_performance">고성능</string>
     <string name="opt_accuracy">고정밀도</string>
     <string name="opt_device_info_fmt">하드웨어: %1$s | RAM: %2$d MB | 권장: %3$s</string>
-    <string name="sys_core_gb">Game Boy (GB) 코어</string>
-    <string name="sys_core_gbc">Game Boy Color (GBC) 코어</string>
     <string name="sys_run_ahead">입력 선행 처리 (Run-Ahead)</string>
     <string name="sys_rewind">되감기</string>
     <string name="sys_skip_bios">BIOS 인트로 건너뛰기</string>
@@ -119,7 +116,7 @@
     <string name="vid_aspect_int">정수 배율</string>
     <string name="vid_aspect_full">전체 화면</string>
     <string name="vid_turnip_pick">커스텀 Turnip Vulkan 드라이버 선택 (.so)</string>
-    <string name="aud_highpass">하이패스 필터 (SameBoy)</string>
+    <string name="aud_highpass">하이패스 필터</string>
     <string name="aud_hp_accurate">정밀</string>
     <string name="aud_hp_dc">DC 제거</string>
     <string name="aud_drc">동적 속도 제어 (DRC)</string>
@@ -218,7 +215,6 @@
     <string name="pause_multiplayer">링크 / 멀티</string>
     <string name="pause_patch">패치</string>
     <string name="pause_sensors">센서</string>
-    <string name="pause_core">코어</string>
     <string name="pause_achievements">도전과제</string>
     <string name="pause_reset">재시작</string>
     <string name="pause_exit">종료</string>
@@ -686,7 +682,7 @@
     <string name="rom_config_reset_stats_confirm">이 ROM의 총 플레이 시간과 마지막 실행 기록을 초기화합니다.</string>
     <string name="rom_config_section_profile">게임 프로필 및 커버</string>
     <string name="rom_config_section_saves">세이브 및 통계</string>
-    <string name="rom_config_section_system">시스템, 코어 및 패치</string>
+    <string name="rom_config_section_system">시스템 및 패치</string>
     <string name="rom_config_stats_reset_done">플레이 통계가 초기화되었습니다</string>
     <string name="rom_details_cheats_tab">치트</string>
     <string name="rom_details_configuration_tab">설정</string>
@@ -924,8 +920,6 @@
     <string name="sensor_tilt">기울기 / 가속도계</string>
     <string name="sensor_gyro">자이로스코프 (와리오 메이드)</string>
     <string name="sensor_rumble">진동 햅틱</string>
-    <string name="core_mgba_desc">mGBA (기본 GB/GBC/GBA + 링크 + 프린터)</string>
-    <string name="core_sameboy_desc">SameBoy (정밀 클럭 GB/GBC)</string>
     <string name="mp_status_active_fmt">활성 (P%1$d / %2$dP)</string>
     <string name="mp_hosted_fmt">포트 :%d에 방 생성됨</string>
     <string name="mp_host_failed_fmt">포트 :%d 방 생성 실패</string>
@@ -1039,7 +1033,6 @@
     <string name="btn_style_pm_wooper_blue">PM 우파 블루</string>
     <string name="btn_style_pocket_minimal_black">Pocket 미니멀 블랙</string>
     <string name="btn_style_pocket_smoked_glass">Pocket 스모크 글래스</string>
-    <string name="core_pokemini_desc">PokeMini (Pokemon Mini 96x64 @ 72 Hz + FreeBIOS)</string>
     <string name="ctrl_section_gb_studio">GB Studio</string>
     <string name="ctrl_section_pocket">Analogue Pocket</string>
     <string name="ctrl_section_pokemini">Pokemon Mini</string>
@@ -1075,7 +1068,7 @@
     <string name="offline_ach_status_not_logged_in">업적을 캐시하려면 RetroAchievements에 로그인하세요</string>
     <string name="pause_shake">흔들기</string>
     <string name="pm_palette_0">클래식 LCD</string>
-    <string name="pm_palette_1">구형 PokeMini</string>
+    <string name="pm_palette_1">클래식 고대비</string>
     <string name="pm_palette_10">블루</string>
     <string name="pm_palette_11">블루 벡터</string>
     <string name="pm_palette_12">세피아</string>
@@ -1206,4 +1199,20 @@
     <string name="theme_opt_solar">STORM SOLAR (솔라 플라즈마 골드)</string>
     <string name="vid_scale_native_fmt">%dx 네이티브</string>
     <string name="vid_vulkan_driver_cat">Vulkan 드라이버</string>
+    <string name="mp_cat_interface">인터페이스 및 빠른 접근</string>
+    <string name="mp_show_topbar_title">상단 바에 멀티플레이어 버튼 표시</string>
+    <string name="mp_show_topbar_sub">메인 도구 모음에 멀티플레이 아이콘 표시 (끄면 ... 메뉴에서 접근)</string>
+    <string name="menu_multiplayer">멀티플레이어</string>
+    <string name="vid_color_correction_title">화면 색 보정</string>
+    <string name="vid_dmg_palette_title">DMG 팔레트 (Game Boy)</string>
+    <string name="vid_sgb_borders_sub">Super Game Boy 테두리 표시</string>
+    <string name="cc_off">끄기 (원본 RGB)</string>
+    <string name="cc_curves">정확한 커브 (Correct Curves)</string>
+    <string name="cc_modern_balanced">모던 밸런스 (Modern Balanced)</string>
+    <string name="cc_modern_boost">모던 부스트 (Modern Boost)</string>
+    <string name="cc_reduce_contrast">대비 감소</string>
+    <string name="cc_low_contrast">낮은 대비</string>
+    <string name="cc_modern_accurate">모던 정확 (Modern Accurate)</string>
+    <string name="cc_gba_agb_ags">오리지널 GBA AGB/AGS 화면</string>
+    <string name="ctrl_select_console">기기 플랫폼 선택</string>
 </resources>

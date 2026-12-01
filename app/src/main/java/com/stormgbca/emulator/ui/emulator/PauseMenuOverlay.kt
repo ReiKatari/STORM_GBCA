@@ -162,7 +162,6 @@ private enum class PauseSubDialog {
     AUDIO_MIXER,
     CHEATS,
     SENSORS,
-    CORE_ENGINE,
     ACHIEVEMENTS,
     CUSTOMIZER,
 }
@@ -402,9 +401,6 @@ fun PauseMenuOverlay(
         } else {
             emptyArray()
         }),
-        PauseTileItem("core", stringResource(R.string.pause_core), Icons.Filled.Memory, activeCoreName, extendedOnly = true) {
-            subDialog = PauseSubDialog.CORE_ENGINE
-        },
         PauseTileItem("achievements", stringResource(R.string.pause_achievements), Icons.Filled.EmojiEvents, raBadge) {
             subDialog = PauseSubDialog.ACHIEVEMENTS
         },
@@ -898,7 +894,6 @@ fun PauseMenuOverlay(
             onConfigApplied = onConfigApplied,
             onDismiss = { subDialog = PauseSubDialog.NONE },
         )
-        PauseSubDialog.CORE_ENGINE -> CoreEngineDialog(system = system, onConfigApplied = onConfigApplied, onDismiss = { subDialog = PauseSubDialog.NONE })
         PauseSubDialog.ACHIEVEMENTS -> GameAchievementsDialog(
             gameTitleFallback = rom.displayTitle,
             session = raSession,
@@ -2132,63 +2127,3 @@ private fun SensorsDialog(
     }
 }
 
-@Composable
-private fun CoreEngineDialog(
-    system: ConsoleSystem,
-    onConfigApplied: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val colors = watermelon
-    val cfg = GbcaPrefs.coreConfigState.value
-    val active = when (system) {
-        ConsoleSystem.GB, ConsoleSystem.POCKET, ConsoleSystem.GB_STUDIO -> cfg.preferredCoreGb
-        ConsoleSystem.GBC -> cfg.preferredCoreGbc
-        ConsoleSystem.GBA -> NativeCore.CORE_MGBA
-        ConsoleSystem.POKEMON_MINI -> NativeCore.CORE_POKEMINI
-    }
-    val coreOptions = if (system == ConsoleSystem.POKEMON_MINI) {
-        listOf(NativeCore.CORE_POKEMINI to R.string.core_pokemini_desc)
-    } else {
-        listOf(
-            NativeCore.CORE_MGBA to R.string.core_mgba_desc,
-            NativeCore.CORE_SAMEBOY to R.string.core_sameboy_desc,
-        )
-    }
-    StormDsDialogScaffold(
-        onDismiss = onDismiss,
-        title = "${stringResource(R.string.pause_core)} (${system.label})",
-        icon = Icons.Filled.Memory,
-        maxWidth = 760.dp,
-    ) {
-        Column(modifier = Modifier.weight(1f, fill = false).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            coreOptions.forEach { (id, titleRes) ->
-                val enabled = when (system) {
-                    ConsoleSystem.GBA -> id == NativeCore.CORE_MGBA
-                    ConsoleSystem.POKEMON_MINI -> id == NativeCore.CORE_POKEMINI
-                    ConsoleSystem.GB, ConsoleSystem.GBC, ConsoleSystem.POCKET, ConsoleSystem.GB_STUDIO -> true
-                }
-                val sel = active == id
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (sel) colors.greenDim else colors.surface2)
-                        .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(10.dp))
-                        .clickable(enabled = enabled) {
-                            GbcaPrefs.updateCoreConfig {
-                                when (system) {
-                                    ConsoleSystem.GB, ConsoleSystem.POCKET, ConsoleSystem.GB_STUDIO -> it.copy(preferredCoreGb = id)
-                                    ConsoleSystem.GBC -> it.copy(preferredCoreGbc = id)
-                                    ConsoleSystem.GBA, ConsoleSystem.POKEMON_MINI -> it
-                                }
-                            }
-                            onConfigApplied()
-                        }
-                        .padding(12.dp),
-                ) {
-                    Text(stringResource(titleRes), color = if (!enabled) colors.text2.copy(alpha = 0.45f) else if (sel) colors.green else colors.text, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-    }
-}

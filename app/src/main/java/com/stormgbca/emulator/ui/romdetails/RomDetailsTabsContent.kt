@@ -123,7 +123,7 @@ fun RomConfigTab(
     hasSaveFile: Boolean,
     onToggleFavorite: () -> Unit,
     onSetCustomName: (String) -> Unit,
-    onSetCoreOverride: (Int) -> Unit,
+    @Suppress("UNUSED_PARAMETER") onSetCoreOverride: (Int) -> Unit,
     onPickSoftPatch: () -> Unit,
     onClearSoftPatch: () -> Unit,
     onPickCustomCover: () -> Unit,
@@ -145,26 +145,12 @@ fun RomConfigTab(
     var selectedCategory by remember { mutableStateOf(RomConfigCategory.ALL) }
 
     var showRenameDialog by remember { mutableStateOf(false) }
-    var showCoreDialog by remember { mutableStateOf(false) }
     var showVideoFilterDialog by remember { mutableStateOf(false) }
     var showAspectDialog by remember { mutableStateOf(false) }
     var showResetStatsDialog by remember { mutableStateOf(false) }
     var showResetConfigDialog by remember { mutableStateOf(false) }
     var showSkinPicker by remember { mutableStateOf(false) }
     var showOverlayPicker by remember { mutableStateOf(false) }
-
-    val globalCoreId = when (rom.platform) {
-        NativeCore.PLATFORM_GBC -> cfg.preferredCoreGbc
-        else -> cfg.preferredCoreGb
-    }
-    val globalCoreLabel = if (globalCoreId == NativeCore.CORE_SAMEBOY) "SameBoy" else "mGBA"
-    val coreLabel = when {
-        rom.platform == NativeCore.PLATFORM_POKEMON_MINI -> "PokeMini"
-        rom.platform == NativeCore.PLATFORM_GBA -> "mGBA"
-        rom.coreOverride == NativeCore.CORE_MGBA -> "mGBA"
-        rom.coreOverride == NativeCore.CORE_SAMEBOY -> "SameBoy"
-        else -> stringResource(R.string.use_global_with_value_fmt, globalCoreLabel)
-    }
 
     val filterOptions = listOf(
         -1 to R.string.use_global_setting,
@@ -199,7 +185,6 @@ fun RomConfigTab(
     }
 
     val activeOverridesCount = listOf(
-        rom.coreOverride != -1,
         rom.customName.isNotBlank(),
         rom.softPatchUri.isNotBlank(),
         romFilterOverride != -1,
@@ -340,14 +325,6 @@ fun RomConfigTab(
             }
 
             StormDsPreferenceCategory(title = stringResource(R.string.rom_config_section_system))
-            val coreEditable = rom.platform != NativeCore.PLATFORM_GBA && rom.platform != NativeCore.PLATFORM_POKEMON_MINI
-            StormDsPreferenceCard(
-                title = stringResource(R.string.pause_core),
-                summary = coreLabel,
-                icon = Icons.Filled.Memory,
-                enabled = coreEditable,
-                onClick = { showCoreDialog = true },
-            )
             StormDsPreferenceCard(
                 title = stringResource(R.string.ctx_patch),
                 summary = if (rom.softPatchUri.isNotBlank()) {
@@ -545,24 +522,6 @@ fun RomConfigTab(
                 }
             }
         }
-    }
-
-    if (showCoreDialog) {
-        val coreChoices = listOf(
-            -1 to stringResource(R.string.use_global_with_value_fmt, globalCoreLabel),
-            NativeCore.CORE_MGBA to "mGBA",
-            NativeCore.CORE_SAMEBOY to "SameBoy",
-        )
-        StormSettingsChoiceDialog(
-            title = stringResource(R.string.pause_core),
-            icon = Icons.Filled.Memory,
-            options = coreChoices.map { StormChoiceOption(title = it.second) },
-            selectedIndex = coreChoices.indexOfFirst { it.first == rom.coreOverride }.coerceAtLeast(0),
-            onSelect = { idx ->
-                onSetCoreOverride(coreChoices.getOrElse(idx) { coreChoices.first() }.first)
-            },
-            onDismiss = { showCoreDialog = false },
-        )
     }
 
     if (showVideoFilterDialog) {

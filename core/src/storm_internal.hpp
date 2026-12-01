@@ -2,6 +2,7 @@
 #define STORM_INTERNAL_HPP
 
 #include "storm_gbca_core.h"
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <mutex>
@@ -29,14 +30,18 @@ const char* get_dmg_palette_name(int index);
 const DmgPaletteEntry* get_dmg_palette(int index);
 void get_effective_dmg_palette(int index, const uint32_t custom[4], uint32_t out_bg[4], uint32_t out_obj0[4], uint32_t out_obj1[4]);
 
-// Color LUT + software video post-processing (SameBoy 7 modes + NBA AGB/AGS + Ghosting + Filters)
+// Color LUT (cached 128 KiB RGB555 LUT) + single-pass software video post-processing
 struct VideoPostProcessor {
     std::vector<uint32_t> prev_frame;
-    std::vector<uint32_t> work_frame;
+    std::vector<uint32_t> rgb555_lut;
     int prev_w = 0;
     int prev_h = 0;
+    int lut_cc_mode = -1;
+    bool lut_is_gba = false;
+    int lut_pixel_format = -1;
 
     void reset();
+    void ensure_lut(int color_correction_mode, bool is_gba, int pixel_format);
     void process_frame(const uint32_t* src_rgba, int w, int h,
                        int color_correction_mode,
                        int ghosting_pct,
@@ -45,8 +50,11 @@ struct VideoPostProcessor {
                        uint32_t* dst, int dst_stride_px, int pixel_format);
 };
 
-// Audio DSP (SameBoy 3-mode high-pass + per-channel mixer + NBA Hermite interp + Ares DRC resampler)
+// Wait-free lock-free SPSC Audio DSP ring buffer (3-mode high-pass + Hermite interp + auto-DRC)
 struct AudioDsp {
+    static constexpr size_t kRingFrames = 65536;
+    static constexpr size_t kRingMask = kRingFrames - 1;
+
     float hp_prev_in_l = 0.0f;
     float hp_prev_in_r = 0.0f;
     float hp_prev_out_l = 0.0f;
@@ -58,21 +66,26 @@ struct AudioDsp {
     float hist_l[4] = {0.0f, 0.0f, 0.0f, 0.0f};
     float hist_r[4] = {0.0f, 0.0f, 0.0f, 0.0f};
     float frac_pos = 0.0f;
-    float buffer_fill_ratio = 0.5f;
 
+    std::atomic<float> ext_fill_ratio_{-1.0f};
     std::vector<int16_t> out_ring;
-    size_t ring_read = 0;
-    size_t ring_write = 0;
-    size_t ring_count = 0;
+    std::atomic<uint32_t> write_pos_{0};
+    std::atomic<uint32_t> read_pos_{0};
+    std::atomic<uint32_t> flush_target_{0};
+    std::atomic<bool> flush_pending_{false};
+    int16_t last_out_l_ = 0;
+    int16_t last_out_r_ = 0;
 
+    AudioDsp();
     void reset();
-    void ensure_capacity(size_t max_frames);
+    void clear_ring();
+    void set_external_fill_ratio(float ratio);
     void push_source_frames(const int16_t* src_interleaved, int src_frames,
                             double src_rate, const StormGbcaAudioConfig& cfg);
     int read_frames(int16_t* dst_interleaved, int max_frames);
 };
 
-// Rewind ring buffer (SkyEmu 64-byte segment delta compression)
+// Rewind ring buffer (64-byte segment XOR delta compression with O(1) amortized wrap eviction)
 class RewindRingBuffer {
 public:
     static constexpr size_t kSegmentSize = 64;
@@ -94,7 +107,7 @@ public:
     int interval() const { return interval_; }
 
 private:
-    bool more_deltas(uint32_t idx) const;
+    void evict_oldest_transaction();
 
     bool enabled_ = false;
     int interval_ = 1;
@@ -102,9 +115,9 @@ private:
     size_t capacity_deltas_ = 0;
     std::vector<DeltaSegment> deltas_;
     std::vector<uint8_t> last_state_;
-    std::vector<uint8_t> scratch_aligned_;
     bool has_first_ = false;
     size_t write_idx_ = 0;
+    size_t tail_idx_ = 0;
     size_t delta_count_ = 0;
     int frame_count_ = 0;
 };

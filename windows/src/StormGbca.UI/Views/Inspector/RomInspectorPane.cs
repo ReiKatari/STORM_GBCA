@@ -347,15 +347,7 @@ public class RomInspectorPane : Border
         bool showCover = s.ShowLibretroCovers || s.ShowRaCovers;
         var plat = rom?.Platform ?? StormPlatform.Gba;
 
-        _coreVal.Text = plat switch
-        {
-            StormPlatform.Gb or StormPlatform.Sgb => s.PreferredCoreGb.ToString(),
-            StormPlatform.Gbc => s.PreferredCoreGbc.ToString(),
-            StormPlatform.PokemonMini => "PokeMini",
-            StormPlatform.Pocket => s.PreferredCoreGbc.ToString(),
-            StormPlatform.GbStudio => s.PreferredCoreGbc.ToString(),
-            _ => s.PreferredCoreGba.ToString(),
-        };
+        _coreVal.Text = "STORM GBCA";
         string skinRaw = plat switch
         {
             StormPlatform.Gb or StormPlatform.Sgb => s.GbConsoleSkin.ToString(),

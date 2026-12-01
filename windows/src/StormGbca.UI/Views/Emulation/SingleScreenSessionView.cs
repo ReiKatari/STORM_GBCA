@@ -518,15 +518,7 @@ public class SingleScreenSessionView : Grid
         InvalidateStageVisuals(force: true);
         if (StormGbcaUiState.Instance.Settings.Show3DBootSplash)
         {
-            string coreName = rom.Platform switch
-            {
-                StormPlatform.Gba => StormGbcaUiState.Instance.Settings.PreferredCoreGba.ToString(),
-                StormPlatform.Gbc => StormGbcaUiState.Instance.Settings.PreferredCoreGbc.ToString(),
-                StormPlatform.PokemonMini => "PokeMini",
-                StormPlatform.Pocket => "SameBoy AP",
-                _ => StormGbcaUiState.Instance.Settings.PreferredCoreGb.ToString(),
-            };
-            _bootSplash.PlayForPlatform(rom.Platform, coreName);
+            _bootSplash.PlayForPlatform(rom.Platform, "STORM GBCA");
         }
         if (!_uiTimer.IsEnabled) _uiTimer.Start();
         EnsureFrameGenLoop();

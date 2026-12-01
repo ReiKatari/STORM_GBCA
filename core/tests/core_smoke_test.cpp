@@ -193,6 +193,10 @@ static bool test_system(StormGbcaContext* ctx, const char* label,
         std::printf("[FAIL] %s: rom_info invalid (plat=%d)\n", label, info.platform);
         return false;
     }
+    if (std::strcmp(info.active_core, "STORM GBCA") != 0) {
+        std::printf("[FAIL] %s: active_core mismatch ('%s', expected 'STORM GBCA')\n", label, info.active_core);
+        return false;
+    }
 
     int w = 0, h = 0;
     float fps = 0.0f;
@@ -281,8 +285,8 @@ int main() {
                 storm_gbca_version(),
                 storm_gbca_get_dmg_palette_count(),
                 storm_gbca_get_dmg_palette_name(0));
-    if (std::strcmp(storm_gbca_version(), "2.2.0") != 0) {
-        std::printf("[FAIL] Expected core version 2.2.0, got %s\n", storm_gbca_version());
+    if (std::strcmp(storm_gbca_version(), "2.3.0") != 0) {
+        std::printf("[FAIL] Expected core version 2.3.0, got %s\n", storm_gbca_version());
         return 1;
     }
 
@@ -297,11 +301,11 @@ int main() {
     auto gba_rom = make_synthetic_gba_rom();
 
     bool ok = true;
-    ok &= test_system(ctx, "GB-mGBA",     gb_rom,  "test.gb",  160, 144, STORM_CORE_MGBA,    STORM_PLATFORM_GB);
-    ok &= test_system(ctx, "GB-SameBoy",  gb_rom,  "test.gb",  160, 144, STORM_CORE_SAMEBOY, STORM_PLATFORM_GB);
-    ok &= test_system(ctx, "GBC-mGBA",    gbc_rom, "test.gbc", 160, 144, STORM_CORE_MGBA,    STORM_PLATFORM_GBC);
-    ok &= test_system(ctx, "GBC-SameBoy", gbc_rom, "test.gbc", 160, 144, STORM_CORE_SAMEBOY, STORM_PLATFORM_GBC);
-    ok &= test_system(ctx, "GBA-mGBA",    gba_rom, "test.gba", 240, 160, STORM_CORE_MGBA,    STORM_PLATFORM_GBA);
+    ok &= test_system(ctx, "GB-Unified",   gb_rom,  "test.gb",  160, 144, STORM_CORE_UNIFIED, STORM_PLATFORM_GB);
+    ok &= test_system(ctx, "GB-LegacyId",  gb_rom,  "test.gb",  160, 144, STORM_CORE_SAMEBOY, STORM_PLATFORM_GB);
+    ok &= test_system(ctx, "GBC-Unified",  gbc_rom, "test.gbc", 160, 144, STORM_CORE_UNIFIED, STORM_PLATFORM_GBC);
+    ok &= test_system(ctx, "GBC-LegacyId", gbc_rom, "test.gbc", 160, 144, STORM_CORE_SAMEBOY, STORM_PLATFORM_GBC);
+    ok &= test_system(ctx, "GBA-Unified",  gba_rom, "test.gba", 240, 160, STORM_CORE_UNIFIED, STORM_PLATFORM_GBA);
 
     // Explicit mGBA GB/GBC multi-row framebuffer stride sanity check (160x144, no 96px SGB stride gap)
     {
@@ -650,7 +654,7 @@ int main() {
         StormGbcaRomInfo pm_info{};
         pm_ok &= pm_ok && (storm_gbca_get_rom_info(pm_ctx, &pm_info) == 0) &&
                  (pm_info.platform == STORM_PLATFORM_POKEMON_MINI) &&
-                 (std::strcmp(pm_info.active_core, "PokeMini") == 0);
+                 (std::strcmp(pm_info.active_core, "STORM GBCA") == 0);
         int pw = 0, ph = 0; float pfps = 0.0f;
         pm_ok &= pm_ok && (storm_gbca_get_video_info(pm_ctx, &pw, &ph, &pfps) == 0) &&
                  pw == 96 && ph == 64 && pfps > 70.0f;
@@ -692,6 +696,7 @@ int main() {
         StormGbcaRomInfo ap_info{};
         ap_ok &= ap_ok && (storm_gbca_get_rom_info(ap_ctx, &ap_info) == 0) &&
                  (ap_info.platform == STORM_PLATFORM_POCKET) &&
+                 (std::strcmp(ap_info.active_core, "STORM GBCA") == 0) &&
                  ((ap_info.hw_flags & STORM_HW_ANALOGUE_POCKET) != 0);
         for (int f = 0; f < 5 && ap_ok; ++f) {
             ap_ok &= (storm_gbca_run_frame(ap_ctx) == 0);
@@ -720,6 +725,7 @@ int main() {
         StormGbcaRomInfo gbs_info{};
         gbs_ok &= gbs_ok && (storm_gbca_get_rom_info(gbs_ctx, &gbs_info) == 0) &&
                   (gbs_info.platform == STORM_PLATFORM_GB_STUDIO) &&
+                  (std::strcmp(gbs_info.active_core, "STORM GBCA") == 0) &&
                   ((gbs_info.hw_flags & STORM_HW_GB_STUDIO) != 0);
         for (int f = 0; f < 5 && gbs_ok; ++f) {
             gbs_ok &= (storm_gbca_run_frame(gbs_ctx) == 0);
@@ -732,6 +738,68 @@ int main() {
             ok = false;
         } else {
             std::printf("[PASS] GB Studio     | Detected STORM_PLATFORM_GB_STUDIO, marker=0x%02X OK\n", marker);
+        }
+    }
+
+    // Test 15: Unified core optimizations (O(1) Rewind wrap, wait-free SPSC AudioDsp auto-DRC, RGB555 LUT + 2x xBRZ upscaler)
+    {
+        StormGbcaContext* opt_ctx = storm_gbca_create();
+        StormGbcaConfig opt_cfg{};
+        storm_gbca_get_default_config(&opt_cfg);
+        opt_cfg.rewind_enabled = 1;
+        opt_cfg.rewind_buffer_mb = 1;
+        opt_cfg.rewind_interval = 1;
+        opt_cfg.dynamic_rate_control = 1;
+        opt_cfg.color_correction_mode = STORM_COLOR_CORRECTION_MODERN_BALANCED;
+        opt_cfg.lcd_ghosting = 0;
+
+        bool opt_ok = opt_ctx && (storm_gbca_set_config(opt_ctx, &opt_cfg) == 0) &&
+                      (storm_gbca_load_rom_buffer(opt_ctx, gbc_rom.data(), gbc_rom.size(), "opt_wrap.gbc") == 0);
+
+        // Push 80 frames to trigger O(1) tail_idx_ wraparound eviction cleanly, test SPSC audio + reset flush
+        int opt_audio = 0;
+        std::vector<int16_t> opt_abuf(2048 * 2);
+        for (int f = 0; f < 80 && opt_ok; ++f) {
+            if (f == 40) {
+                storm_gbca_set_audio_buffer_level(opt_ctx, 0.75f);
+            }
+            opt_ok &= (storm_gbca_run_frame(opt_ctx) == 0);
+            if ((f % 4) == 0) {
+                opt_audio += storm_gbca_read_audio(opt_ctx, opt_abuf.data(), 2048);
+            }
+        }
+        int rw_after_wrap = storm_gbca_rewind_available_frames(opt_ctx);
+        opt_ok &= (opt_audio > 0) && (rw_after_wrap > 0);
+        for (int s = 0; s < 5 && opt_ok; ++s) {
+            opt_ok &= (storm_gbca_rewind_step(opt_ctx) == 0);
+        }
+
+        // Verify reset SPSC flush handoff does not block subsequent audio
+        storm_gbca_reset(opt_ctx);
+        int post_reset_audio = 0;
+        for (int f = 0; f < 6 && opt_ok; ++f) {
+            opt_ok &= (storm_gbca_run_frame(opt_ctx) == 0);
+            post_reset_audio += storm_gbca_read_audio(opt_ctx, opt_abuf.data(), 2048);
+        }
+        opt_ok &= (post_reset_audio > 0);
+
+        // Verify fast RGB555 LUT + 2x xBRZ edge upscaler output
+        storm_gbca_set_upscale(opt_ctx, 2, STORM_UPSCALE_XBRZ);
+        int uw = 0, uh = 0;
+        opt_ok &= (storm_gbca_get_upscaled_size(opt_ctx, &uw, &uh) == 0) && uw == 320 && uh == 288;
+        std::vector<uint32_t> up_fb(320u * 288u, 0);
+        int out_uw = 0, out_uh = 0;
+        opt_ok &= (storm_gbca_copy_upscaled_frame(opt_ctx, up_fb.data(), 320, STORM_PIXEL_FORMAT_RGBA8888, &out_uw, &out_uh) == 0) &&
+                  out_uw == 320 && out_uh == 288;
+
+        if (opt_ctx) storm_gbca_destroy(opt_ctx);
+        if (!opt_ok) {
+            std::printf("[FAIL] Unified-Opt   | Rewind=%d audio=%d post_reset=%d up=%dx%d\n",
+                        rw_after_wrap, opt_audio, post_reset_audio, out_uw, out_uh);
+            ok = false;
+        } else {
+            std::printf("[PASS] Unified-Opt   | O(1) Rewind=%d, SPSC audio=%d (reset=%d), LUT+xBRZ 2x=%dx%d OK\n",
+                        rw_after_wrap, opt_audio, post_reset_audio, out_uw, out_uh);
         }
     }
 

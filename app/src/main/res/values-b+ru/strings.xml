@@ -39,7 +39,6 @@
     <string name="ctx_fav_add">В избранное</string>
     <string name="ctx_fav_remove">Убрать из избранного</string>
     <string name="ctx_achievements">Достижения (RetroAchievements)</string>
-    <string name="ctx_core_fmt">Ядро для игры: %s</string>
     <string name="ctx_patch">Применить патч (IPS / UPS / BPS)</string>
     <string name="ctx_refresh_cover">Обновить обложку (Libretro)</string>
     <string name="ctx_custom_cover">Выбрать свою обложку</string>
@@ -62,7 +61,7 @@
     <string name="cat_library_data">Библиотека и данные</string>
     <string name="cat_app_system">Приложение и система</string>
     <string name="set_system_title">Система и BIOS</string>
-    <string name="set_system_summary">Ядра mGBA/SameBoy, оптимизация для старых и новых устройств, BIOS</string>
+    <string name="set_system_summary">Единое ядро STORM GBCA, оптимизация для старых и новых устройств, BIOS, перемотка</string>
     <string name="set_video_title">Видео и графика</string>
     <string name="set_video_summary">OpenGL ES / Vulkan, AMD FSR 1/3, генерация кадров 120 FPS, шейдеры</string>
     <string name="set_audio_title">Звуковые настройки</string>
@@ -78,8 +77,8 @@
     <string name="set_general_summary">9 тем на английском, 12 акцентов, язык интерфейса, резервные копии</string>
     <string name="set_about_title">О программе и благодарности</string>
     <string name="set_about_summary">Версия, диагностика устройства, автопроверка обновлений</string>
-    <string name="sec_covers">Источники обложек (выкл. по умолчанию)</string>
-    <string name="sec_badges">Бейджи на карточках (выкл. по умолчанию)</string>
+    <string name="sec_covers">Источники обложек</string>
+    <string name="sec_badges">Бейджи на карточках</string>
     <string name="toggle_libretro_covers">Обложки Libretro (BoxArt)</string>
     <string name="toggle_libretro_covers_sub">Официальные обложки из базы 9132 игр GB/GBC/GBA (GitHub + jsDelivr)</string>
     <string name="toggle_ra_covers">Обложки RetroAchievements</string>
@@ -102,8 +101,6 @@
     <string name="opt_performance">Производительность</string>
     <string name="opt_accuracy">Максимальная точность</string>
     <string name="opt_device_info_fmt">Устройство: %1$s | ОЗУ: %2$d МБ | Рекомендуется: %3$s</string>
-    <string name="sys_core_gb">Ядро Game Boy (GB)</string>
-    <string name="sys_core_gbc">Ядро Game Boy Color (GBC)</string>
     <string name="sys_run_ahead">Упреждение ввода (Run-Ahead)</string>
     <string name="sys_rewind">Перемотка назад</string>
     <string name="sys_skip_bios">Пропускать заставку BIOS</string>
@@ -119,7 +116,7 @@
     <string name="vid_aspect_int">Целые пиксели</string>
     <string name="vid_aspect_full">На весь экран</string>
     <string name="vid_turnip_pick">Выбрать кастомный драйвер Turnip (.so)</string>
-    <string name="aud_highpass">Фильтр ВЧ звука (SameBoy)</string>
+    <string name="aud_highpass">Фильтр ВЧ звука</string>
     <string name="aud_hp_accurate">Точный</string>
     <string name="aud_hp_dc">Без DC</string>
     <string name="aud_drc">Динамический контроль частоты (DRC)</string>
@@ -218,7 +215,6 @@
     <string name="pause_multiplayer">Сеть / Link</string>
     <string name="pause_patch">Патч</string>
     <string name="pause_sensors">Датчики</string>
-    <string name="pause_core">Ядро</string>
     <string name="pause_achievements">Достижения</string>
     <string name="pause_reset">Перезапуск</string>
     <string name="pause_exit">Выход</string>
@@ -686,7 +682,7 @@
     <string name="rom_config_reset_stats_confirm">Очистить общее время игры и дату последнего запуска для этого ROM.</string>
     <string name="rom_config_section_profile">Профиль игры и обложка</string>
     <string name="rom_config_section_saves">Сохранения и статистика</string>
-    <string name="rom_config_section_system">Система, ядро и патч</string>
+    <string name="rom_config_section_system">Система и патчи</string>
     <string name="rom_config_stats_reset_done">Статистика игры сброшена</string>
     <string name="rom_details_cheats_tab">Читы</string>
     <string name="rom_details_configuration_tab">Конфигурация</string>
@@ -924,8 +920,6 @@
     <string name="sensor_tilt">Наклон / Акселерометр</string>
     <string name="sensor_gyro">Гироскоп (WarioWare)</string>
     <string name="sensor_rumble">Виброотклик картриджа</string>
-    <string name="core_mgba_desc">mGBA (Основное GB/GBC/GBA + Link + Принтер)</string>
-    <string name="core_sameboy_desc">SameBoy (Точная тактовая эмуляция GB/GBC)</string>
     <string name="mp_status_active_fmt">Активно (Игрок %1$d / %2$d)</string>
     <string name="mp_hosted_fmt">Комната создана на порту :%d</string>
     <string name="mp_host_failed_fmt">Не удалось создать комнату на :%d</string>
@@ -1039,7 +1033,6 @@
     <string name="btn_style_pm_wooper_blue">PM Синий Вупер</string>
     <string name="btn_style_pocket_minimal_black">Pocket Минимал Черный</string>
     <string name="btn_style_pocket_smoked_glass">Pocket Дымчатое стекло</string>
-    <string name="core_pokemini_desc">PokeMini (Pokemon Mini 96x64 @ 72 Гц + FreeBIOS)</string>
     <string name="ctrl_section_gb_studio">GB Studio</string>
     <string name="ctrl_section_pocket">Analogue Pocket</string>
     <string name="ctrl_section_pokemini">Pokemon Mini</string>
@@ -1075,7 +1068,7 @@
     <string name="offline_ach_status_not_logged_in">Войдите в RetroAchievements для кэширования достижений</string>
     <string name="pause_shake">Встряска</string>
     <string name="pm_palette_0">Классический LCD</string>
-    <string name="pm_palette_1">Старый PokeMini</string>
+    <string name="pm_palette_1">Классическая (высокий контраст)</string>
     <string name="pm_palette_10">Синяя</string>
     <string name="pm_palette_11">Синий вектор</string>
     <string name="pm_palette_12">Сепия</string>
@@ -1206,4 +1199,20 @@
     <string name="theme_opt_solar">STORM SOLAR (Солнечный янтарь и плазма)</string>
     <string name="vid_scale_native_fmt">%dx Нативное</string>
     <string name="vid_vulkan_driver_cat">Драйвер Vulkan</string>
+    <string name="mp_cat_interface">Интерфейс и быстрый доступ</string>
+    <string name="mp_show_topbar_title">Кнопка мультиплеера на верхней панели</string>
+    <string name="mp_show_topbar_sub">Показывать значок сетевой игры на главном экране (иначе доступно в меню ...)</string>
+    <string name="menu_multiplayer">Мультиплеер</string>
+    <string name="vid_color_correction_title">Цветокоррекция дисплея</string>
+    <string name="vid_dmg_palette_title">Палитра DMG (Game Boy)</string>
+    <string name="vid_sgb_borders_sub">Отображать декоративные рамки Super Game Boy</string>
+    <string name="cc_off">Отключена (Сырой RGB)</string>
+    <string name="cc_curves">Точные кривые (Correct Curves)</string>
+    <string name="cc_modern_balanced">Современный баланс (Modern Balanced)</string>
+    <string name="cc_modern_boost">Современный яркий (Modern Boost)</string>
+    <string name="cc_reduce_contrast">Пониженный контраст (Reduce Contrast)</string>
+    <string name="cc_low_contrast">Низкий контраст (Low Contrast)</string>
+    <string name="cc_modern_accurate">Современный точный (Modern Accurate)</string>
+    <string name="cc_gba_agb_ags">Оригинальный экран GBA AGB/AGS</string>
+    <string name="ctrl_select_console">Выбор системы для настройки</string>
 </resources>

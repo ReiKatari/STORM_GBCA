@@ -39,7 +39,6 @@
     <string name="ctx_fav_add">Add to Favorites</string>
     <string name="ctx_fav_remove">Remove from Favorites</string>
     <string name="ctx_achievements">Achievements (RetroAchievements)</string>
-    <string name="ctx_core_fmt">Core for game: %s</string>
     <string name="ctx_patch">Apply Soft Patch (IPS / UPS / BPS)</string>
     <string name="ctx_refresh_cover">Refresh Cover (Libretro)</string>
     <string name="ctx_custom_cover">Choose Custom Cover</string>
@@ -62,7 +61,7 @@
     <string name="cat_library_data">Library &amp; Data</string>
     <string name="cat_app_system">App &amp; System</string>
     <string name="set_system_title">System</string>
-    <string name="set_system_summary">mGBA/SameBoy cores, old &amp; new device optimization, BIOS, rewind</string>
+    <string name="set_system_summary">Unified STORM GBCA core, old &amp; new device optimization, BIOS, rewind</string>
     <string name="set_video_title">Video</string>
     <string name="set_video_summary">OpenGL ES / Vulkan, AMD FSR 1/3, 120 FPS Frame Gen, shaders</string>
     <string name="set_audio_title">Audio</string>
@@ -78,8 +77,8 @@
     <string name="set_general_summary">9 English themes, 12 accents, interface language, backups</string>
     <string name="set_about_title">About and credits</string>
     <string name="set_about_summary">Version, device diagnostics, dual-mirror updater</string>
-    <string name="sec_covers">Cover Art Sources (Off by Default)</string>
-    <string name="sec_badges">Card Badges (Off by Default)</string>
+    <string name="sec_covers">Cover Art Sources</string>
+    <string name="sec_badges">Card Badges</string>
     <string name="toggle_libretro_covers">Libretro BoxArt Covers</string>
     <string name="toggle_libretro_covers_sub">Official boxart from 9,132-title GB/GBC/GBA index (GitHub + jsDelivr)</string>
     <string name="toggle_ra_covers">RetroAchievements Covers</string>
@@ -102,8 +101,6 @@
     <string name="opt_performance">Performance (Modern)</string>
     <string name="opt_accuracy">High Accuracy</string>
     <string name="opt_device_info_fmt">Hardware: %1$s | RAM: %2$d MB | Recommended: %3$s</string>
-    <string name="sys_core_gb">Game Boy (GB) Core</string>
-    <string name="sys_core_gbc">Game Boy Color (GBC) Core</string>
     <string name="sys_run_ahead">Input Run-Ahead (Frames)</string>
     <string name="sys_rewind">Rewind</string>
     <string name="sys_skip_bios">Skip BIOS Intro</string>
@@ -119,7 +116,7 @@
     <string name="vid_aspect_int">Integer</string>
     <string name="vid_aspect_full">Stretch</string>
     <string name="vid_turnip_pick">Select Custom Turnip Vulkan Driver (.so)</string>
-    <string name="aud_highpass">High-Pass Filter (SameBoy)</string>
+    <string name="aud_highpass">High-Pass Filter</string>
     <string name="aud_hp_accurate">Accurate</string>
     <string name="aud_hp_dc">Remove DC</string>
     <string name="aud_drc">Dynamic Rate Control (DRC)</string>
@@ -218,7 +215,6 @@
     <string name="pause_multiplayer">Link / Net</string>
     <string name="pause_patch">Soft Patch</string>
     <string name="pause_sensors">Sensors</string>
-    <string name="pause_core">Core</string>
     <string name="pause_achievements">Trophies</string>
     <string name="pause_reset">Reset</string>
     <string name="pause_exit">Exit</string>
@@ -686,7 +682,7 @@
     <string name="rom_config_reset_stats_confirm">Clear total play time and last played timestamp for this ROM.</string>
     <string name="rom_config_section_profile">Game profile &amp; artwork</string>
     <string name="rom_config_section_saves">Saves &amp; statistics</string>
-    <string name="rom_config_section_system">System &amp; core override</string>
+    <string name="rom_config_section_system">System &amp; patches</string>
     <string name="rom_config_stats_reset_done">Play statistics reset</string>
     <string name="rom_details_cheats_tab">Cheats</string>
     <string name="rom_details_configuration_tab">Configuration</string>
@@ -924,8 +920,6 @@
     <string name="sensor_tilt">Tilt / Accelerometer</string>
     <string name="sensor_gyro">Gyroscope (WarioWare)</string>
     <string name="sensor_rumble">Rumble Haptics</string>
-    <string name="core_mgba_desc">mGBA (Primary GB/GBC/GBA + Link + Printer)</string>
-    <string name="core_sameboy_desc">SameBoy (Cycle-Accurate GB/GBC)</string>
     <string name="mp_status_active_fmt">Active (P%1$d / %2$dP)</string>
     <string name="mp_hosted_fmt">Room hosted on :%d</string>
     <string name="mp_host_failed_fmt">Failed to host on :%d</string>
@@ -1039,7 +1033,6 @@
     <string name="btn_style_pm_wooper_blue">PM Wooper Blue</string>
     <string name="btn_style_pocket_minimal_black">Pocket Minimal Black</string>
     <string name="btn_style_pocket_smoked_glass">Pocket Smoked Glass</string>
-    <string name="core_pokemini_desc">PokeMini (Pokemon Mini 96x64 @ 72 Hz + FreeBIOS)</string>
     <string name="ctrl_section_gb_studio">GB Studio</string>
     <string name="ctrl_section_pocket">Analogue Pocket</string>
     <string name="ctrl_section_pokemini">Pokemon Mini</string>
@@ -1075,7 +1068,7 @@
     <string name="offline_ach_status_not_logged_in">Sign in to RetroAchievements to cache achievements</string>
     <string name="pause_shake">Shake</string>
     <string name="pm_palette_0">Classic LCD</string>
-    <string name="pm_palette_1">Old PokeMini</string>
+    <string name="pm_palette_1">Classic High-Contrast</string>
     <string name="pm_palette_10">Blue</string>
     <string name="pm_palette_11">Blue Vector</string>
     <string name="pm_palette_12">Sepia</string>
@@ -1206,4 +1199,20 @@
     <string name="theme_opt_solar">STORM SOLAR (Radiant Plasma Gold)</string>
     <string name="vid_scale_native_fmt">%dx Native</string>
     <string name="vid_vulkan_driver_cat">Vulkan driver</string>
+    <string name="mp_cat_interface">Interface &amp; Quick Access</string>
+    <string name="mp_show_topbar_title">Multiplayer button in top bar</string>
+    <string name="mp_show_topbar_sub">Show the link/multiplayer icon on the main toolbar (otherwise in ... menu)</string>
+    <string name="menu_multiplayer">Multiplayer</string>
+    <string name="vid_color_correction_title">Display Color Correction</string>
+    <string name="vid_dmg_palette_title">DMG Palette (Game Boy)</string>
+    <string name="vid_sgb_borders_sub">Display Super Game Boy hardware frames</string>
+    <string name="cc_off">Disabled (Raw RGB)</string>
+    <string name="cc_curves">Correct Curves</string>
+    <string name="cc_modern_balanced">Modern Balanced</string>
+    <string name="cc_modern_boost">Modern Boost</string>
+    <string name="cc_reduce_contrast">Reduce Contrast</string>
+    <string name="cc_low_contrast">Low Contrast</string>
+    <string name="cc_modern_accurate">Modern Accurate</string>
+    <string name="cc_gba_agb_ags">Original GBA AGB/AGS Screen</string>
+    <string name="ctrl_select_console">Select Console System</string>
 </resources>

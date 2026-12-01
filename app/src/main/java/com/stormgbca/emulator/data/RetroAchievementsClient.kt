@@ -132,14 +132,9 @@ object RetroAchievementsClient {
      * RetroAchievements Section C compliant 3-segment User-Agent:
      * STORM-GBCA/<version> (Android <release>) <core>/<coreVersion>
      */
-    fun buildUserAgent(activeCoreName: String? = currentCoreName): String {
+    fun buildUserAgent(@Suppress("UNUSED_PARAMETER") activeCoreName: String? = currentCoreName): String {
         val cleanVersion = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V")
-        val coreSegment = if (activeCoreName?.contains("sameboy", ignoreCase = true) == true) {
-            "sameboy/1.0.5"
-        } else {
-            "mgba/0.11.0"
-        }
-        return "STORM-GBCA/$cleanVersion (Android ${Build.VERSION.RELEASE}) $coreSegment"
+        return "STORM-GBCA/$cleanVersion (Android ${Build.VERSION.RELEASE}) storm-gbca/$cleanVersion"
     }
 
     fun isLoggedIn(): Boolean =

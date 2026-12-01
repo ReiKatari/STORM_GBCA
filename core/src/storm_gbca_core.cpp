@@ -423,9 +423,9 @@ struct CheatEntry {
 
 struct StormGbcaContext {
     mutable std::recursive_mutex core_mu;
-    mutable std::mutex audio_mu;
 
     StormGbcaConfig cfg{};
+    StormGbcaAudioConfig cached_audio_cfg{};
     StormGbcaRomInfo rom_info{};
 
     std::vector<uint8_t> rom_data;
@@ -435,7 +435,7 @@ struct StormGbcaContext {
     bool using_sameboy = false;
     bool using_pokemini = false;
 
-    // mGBA backend
+    // Unified GB/GBC/GBA backend
     struct mCore* mgba = nullptr;
     std::vector<mColor> mgba_fb;
     mutable std::vector<uint32_t> mgba_packed_fb;
@@ -445,12 +445,11 @@ struct StormGbcaContext {
     float mgba_fps = 59.7275f;
     bool mgba_sram_dirty = false;
     std::vector<uint8_t> mgba_last_sram;
-    mutable std::vector<uint8_t> sram_check_buf_;
 
-    // SameBoy backend
+    // Analogue Pocket hardware sub-pipeline (.pocket bit-reversed regs)
     StormSameboyHandle* sb = nullptr;
 
-    // PokeMini backend
+    // Nintendo Pokemon Mini hardware sub-pipeline (.min)
     StormPokeminiHandle* pm = nullptr;
 
     // Peripherals
@@ -737,7 +736,7 @@ static int init_core_with_loaded_rom(StormGbcaContext* ctx) {
         ctx->using_sameboy = false;
         ctx->rom_loaded = true;
         fill_rom_info_from_buffer(ctx->rom_data.data(), ctx->rom_data.size(),
-                                  ctx->rom_virtual_name.c_str(), "PokeMini", &ctx->rom_info);
+                                  ctx->rom_virtual_name.c_str(), "STORM GBCA", &ctx->rom_info);
         ctx->rewind.configure(ctx->cfg.rewind_enabled != 0 && !ctx->hardcore_mode,
                               ctx->cfg.rewind_buffer_mb,
                               ctx->cfg.rewind_interval);
@@ -751,18 +750,9 @@ static int init_core_with_loaded_rom(StormGbcaContext* ctx) {
     const bool header_is_sgb = (ctx->rom_data.size() >= 0x150) && (ctx->rom_data[0x146] == 0x03 && ctx->rom_data[0x14B] == 0x33);
     const bool is_pocket = (plat == STORM_PLATFORM_POCKET);
 
-    bool want_sameboy = is_pocket;
-    if (!is_pocket) {
-        if (plat == STORM_PLATFORM_GB || plat == STORM_PLATFORM_SGB) {
-            want_sameboy = (ctx->cfg.preferred_core_gb == STORM_CORE_SAMEBOY);
-        } else if (plat == STORM_PLATFORM_GBC) {
-            want_sameboy = (ctx->cfg.preferred_core_gbc == STORM_CORE_SAMEBOY);
-        } else if (plat == STORM_PLATFORM_GB_STUDIO) {
-            want_sameboy = header_is_cgb
-                ? (ctx->cfg.preferred_core_gbc == STORM_CORE_SAMEBOY)
-                : (ctx->cfg.preferred_core_gb == STORM_CORE_SAMEBOY);
-        }
-    }
+    // Single unified STORM GBCA pipeline: Analogue Pocket bit-reversed hardware
+    // uses the specialized Pocket pipeline; all GB/GBC/SGB/GB Studio/GBA use the unified pipeline.
+    const bool want_sameboy = is_pocket;
 
     if (want_sameboy) {
         int model = ctx->cfg.gb_model;
@@ -793,8 +783,7 @@ static int init_core_with_loaded_rom(StormGbcaContext* ctx) {
         ctx->using_pokemini = false;
         ctx->rom_loaded = true;
         fill_rom_info_from_buffer(ctx->rom_data.data(), ctx->rom_data.size(),
-                                  ctx->rom_virtual_name.c_str(),
-                                  is_pocket ? "SameBoy AP" : "SameBoy", &ctx->rom_info);
+                                  ctx->rom_virtual_name.c_str(), "STORM GBCA", &ctx->rom_info);
     } else {
         enum mPlatform mp = (plat == STORM_PLATFORM_GBA) ? mPLATFORM_GBA : mPLATFORM_GB;
         struct mCore* core = mCoreCreate(mp);
@@ -837,7 +826,7 @@ static int init_core_with_loaded_rom(StormGbcaContext* ctx) {
         ctx->using_sameboy = false;
         ctx->rom_loaded = true;
         fill_rom_info_from_buffer(ctx->rom_data.data(), ctx->rom_data.size(),
-                                  ctx->rom_virtual_name.c_str(), "mGBA", &ctx->rom_info);
+                                  ctx->rom_virtual_name.c_str(), "STORM GBCA", &ctx->rom_info);
     }
 
     ctx->rewind.configure(ctx->cfg.rewind_enabled != 0 && !ctx->hardcore_mode,
@@ -906,9 +895,8 @@ static void run_single_core_frame(StormGbcaContext* ctx, bool collect_audio) {
             ctx->scratch_audio.resize(2048 * 2);
             int got = storm_pm_drain_audio(ctx->pm, ctx->scratch_audio.data(), 2048);
             if (got > 0) {
-                std::lock_guard<std::mutex> alock(ctx->audio_mu);
                 ctx->audio_dsp.push_source_frames(ctx->scratch_audio.data(), got,
-                                                  44100.0, make_audio_cfg(ctx->cfg));
+                                                  44100.0, ctx->cached_audio_cfg);
             }
         }
     } else if (ctx->using_sameboy) {
@@ -920,9 +908,8 @@ static void run_single_core_frame(StormGbcaContext* ctx, bool collect_audio) {
             ctx->scratch_audio.resize(4096 * 2);
             int got = storm_sb_drain_audio(ctx->sb, ctx->scratch_audio.data(), 4096);
             if (got > 0) {
-                std::lock_guard<std::mutex> alock(ctx->audio_mu);
                 ctx->audio_dsp.push_source_frames(ctx->scratch_audio.data(), got,
-                                                  48000.0, make_audio_cfg(ctx->cfg));
+                                                  48000.0, ctx->cached_audio_cfg);
             }
         }
     } else {
@@ -949,11 +936,10 @@ static void run_single_core_frame(StormGbcaContext* ctx, bool collect_audio) {
                 if (collect_audio && got > 0) {
                     double src_rate = static_cast<double>(ctx->mgba->audioSampleRate(ctx->mgba));
                     if (src_rate <= 0.0) src_rate = 32768.0;
-                    std::lock_guard<std::mutex> alock(ctx->audio_mu);
                     ctx->audio_dsp.push_source_frames(ctx->scratch_audio.data(),
                                                       static_cast<int>(got),
                                                       src_rate,
-                                                      make_audio_cfg(ctx->cfg));
+                                                      ctx->cached_audio_cfg);
                 }
             }
         }
@@ -1004,6 +990,7 @@ STORM_GBCA_API StormGbcaContext* storm_gbca_create(void) {
     mLogSetDefaultLogger(&g_silent_logger);
     auto* ctx = new StormGbcaContext();
     storm_gbca_get_default_config(&ctx->cfg);
+    ctx->cached_audio_cfg = make_audio_cfg(ctx->cfg);
     init_peripherals(ctx);
     ctx->ra_state = storm::ra_create();
     return ctx;
@@ -1034,10 +1021,7 @@ STORM_GBCA_API void storm_gbca_reset(StormGbcaContext* ctx) {
         sync_mgba_video_buffer(ctx);
     }
     ctx->rewind.reset();
-    {
-        std::lock_guard<std::mutex> alock(ctx->audio_mu);
-        ctx->audio_dsp.reset();
-    }
+    ctx->audio_dsp.reset();
     ctx->video_pp.reset();
     storm_gbca_ra_reset(ctx);
 }
@@ -1046,12 +1030,11 @@ STORM_GBCA_API int storm_gbca_set_config(StormGbcaContext* ctx, const StormGbcaC
     if (!ctx || !cfg) return -1;
     std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
     bool core_choice_changed =
-        (cfg->preferred_core_gb != ctx->cfg.preferred_core_gb) ||
-        (cfg->preferred_core_gbc != ctx->cfg.preferred_core_gbc) ||
         (cfg->gb_model != ctx->cfg.gb_model) ||
         (ctx->using_pokemini && std::strncmp(cfg->bios_min_path, ctx->cfg.bios_min_path, sizeof(ctx->cfg.bios_min_path) - 1) != 0);
 
     ctx->cfg = *cfg;
+    ctx->cached_audio_cfg = make_audio_cfg(ctx->cfg);
     ctx->cfg.run_ahead_frames = std::clamp(ctx->cfg.run_ahead_frames, 0, 2);
     ctx->cfg.lcd_ghosting = std::clamp(ctx->cfg.lcd_ghosting, 0, 100);
     ctx->user_rewind_custom = (cfg->rewind_buffer_mb != 16 || cfg->rewind_interval != 1);
@@ -1108,6 +1091,7 @@ STORM_GBCA_API int storm_gbca_set_audio_config(StormGbcaContext* ctx, const Stor
     ctx->cfg.master_volume = cfg->master_volume;
     ctx->cfg.dynamic_rate_control = cfg->dynamic_rate_control;
     ctx->cfg.drc_max_skew = cfg->drc_max_skew;
+    ctx->cached_audio_cfg = make_audio_cfg(ctx->cfg);
 
     if (ctx->rom_loaded) {
         if (ctx->using_pokemini) apply_pokemini_config(ctx);
@@ -1228,15 +1212,17 @@ STORM_GBCA_API int storm_gbca_run_frame(StormGbcaContext* ctx) {
     if (!ctx->rom_loaded) return -1;
 
     ctx->has_runahead_fb = false;
+    bool captured_runahead_state = false;
     const float ff = ctx->fast_forward.load(std::memory_order_acquire);
     const int ahead = (ff > 1.05f) ? 0 : std::clamp(ctx->cfg.run_ahead_frames, 0, 2);
     if (ahead == 0) {
         run_single_core_frame(ctx, true);
     } else {
-        // Ares-style Run-Ahead: run 1 real frame, snapshot, run speculative frames,
-        // capture speculative video framebuffer cleanly, then restore CPU/RAM state!
+        // Run 1 real frame, snapshot, run speculative frames,
+        // capture speculative video framebuffer cleanly, then restore CPU/RAM state.
         run_single_core_frame(ctx, true);
         if (save_raw_state(ctx, ctx->runahead_state)) {
+            captured_runahead_state = true;
             for (int i = 0; i < ahead; ++i) {
                 run_single_core_frame(ctx, false);
             }
@@ -1263,7 +1249,9 @@ STORM_GBCA_API int storm_gbca_run_frame(StormGbcaContext* ctx) {
     }
 
     if (!ctx->hardcore_mode && ctx->rewind.should_capture_frame()) {
-        if (save_raw_state(ctx, ctx->scratch_state)) {
+        if (captured_runahead_state) {
+            ctx->rewind.push_state(ctx->runahead_state.data(), ctx->runahead_state.size());
+        } else if (save_raw_state(ctx, ctx->scratch_state)) {
             ctx->rewind.push_state(ctx->scratch_state.data(), ctx->scratch_state.size());
         }
     }
@@ -1352,15 +1340,12 @@ STORM_GBCA_API int storm_gbca_copy_frame(StormGbcaContext* ctx, uint32_t* dst, i
 
 STORM_GBCA_API int storm_gbca_read_audio(StormGbcaContext* ctx, int16_t* dst_interleaved, int max_frames) {
     if (!ctx || !dst_interleaved || max_frames <= 0) return 0;
-    std::unique_lock<std::mutex> alock(ctx->audio_mu, std::try_to_lock);
-    if (!alock.owns_lock()) return 0;
     return ctx->audio_dsp.read_frames(dst_interleaved, max_frames);
 }
 
 STORM_GBCA_API void storm_gbca_set_audio_buffer_level(StormGbcaContext* ctx, float fill_ratio) {
     if (!ctx) return;
-    std::lock_guard<std::mutex> alock(ctx->audio_mu);
-    ctx->audio_dsp.buffer_fill_ratio = std::clamp(fill_ratio, 0.0f, 1.0f);
+    ctx->audio_dsp.set_external_fill_ratio(fill_ratio);
 }
 
 STORM_GBCA_API int storm_gbca_save_state_buffer(StormGbcaContext* ctx, void* dst, size_t capacity, size_t* out_size) {
@@ -1495,13 +1480,11 @@ STORM_GBCA_API int storm_gbca_is_sram_dirty(const StormGbcaContext* ctx) {
     if (!sram_ptr || sz == 0) {
         return 0;
     }
-    ctx->sram_check_buf_.resize(sz);
-    std::memcpy(ctx->sram_check_buf_.data(), sram_ptr, sz);
     if (ctx->mgba_last_sram.empty()) {
         bool all_zero = true;
         bool all_ff = true;
         for (size_t i = 0; i < sz; ++i) {
-            uint8_t b = ctx->sram_check_buf_[i];
+            uint8_t b = sram_ptr[i];
             if (b != 0x00) all_zero = false;
             if (b != 0xFF) all_ff = false;
             if (!all_zero && !all_ff) return 1;
@@ -1509,7 +1492,7 @@ STORM_GBCA_API int storm_gbca_is_sram_dirty(const StormGbcaContext* ctx) {
         return 0;
     }
     bool dirty = (ctx->mgba_last_sram.size() != sz) ||
-                 (std::memcmp(ctx->mgba_last_sram.data(), ctx->sram_check_buf_.data(), sz) != 0);
+                 (std::memcmp(ctx->mgba_last_sram.data(), sram_ptr, sz) != 0);
     return dirty ? 1 : 0;
 }
 
@@ -1518,10 +1501,9 @@ STORM_GBCA_API int storm_gbca_rewind_step(StormGbcaContext* ctx) {
     std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
     if (ctx->hardcore_mode) return STORM_ERR_HARDCORE_BLOCKED;
     if (!ctx->rom_loaded) return -1;
-    std::vector<uint8_t> state;
-    if (!ctx->rewind.pop_state(state)) return -1;
+    if (!ctx->rewind.pop_state(ctx->scratch_state)) return -1;
     ctx->has_runahead_fb = false;
-    return load_raw_state(ctx, state.data(), state.size()) ? 0 : -1;
+    return load_raw_state(ctx, ctx->scratch_state.data(), ctx->scratch_state.size()) ? 0 : -1;
 }
 
 STORM_GBCA_API int storm_gbca_rewind_available_frames(const StormGbcaContext* ctx) {
@@ -1965,25 +1947,6 @@ STORM_GBCA_API int storm_gbca_link_start(StormGbcaContext* ctx, int mode, const 
     std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
     if (ctx->hardcore_mode && mode != STORM_LINK_NONE && mode != STORM_LINK_GB_PRINTER) {
         return STORM_ERR_HARDCORE_BLOCKED;
-    }
-    // If SameBoy is active for GB/GBC and user attaches Link Cable or GB Printer,
-    // transparently switch active session to mGBA so SIO hardware drivers attach seamlessly.
-    if (ctx->rom_loaded && ctx->using_sameboy && mode != STORM_LINK_NONE) {
-        ctx->has_runahead_fb = false;
-        ctx->runahead_state.clear();
-        std::vector<uint8_t> rom_copy = ctx->rom_data;
-        std::string name_copy = ctx->rom_virtual_name;
-        int prev_gb = ctx->cfg.preferred_core_gb;
-        int prev_gbc = ctx->cfg.preferred_core_gbc;
-        ctx->cfg.preferred_core_gb = STORM_CORE_MGBA;
-        ctx->cfg.preferred_core_gbc = STORM_CORE_MGBA;
-        unload_active_cores(ctx);
-        ctx->rom_data = std::move(rom_copy);
-        ctx->rom_virtual_name = std::move(name_copy);
-        init_core_with_loaded_rom(ctx);
-        ctx->cfg.preferred_core_gb = prev_gb;
-        ctx->cfg.preferred_core_gbc = prev_gbc;
-        storm_gbca_ra_reset(ctx);
     }
     int plat = ctx->rom_loaded ? ctx->rom_info.platform : STORM_PLATFORM_GBA;
     const char* title = ctx->rom_loaded ? ctx->rom_info.title : "STORM GBCA";

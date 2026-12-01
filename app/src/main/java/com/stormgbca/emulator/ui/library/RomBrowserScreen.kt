@@ -908,6 +908,27 @@ private fun WatermelonLibraryHeader(
     val colors = watermelon
     var overflowOpen by remember { mutableStateOf(false) }
     val searchFocusRequester = remember { FocusRequester() }
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val compactBar = screenWidthDp < 400
+    val ultraCompactBar = screenWidthDp < 350
+    val showMultiplayerInTopBar = GbcaPrefs.coreConfigState.value.showMultiplayerInTopBar
+    val barBtnSize = when {
+        ultraCompactBar -> 34.dp
+        compactBar -> 36.dp
+        else -> 40.dp
+    }
+    val barOverflowBtnSize = if (compactBar) 34.dp else 36.dp
+    val barIconSize = if (compactBar) 18.dp else 19.dp
+    val barLogoHeight = when {
+        ultraCompactBar -> 18.dp
+        compactBar -> 20.dp
+        else -> 22.dp
+    }
+    val barTitleSize = when {
+        ultraCompactBar -> 15.5.sp
+        compactBar -> 16.5.sp
+        else -> 18.sp
+    }
 
     BackHandler(enabled = searchOpen) {
         onSearchOpenChange(false)
@@ -977,10 +998,12 @@ private fun WatermelonLibraryHeader(
             } else {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(end = 4.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = if (compactBar) 2.dp else 4.dp),
                 ) {
-                    WatermelonMark(height = 22.dp)
-                    Spacer(Modifier.width(7.dp))
+                    WatermelonMark(height = barLogoHeight)
+                    Spacer(Modifier.width(if (compactBar) 5.dp else 7.dp))
                     Text(
                         text = buildAnnotatedString {
                             withStyle(SpanStyle(color = colors.text, fontWeight = FontWeight.Bold)) {
@@ -996,44 +1019,45 @@ private fun WatermelonLibraryHeader(
                             }
                         },
                         fontFamily = SpaceGrotesk,
-                        fontSize = 18.sp,
+                        fontSize = barTitleSize,
                         letterSpacing = (-0.3).sp,
                         softWrap = false,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
-                Spacer(Modifier.weight(1f))
-
-                // 1. Multiplayer (DS Order #1)
-                Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                    IconButton(onClick = onOpenMultiplayer, modifier = Modifier.size(40.dp)) {
-                        Icon(
-                            imageVector = Icons.Filled.Groups,
-                            contentDescription = stringResource(R.string.set_multiplayer_title),
-                            tint = if (hasNearbyRooms) colors.green else colors.text2,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                    if (hasNearbyRooms) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(top = 6.dp, end = 5.dp),
-                        ) {
-                            Pulse()
+                // 1. Multiplayer (hidden on TopBar by default for clean small-screen fit; toggle in Settings -> Multiplayer)
+                if (showMultiplayerInTopBar) {
+                    Box(modifier = Modifier.size(barBtnSize), contentAlignment = Alignment.Center) {
+                        IconButton(onClick = onOpenMultiplayer, modifier = Modifier.size(barBtnSize)) {
+                            Icon(
+                                imageVector = Icons.Filled.Groups,
+                                contentDescription = stringResource(R.string.set_multiplayer_title),
+                                tint = if (hasNearbyRooms) colors.green else colors.text2,
+                                modifier = Modifier.size(if (compactBar) 19.dp else 20.dp),
+                            )
+                        }
+                        if (hasNearbyRooms) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(top = 6.dp, end = 5.dp),
+                            ) {
+                                Pulse()
+                            }
                         }
                     }
                 }
 
                 // 2. STORM GAMES WORLD (DS Order #2)
-                Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                    IconButton(onClick = { onOpenSgwStore(sgwUpdateCount > 0) }, modifier = Modifier.size(40.dp)) {
+                Box(modifier = Modifier.size(barBtnSize), contentAlignment = Alignment.Center) {
+                    IconButton(onClick = { onOpenSgwStore(sgwUpdateCount > 0) }, modifier = Modifier.size(barBtnSize)) {
                         Icon(
                             imageVector = Icons.Filled.CloudDownload,
                             contentDescription = stringResource(R.string.sgw_store_title),
                             tint = if (sgwUpdateCount > 0) colors.green else colors.text2,
-                            modifier = Modifier.size(19.dp),
+                            modifier = Modifier.size(barIconSize),
                         )
                     }
                     if (sgwUpdateCount > 0) {
@@ -1056,24 +1080,24 @@ private fun WatermelonLibraryHeader(
                 }
 
                 // 3. Search (DS Order #3)
-                IconButton(onClick = { onSearchOpenChange(true) }, modifier = Modifier.size(40.dp)) {
-                    Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.hint_search_roms), tint = colors.text2, modifier = Modifier.size(19.dp))
+                IconButton(onClick = { onSearchOpenChange(true) }, modifier = Modifier.size(barBtnSize)) {
+                    Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.hint_search_roms), tint = colors.text2, modifier = Modifier.size(barIconSize))
                 }
 
                 // 4. View Mode Toggle (DS Order #4)
-                IconButton(onClick = onToggleViewMode, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onToggleViewMode, modifier = Modifier.size(barBtnSize)) {
                     Icon(
                         imageVector = if (viewMode == RomViewMode.GRID) Icons.Filled.ViewList else Icons.Filled.GridView,
                         contentDescription = stringResource(R.string.rom_view_toggle),
                         tint = colors.text2,
-                        modifier = Modifier.size(19.dp),
+                        modifier = Modifier.size(barIconSize),
                     )
                 }
 
                 // 5. Overflow (DS Order #5)
                 Box {
-                    IconButton(onClick = { overflowOpen = true }, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options), tint = colors.text2, modifier = Modifier.size(19.dp))
+                    IconButton(onClick = { overflowOpen = true }, modifier = Modifier.size(barOverflowBtnSize)) {
+                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options), tint = colors.text2, modifier = Modifier.size(barIconSize))
                     }
                     DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
                         StormPopupImmersiveEffect()
@@ -1082,6 +1106,11 @@ private fun WatermelonLibraryHeader(
                         }
                         DropdownMenuItem(onClick = { overflowOpen = false; onLaunchRandomRom() }) {
                             Text(stringResource(R.string.menu_random_rom))
+                        }
+                        if (!showMultiplayerInTopBar) {
+                            DropdownMenuItem(onClick = { overflowOpen = false; onOpenMultiplayer() }) {
+                                Text(stringResource(R.string.menu_multiplayer))
+                            }
                         }
                         DropdownMenuItem(onClick = { overflowOpen = false; onAddFolder() }) {
                             Text(stringResource(R.string.add_rom_folder))
@@ -1105,8 +1134,8 @@ private fun WatermelonLibraryHeader(
                 }
 
                 // 6. Settings (DS Order #6)
-                IconButton(onClick = onOpenSettings, modifier = Modifier.size(40.dp)) {
-                    Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.settings), tint = colors.text2, modifier = Modifier.size(19.dp))
+                IconButton(onClick = onOpenSettings, modifier = Modifier.size(barBtnSize)) {
+                    Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.settings), tint = colors.text2, modifier = Modifier.size(barIconSize))
                 }
             }
         }

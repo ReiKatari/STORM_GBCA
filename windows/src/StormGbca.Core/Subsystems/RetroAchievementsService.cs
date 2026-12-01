@@ -96,10 +96,9 @@ public sealed class RetroAchievementsService
 
     public void SetActiveCore(string? coreName)
     {
-        string next = !string.IsNullOrWhiteSpace(coreName) &&
-                      coreName.Contains("SameBoy", StringComparison.OrdinalIgnoreCase)
-            ? "sameboy/1.0.5"
-            : "mgba/0.11.0";
+        _ = coreName;
+        string appVer = GbcaLoc.AppVersion.Trim().TrimStart('v', 'V');
+        string next = $"storm-gbca/{appVer}";
         if (!string.Equals(s_activeCoreSegment, next, StringComparison.Ordinal))
         {
             s_activeCoreSegment = next;
@@ -111,8 +110,11 @@ public sealed class RetroAchievementsService
     {
         string appVer = GbcaLoc.AppVersion.Trim().TrimStart('v', 'V');
         var osVer = Environment.OSVersion.Version;
-        string coreSeg = string.IsNullOrWhiteSpace(coreOverride) ? s_activeCoreSegment : coreOverride.Trim();
-        return $"STORM-GBCA/{appVer} (Windows {osVer.Major}.{osVer.Minor}) {coreSeg}";
+        if (!string.IsNullOrWhiteSpace(coreOverride))
+        {
+            return $"STORM-GBCA/{appVer} (Windows {osVer.Major}.{osVer.Minor}) {coreOverride.Trim()}";
+        }
+        return $"STORM-GBCA/{appVer} (Windows {osVer.Major}.{osVer.Minor})";
     }
 
     private void RefreshDefaultUserAgent()

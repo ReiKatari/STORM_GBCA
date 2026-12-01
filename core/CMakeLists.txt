@@ -84,9 +84,9 @@ target_compile_definitions(sameboy_core PRIVATE
     GB_COPYRIGHT_YEAR="2025"
 )
 if(MSVC)
-    target_compile_options(sameboy_core PRIVATE /std:clatest /wd4200 /wd4018 /wd4244 /wd4267 /wd4146)
+    target_compile_options(sameboy_core PRIVATE /std:clatest /wd4200 /wd4018 /wd4244 /wd4267 /wd4146 $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot>)
 else()
-    target_compile_options(sameboy_core PRIVATE -std=gnu11 -Wno-unused-parameter -Wno-sign-compare)
+    target_compile_options(sameboy_core PRIVATE -std=gnu11 -Wno-unused-parameter -Wno-sign-compare $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer>)
 endif()
 
 # ------------------------------------------------------------------------------
@@ -105,7 +105,9 @@ target_include_directories(rcheevos
 )
 target_compile_definitions(rcheevos PRIVATE RC_HASH_NO_DISC RC_HASH_NO_ENCRYPTED)
 if(MSVC)
-    target_compile_options(rcheevos PRIVATE /wd4244 /wd4267 /wd4996)
+    target_compile_options(rcheevos PRIVATE /wd4244 /wd4267 /wd4996 $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot>)
+else()
+    target_compile_options(rcheevos PRIVATE $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer>)
 endif()
 
 # ------------------------------------------------------------------------------
@@ -166,9 +168,9 @@ target_include_directories(pokemini_core
 )
 target_compile_definitions(pokemini_core PRIVATE __LIBRETRO__)
 if(MSVC)
-    target_compile_options(pokemini_core PRIVATE /wd4200 /wd4018 /wd4244 /wd4267 /wd4146 /wd4996 /wd4090 /wd4311)
+    target_compile_options(pokemini_core PRIVATE /wd4200 /wd4018 /wd4244 /wd4267 /wd4146 /wd4996 /wd4090 /wd4311 $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot>)
 else()
-    target_compile_options(pokemini_core PRIVATE -std=gnu11 -Wno-unused-parameter -Wno-sign-compare -Wno-missing-field-initializers)
+    target_compile_options(pokemini_core PRIVATE -std=gnu11 -Wno-unused-parameter -Wno-sign-compare -Wno-missing-field-initializers $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer>)
 endif()
 
 # ------------------------------------------------------------------------------
@@ -218,6 +220,11 @@ target_include_directories(storm_gbca_core
         "${CMAKE_CURRENT_SOURCE_DIR}/third_party/librashader"
 )
 target_compile_definitions(storm_gbca_core PRIVATE STORM_GBCA_EXPORTS M_CORE_GB M_CORE_GBA ${MGBA_COMPILE_DEFS})
+if(MSVC)
+    target_compile_options(storm_gbca_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot>)
+else()
+    target_compile_options(storm_gbca_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer>)
+endif()
 target_link_libraries(storm_gbca_core PRIVATE mgba sameboy_core pokemini_core rcheevos)
 
 if(ANDROID)

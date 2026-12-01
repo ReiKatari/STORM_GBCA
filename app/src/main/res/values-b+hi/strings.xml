@@ -39,7 +39,6 @@
     <string name="ctx_fav_add">पसंदीदा में जोड़ें</string>
     <string name="ctx_fav_remove">पसंदीदा से हटाएँ</string>
     <string name="ctx_achievements">उपलब्धियाँ (RetroAchievements)</string>
-    <string name="ctx_core_fmt">गेम के लिए कोर: %s</string>
     <string name="ctx_patch">सॉफ़्ट पैच लागू करें (IPS / UPS / BPS)</string>
     <string name="ctx_refresh_cover">कवर ताज़ा करें (Libretro)</string>
     <string name="ctx_custom_cover">कस्टम कवर चुनें</string>
@@ -62,7 +61,7 @@
     <string name="cat_library_data">लाइब्रेरी और डेटा</string>
     <string name="cat_app_system">ऐप और सिस्टम</string>
     <string name="set_system_title">सिस्टम</string>
-    <string name="set_system_summary">mGBA/SameBoy कोर, पुराने और नए डिवाइस का ऑप्टिमाइज़ेशन, BIOS, रिवाइंड</string>
+    <string name="set_system_summary">एकीकृत STORM GBCA कोर, पुराने और नए डिवाइस का ऑप्टिमाइज़ेशन, BIOS, रिवाइंड</string>
     <string name="set_video_title">वीडियो</string>
     <string name="set_video_summary">OpenGL ES / Vulkan, AMD FSR 1/3, 120 FPS फ़्रेम जनरेशन, शेडर्स</string>
     <string name="set_audio_title">ऑडियो</string>
@@ -78,8 +77,8 @@
     <string name="set_general_summary">9 थीम, 13 एक्सेंट रंग, इंटरफ़ेस भाषा, बैकअप</string>
     <string name="set_about_title">ऐप परिचय और श्रेय</string>
     <string name="set_about_summary">संस्करण, डिवाइस डायग्नोस्टिक्स, डुअल-मिरर अपडेटर</string>
-    <string name="sec_covers">कवर आर्ट स्रोत (डिफ़ॉल्ट रूप से बंद)</string>
-    <string name="sec_badges">कार्ड बैज (डिफ़ॉल्ट रूप से बंद)</string>
+    <string name="sec_covers">कवर आर्ट स्रोत</string>
+    <string name="sec_badges">कार्ड बैज</string>
     <string name="toggle_libretro_covers">Libretro BoxArt कवर</string>
     <string name="toggle_libretro_covers_sub">9,132 GB/GBC/GBA शीर्षकों के इंडेक्स से आधिकारिक बॉक्सआर्ट (GitHub + jsDelivr)</string>
     <string name="toggle_ra_covers">RetroAchievements कवर</string>
@@ -102,8 +101,6 @@
     <string name="opt_performance">प्रदर्शन (आधुनिक)</string>
     <string name="opt_accuracy">उच्च सटीकता</string>
     <string name="opt_device_info_fmt">हार्डवेयर: %1$s | RAM: %2$d MB | अनुशंसित: %3$s</string>
-    <string name="sys_core_gb">Game Boy (GB) कोर</string>
-    <string name="sys_core_gbc">Game Boy Color (GBC) कोर</string>
     <string name="sys_run_ahead">इनपुट रन-अहेड (फ़्रेम)</string>
     <string name="sys_rewind">रिवाइंड</string>
     <string name="sys_skip_bios">BIOS इंट्रो छोड़ें</string>
@@ -119,7 +116,7 @@
     <string name="vid_aspect_int">पूर्णांक</string>
     <string name="vid_aspect_full">खींचकर फ़िट करें</string>
     <string name="vid_turnip_pick">कस्टम Turnip Vulkan ड्राइवर चुनें (.so)</string>
-    <string name="aud_highpass">हाई-पास फ़िल्टर (SameBoy)</string>
+    <string name="aud_highpass">हाई-पास फ़िल्टर</string>
     <string name="aud_hp_accurate">सटीक</string>
     <string name="aud_hp_dc">DC हटाएँ</string>
     <string name="aud_drc">डायनामिक रेट कंट्रोल (DRC)</string>
@@ -218,7 +215,6 @@
     <string name="pause_multiplayer">लिंक / नेट</string>
     <string name="pause_patch">सॉफ़्ट पैच</string>
     <string name="pause_sensors">सेंसर</string>
-    <string name="pause_core">कोर</string>
     <string name="pause_achievements">ट्रॉफ़ियाँ</string>
     <string name="pause_reset">रीसेट</string>
     <string name="pause_exit">बाहर निकलें</string>
@@ -682,7 +678,7 @@
     <string name="rom_config_reset_stats_confirm">इस ROM का कुल खेलने का समय और अंतिम समय साफ़ करें।</string>
     <string name="rom_config_section_profile">गेम प्रोफ़ाइल और आर्टवर्क</string>
     <string name="rom_config_section_saves">सेव और आँकड़े</string>
-    <string name="rom_config_section_system">सिस्टम और कोर ओवरराइड</string>
+    <string name="rom_config_section_system">सिस्टम और पैच</string>
     <string name="rom_config_stats_reset_done">खेल आँकड़े रीसेट किए गए</string>
     <string name="rom_details_cheats_tab">चीट्स</string>
     <string name="rom_details_configuration_tab">कॉन्फ़िगरेशन</string>
@@ -920,8 +916,6 @@
     <string name="sensor_tilt">झुकाव / एक्सेलेरोमीटर</string>
     <string name="sensor_gyro">जायरोस्कोप (WarioWare)</string>
     <string name="sensor_rumble">रंबल कंपन</string>
-    <string name="core_mgba_desc">mGBA (मुख्य GB/GBC/GBA + लिंक + प्रिंटर)</string>
-    <string name="core_sameboy_desc">SameBoy (चक्र-सटीक GB/GBC)</string>
     <string name="mp_status_active_fmt">सक्रिय (P%1$d / %2$dP)</string>
     <string name="mp_hosted_fmt">रूम पोर्ट :%d पर होस्ट किया गया</string>
     <string name="mp_host_failed_fmt">पोर्ट :%d पर होस्ट विफल</string>
@@ -1035,7 +1029,6 @@
     <string name="btn_style_pm_wooper_blue">PM वूपर ब्लू</string>
     <string name="btn_style_pocket_minimal_black">Pocket मिनिमल ब्लैक</string>
     <string name="btn_style_pocket_smoked_glass">Pocket स्मोक्ड ग्लास</string>
-    <string name="core_pokemini_desc">PokeMini (Pokemon Mini 96x64 @ 72 Hz + FreeBIOS)</string>
     <string name="ctrl_section_gb_studio">GB Studio</string>
     <string name="ctrl_section_pocket">Analogue Pocket</string>
     <string name="ctrl_section_pokemini">Pokemon Mini</string>
@@ -1071,7 +1064,7 @@
     <string name="offline_ach_status_not_logged_in">उपलब्धियां कैश करने के लिए RetroAchievements में साइन इन करें</string>
     <string name="pause_shake">हिलाएं</string>
     <string name="pm_palette_0">क्लासिक LCD</string>
-    <string name="pm_palette_1">पुराना PokeMini</string>
+    <string name="pm_palette_1">क्लासिक हाई-कंट्रास्ट</string>
     <string name="pm_palette_10">नीला</string>
     <string name="pm_palette_11">ब्लू वेक्टर</string>
     <string name="pm_palette_12">सेपिया</string>
@@ -1202,4 +1195,20 @@
     <string name="theme_opt_solar">STORM SOLAR (सोलर प्लाज्मा गोल्ड)</string>
     <string name="vid_scale_native_fmt">%dx नेटिव</string>
     <string name="vid_vulkan_driver_cat">Vulkan ड्राइवर</string>
+    <string name="mp_cat_interface">इंटरफ़ेस और त्वरित पहुंच</string>
+    <string name="mp_show_topbar_title">शीर्ष बार में मल्टीप्लेयर बटन</string>
+    <string name="mp_show_topbar_sub">मुख्य टूलबार पर लिंक/मल्टीप्लेयर आइकन दिखाएं (अन्यथा ... मेनू में उपलब्ध)</string>
+    <string name="menu_multiplayer">मल्टीप्लेयर</string>
+    <string name="vid_color_correction_title">डिस्प्ले रंग सुधार</string>
+    <string name="vid_dmg_palette_title">DMG पैलेट (Game Boy)</string>
+    <string name="vid_sgb_borders_sub">Super Game Boy फ़्रेम दिखाएं</string>
+    <string name="cc_off">अक्षम (कच्चा RGB)</string>
+    <string name="cc_curves">सटीक वक्र (Correct Curves)</string>
+    <string name="cc_modern_balanced">मॉडर्न बैलेंस्ड</string>
+    <string name="cc_modern_boost">मॉडर्न बूस्ट</string>
+    <string name="cc_reduce_contrast">कंट्रास्ट कम करें</string>
+    <string name="cc_low_contrast">न्यून कंट्रास्ट</string>
+    <string name="cc_modern_accurate">मॉडर्न एक्यूरेट</string>
+    <string name="cc_gba_agb_ags">मूल GBA AGB/AGS स्क्रीन</string>
+    <string name="ctrl_select_console">कंसोल सिस्टम चुनें</string>
 </resources>

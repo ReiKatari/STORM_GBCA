@@ -54,7 +54,8 @@ object NativeCore {
     const val PLATFORM_POCKET = 6
     const val PLATFORM_GB_STUDIO = 7
 
-    // Core backend IDs
+    // Core backend IDs (unified STORM GBCA pipeline; legacy constants retained for ABI compatibility)
+    const val CORE_UNIFIED = 0
     const val CORE_MGBA = 0
     const val CORE_SAMEBOY = 1
     const val CORE_POKEMINI = 2

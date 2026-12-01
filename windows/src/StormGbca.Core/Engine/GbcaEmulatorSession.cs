@@ -90,7 +90,8 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
     private double _measuredFps = NominalGbaFps;
     private double _lastFrameMs = 16.74;
     private float _lastRumble;
-    private string _activeCoreName = "mGBA";
+    private string _activeCoreName = "STORM GBCA";
+    private volatile StormLinkMode _activeLinkMode = StormLinkMode.None;
     private string _activeRomKey = string.Empty;
     private string _activeSramPath = string.Empty;
     private bool _sramLoaded;
@@ -284,7 +285,9 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
             ActivePlatform = (StormPlatform)info.platform;
             ActiveHardwareFlags = (StormHwFlags)info.hw_flags;
             _gamepad.CurrentPlatform = ActivePlatform;
-            _activeCoreName = info.GetActiveCore();
+            string activeCore = info.GetActiveCore();
+            _activeCoreName = string.IsNullOrWhiteSpace(activeCore) ? "STORM GBCA" : activeCore;
+            _activeLinkMode = StormLinkMode.None;
             _raService.SetActiveCore(_activeCoreName);
 
             string? loadedHash = NativeCoreBindings.GetLoadedRaHash(_ctx);
@@ -758,7 +761,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
                 rwAvail = NativeCoreBindings.storm_gbca_rewind_available_frames(_ctx);
 
                 sramFlushTick++;
-                if (sramFlushTick % 30 == 0)
+                if (sramFlushTick % 30 == 0 && _activeLinkMode == StormLinkMode.GbPrinter)
                 {
                     PollGbPrinterLocked();
                 }
@@ -854,6 +857,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
                 roomName ?? "STORM GBCA Room");
             if (rc == 0)
             {
+                _activeLinkMode = mode;
                 StormGbcaRomInfo info = default;
                 if (NativeCoreBindings.storm_gbca_get_rom_info(_ctx, &info) == 0)
                 {
@@ -895,6 +899,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
     {
         lock (_coreLock)
         {
+            _activeLinkMode = StormLinkMode.None;
             if (_ctx != nint.Zero && NativeCoreBindings.IsAvailable)
             {
                 NativeCoreBindings.storm_gbca_link_stop(_ctx);

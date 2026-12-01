@@ -52,9 +52,9 @@ namespace StormGbca.UI.Views.Settings;
 
 /// <summary>
 
-/// Full Settings View covering Core (mGBA/SameBoy + BIOS + ROM Folders + Run-Ahead + Rewind),
+/// Full Settings View covering Unified Core (BIOS + ROM Folders + Run-Ahead + Rewind),
 
-/// Video (7-mode Color Correction + 28 DMG Palettes + SGB Borders + LCD Ghosting + Filters),
+/// Video (7-mode Color Correction + 28 DMG Palettes + Pokemon Mini Palettes + SGB Borders + LCD Ghosting + Filters),
 
 /// Audio (48kHz + High-Pass + Hermite + DRC + 6-Channel Mixer),
 
@@ -988,12 +988,6 @@ public class SettingsView : Grid
 
         p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecCoreBios")));
 
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetGbCoreLabel"), [GbcaLoc.T("SetCoreMgbaFast"), GbcaLoc.T("SetCoreSameboyAcc")], (int)s.PreferredCoreGb, i => s.PreferredCoreGb = (StormCoreBackend)i));
-
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetGbcCoreLabel"), [GbcaLoc.T("SetCoreMgbaFast"), GbcaLoc.T("SetCoreSameboyAcc")], (int)s.PreferredCoreGbc, i => s.PreferredCoreGbc = (StormCoreBackend)i));
-
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetGbaCoreLabel"), [GbcaLoc.T("SetCoreMgbaAcc")], 0, _ => s.PreferredCoreGba = StormCoreBackend.Mgba));
-
         p.Children.Add(CreateCombo(GbcaLoc.T("SetGbHwModelLabel"), [GbcaLoc.T("SetHwAuto"), GbcaLoc.T("SetHwDmg"), GbcaLoc.T("SetHwMgb"), GbcaLoc.T("SetHwSgb"), "SGB2", "CGB (Color)", "AGB (GBA)"], (int)s.GbModel, i => s.GbModel = (StormGbModel)i));
 
         p.Children.Add(CreateCheck(GbcaLoc.T("SetSkipBios"), s.SkipBiosIntro, v => s.SkipBiosIntro = v));
@@ -1033,44 +1027,6 @@ public class SettingsView : Grid
         p.Children.Add(CreatePathRow(GbcaLoc.T("SetBiosSgb"), s.BiosSgbPath, ["*.bin"], t => { s.BiosSgbPath = t; ScheduleDebouncedSave(); }, tImmediate => { s.BiosSgbPath = tImmediate; CommitSave(); }));
 
         p.Children.Add(CreatePathRow(GbcaLoc.T("SetBiosMin"), s.BiosMinPath, ["*.min", "*.bin"], t => { s.BiosMinPath = t; ScheduleDebouncedSave(); }, tImmediate => { s.BiosMinPath = tImmediate; CommitSave(); }));
-
-
-
-        string[] pmPalettes =
-
-        [
-
-            GbcaLoc.T("PmPalClassicLcd"),
-
-            GbcaLoc.T("PmPalOldPokemini"),
-
-            GbcaLoc.T("PmPalBlackWhite"),
-
-            GbcaLoc.T("PmPalGreen"),
-
-            GbcaLoc.T("PmPalGreenVector"),
-
-            GbcaLoc.T("PmPalRed"),
-
-            GbcaLoc.T("PmPalRedVector"),
-
-            GbcaLoc.T("PmPalBlueLcd"),
-
-            GbcaLoc.T("PmPalLedBacklight"),
-
-            GbcaLoc.T("PmPalGirlish"),
-
-            GbcaLoc.T("PmPalBlue"),
-
-            GbcaLoc.T("PmPalBlueVector"),
-
-            GbcaLoc.T("PmPalSepia"),
-
-            GbcaLoc.T("PmPalInvertedBw")
-
-        ];
-
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetPmPaletteLabel"), pmPalettes, Math.Clamp(s.PokeminiPaletteIndex, 0, 13), i => s.PokeminiPaletteIndex = Math.Clamp(i, 0, 13)));
 
     }
 
@@ -1561,6 +1517,26 @@ public class SettingsView : Grid
         var palNames = GbcaEmulatorSession.GetDmgPaletteNames().ToArray();
 
         p.Children.Add(CreateCombo(GbcaLoc.Format("SetDmgPalCountFmt", palNames.Length), palNames, Math.Clamp(s.DmgPaletteIndex, 0, palNames.Length - 1), i => s.DmgPaletteIndex = i));
+
+        string[] pmPalettes =
+        [
+            GbcaLoc.T("PmPalClassicLcd"),
+            GbcaLoc.T("PmPalOldPokemini"),
+            GbcaLoc.T("PmPalBlackWhite"),
+            GbcaLoc.T("PmPalGreen"),
+            GbcaLoc.T("PmPalGreenVector"),
+            GbcaLoc.T("PmPalRed"),
+            GbcaLoc.T("PmPalRedVector"),
+            GbcaLoc.T("PmPalBlueLcd"),
+            GbcaLoc.T("PmPalLedBacklight"),
+            GbcaLoc.T("PmPalGirlish"),
+            GbcaLoc.T("PmPalBlue"),
+            GbcaLoc.T("PmPalBlueVector"),
+            GbcaLoc.T("PmPalSepia"),
+            GbcaLoc.T("PmPalInvertedBw")
+        ];
+
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetPmPaletteLabel"), pmPalettes, Math.Clamp(s.PokeminiPaletteIndex, 0, 13), i => s.PokeminiPaletteIndex = Math.Clamp(i, 0, 13)));
 
 
 

@@ -213,9 +213,9 @@ public sealed class GbcaAppSettings
     public int DolphinDataPort { get; set; } = 54970;
     public int DolphinClockPort { get; set; } = 49420;
 
-    // Emulation Cores & Hardware
-    public StormCoreBackend PreferredCoreGb { get; set; } = StormCoreBackend.SameBoy;
-    public StormCoreBackend PreferredCoreGbc { get; set; } = StormCoreBackend.SameBoy;
+    // Emulation Cores & Hardware (Unified STORM GBCA pipeline)
+    public StormCoreBackend PreferredCoreGb { get; set; } = StormCoreBackend.Mgba;
+    public StormCoreBackend PreferredCoreGbc { get; set; } = StormCoreBackend.Mgba;
     public StormCoreBackend PreferredCoreGba { get; set; } = StormCoreBackend.Mgba;
     public StormGbModel GbModel { get; set; } = StormGbModel.Auto;
     public bool SgbBorders { get; set; } = true;

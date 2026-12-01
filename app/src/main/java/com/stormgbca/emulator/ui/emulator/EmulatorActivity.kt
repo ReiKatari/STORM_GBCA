@@ -135,6 +135,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private val vulkanReady = AtomicBoolean(false)
     private val pendingVkRender = AtomicBoolean(false)
     @Volatile private var displayRefreshHz: Float = 60f
+    @Volatile private var targetFrameDurationNs: Long = FRAME_DURATION_NS
     @Volatile private var activeGraphicsBackend: Int = 0
     @Volatile private var activeCustomDriverPath: String = ""
 
@@ -176,7 +177,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private val showMultiplayerState = androidx.compose.runtime.mutableStateOf(false)
     private val showRaAccountState = androidx.compose.runtime.mutableStateOf(false)
     private val linkStatusState = androidx.compose.runtime.mutableStateOf(LinkStatusInfo())
-    private val activeCoreLabelState = androidx.compose.runtime.mutableStateOf("mGBA")
+    private val activeCoreLabelState = androidx.compose.runtime.mutableStateOf("STORM GBCA")
     private val activeBackendLabelState = androidx.compose.runtime.mutableStateOf("GLES")
     private val rewindFramesState = androidx.compose.runtime.mutableIntStateOf(0)
     private val statusToastState = androidx.compose.runtime.mutableStateOf<String?>(null)
@@ -955,14 +956,19 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 }
 
                 val wh = IntArray(2)
-                NativeCore.nativeGetVideoInfo(h, wh)
+                val nativeFps = NativeCore.nativeGetVideoInfo(h, wh)
                 if (wh[0] > 0 && wh[1] > 0) {
                     videoWidthState.intValue = wh[0]
                     videoHeightState.intValue = wh[1]
                 }
+                if (nativeFps in 30f..120f) {
+                    targetFrameDurationNs = (1_000_000_000.0 / nativeFps.toDouble()).toLong()
+                } else {
+                    targetFrameDurationNs = FRAME_DURATION_NS
+                }
 
                 NativeCore.getRomInfo(h)?.let { info ->
-                    val coreName = info.activeCore.ifBlank { "mGBA" }
+                    val coreName = info.activeCore.ifBlank { "STORM GBCA" }
                     activeCoreLabelState.value = coreName
                     RetroAchievementsClient.currentCoreName = coreName
                     val newTilt = romSupportsTilt || info.hasTilt
@@ -1237,7 +1243,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     fpsFrameCount = 0
                     fpsLastMs = nowFpsMs
                 }
-                if (frameCounter % 30 == 0) {
+                if (frameCounter % 30 == 0 && linkStatusState.value.mode == NativeCore.LINK_GB_PRINTER) {
                     pollAndSavePrinterImage()
                 }
                 if (frameCounter % 120 == 0 && linkStatusState.value.mode != NativeCore.LINK_NONE) {
@@ -1247,14 +1253,15 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     flushSramIfDirty()
                 }
 
+                val stepDurationNs = targetFrameDurationNs
                 if (!ff) {
-                    nextTickNs += FRAME_DURATION_NS
+                    nextTickNs += stepDurationNs
                     val remainingBefore = nextTickNs - System.nanoTime()
-                    if (remainingBefore < -FRAME_DURATION_NS * 4) {
+                    if (remainingBefore < -stepDurationNs * 4) {
                         nextTickNs = System.nanoTime()
                     } else if (remainingBefore > 0L) {
                         if (frameGenActive) {
-                            val midTickNs = nextTickNs - (FRAME_DURATION_NS / 2L)
+                            val midTickNs = nextTickNs - (stepDurationNs / 2L)
                             sleepUntilNs(midTickNs, thermalThrottle)
                             if (isRunning.get() && !isPaused.get() && !fastForward.get()) {
                                 NativeCore.nativeSetFrameGenAlpha(0.5f)
@@ -1280,15 +1287,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         requestVideoRender()
     }
 
-    private fun applyCoreConfigLocked(h: Long, rom: RomEntry) {
+    private fun applyCoreConfigLocked(h: Long, @Suppress("UNUSED_PARAMETER") rom: RomEntry) {
         val cfg = GbcaPrefs.coreConfigState.value
         val overlayProf = GbcaPrefs.getOverlayProfile(activeSystem)
         val effFilter = overlayProf.shaderOverlay
         val hc = raHardcoreActive.get()
-        val ov = rom.coreOverride
-        val gbCore = if (ov >= 0) ov else cfg.preferredCoreGb
-        val gbcCore = if (ov >= 0) ov else cfg.preferredCoreGbc
-        val gbaCore = NativeCore.CORE_MGBA
+        val unifiedCore = NativeCore.CORE_UNIFIED
         val thermalThrottle = isThermalThrottled.get()
         val effLcdGhosting = if (thermalThrottle) 0 else cfg.lcdGhosting
         val effRunAhead = if (thermalThrottle) 0 else cfg.runAheadFrames
@@ -1299,7 +1303,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
         NativeCore.nativeSetConfig(
             h,
-            gbCore, gbcCore, gbaCore,
+            unifiedCore, unifiedCore, unifiedCore,
             cfg.gbModel, cfg.sgbBorders, cfg.colorCorrectionMode,
             cfg.dmgPaletteIndex, null, effLcdGhosting, effFilter,
             cfg.audioHighpassMode, cfg.audioInterpMode,
@@ -1313,8 +1317,13 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         NativeCore.nativeSetPerformance(h, effOverclockPct, cfg.frameSkip)
         NativeCore.nativeSetOptimizationProfile(h, GbcaPrefs.getEffectiveOptimizationProfile())
         NativeCore.nativeSetSolarLux(h, cfg.solarLux)
+        val wh = IntArray(2)
+        val nativeFps = NativeCore.nativeGetVideoInfo(h, wh)
+        if (nativeFps in 30f..120f) {
+            targetFrameDurationNs = (1_000_000_000.0 / nativeFps.toDouble()).toLong()
+        }
         NativeCore.getRomInfo(h)?.let { info ->
-            val coreName = info.activeCore.ifBlank { "mGBA" }
+            val coreName = info.activeCore.ifBlank { "STORM GBCA" }
             activeCoreLabelState.value = coreName
             RetroAchievementsClient.currentCoreName = coreName
         }

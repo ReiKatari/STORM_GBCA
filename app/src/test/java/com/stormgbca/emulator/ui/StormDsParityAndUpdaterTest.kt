@@ -318,4 +318,70 @@ class StormDsParityAndUpdaterTest {
             assertTrue("Missing Windows GbcaLoc RU label '$expected'", gbcaLoc.contains(expected))
         }
     }
+
+    @Test
+    fun unifiedCoreSettingsResponsiveTopBarAndOptimizationsPresent() {
+        val repoRoot = resolveRepoRoot()
+
+        val defaultCfg = com.stormgbca.emulator.model.GbcaCoreConfig()
+        assertFalse(
+            "Multiplayer icon should be hidden from TopAppBar by default for clean small-screen fit",
+            defaultCfg.showMultiplayerInTopBar,
+        )
+
+        val browserSrc = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/library/RomBrowserScreen.kt")
+            .readText(Charsets.UTF_8)
+        assertTrue(browserSrc.contains("showMultiplayerInTopBar"))
+        assertTrue(browserSrc.contains(".weight(1f)"))
+        assertTrue(browserSrc.contains("TextOverflow.Ellipsis"))
+        assertTrue(browserSrc.contains("menu_multiplayer"))
+
+        val settingsSrc = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/settings/SettingsActivity.kt")
+            .readText(Charsets.UTF_8)
+        assertTrue(settingsSrc.contains("controlsTabSystem"))
+        assertTrue(settingsSrc.contains("vid_color_correction_title"))
+        assertTrue(settingsSrc.contains("vid_dmg_palette_title"))
+        assertTrue(settingsSrc.contains("mp_show_topbar_title"))
+        assertFalse(settingsSrc.contains("showGbCoreChoice"))
+        assertFalse(settingsSrc.contains("showGbcCoreChoice"))
+
+        val pauseSrc = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/emulator/PauseMenuOverlay.kt")
+            .readText(Charsets.UTF_8)
+        assertFalse(pauseSrc.contains("CoreEngineDialog"))
+
+        val coreMentionRegex = Regex("""(mGBA|SameBoy|PokeMini)""", RegexOption.IGNORE_CASE)
+        val xmlStrRegex = Regex("""<string\s+[^>]*name="([^"]+)"[^>]*>(.*?)</string>""")
+        listOf(
+            "app/src/main/res/values/strings.xml",
+            "app/src/main/res/values-b+ru/strings.xml",
+        ).forEach { rel ->
+            File(repoRoot, rel).readLines(Charsets.UTF_8).forEachIndexed { idx, line ->
+                val m = xmlStrRegex.find(line)
+                if (m != null) {
+                    val key = m.groupValues[1]
+                    val value = m.groupValues[2]
+                    if (!key.contains("about_third_party_licenses") && !key.contains("credits")) {
+                        assertFalse("Core mention outside credits in $rel:${idx + 1} ($key): $value", coreMentionRegex.containsMatchIn(value))
+                    }
+                }
+            }
+        }
+        val kvRegex = Regex("""\["([^"]+)"\]\s*=\s*"([^"]*)"""")
+        File(repoRoot, "windows/src/StormGbca.Core/Localization/GbcaLoc.cs")
+            .readLines(Charsets.UTF_8)
+            .forEachIndexed { idx, line ->
+                val m = kvRegex.find(line)
+                if (m != null && m.groupValues[1] != "AboutCreditsBody") {
+                    assertFalse(
+                        "Core mention outside credits in GbcaLoc.cs:${idx + 1} (${m.groupValues[1]})",
+                        coreMentionRegex.containsMatchIn(m.groupValues[2]),
+                    )
+                }
+            }
+
+        val internalHpp = File(repoRoot, "core/src/storm_internal.hpp").readText(Charsets.UTF_8)
+        assertTrue("Missing RGB555 Color LUT optimization in storm_internal.hpp", internalHpp.contains("rgb555_lut"))
+        assertTrue("Missing O(1) Rewind tail_idx_ optimization in storm_internal.hpp", internalHpp.contains("tail_idx_"))
+        assertTrue("Missing lock-free std::atomic ring cursors in storm_internal.hpp", internalHpp.contains("std::atomic"))
+    }
 }

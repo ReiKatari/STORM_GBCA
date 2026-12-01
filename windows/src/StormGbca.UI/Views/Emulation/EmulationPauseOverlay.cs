@@ -1763,28 +1763,6 @@ public class EmulationPauseOverlay : Border
 
 
 
-        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetGbCoreLabel"), new[] { "mGBA", "SameBoy" }, (int)s.PreferredCoreGb, idx =>
-
-        {
-
-            s.PreferredCoreGb = (StormCoreBackend)idx;
-
-            StormGbcaUiState.Instance.SaveSettings();
-
-        }));
-
-        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetGbcCoreLabel"), new[] { "mGBA", "SameBoy" }, (int)s.PreferredCoreGbc, idx =>
-
-        {
-
-            s.PreferredCoreGbc = (StormCoreBackend)idx;
-
-            StormGbcaUiState.Instance.SaveSettings();
-
-        }));
-
-
-
         bool hc = StormGbcaUiState.Instance.Emulator.IsHardcoreMode;
 
         var row = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };

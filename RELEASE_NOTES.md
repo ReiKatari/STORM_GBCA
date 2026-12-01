@@ -1,3 +1,79 @@
+# STORM GBCA 2.3.0
+
+## Русский
+- **Единое оптимизированное ядро STORM GBCA:** все поддерживаемые платформы (GB, GBC, Super Game Boy, GBA, Nintendo Pokemon Mini, Analogue Pocket и GB Studio) теперь работают на едином аппаратно-ускоренном движке **STORM GBCA** с автоматическим выбором тракта эмуляции без лишних пунктов переключения ядер в интерфейсе (благодарности авторам открытых компонентов сохранены в разделе «О программе и авторы»).
+- **Глубокая нативная оптимизация и точность таймингов:** lock-free / wait-free кольцевой аудиобуфер SPSC на 65536 фреймов с замкнутым DRC и специализированными DSP-фильтрами времени компиляции, O(1) буфер перемотки назад, 32K RGB555 LUT цветокоррекции и ускоренный целочисленный апскейлер, агрессивные флаги оптимизации `-O3`/`/O2`, динамическая частота кадров (`59.7275 Гц` / `72 Гц`) на Android и защита опроса GB Printer от лишних аллокаций.
+- **Дедупликация и перегруппировка настроек (Android и Windows):** параметры `Цветокоррекция`, `Палитра (28 палитр DMG)`, `Эффект LCD (гостинг)`, `Рамки Super Game Boy` и `Палитра Pokemon Mini` перенесены в `Видео и графика`, 24 карточки в разделе `Управление` на Android компактно сведены в сетку систем `2x3` + 4 карточки, убраны дублирующие и пустые карточки.
+- **Адаптивная верхняя панель для компактных экранов (Android):** заголовок `STORM GBCA` гибко подстраивается под узкие экраны (`<400dp`/`<350dp`) без наезда на кнопки и обрезки, иконка `Мультиплеер` по умолчанию скрыта с верхней панели и включается отдельным переключателем в настройках `Мультиплеер` (а также всегда доступна через меню `...`).
+
+## English
+- **Unified Optimized STORM GBCA Core:** all supported platforms (GB, GBC, Super Game Boy, GBA, Nintendo Pokemon Mini, Analogue Pocket, and GB Studio) now run under a single unified **STORM GBCA** engine with automatic hardware pipeline routing and no manual core pickers cluttering menus (open-source attributions remain dedicated to About & Credits and THIRD_PARTY_LICENSES.md).
+- **Deep Native & Frame-Pacing Optimizations:** lock-free wait-free 65536-frame SPSC audio ring buffer with closed-loop DRC and compile-time specialized DSP filters, O(1) amortized rewind eviction, 32K RGB555 color-correction LUT and fast integer upscaler paths, `-O3`/`/O2` native compiler tuning, dynamic FPS frame pacing (`59.7275 Hz` / `72 Hz`) on Android, and zero-allocation GB Printer polling guard.
+- **Deduplicated & Reorganized Settings (Android & Windows):** `Color Correction`, `28 DMG Palettes`, `LCD Ghosting`, `Super Game Boy Borders`, and `Pokemon Mini LCD Palette` now live cleanly inside `Video & Graphics`; the 24-card Controls list on Android is compacted into a `2x3` system selector + 4 focused cards; duplicate skin rows and empty library cards are removed.
+- **Responsive TopAppBar for Small Screens (Android):** prevents title clipping and icon overlap on compact widths (`<400dp`/`<350dp`) with flexible ellipsis title sizing, hiding the `Multiplayer` icon from the TopAppBar by default with a dedicated toggle in `Multiplayer` settings plus `...` overflow menu access.
+
+## Deutsch
+- **Einheitlicher optimierter STORM GBCA-Kern:** Alle Systeme (GB, GBC, Super Game Boy, GBA, Nintendo Pokemon Mini, Analogue Pocket und GB Studio) laufen nun unter der einheitlichen **STORM GBCA**-Engine mit automatischem Hardware-Routing ohne verwirrende Kern-Auswahlmenüs (Danksagungen bleiben in Über & Danksagungen).
+- **Tiefe native & Frame-Pacing-Optimierungen:** Lock-free SPSC-Audioringpuffer (65536 Frames) mit Closed-Loop-DRC und spezialisierten DSP-Filtern, O(1) Rewind-Verwaltung, 32K RGB555-Farb-LUT und schneller Integer-Upscaler, `-O3`/`/O2`-Compiler-Tuning, dynamisches FPS-Pacing (`59.7275 Hz` / `72 Hz`) unter Android und allokationsfreier GB-Printer-Guard.
+- **Bereinigte & neu gruppierte Einstellungen (Android & Windows):** `Farbkorrektur`, `28 DMG-Paletten`, `LCD-Ghosting`, `Super Game Boy-Rahmen` und `Pokemon Mini-LCD-Palette` befinden sich jetzt unter `Video & Grafik`; die 24 Steuerungskarten unter Android wurden auf einen kompakten `2x3`-Systemwähler + 4 Karten reduziert.
+- **Responsive TopAppBar für kleine Bildschirme (Android):** Verhindert Titel-Abschneiden und Überlappungen auf schmalen Displays (`<400dp`/`<350dp`), blendet das Multiplayer-Symbol standardmäßig aus (umschaltbar unter `Multiplayer`) und hält es im `...`-Menü jederzeit bereit.
+
+## Español
+- **Núcleo unificado y optimizado STORM GBCA:** todas las plataformas (GB, GBC, Super Game Boy, GBA, Nintendo Pokemon Mini, Analogue Pocket y GB Studio) funcionan ahora bajo un único motor **STORM GBCA** con enrutamiento automático de hardware y sin selectores manuales de núcleo (los créditos permanecen en Acerca de y licencias).
+- **Optimizaciones nativas profundas y ritmo de fotogramas:** búfer circular SPSC de audio sin bloqueos de 65536 fotogramas con DRC de lazo cerrado y filtros DSP especializados en compilación, expulsión de rebobinado O(1), LUT RGB555 de 32K y rutas rápidas del escalador entero, optimización `-O3`/`/O2`, FPS dinámicos (`59.7275 Hz` / `72 Hz`) en Android y sondeo de GB Printer sin asignaciones innecesarias.
+- **Ajustes deduplicados y reorganizados (Android y Windows):** `Corrección de color`, `28 paletas DMG`, `Ghosting LCD`, `Bordes Super Game Boy` y `Paleta Pokemon Mini` se agruparon en `Vídeo y gráficos`; la lista de 24 tarjetas de Controles en Android se compactó en un selector de sistema `2x3` + 4 tarjetas.
+- **Barra superior adaptativa para pantallas pequeñas (Android):** evita cortes de título y solapamiento de iconos en pantallas estrechas (`<400dp`/`<350dp`), ocultando por defecto el acceso directo de Multijugador (configurable en ajustes de `Multijugador` y accesible desde el menú `...`).
+
+## Français
+- **Cœur unifié et optimisé STORM GBCA :** toutes les consoles (GB, GBC, Super Game Boy, GBA, Nintendo Pokemon Mini, Analogue Pocket et GB Studio) s'exécutent désormais sur un moteur unique **STORM GBCA** avec routage matériel automatique, sans menus de sélection de cœur superflus (les mentions légales restent dédiées aux Crédits).
+- **Optimisations natives avancées et cadence d'images :** tampon audio circulaire SPSC sans verrou de 65536 trames avec DRC en boucle fermée et filtres DSP spécialisés à la compilation, éviction de rembobinage en O(1), LUT RGB555 32K et chemins rapides de mise à l'échelle entière, compilation `-O3`/`/O2`, cadence FPS dynamique (`59.7275 Hz` / `72 Hz`) sur Android et garde d'interrogation GB Printer sans allocation.
+- **Paramètres dédupliqués et réorganisés (Android et Windows) :** `Correction des couleurs`, `28 palettes DMG`, `Rémanence LCD`, `Bordures Super Game Boy` et `Palette Pokemon Mini` sont regroupés dans `Vidéo et graphismes` ; la liste de 24 cartes Contrôles sous Android est condensée en un sélecteur `2x3` + 4 cartes.
+- **Barre supérieure adaptative pour petits écrans (Android) :** supprime la troncature du titre et les chevauchements d'icônes sur écrans étroits (`<400dp`/`<350dp`), en masquant par défaut l'icône Multijoueur (activable dans `Multijoueur` et disponible via `...`).
+
+## Bahasa Indonesia
+- **Inti Tunggal Teroptimasi STORM GBCA:** seluruh sistem (GB, GBC, Super Game Boy, GBA, Nintendo Pokemon Mini, Analogue Pocket, dan GB Studio) kini berjalan pada satu mesin terpadu **STORM GBCA** dengan perutean perangkat keras otomatis tanpa menu pemilih inti yang rumit (atribusi tetap ada di Tentang & Kredit).
+- **Optimasi Native Mendalam & Sinkronisasi Frame:** ring buffer audio SPSC lock-free 65536-frame dengan DRC loop tertutup dan filter DSP terkompilasi, pembersihan rewind O(1), LUT koreksi warna RGB555 32K dan jalur cepat upscaler integer, flag kompilasi `-O3`/`/O2`, pacing FPS dinamis (`59.7275 Hz` / `72 Hz`) di Android, serta guard polling GB Printer nol-alokasi.
+- **Pengaturan Bebas Duplikasi & Tertata Ulang (Android & Windows):** `Koreksi Warna`, `28 Palet DMG`, `Ghosting LCD`, `Bingkai Super Game Boy`, dan `Palet Pokemon Mini` dipindahkan ke `Video & Grafis`; 24 kartu Kontrol di Android diringkas menjadi pemilih sistem `2x3` + 4 kartu utama.
+- **TopAppBar Responsif untuk Layar Kecil (Android):** mencegah judul terpotong dan ikon bertumpuk pada layar sempit (`<400dp`/`<350dp`), menyembunyikan ikon Multiplayer secara default (dapat diaktifkan di pengaturan `Multiplayer` dan tetap tersedia di menu `...`).
+
+## Italiano
+- **Core unificato e ottimizzato STORM GBCA:** tutte le piattaforme supportate (GB, GBC, Super Game Boy, GBA, Nintendo Pokemon Mini, Analogue Pocket e GB Studio) girano ora su un unico motore **STORM GBCA** con instradamento hardware automatico, eliminando i selettori manuali del core (i riconoscimenti restano dedicati a Crediti e Licenze).
+- **Ottimizzazioni native profonde e frame-pacing:** buffer circolare audio SPSC lock-free da 65536 frame con DRC a ciclo chiuso e filtri DSP specializzati in compilazione, gestione rewind O(1), LUT RGB555 32K per correzione colore e percorsi rapidi dell'upscaler intero, flag `-O3`/`/O2`, frame pacing FPS dinamico (`59.7275 Hz` / `72 Hz`) su Android e guardia polling GB Printer a zero allocazioni.
+- **Impostazioni deduplicate e riorganizzate (Android e Windows):** `Correzione colore`, `28 tavolozze DMG`, `Ghosting LCD`, `Bordi Super Game Boy` e `Tavolozza Pokemon Mini` sono ora raggruppati in `Video e grafica`; le 24 schede dei Controlli su Android sono compattate in un selettore `2x3` + 4 schede essenziali.
+- **Barra superiore reattiva per schermi piccoli (Android):** evita troncamenti del titolo e sovrapposizioni delle icone su display stretti (`<400dp`/`<350dp`), nascondendo di default l'icona Multigiocatore (attivabile nelle impostazioni `Multigiocatore` e accessibile dal menu `...`).
+
+## 日本語
+- **統合最適化コア「STORM GBCA」:** GB / GBC / Super Game Boy / GBA / Nintendo Pokemon Mini / Analogue Pocket / GB Studio の全プラットフォームを単一の統合エンジン **STORM GBCA** に一本化し、ハードウェア自動ルーティングによってメニュー内の不要なコア選択項目を整理しました（オープンソース表記はクレジット欄に維持）。
+- **徹底したネイティブ最適化とフレームペーシング:** ロックフリー・ウェイトフリー 65536 フレーム SPSC オーディオリングバッファ（クローズドループ DRC・コンパイル時特化 DSP フィルタ搭載）、O(1) リワインド削除、32K RGB555 色補正 LUT と高速整数アップスケーラ、`-O3`/`/O2` 最適化、Android 動的 FPS ペーシング（`59.7275 Hz` / `72 Hz`）、GB Printer ポーリングのゼロアロケーション化を実装しました。
+- **設定項目の重複解消と再編成（Android / Windows）:** 「色補正」「28 種の DMG パレット」「LCD 残像」「Super Game Boy フレーム」「Pokemon Mini パレット」を「ビデオとグラフィック」へ統合し、Android の 24 枚あった操作設定カードを `2x3` システム切替＋4 カードへ圧縮しました。
+- **小型画面向けレスポンシブ TopAppBar（Android）:** 狭幅画面（`<400dp`/`<350dp`）でのタイトル切れやアイコン重なりを解消し、「マルチプレイ」ボタンを初期状態で非表示にして設定のトグルまたは `...` メニューから利用できるようにしました。
+
+## Português
+- **Núcleo Unificado e Otimizado STORM GBCA:** todas as plataformas suportadas (GB, GBC, Super Game Boy, GBA, Nintendo Pokemon Mini, Analogue Pocket e GB Studio) agora rodam em um único motor **STORM GBCA** com roteamento automático de hardware, removendo seletores manuais de núcleo dos menus (os créditos permanecem em Sobre e Créditos).
+- **Otimizações Nativas Profundas e Ritmo de Quadros:** ring buffer SPSC de áudio lock-free de 65536 quadros com DRC em malha fechada e filtros DSP especializados em compilação, remoção de retrocesso em O(1), LUT RGB555 de 32K para correção de cor e caminhos rápidos no upscaler inteiro, flags `-O3`/`/O2`, FPS dinâmico (`59.7275 Hz` / `72 Hz`) no Android e guarda sem alocações para GB Printer.
+- **Configurações Deduplicadas e Reorganizadas (Android e Windows):** `Correção de Cor`, `28 Paletas DMG`, `Ghosting LCD`, `Bordas Super Game Boy` e `Paleta Pokemon Mini` foram movidos para `Vídeo e Gráficos`; a lista de 24 cartões de Controles no Android foi compactada em um seletor `2x3` + 4 cartões.
+- **Barra Superior Responsiva para Telas Pequenas (Android):** evita corte do título e sobreposição de ícones em telas estreitas (`<400dp`/`<350dp`), ocultando o atalho de Multiplayer por padrão com opção dedicada nas configurações de `Multiplayer` e acesso pelo menu `...`.
+
+## 简体中文
+- **统一优化内核 STORM GBCA：** 所有受支持的平台（GB、GBC、Super Game Boy、GBA、Nintendo Pokemon Mini、Analogue Pocket 与 GB Studio）现已整合至单一高速引擎 **STORM GBCA**，自动匹配硬件管线并移除菜单中冗余的内核切换选项（开源致谢仍完整保留于“关于与致谢”）。
+- **深度原生优化与帧步调控制：** 无锁无等待 65536 帧 SPSC 音频环形缓冲区（闭环 DRC 与编译期特化 DSP 滤波器）、O(1) 时光倒流淘汰机制、32K RGB555 色彩校正查找表与快速整数缩放路径、`-O3`/`/O2` 编译器级优化、Android 动态帧率同步（`59.7275 Hz` / `72 Hz`）以及零内存分配 GB Printer 轮询保护。
+- **设置项去重与重组（Android 与 Windows）：** 将“色彩校正”、“28 种 DMG 调色板”、“LCD 残影”、“Super Game Boy 边框”与“Pokemon Mini 调色板”统一归入“视频与图像”；将 Android 端 24 张控制器卡片精简为 `2x3` 系统选择器与 4 张核心卡片。
+- **小屏自适应顶栏 TopAppBar（Android）：** 修复窄屏（`<400dp`/`<350dp`）下标题截断与按钮重叠问题，默认隐藏顶栏联机图标并在“联机设置”提供显示开关及 `...` 溢出菜单入口。
+
+## 한국어
+- **통합 최적화 코어 STORM GBCA:** 지원되는 모든 기종(GB, GBC, Super Game Boy, GBA, Nintendo Pokemon Mini, Analogue Pocket, GB Studio)이 단일 통합 **STORM GBCA** 엔진에서 자동 하드웨어 라우팅으로 동작하며 불필요한 코어 선택 메뉴를 제거했습니다(오픈소스 크레딧은 정보 및 크레딧에 그대로 유지).
+- **심층 네이티브 최적화 및 프레임 페이싱:** 잠금 없는 65536프레임 SPSC 오디오 링 버퍼(폐루프 DRC 및 컴파일 타임 특화 DSP 필터), O(1) 되감기 정리, 32K RGB555 색 보정 LUT 및 고속 정수 업스케일러 경로, `-O3`/`/O2` 컴파일러 최적화, Android 동적 FPS 페이싱(`59.7275 Hz` / `72 Hz`), 제로 할당 GB Printer 폴링 가드를 적용했습니다.
+- **설정 중복 제거 및 재구성 (Android 및 Windows):** `색상 보정`, `28종 DMG 팔레트`, `LCD 잔상`, `Super Game Boy 테두리`, `Pokemon Mini 팔레트`를 `비디오 및 그래픽`으로 통합하고 Android 컨트롤 24개 카드를 `2x3` 시스템 선택기 + 4개 카드로 압축했습니다.
+- **소형 화면용 반응형 TopAppBar (Android):** 좁은 화면(`<400dp`/`<350dp`)에서 제목 잘림과 아이콘 겹침을 방지하고 `멀티플레이` 아이콘을 기본 숨김 처리하여 `멀티플레이` 설정 토글과 `...` 메뉴로 편리하게 사용할 수 있습니다.
+
+## हिन्दी
+- **एकीकृत अनुकूलित STORM GBCA कोर:** सभी समर्थित प्लेटफॉर्म (GB, GBC, Super Game Boy, GBA, Nintendo Pokemon Mini, Analogue Pocket और GB Studio) अब स्वचालित हार्डवेयर रूटिंग के साथ एकल **STORM GBCA** इंजन पर चलते हैं और मेनू से अनावश्यक कोर चयनकर्ता हटा दिए गए हैं (ओपन-सोर्स श्रेय 'हमारे बारे में और श्रेय' में सुरक्षित हैं)।
+- **गहन नेटिव अनुकूलन और फ़्रेम-पेसिंग:** क्लोज़्ड-लूप DRC और कंपाइल-टाइम विशेष DSP फ़िल्टर के साथ लॉक-फ़्री 65536-फ़्रेम SPSC ऑडियो रिंग बफ़र, O(1) रिवाइंड निकासी, 32K RGB555 रंग सुधार LUT और तेज़ इंटेजर अपस्केलर पथ, `-O3`/`/O2` कंपाइलर ट्यूनिंग, Android पर डायनामिक FPS पेसिंग (`59.7275 Hz` / `72 Hz`) तथा शून्य-आवंटन GB Printer पोलिंग गार्ड।
+- **डुप्लिकेट हटाना और सेटिंग्स का पुनर्गठन (Android और Windows):** `रंग सुधार`, `28 DMG पैलेट`, `LCD घोस्टिंग`, `Super Game Boy बॉर्डर` और `Pokemon Mini पैलेट` को `वीडियो और ग्राफ़िक्स` में समूहीकृत किया गया; Android पर 24 नियंत्रण कार्ड को कॉम्पैक्ट `2x3` सिस्टम चयनकर्ता + 4 कार्ड में बदला गया।
+- **छोटी स्क्रीन के लिए उत्तरदायी TopAppBar (Android):** संकीर्ण स्क्रीन (`<400dp`/`<350dp`) पर शीर्षक कटने और आइकन ओवरलैप को रोकता है, तथा डिफ़ॉल्ट रूप से `मल्टीप्लेयर` आइकन छिपाकर `मल्टीप्लेयर` सेटिंग्स में टॉगल और `...` ओवरफ़्लो मेनू प्रदान करता है।
+
+---
+
 # STORM GBCA 2.2.0
 
 ## Русский
