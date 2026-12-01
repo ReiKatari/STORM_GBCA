@@ -145,7 +145,7 @@ public class StormGbcaMainView : Grid
         StormGbcaUiState.Instance.UpdateCheckRequested += manual => _ = CheckAndShowUpdateModalAsync(manual);
         StormGbcaUiState.Instance.RomModalRequested += ShowRomModal;
         StormGbcaUiState.Instance.CoverViewerRequested += ShowCoverViewer;
-        GbcaLoc.LanguageChanged += _ => ApplyHeaderTextsAndTheme();
+        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyHeaderTextsAndTheme);
         StormThemeBrushes.BindTheme(this, ApplyHeaderTextsAndTheme);
 
         _ = ScanLibraryAndCheckGameUpdatesAsync();
@@ -349,8 +349,8 @@ public class StormGbcaMainView : Grid
         var sp = new StackPanel { Spacing = 10 };
         sp.Children.Add(new TextBlock { Text = $"STORM GBCA {GbcaLoc.AppVersion}", FontSize = 18, FontWeight = FontWeight.Black, Foreground = StormThemeBrushes.Accent });
         sp.Children.Add(new TextBlock { Text = GbcaLoc.T("AppSubtitle"), FontSize = 12.5, Foreground = StormThemeBrushes.PrimaryText, TextWrapping = TextWrapping.Wrap });
-        sp.Children.Add(new TextBlock { Text = $"Ядра: mGBA + SameBoy | Версия storm_gbca_core: {NativeCoreBindings.GetVersionString()}", FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
-        sp.Children.Add(new TextBlock { Text = "100% бесплатное ПО с открытым исходным кодом (MPL-2.0): без рекламы, подписок и телеметрии.", FontSize = 11.5, Foreground = StormThemeBrushes.BodyText, TextWrapping = TextWrapping.Wrap });
+        sp.Children.Add(new TextBlock { Text = GbcaLoc.Format("MainCoresVersionFmt", NativeCoreBindings.GetVersionString()), FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
+        sp.Children.Add(new TextBlock { Text = GbcaLoc.T("AboutOpenSourceDesc"), FontSize = 11.5, Foreground = StormThemeBrushes.BodyText, TextWrapping = TextWrapping.Wrap });
 
         var linkRow = new WrapPanel { Orientation = Orientation.Horizontal };
         void AddLink(string title, string url)
@@ -360,8 +360,8 @@ public class StormGbcaMainView : Grid
             lb.Click += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); } catch { } };
             linkRow.Children.Add(lb);
         }
-        AddLink("Privacy Policy", "https://github.com/ReiKatari/STORM_GBCA/blob/main/PRIVACY_POLICY.md");
-        AddLink("Third-Party Licenses", "https://github.com/ReiKatari/STORM_GBCA/blob/main/THIRD_PARTY_LICENSES.md");
+        AddLink(GbcaLoc.T("PrivacyPolicyLink"), "https://github.com/ReiKatari/STORM_GBCA/blob/main/PRIVACY_POLICY.md");
+        AddLink(GbcaLoc.T("ThirdPartyLicensesLink"), "https://github.com/ReiKatari/STORM_GBCA/blob/main/THIRD_PARTY_LICENSES.md");
         sp.Children.Add(linkRow);
 
         var closeBtn = new AuroraVolumetricButton { Height = 32, Width = 140, HorizontalAlignment = HorizontalAlignment.Right };
@@ -382,7 +382,7 @@ public class StormGbcaMainView : Grid
             AllowMultiple = false,
             FileTypeFilter =
             [
-                new FilePickerFileType("Game Boy / GBC / GBA ROMs") { Patterns = ["*.gb", "*.gbc", "*.gba", "*.sgb", "*.zip", "*.7z"] },
+                new FilePickerFileType(GbcaLoc.T("DialogRomFilterName")) { Patterns = ["*.gb", "*.gbc", "*.gba", "*.sgb", "*.zip", "*.7z"] },
                 FilePickerFileTypes.All
             ]
         });

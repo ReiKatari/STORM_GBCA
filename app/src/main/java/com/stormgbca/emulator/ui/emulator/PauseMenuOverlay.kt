@@ -244,15 +244,17 @@ fun PauseMenuOverlay(
         }
     }
 
-    val formattedSession = remember(sessionDurationMs) {
+    val hoursUnit = stringResource(R.string.unit_hours_short)
+    val minutesUnit = stringResource(R.string.unit_minutes_short)
+    val formattedSession = remember(sessionDurationMs, hoursUnit, minutesUnit) {
         val secs = sessionDurationMs / 1000L
         val mins = secs / 60L
         val hrs = mins / 60L
         val rem = mins % 60L
         when {
             mins < 1L -> context.getString(R.string.pause_session_lt_min)
-            hrs > 0L -> "${hrs}h ${rem}m"
-            else -> "${mins}m"
+            hrs > 0L -> "${hrs}${hoursUnit} ${rem}${minutesUnit}"
+            else -> "${mins}${minutesUnit}"
         }
     }
 
@@ -270,7 +272,7 @@ fun PauseMenuOverlay(
         val unlocked = if (raHardcoreActive) it.hardcoreUnlockedCount else it.unlockedCount
         "$unlocked/${it.totalCount}"
     }
-    val rwBadge = if (raHardcoreActive) "HC" else if (rewindAvailableFrames > 0) "${rewindAvailableFrames}f" else null
+    val rwBadge = if (raHardcoreActive) "HC" else if (rewindAvailableFrames > 0) stringResource(R.string.unit_frames_short, rewindAvailableFrames) else null
 
     val allTiles = listOf(
         PauseTileItem("save_state", stringResource(R.string.pause_save_state), Icons.Filled.Download, "#$activeQuickSlot") {
@@ -510,7 +512,7 @@ fun PauseMenuOverlay(
                                             .padding(horizontal = 5.dp, vertical = 1.dp),
                                     ) {
                                         Text(
-                                            text = if (raHardcoreActive) "RA HARDCORE" else "RA CASUAL",
+                                            text = stringResource(if (raHardcoreActive) R.string.pause_ra_hardcore else R.string.pause_ra_casual),
                                             color = modeCol,
                                             fontFamily = WatermelonMono,
                                             fontSize = 8.sp,
@@ -518,7 +520,7 @@ fun PauseMenuOverlay(
                                         )
                                     }
                                 }
-                                val pt = formatPlayTime(rom.totalPlaySeconds)
+                                val pt = formatPlayTime(rom.totalPlaySeconds, hoursUnit = hoursUnit, minutesUnit = minutesUnit)
                                 if (pt.isNotEmpty()) {
                                     Text(pt, color = colors.text2, fontSize = 9.5.sp, modifier = Modifier.padding(start = 6.dp))
                                 }
@@ -1184,12 +1186,12 @@ private fun VideoSettingsDialog(
     }
     val paletteCount = remember { NativeCore.nativeGetDmgPaletteCount().coerceAtLeast(1) }
     val upscaleModes = listOf(
-        NativeCore.UPSCALE_NONE to "Nearest",
-        NativeCore.UPSCALE_XBRZ to "xBRZ HD",
-        NativeCore.UPSCALE_SCALE_EPX to "Scale2x / EPX",
-        NativeCore.UPSCALE_MMPX to "MMPX Sharp",
-        NativeCore.UPSCALE_LCD_HD to "LCD Subpixel HD",
-        NativeCore.UPSCALE_CRT_HD to "CRT Scanlines HD",
+        NativeCore.UPSCALE_NONE to R.string.upscaler_nearest,
+        NativeCore.UPSCALE_XBRZ to R.string.upscaler_xbrz,
+        NativeCore.UPSCALE_SCALE_EPX to R.string.upscaler_scale2x,
+        NativeCore.UPSCALE_MMPX to R.string.upscaler_mmpx,
+        NativeCore.UPSCALE_LCD_HD to R.string.upscaler_lcd_hd,
+        NativeCore.UPSCALE_CRT_HD to R.string.upscaler_crt_hd,
     )
     val filterModes = listOf(
         NativeCore.FILTER_RGB_SUBPIXEL to R.string.filter_rgb_subpixel,
@@ -1265,7 +1267,7 @@ private fun VideoSettingsDialog(
                 Text(stringResource(R.string.vid_upscaler), color = colors.text, fontFamily = WatermelonMono, fontSize = 11.5.sp)
                 upscaleModes.chunked(2).forEach { pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                        pair.forEach { (id, title) ->
+                        pair.forEach { (id, titleRes) ->
                             val sel = cfg.upscaleMode == id
                             Box(
                                 modifier = Modifier
@@ -1283,7 +1285,7 @@ private fun VideoSettingsDialog(
                                     .padding(vertical = 8.dp, horizontal = 6.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text(title, color = if (sel) colors.green else colors.text, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(stringResource(titleRes), color = if (sel) colors.green else colors.text, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             }
                         }
                     }
@@ -1295,7 +1297,7 @@ private fun VideoSettingsDialog(
                 val previewPalIndex = dmgPalSlider.roundToInt().coerceIn(0, paletteCount - 1)
                 val palName = NativeCore.nativeGetDmgPaletteName(previewPalIndex) ?: "DMG Olive"
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("DMG Palette (${previewPalIndex + 1}/$paletteCount)", color = colors.text, fontSize = 12.sp)
+                    Text(stringResource(R.string.pause_dmg_palette_fmt, previewPalIndex + 1, paletteCount), color = colors.text, fontSize = 12.sp)
                     Text(palName, color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp)
                 }
                 Slider(
@@ -1315,7 +1317,7 @@ private fun VideoSettingsDialog(
                     mutableFloatStateOf(cfg.lcdGhosting.toFloat())
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("LCD Ghosting", color = colors.text, fontSize = 12.sp)
+                    Text(stringResource(R.string.pause_lcd_ghosting), color = colors.text, fontSize = 12.sp)
                     Text("${lcdGhostSlider.roundToInt().coerceIn(0, 100)}%", color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp)
                 }
                 Slider(
@@ -1332,7 +1334,7 @@ private fun VideoSettingsDialog(
                 )
 
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Super Game Boy Borders", color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.pause_sgb_borders), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
                     WatermelonSwitch(
                         checked = cfg.sgbBorders,
                         onCheckedChange = { c ->
@@ -1568,7 +1570,14 @@ private fun AudioMixerDialog(
 ) {
     val colors = watermelon
     val cfg = GbcaPrefs.coreConfigState.value
-    val chNames = listOf("PSG 1 (Pulse 1)", "PSG 2 (Pulse 2)", "PSG 3 (Wave)", "PSG 4 (Noise)", "DMA A (GBA)", "DMA B (GBA)")
+    val chNameResIds = listOf(
+        R.string.audio_ch_psg1,
+        R.string.audio_ch_psg2,
+        R.string.audio_ch_psg3,
+        R.string.audio_ch_psg4,
+        R.string.audio_ch_dma_a,
+        R.string.audio_ch_dma_b,
+    )
 
     StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
         Surface(
@@ -1614,11 +1623,11 @@ private fun AudioMixerDialog(
                     colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
                 )
 
-                chNames.forEachIndexed { idx, name ->
+                chNameResIds.forEachIndexed { idx, nameRes ->
                     val vol = cfg.channelVolumes.getOrElse(idx) { 1f }
                     var chVolSlider by remember(vol) { mutableFloatStateOf(vol) }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(name, color = colors.text2, fontSize = 12.sp)
+                        Text(stringResource(nameRes), color = colors.text2, fontSize = 12.sp)
                         Text("${(chVolSlider * 100).roundToInt()}%", color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp)
                     }
                     Slider(
@@ -1647,6 +1656,7 @@ private fun CheatsDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = watermelon
+    val context = LocalContext.current
     val key = remember(rom) { RomRepository.getRomStorageKey(rom) }
     var cheats by remember { mutableStateOf(GbcaPrefs.getCheatsForRom(key)) }
     var newName by remember { mutableStateOf("") }
@@ -1673,8 +1683,8 @@ private fun CheatsDialog(
                     focusedLabelColor = colors.green,
                     unfocusedLabelColor = colors.text2,
                 )
-                OutlinedTextField(value = newName, onValueChange = { newName = it }, label = { Text("Name") }, singleLine = true, colors = tfColors, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = newCode, onValueChange = { newCode = it }, label = { Text("Code (GS / AR / CB / GG)") }, colors = tfColors, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = newName, onValueChange = { newName = it }, label = { Text(stringResource(R.string.cheat_name_hint)) }, singleLine = true, colors = tfColors, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = newCode, onValueChange = { newCode = it }, label = { Text(stringResource(R.string.cheat_code_hint)) }, colors = tfColors, modifier = Modifier.fillMaxWidth())
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1682,7 +1692,7 @@ private fun CheatsDialog(
                         .background(colors.green)
                         .clickable {
                             if (newCode.isNotBlank()) {
-                                val next = cheats + CheatItem(UUID.randomUUID().toString(), newName.ifBlank { "Cheat ${cheats.size + 1}" }, newCode.trim(), true)
+                                val next = cheats + CheatItem(UUID.randomUUID().toString(), newName.ifBlank { context.getString(R.string.cheat_default_name_fmt, cheats.size + 1) }, newCode.trim(), true)
                                 cheats = next
                                 GbcaPrefs.saveCheatsForRom(key, next)
                                 onCheatsUpdated(next)
@@ -1695,7 +1705,7 @@ private fun CheatsDialog(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Add, contentDescription = null, tint = Color(0xFF05060A), modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Add", color = Color(0xFF05060A), fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                        Text(stringResource(R.string.action_add), color = Color(0xFF05060A), fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                     }
                 }
                 cheats.forEach { item ->
@@ -1742,7 +1752,7 @@ private fun SensorsDialog(
                     Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Solar Sensor (Boktai LUX)", color = colors.text, fontSize = 13.sp)
+                    Text(stringResource(R.string.sensor_solar), color = colors.text, fontSize = 13.sp)
                     Text("${cfg.solarLux}/10", color = colors.green, fontFamily = WatermelonMono, fontSize = 12.sp)
                 }
                 Slider(
@@ -1753,15 +1763,15 @@ private fun SensorsDialog(
                     colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
                 )
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Tilt / Accelerometer", color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.sensor_tilt), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
                     WatermelonSwitch(checked = cfg.sensorTiltEnabled, onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(sensorTiltEnabled = c) } })
                 }
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Gyroscope (WarioWare)", color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.sensor_gyro), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
                     WatermelonSwitch(checked = cfg.sensorGyroEnabled, onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(sensorGyroEnabled = c) } })
                 }
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Rumble Haptics", color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.sensor_rumble), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
                     WatermelonSwitch(checked = cfg.rumbleEnabled, onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(rumbleEnabled = c) } })
                 }
             }
@@ -1794,9 +1804,9 @@ private fun CoreEngineDialog(
                     Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
                 }
                 listOf(
-                    NativeCore.CORE_MGBA to "mGBA (Primary GB/GBC/GBA + Link + Printer)",
-                    NativeCore.CORE_SAMEBOY to "SameBoy (Cycle-Accurate GB/GBC)",
-                ).forEach { (id, title) ->
+                    NativeCore.CORE_MGBA to R.string.core_mgba_desc,
+                    NativeCore.CORE_SAMEBOY to R.string.core_sameboy_desc,
+                ).forEach { (id, titleRes) ->
                     val enabled = system != ConsoleSystem.GBA || id == NativeCore.CORE_MGBA
                     val sel = active == id
                     Box(
@@ -1817,7 +1827,7 @@ private fun CoreEngineDialog(
                             }
                             .padding(12.dp),
                     ) {
-                        Text(title, color = if (!enabled) colors.text2.copy(alpha = 0.45f) else if (sel) colors.green else colors.text, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(titleRes), color = if (!enabled) colors.text2.copy(alpha = 0.45f) else if (sel) colors.green else colors.text, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }

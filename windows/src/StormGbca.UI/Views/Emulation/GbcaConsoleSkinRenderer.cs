@@ -6,6 +6,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using SkiaSharp;
 using StormGbca.Core.Configuration;
+using StormGbca.Core.Localization;
 using StormGbca.Core.Native;
 using StormGbca.UI.Common;
 
@@ -329,7 +330,7 @@ public static class GbcaConsoleSkinRenderer
                 canvas.DrawRoundRect(new SKRoundRect(new SKRect(12, 12, w - 12, h - 12), 10), nonePaint);
                 using var txtFont = new SKFont(SKTypeface.Default, 11.5f);
                 using var txtPaint = new SKPaint { Color = SKColor.Parse("#E2E8F0"), IsAntialias = true };
-                canvas.DrawText("БЕЗ КОРПУСА", w * 0.5f, h * 0.54f, SKTextAlign.Center, txtFont, txtPaint);
+                canvas.DrawText(GbcaLoc.T("SkinNoneUpper"), w * 0.5f, h * 0.54f, SKTextAlign.Center, txtFont, txtPaint);
             }
             return;
         }

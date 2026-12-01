@@ -7,6 +7,8 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import com.stormgbca.emulator.BuildConfig
+import com.stormgbca.emulator.R
+import com.stormgbca.emulator.StormGbcaApplication
 import com.stormgbca.emulator.sgw.SgwSmartDns
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -120,7 +122,7 @@ object StormUpdateMirrorClient {
             if (!ghOutcome.succeeded && !sgwOutcome.succeeded) {
                 val err = sgwOutcome.errorMessage
                     ?: ghOutcome.errorMessage
-                    ?: "Network unavailable"
+                    ?: StormGbcaApplication.appString(R.string.err_network_unavailable)
                 return@coroutineScope UpdateCheckResult.Error(err)
             }
 
@@ -175,7 +177,11 @@ object StormUpdateMirrorClient {
             val req = Request.Builder().url(GITHUB_API).header("User-Agent", USER_AGENT).build()
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) {
-                    return@use MirrorFetchOutcome(false, emptyList(), "GitHub HTTP ${resp.code}")
+                    return@use MirrorFetchOutcome(
+                        false,
+                        emptyList(),
+                        "GitHub ${StormGbcaApplication.appString(R.string.err_http_fmt, resp.code)}",
+                    )
                 }
                 val arr = JSONArray(resp.body?.string() ?: "[]")
                 val out = mutableListOf<UpdateReleaseInfo>()
@@ -228,7 +234,11 @@ object StormUpdateMirrorClient {
             val req = Request.Builder().url(SGW_API).header("User-Agent", USER_AGENT).build()
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) {
-                    return@use MirrorFetchOutcome(false, emptyList(), "SGW HTTP ${resp.code}")
+                    return@use MirrorFetchOutcome(
+                        false,
+                        emptyList(),
+                        "SGW ${StormGbcaApplication.appString(R.string.err_http_fmt, resp.code)}",
+                    )
                 }
                 val root = JSONObject(resp.body?.string() ?: "{}")
                 val repoObj = root.optJSONObject("repository")
@@ -303,7 +313,7 @@ object StormUpdateMirrorClient {
     ) = withContext(Dispatchers.IO) {
         val notifier = UpdateNotificationHelper(context.applicationContext)
         val asset = release.apkAsset ?: run {
-            val err = "APK asset not found"
+            val err = StormGbcaApplication.appString(R.string.err_apk_missing)
             notifier.showFailed(err)
             onProgress(UpdateDownloadState.Error(err))
             return@withContext
@@ -321,7 +331,7 @@ object StormUpdateMirrorClient {
             }
         }
         if (urls.isEmpty()) {
-            val err = "Download URL missing"
+            val err = StormGbcaApplication.appString(R.string.err_url_missing)
             notifier.showFailed(err)
             onProgress(UpdateDownloadState.Error(err))
             return@withContext
@@ -335,8 +345,8 @@ object StormUpdateMirrorClient {
                 val call = client.newCall(req)
                 onCallCreated?.invoke(call)
                 call.execute().use { resp ->
-                    if (!resp.isSuccessful) error("HTTP ${resp.code}")
-                    val body = resp.body ?: error("Empty body")
+                    if (!resp.isSuccessful) error(StormGbcaApplication.appString(R.string.err_http_fmt, resp.code))
+                    val body = resp.body ?: error(StormGbcaApplication.appString(R.string.err_empty_body))
                     val total = body.contentLength().takeIf { it > 0L } ?: asset.sizeBytes
                     val buf = ByteArray(32768)
                     var readTotal = 0L
@@ -371,10 +381,10 @@ object StormUpdateMirrorClient {
                     }
 
                     if (total > 0L && readTotal < total) {
-                        error("Incomplete download ($readTotal / $total bytes)")
+                        error(StormGbcaApplication.appString(R.string.err_incomplete_download_fmt, readTotal, total))
                     }
                     if (!verifyApkZipHeader(tmpFile)) {
-                        error("Invalid APK archive header")
+                        error(StormGbcaApplication.appString(R.string.err_invalid_apk))
                     }
 
                     onProgress(UpdateDownloadState.Downloading(readTotal, total.coerceAtLeast(readTotal), emaSpeed.toLong()))
@@ -402,10 +412,10 @@ object StormUpdateMirrorClient {
                 throw err
             }
             val srcNote = if (index > 0 && !fallbackSourceName.isNullOrBlank()) "$fallbackSourceName: " else ""
-            lastError = "$srcNote${err?.message ?: "Download failed"}"
+            lastError = "$srcNote${err?.message ?: StormGbcaApplication.appString(R.string.err_download_failed)}"
         }
 
-        val finalMsg = lastError ?: "Download failed"
+        val finalMsg = lastError ?: StormGbcaApplication.appString(R.string.err_download_failed)
         notifier.showFailed(finalMsg)
         onProgress(UpdateDownloadState.Error(finalMsg))
     }

@@ -188,7 +188,7 @@ public sealed class SgwCatalogService
     public const string PrimaryHost = "https://stormgamesworld.ru";
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-GBCA/1.9.8 (Windows)";
+    public const string UserAgentHeader = "STORM-GBCA/1.9.9 (Windows)";
     public const int FallbackGbPlatformId = 190;
     public const int FallbackGbcPlatformId = 192;
     public const int FallbackGbaPlatformId = 191;
@@ -1553,7 +1553,7 @@ public sealed class SgwCatalogService
         var candidates = BuildDownloadCandidates(game);
         if (candidates.Count == 0)
         {
-            return new SgwDownloadResult(false, null, string.Empty, "Missing download URL");
+            return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("SgwMissingDownloadUrl"));
         }
 
         if ((game.IsTranslationRelease || game.HasTranslation) && game.TranslationReleaseId > 0)
@@ -1649,14 +1649,14 @@ public sealed class SgwCatalogService
             {
                 if (all404)
                 {
-                    return new SgwDownloadResult(false, null, string.Empty, "File is missing on server (HTTP 404)", 404);
+                    return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("CatalogHttp404Error"), 404);
                 }
-                return new SgwDownloadResult(false, null, string.Empty, lastError ?? "Download failed", lastStatus);
+                return new SgwDownloadResult(false, null, string.Empty, lastError ?? GbcaLoc.T("CommonError"), lastStatus);
             }
 
             if (LooksLikeHtmlResponse(tempRawPath))
             {
-                return new SgwDownloadResult(false, null, string.Empty, "Server returned HTML instead of ROM binary");
+                return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("SgwHtmlInsteadOfRom"));
             }
 
             string targetDir = ResolveTargetDirectory(settings, replacingRom);
@@ -1673,10 +1673,10 @@ public sealed class SgwCatalogService
 
             if (IsZipArchiveMagic(tempRawPath))
             {
-                progress?.Report(new SgwDownloadProgress(1, 1, 0, "Распаковка архива..."));
+                progress?.Report(new SgwDownloadProgress(1, 1, 0, GbcaLoc.T("SgwExtractingArchive")));
                 if (!ExtractFirstRomEntrySafe(tempRawPath, stagedRomPath, targetDir, out string extractedEntryName))
                 {
-                    return new SgwDownloadResult(false, null, string.Empty, "Archive does not contain a valid GB/GBC/GBA ROM");
+                    return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("SgwArchiveNoValidRom"));
                 }
                 finalRomFileName = SanitizeFileName(extractedEntryName);
             }
@@ -1684,10 +1684,10 @@ public sealed class SgwCatalogService
                      baseFileName.EndsWith(".7z", StringComparison.OrdinalIgnoreCase) ||
                      baseFileName.EndsWith(".rar", StringComparison.OrdinalIgnoreCase))
             {
-                progress?.Report(new SgwDownloadProgress(1, 1, 0, "Распаковка архива..."));
+                progress?.Report(new SgwDownloadProgress(1, 1, 0, GbcaLoc.T("SgwExtractingArchive")));
                 if (!ExtractFirstRomFromExternalArchive(tempRawPath, stagedRomPath, targetDir, downloadsCacheDir, out string extractedEntryName))
                 {
-                    return new SgwDownloadResult(false, null, string.Empty, "Archive does not contain a valid GB/GBC/GBA ROM");
+                    return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("SgwArchiveNoValidRom"));
                 }
                 finalRomFileName = SanitizeFileName(extractedEntryName);
             }
@@ -1706,20 +1706,20 @@ public sealed class SgwCatalogService
                 LooksLikeHtmlResponse(stagedRomPath) ||
                 !library.VerifyRomPayload(stagedRomPath, finalRomFileName))
             {
-                return new SgwDownloadResult(false, null, string.Empty, "Staged ROM payload verification failed");
+                return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("SgwStagedVerifyFailed"));
             }
 
             string targetPath = Path.GetFullPath(Path.Combine(targetDir, finalRomFileName));
             string fullTargetDir = Path.GetFullPath(targetDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
             if (!targetPath.StartsWith(fullTargetDir, StringComparison.OrdinalIgnoreCase))
             {
-                return new SgwDownloadResult(false, null, string.Empty, "Unsafe destination filename");
+                return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("SgwUnsafeDestName"));
             }
 
             // Migrate saves/states/cheats/covers/metadata BEFORE deleting old ROM
             if (replacingRom != null)
             {
-                progress?.Report(new SgwDownloadProgress(1, 1, 0, "Перенос сохранений..."));
+                progress?.Report(new SgwDownloadProgress(1, 1, 0, GbcaLoc.T("SgwMigratingSaves")));
                 MigrateAllRomUserData(replacingRom, targetPath, settings);
 
                 if (!string.IsNullOrWhiteSpace(replacingRom.FilePath) && File.Exists(replacingRom.FilePath))
@@ -1739,7 +1739,7 @@ public sealed class SgwCatalogService
 
             if (!File.Exists(targetPath) || new FileInfo(targetPath).Length == 0)
             {
-                return new SgwDownloadResult(false, null, string.Empty, "Final ROM verification failed");
+                return new SgwDownloadResult(false, null, string.Empty, GbcaLoc.T("SgwFinalVerifyFailed"));
             }
 
             GbcaRomRecord? newRecord = replacingRom != null
@@ -1748,7 +1748,7 @@ public sealed class SgwCatalogService
 
             if (newRecord == null)
             {
-                return new SgwDownloadResult(false, null, targetPath, "Failed to inspect downloaded ROM");
+                return new SgwDownloadResult(false, null, targetPath, GbcaLoc.T("SgwInspectFailed"));
             }
 
             if (replacingRom != null)
@@ -1909,7 +1909,7 @@ public sealed class SgwCatalogService
             mediaType.Contains("application/json", StringComparison.Ordinal))
         {
             if (File.Exists(destPath)) File.Delete(destPath);
-            return new StreamStepOutcome(false, statusCode, null, $"Unexpected response type: {mediaType}");
+            return new StreamStepOutcome(false, statusCode, null, GbcaLoc.Format("SgwUnexpectedRespFmt", mediaType));
         }
 
         bool appendMode = statusCode == 206 && existingBytes > 0;
@@ -1940,7 +1940,7 @@ public sealed class SgwCatalogService
         long lastTicks = Environment.TickCount64;
         double emaSpeed = 0.0;
 
-        progress?.Report(new SgwDownloadProgress(totalRead, totalBytes, 0.0, "Загрузка..."));
+        progress?.Report(new SgwDownloadProgress(totalRead, totalBytes, 0.0, GbcaLoc.T("SgwDownloadingShort")));
 
         int read;
         while ((read = await inStream.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
@@ -1959,7 +1959,7 @@ public sealed class SgwCatalogService
                     lastTicks = nowTicks;
                     lastSampleBytes = totalRead;
                 }
-                progress?.Report(new SgwDownloadProgress(totalRead, totalBytes, emaSpeed, "Загрузка..."));
+                progress?.Report(new SgwDownloadProgress(totalRead, totalBytes, emaSpeed, GbcaLoc.T("SgwDownloadingShort")));
             }
         }
 
@@ -2853,8 +2853,8 @@ public sealed class SgwCatalogService
     {
         if (bytes > 0)
         {
-            if (bytes >= 1024 * 1024) return string.Format(CultureInfo.InvariantCulture, "{0:F1} MB", bytes / (1024.0 * 1024.0));
-            return string.Format(CultureInfo.InvariantCulture, "{0:F0} KB", Math.Max(1.0, bytes / 1024.0));
+            if (bytes >= 1024 * 1024) return GbcaLoc.Format("SizeMbFmt", bytes / (1024.0 * 1024.0));
+            return GbcaLoc.Format("SizeKbFmt", Math.Max(1.0, bytes / 1024.0));
         }
         return string.IsNullOrWhiteSpace(fallback) ? "-" : fallback;
     }

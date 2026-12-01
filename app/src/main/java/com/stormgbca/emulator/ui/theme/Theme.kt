@@ -1,26 +1,40 @@
 package com.stormgbca.emulator.ui.theme
 
+import android.content.Context
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import com.stormgbca.emulator.R
+import com.stormgbca.emulator.StormGbcaApplication
 
 enum class Theme(
     val nightMode: Int,
     val preferenceValue: String,
     val displayName: String,
-    val subtitle: String,
+    @StringRes val subtitleRes: Int,
 ) {
-    STORM_NIGHT(AppCompatDelegate.MODE_NIGHT_YES, "storm_night", "STORM NIGHT", "OLED Dark"),
-    STORM_DAY(AppCompatDelegate.MODE_NIGHT_NO, "storm_day", "STORM DAY", "Light"),
-    MIDNIGHT(AppCompatDelegate.MODE_NIGHT_YES, "midnight", "STORM MIDNIGHT", "Deep Violet"),
-    CYBERPUNK(AppCompatDelegate.MODE_NIGHT_YES, "cyberpunk", "STORM CYBERPUNK", "Cyberpunk 2077"),
-    GOTHIC(AppCompatDelegate.MODE_NIGHT_YES, "gothic", "STORM GOTHIC", "Black and Red"),
-    MATRIX(AppCompatDelegate.MODE_NIGHT_YES, "matrix", "STORM MATRIX", "Emerald Code"),
-    SOLAR(AppCompatDelegate.MODE_NIGHT_YES, "solar", "STORM SOLAR", "Plasma Gold"),
-    SAKURA(AppCompatDelegate.MODE_NIGHT_NO, "sakura", "STORM SAKURA", "Cherry Blossom"),
-    CLASSIC_OLED(AppCompatDelegate.MODE_NIGHT_YES, "classic_oled", "CLASSIC OLED", "Pure Black");
+    STORM_NIGHT(AppCompatDelegate.MODE_NIGHT_YES, "storm_night", "STORM NIGHT", R.string.theme_sub_night),
+    STORM_DAY(AppCompatDelegate.MODE_NIGHT_NO, "storm_day", "STORM DAY", R.string.theme_sub_day),
+    MIDNIGHT(AppCompatDelegate.MODE_NIGHT_YES, "midnight", "STORM MIDNIGHT", R.string.theme_sub_midnight),
+    CYBERPUNK(AppCompatDelegate.MODE_NIGHT_YES, "cyberpunk", "STORM CYBERPUNK", R.string.theme_sub_cyberpunk),
+    GOTHIC(AppCompatDelegate.MODE_NIGHT_YES, "gothic", "STORM GOTHIC", R.string.theme_sub_gothic),
+    MATRIX(AppCompatDelegate.MODE_NIGHT_YES, "matrix", "STORM MATRIX", R.string.theme_sub_matrix),
+    SOLAR(AppCompatDelegate.MODE_NIGHT_YES, "solar", "STORM SOLAR", R.string.theme_sub_solar),
+    SAKURA(AppCompatDelegate.MODE_NIGHT_NO, "sakura", "STORM SAKURA", R.string.theme_sub_sakura),
+    CLASSIC_OLED(AppCompatDelegate.MODE_NIGHT_YES, "classic_oled", "CLASSIC OLED", R.string.theme_sub_classic);
 
     val displayNameRu: String get() = displayName
     val displayNameEn: String get() = displayName
+
+    val subtitle: String
+        get() = StormGbcaApplication.appString(subtitleRes)
+
+    fun localizedSubtitle(@Suppress("UNUSED_PARAMETER") context: Context): String =
+        StormGbcaApplication.appString(subtitleRes)
+
+    @Composable
+    fun localizedSubtitle(): String = stringResource(subtitleRes)
 
     fun getThemeResId(): Int = when (this) {
         STORM_NIGHT -> R.style.AppTheme_Dark

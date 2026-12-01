@@ -37,6 +37,7 @@ public class CustomTitleBar : Grid
     private readonly AuroraVectorIcon _maxIcon;
     private readonly AuroraVectorIcon _closeIcon;
     private bool _isCloseHovered;
+    private bool _isIdleReady = true;
     private long _lastFpsPostTickMs;
 
     public CustomTitleBar(Window? hostWindow = null)
@@ -105,7 +106,7 @@ public class CustomTitleBar : Grid
 
         _fpsText = new TextBlock
         {
-            Text = "Готов",
+            Text = GbcaLoc.T("StatusReady"),
             FontSize = 11,
             FontWeight = FontWeight.SemiBold,
             VerticalAlignment = VerticalAlignment.Center
@@ -174,6 +175,8 @@ public class CustomTitleBar : Grid
         {
             AuroraThemeManager.Instance.ThemeChanged -= OnThemeChanged;
             AuroraThemeManager.Instance.ThemeChanged += OnThemeChanged;
+            GbcaLoc.LanguageChanged -= OnLanguageChanged;
+            GbcaLoc.LanguageChanged += OnLanguageChanged;
             StormGbcaUiState.Instance.Emulator.FrameCompleted -= OnFrameCompleted;
             StormGbcaUiState.Instance.Emulator.FrameCompleted += OnFrameCompleted;
             StormGbcaUiState.Instance.EmulationStarted -= OnEmulationStarted;
@@ -187,6 +190,7 @@ public class CustomTitleBar : Grid
         DetachedFromVisualTree += (_, _) =>
         {
             AuroraThemeManager.Instance.ThemeChanged -= OnThemeChanged;
+            GbcaLoc.LanguageChanged -= OnLanguageChanged;
             StormGbcaUiState.Instance.Emulator.FrameCompleted -= OnFrameCompleted;
             StormGbcaUiState.Instance.EmulationStarted -= OnEmulationStarted;
             StormGbcaUiState.Instance.EmulationStopped -= OnEmulationStopped;
@@ -240,6 +244,17 @@ public class CustomTitleBar : Grid
             node = node.GetVisualParent();
         }
         return false;
+    }
+
+    private void OnLanguageChanged(string _)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_isIdleReady || !StormGbcaUiState.Instance.IsEmulationActive)
+            {
+                RefreshEmulationStatus();
+            }
+        });
     }
 
     private void OnThemeChanged(AuroraThemeDefinition theme)
@@ -307,6 +322,7 @@ public class CustomTitleBar : Grid
         Dispatcher.UIThread.Post(() =>
         {
             if (!StormGbcaUiState.Instance.IsEmulationActive) return;
+            _isIdleReady = false;
             _fpsText.Text = metrics.MeasuredFps > 0.1 ? $"{metrics.MeasuredFps:0.0} FPS" : "59.7 FPS";
             _coreText.Text = $"{metrics.ActiveCore} | {metrics.Width}x{metrics.Height}";
         });
@@ -316,13 +332,15 @@ public class CustomTitleBar : Grid
     {
         if (StormGbcaUiState.Instance.IsEmulationActive)
         {
+            _isIdleReady = false;
             var m = StormGbcaUiState.Instance.LastMetrics;
             _fpsText.Text = m.MeasuredFps > 0.1 ? $"{m.MeasuredFps:0.0} FPS" : "59.7 FPS";
             _coreText.Text = string.IsNullOrWhiteSpace(m.ActiveCore) ? "mGBA + SameBoy" : $"{m.ActiveCore} | {m.Width}x{m.Height}";
         }
         else
         {
-            _fpsText.Text = "Готов";
+            _isIdleReady = true;
+            _fpsText.Text = GbcaLoc.T("StatusReady");
             _coreText.Text = "mGBA + SameBoy";
         }
     }

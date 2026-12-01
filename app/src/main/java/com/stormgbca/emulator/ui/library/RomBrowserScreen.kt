@@ -143,6 +143,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.stormgbca.emulator.R
 import com.stormgbca.emulator.data.GbcaPrefs
+import com.stormgbca.emulator.data.RomRepository
 import com.stormgbca.emulator.model.RomEntry
 import com.stormgbca.emulator.model.RomFilter
 import com.stormgbca.emulator.model.RomModFilter
@@ -1020,9 +1021,9 @@ private fun FilterChipsRow(
                 RomFilter.RECENTLY_PLAYED -> "🕒 ${stringResource(R.string.library_filter_recent)}"
                 RomFilter.UNPLAYED -> "✨ ${stringResource(R.string.library_filter_unplayed)}"
                 RomFilter.HAS_SAVES -> "💾 ${stringResource(R.string.library_filter_has_saves)}"
-                RomFilter.GB -> "🎮 Game Boy"
-                RomFilter.GBC -> "🎨 Game Boy Color"
-                RomFilter.GBA -> "🕹️ Game Boy Advance"
+                RomFilter.GB -> "🎮 ${stringResource(R.string.sgw_tab_gb)}"
+                RomFilter.GBC -> "🎨 ${stringResource(R.string.sgw_tab_gbc)}"
+                RomFilter.GBA -> "🕹️ ${stringResource(R.string.sgw_tab_gba)}"
                 RomFilter.RUS_TRANSLATIONS -> "🇷🇺 ${stringResource(R.string.library_filter_rus)}"
                 RomFilter.RETRO_ACHIEVEMENTS -> "🏆 ${stringResource(R.string.library_filter_ra)}"
             }
@@ -2004,26 +2005,31 @@ private fun RomTechnicalInfoDialog(
     val playTimeStr = remember(rom.totalPlaySeconds, hoursUnit, minutesUnit) {
         formatPlayTime(rom.totalPlaySeconds, hoursUnit, minutesUnit).ifBlank { "0$minutesUnit" }
     }
-    val formattedSize = remember(rom.romSize) {
-        if (rom.romSize <= 0L) "-"
-        else {
-            val mb = rom.romSize / (1024.0 * 1024.0)
-            if (mb >= 1.0) String.format(Locale.US, "%.2f MB (%d B)", mb, rom.romSize)
-            else String.format(Locale.US, "%.1f KB (%d B)", rom.romSize / 1024.0, rom.romSize)
-        }
+    val formattedSize = if (rom.romSize <= 0L) {
+        "-"
+    } else {
+        val mb = rom.romSize / (1024.0 * 1024.0)
+        if (mb >= 1.0) stringResource(R.string.unit_mb_bytes_fmt, mb, rom.romSize)
+        else stringResource(R.string.unit_kb_bytes_fmt, rom.romSize / 1024.0, rom.romSize)
     }
     val crcHex = remember(rom.crc32) {
         if (rom.crc32 != 0L) rom.crc32.toString(16).uppercase(Locale.ROOT).padStart(8, '0') else "-"
     }
-    val hwSummary = remember(rom.hwFlags) {
+    val rtcLabel = stringResource(R.string.hw_rtc)
+    val rumbleLabel = stringResource(R.string.hw_rumble)
+    val solarLabel = stringResource(R.string.hw_solar)
+    val gyroLabel = stringResource(R.string.hw_gyro)
+    val tiltLabel = stringResource(R.string.hw_tilt)
+    val hwSummary = remember(rom.hwFlags, rtcLabel, rumbleLabel, solarLabel, gyroLabel, tiltLabel) {
         buildList {
-            if (rom.hasRtc) add("RTC")
-            if (rom.hasRumble) add("Rumble")
-            if (rom.hasSolar) add("Solar")
-            if (rom.hasGyro) add("Gyro")
-            if (rom.hasTilt) add("Tilt")
+            if (rom.hasRtc) add(rtcLabel)
+            if (rom.hasRumble) add(rumbleLabel)
+            if (rom.hasSolar) add(solarLabel)
+            if (rom.hasGyro) add(gyroLabel)
+            if (rom.hasTilt) add(tiltLabel)
         }.joinToString(", ").ifBlank { "-" }
     }
+    val localizedReg = RomRepository.localizedRegion(rom.region)
 
     val copyToClipboard = {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -2037,7 +2043,7 @@ private fun RomTechnicalInfoDialog(
         sb.appendLine("${context.getString(R.string.info_filename)}: ${rom.fileName}")
         sb.appendLine("${context.getString(R.string.info_platform)}: ${rom.platformLabel}")
         sb.appendLine("${context.getString(R.string.info_code)}: ${rom.gameCode.ifBlank { "-" }}")
-        sb.appendLine("${context.getString(R.string.info_region)}: ${rom.region}")
+        sb.appendLine("${context.getString(R.string.info_region)}: $localizedReg")
         sb.appendLine("${context.getString(R.string.info_size)}: $formattedSize")
         sb.appendLine("CRC32: $crcHex")
         sb.appendLine("MD5: ${rom.md5.ifBlank { "-" }}")
@@ -2045,7 +2051,7 @@ private fun RomTechnicalInfoDialog(
         sb.appendLine("${context.getString(R.string.rom_info_last_played_label)}: $lastPlayedStr")
         sb.appendLine("URI: ${rom.uriString}")
         sb.appendLine("========================================")
-        clipboard?.setPrimaryClip(ClipData.newPlainText("ROM Technical Info", sb.toString()))
+        clipboard?.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.rom_tech_info_title), sb.toString()))
         Toast.makeText(context, context.getString(R.string.rom_technical_info_copied), Toast.LENGTH_SHORT).show()
     }
 
@@ -2133,7 +2139,7 @@ private fun RomTechnicalInfoDialog(
                     TechInfoRow(stringResource(R.string.info_rom_header), rom.internalTitle)
                 }
                 TechInfoRow(stringResource(R.string.info_filename), rom.fileName)
-                TechInfoRow(stringResource(R.string.info_region), rom.region)
+                TechInfoRow(stringResource(R.string.info_region), localizedReg)
                 if (hwSummary != "-") {
                     TechInfoRow(stringResource(R.string.rom_info_hardware_label), hwSummary)
                 }
@@ -2341,7 +2347,7 @@ private fun RomContextDialog(
                         )
                         val metaLine = listOfNotNull(
                             rom.platformLabel,
-                            rom.region.takeIf { it.isNotBlank() },
+                            rom.region.takeIf { it.isNotBlank() }?.let { RomRepository.localizedRegion(it) },
                             pt.takeIf { it.isNotBlank() },
                         ).joinToString(" · ")
                         Text(

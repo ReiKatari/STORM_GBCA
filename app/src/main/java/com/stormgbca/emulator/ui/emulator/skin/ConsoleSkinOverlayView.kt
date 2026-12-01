@@ -1,7 +1,9 @@
 package com.stormgbca.emulator.ui.emulator.skin
 
+import android.content.Context
 import android.graphics.Paint
 import android.graphics.Typeface
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,68 +32,70 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import com.stormgbca.emulator.R
+import com.stormgbca.emulator.StormGbcaApplication
 import com.stormgbca.emulator.model.ConsoleSystem
 import com.stormgbca.emulator.model.ScreenRectConfig
 
 enum class GbcaSkinId(
     val key: String,
     val system: ConsoleSystem?,
-    val labelRu: String,
-    val labelEn: String,
+    @StringRes val labelRes: Int,
 ) {
-    NONE("none", null, "Без корпуса (Полный экран)", "No Skin (Fullscreen)"),
+    NONE("none", null, R.string.skin_none),
 
     // ==================== GAME BOY (12 authentic models) ====================
-    DMG_CLASSIC("dmg_classic", ConsoleSystem.GB, "DMG-01 Классический серый", "DMG-01 Classic Gray"),
-    DMG_BLACK("dmg_black", ConsoleSystem.GB, "DMG Play It Loud Черный", "DMG Play It Loud Black"),
-    DMG_RED("dmg_red", ConsoleSystem.GB, "DMG Play It Loud Красный", "DMG Play It Loud Red"),
-    DMG_YELLOW("dmg_yellow", ConsoleSystem.GB, "DMG Play It Loud Желтый", "DMG Play It Loud Yellow"),
-    DMG_GREEN("dmg_green", ConsoleSystem.GB, "DMG Play It Loud Зеленый", "DMG Play It Loud Green"),
-    DMG_CLEAR("dmg_clear", ConsoleSystem.GB, "DMG Прозрачный (PCB)", "DMG Clear Skeleton"),
-    GBP_SILVER("gbp_silver", ConsoleSystem.GB, "Game Boy Pocket Серебро", "Game Boy Pocket Silver"),
-    GBP_ICE_BLUE("gbp_ice_blue", ConsoleSystem.GB, "Game Boy Pocket Ледяной", "Pocket Ice Blue"),
-    GBP_EXTREME_GREEN("gbp_extreme_green", ConsoleSystem.GB, "Pocket Неоновый зеленый", "Pocket Extreme Green"),
-    GBL_GOLD("gbl_gold", ConsoleSystem.GB, "Game Boy Light Золото", "Game Boy Light Gold"),
-    SGB_FRAME("sgb_frame", ConsoleSystem.GB, "Super Game Boy (SNES)", "Super Game Boy Frame"),
-    GB_STORM_AURORA("gb_storm_aurora", ConsoleSystem.GB, "STORM Aurora GB", "STORM Aurora GB"),
+    DMG_CLASSIC("dmg_classic", ConsoleSystem.GB, R.string.skin_dmg_classic),
+    DMG_BLACK("dmg_black", ConsoleSystem.GB, R.string.skin_dmg_black),
+    DMG_RED("dmg_red", ConsoleSystem.GB, R.string.skin_dmg_red),
+    DMG_YELLOW("dmg_yellow", ConsoleSystem.GB, R.string.skin_dmg_yellow),
+    DMG_GREEN("dmg_green", ConsoleSystem.GB, R.string.skin_dmg_green),
+    DMG_CLEAR("dmg_clear", ConsoleSystem.GB, R.string.skin_dmg_clear),
+    GBP_SILVER("gbp_silver", ConsoleSystem.GB, R.string.skin_gbp_silver),
+    GBP_ICE_BLUE("gbp_ice_blue", ConsoleSystem.GB, R.string.skin_gbp_ice_blue),
+    GBP_EXTREME_GREEN("gbp_extreme_green", ConsoleSystem.GB, R.string.skin_gbp_extreme_green),
+    GBL_GOLD("gbl_gold", ConsoleSystem.GB, R.string.skin_gbl_gold),
+    SGB_FRAME("sgb_frame", ConsoleSystem.GB, R.string.skin_sgb_frame),
+    GB_STORM_AURORA("gb_storm_aurora", ConsoleSystem.GB, R.string.skin_gb_storm_aurora),
 
     // ==================== GAME BOY COLOR (12 authentic models) ====================
-    GBC_ATOMIC_PURPLE("gbc_atomic_purple", ConsoleSystem.GBC, "Атомный фиолет (PCB)", "Atomic Purple (Translucent)"),
-    GBC_BERRY("gbc_berry", ConsoleSystem.GBC, "Ягодный маджента", "Berry Magenta"),
-    GBC_TEAL("gbc_teal", ConsoleSystem.GBC, "Бирюзовый Teal", "Teal"),
-    GBC_KIWI("gbc_kiwi", ConsoleSystem.GBC, "Киви Лайм", "Kiwi Lime"),
-    GBC_DANDELION("gbc_dandelion", ConsoleSystem.GBC, "Одуванчик Желтый", "Dandelion Yellow"),
-    GBC_GRAPE("gbc_grape", ConsoleSystem.GBC, "Виноградный фиолет", "Grape Purple"),
-    GBC_MIDNIGHT_BLUE("gbc_midnight_blue", ConsoleSystem.GBC, "Полуночный синий (PCB)", "Midnight Blue (Translucent)"),
-    GBC_CLEAR_ICE("gbc_clear_ice", ConsoleSystem.GBC, "Кристальный лед (PCB)", "Clear Ice (Translucent)"),
-    GBC_CLEAR_GREEN("gbc_clear_green", ConsoleSystem.GBC, "Изумрудный прозрачный", "Clear Green Japan"),
-    GBC_PIKACHU("gbc_pikachu", ConsoleSystem.GBC, "Pokemon Пикачу и Пичу", "Pokemon Pikachu Edition"),
-    GBC_GOLD_SILVER("gbc_gold_silver", ConsoleSystem.GBC, "Pokemon Золото / Серебро", "Pokemon Gold & Silver"),
-    GBC_STORM_AURORA("gbc_storm_aurora", ConsoleSystem.GBC, "STORM Aurora GBC", "STORM Aurora GBC"),
+    GBC_ATOMIC_PURPLE("gbc_atomic_purple", ConsoleSystem.GBC, R.string.skin_gbc_atomic_purple),
+    GBC_BERRY("gbc_berry", ConsoleSystem.GBC, R.string.skin_gbc_berry),
+    GBC_TEAL("gbc_teal", ConsoleSystem.GBC, R.string.skin_gbc_teal),
+    GBC_KIWI("gbc_kiwi", ConsoleSystem.GBC, R.string.skin_gbc_kiwi),
+    GBC_DANDELION("gbc_dandelion", ConsoleSystem.GBC, R.string.skin_gbc_dandelion),
+    GBC_GRAPE("gbc_grape", ConsoleSystem.GBC, R.string.skin_gbc_grape),
+    GBC_MIDNIGHT_BLUE("gbc_midnight_blue", ConsoleSystem.GBC, R.string.skin_gbc_midnight_blue),
+    GBC_CLEAR_ICE("gbc_clear_ice", ConsoleSystem.GBC, R.string.skin_gbc_clear_ice),
+    GBC_CLEAR_GREEN("gbc_clear_green", ConsoleSystem.GBC, R.string.skin_gbc_clear_green),
+    GBC_PIKACHU("gbc_pikachu", ConsoleSystem.GBC, R.string.skin_gbc_pikachu),
+    GBC_GOLD_SILVER("gbc_gold_silver", ConsoleSystem.GBC, R.string.skin_gbc_gold_silver),
+    GBC_STORM_AURORA("gbc_storm_aurora", ConsoleSystem.GBC, R.string.skin_gbc_storm_aurora),
 
     // ==================== GAME BOY ADVANCE (16 authentic models: AGB + SP + Micro) ====================
-    GBA_INDIGO("gba_indigo", ConsoleSystem.GBA, "AGB-001 Индиго", "AGB-001 Indigo"),
-    GBA_GLACIER("gba_glacier", ConsoleSystem.GBA, "AGB-001 Ледник (PCB)", "AGB-001 Glacier"),
-    GBA_ARCTIC_WHITE("gba_arctic_white", ConsoleSystem.GBA, "AGB-001 Арктический белый", "AGB-001 Arctic White"),
-    GBA_SPICE_ORANGE("gba_spice_orange", ConsoleSystem.GBA, "AGB-001 Пряный оранжевый", "AGB-001 Spice Orange"),
-    GBA_FUCHSIA("gba_fuchsia", ConsoleSystem.GBA, "AGB-001 Фуксия (PCB)", "AGB-001 Fuchsia"),
-    GBA_MIDNIGHT_BLUE("gba_midnight_blue", ConsoleSystem.GBA, "AGB-001 Полуночный синий", "AGB-001 Midnight Blue"),
-    GBASP_COBALT("gbasp_cobalt", ConsoleSystem.GBA, "GBA SP Кобальтовый синий", "GBA SP Cobalt Blue"),
-    GBASP_ONYX("gbasp_onyx", ConsoleSystem.GBA, "GBA SP Черный оникс", "GBA SP Onyx Black"),
-    GBASP_PLATINUM("gbasp_platinum", ConsoleSystem.GBA, "GBA SP Платина", "GBA SP Platinum Silver"),
-    GBASP_FLAME_RED("gbasp_flame_red", ConsoleSystem.GBA, "GBA SP Огненный красный", "GBA SP Flame Red"),
-    GBASP_PEARL_BLUE("gbasp_pearl_blue", ConsoleSystem.GBA, "GBA SP Жемчужный AGS-101", "GBA SP Pearl Blue AGS-101"),
-    GBASP_NES_CLASSIC("gbasp_nes_classic", ConsoleSystem.GBA, "GBA SP NES Классик", "GBA SP NES Classic"),
-    GBASP_ZELDA_GOLD("gbasp_zelda_gold", ConsoleSystem.GBA, "GBA SP Zelda Triforce Gold", "GBA SP Zelda Triforce Gold"),
-    GBM_FAMICOM("gbm_famicom", ConsoleSystem.GBA, "GB Micro Famicom 20th", "GB Micro Famicom 20th"),
-    GBM_SILVER("gbm_silver", ConsoleSystem.GBA, "GB Micro Классик Серебро", "GB Micro Classic Silver"),
-    GBA_STORM_AURORA("gba_storm_aurora", ConsoleSystem.GBA, "STORM Aurora GBA", "STORM Aurora GBA");
+    GBA_INDIGO("gba_indigo", ConsoleSystem.GBA, R.string.skin_gba_indigo),
+    GBA_GLACIER("gba_glacier", ConsoleSystem.GBA, R.string.skin_gba_glacier),
+    GBA_ARCTIC_WHITE("gba_arctic_white", ConsoleSystem.GBA, R.string.skin_gba_arctic_white),
+    GBA_SPICE_ORANGE("gba_spice_orange", ConsoleSystem.GBA, R.string.skin_gba_spice_orange),
+    GBA_FUCHSIA("gba_fuchsia", ConsoleSystem.GBA, R.string.skin_gba_fuchsia),
+    GBA_MIDNIGHT_BLUE("gba_midnight_blue", ConsoleSystem.GBA, R.string.skin_gba_midnight_blue),
+    GBASP_COBALT("gbasp_cobalt", ConsoleSystem.GBA, R.string.skin_gbasp_cobalt),
+    GBASP_ONYX("gbasp_onyx", ConsoleSystem.GBA, R.string.skin_gbasp_onyx),
+    GBASP_PLATINUM("gbasp_platinum", ConsoleSystem.GBA, R.string.skin_gbasp_platinum),
+    GBASP_FLAME_RED("gbasp_flame_red", ConsoleSystem.GBA, R.string.skin_gbasp_flame_red),
+    GBASP_PEARL_BLUE("gbasp_pearl_blue", ConsoleSystem.GBA, R.string.skin_gbasp_pearl_blue),
+    GBASP_NES_CLASSIC("gbasp_nes_classic", ConsoleSystem.GBA, R.string.skin_gbasp_nes_classic),
+    GBASP_ZELDA_GOLD("gbasp_zelda_gold", ConsoleSystem.GBA, R.string.skin_gbasp_zelda_gold),
+    GBM_FAMICOM("gbm_famicom", ConsoleSystem.GBA, R.string.skin_gbm_famicom),
+    GBM_SILVER("gbm_silver", ConsoleSystem.GBA, R.string.skin_gbm_silver),
+    GBA_STORM_AURORA("gba_storm_aurora", ConsoleSystem.GBA, R.string.skin_gba_storm_aurora);
 
-    fun localizedLabel(context: android.content.Context): String = when {
-        this == NONE -> context.getString(com.stormgbca.emulator.R.string.skin_none)
-        java.util.Locale.getDefault().language.equals("ru", ignoreCase = true) -> labelRu
-        else -> labelEn
-    }
+    fun localizedLabel(@Suppress("UNUSED_PARAMETER") context: Context): String =
+        StormGbcaApplication.appString(labelRes)
+
+    @Composable
+    fun localizedLabel(): String = stringResource(labelRes)
 
     companion object {
         fun forSystem(system: ConsoleSystem): List<GbcaSkinId> =

@@ -307,12 +307,16 @@ fun RomGridCard(
         RomModTagExtractor.primaryModTag(rom)
     }
     val showLegacyRus = isTranslated && modLabel == null
-    val hwTags = remember(rom.hwFlags) {
+    val rtcLabel = stringResource(R.string.hw_rtc)
+    val rumbleLabel = stringResource(R.string.hw_rumble)
+    val solarLabel = stringResource(R.string.hw_solar)
+    val gyroLabel = stringResource(R.string.hw_gyro)
+    val hwTags = remember(rom.hwFlags, rtcLabel, rumbleLabel, solarLabel, gyroLabel) {
         buildList {
-            if (rom.hasRtc) add("RTC")
-            if (rom.hasRumble) add("RUMBLE")
-            if (rom.hasSolar) add("SOLAR")
-            if (rom.hasGyro || rom.hasTilt) add("GYRO")
+            if (rom.hasRtc) add(rtcLabel)
+            if (rom.hasRumble) add(rumbleLabel)
+            if (rom.hasSolar) add(solarLabel)
+            if (rom.hasGyro || rom.hasTilt) add(gyroLabel)
         }
     }
 
@@ -644,12 +648,16 @@ fun RomListRow(
     val modLabel = remember(rom.fileName, rom.displayTitle, rom.internalTitle) {
         RomModTagExtractor.primaryModTag(rom)
     }
-    val hwTags = remember(rom.hwFlags) {
+    val rtcLabel = stringResource(R.string.hw_rtc)
+    val rumbleLabel = stringResource(R.string.hw_rumble)
+    val solarLabel = stringResource(R.string.hw_solar)
+    val gyroLabel = stringResource(R.string.hw_gyro)
+    val hwTags = remember(rom.hwFlags, rtcLabel, rumbleLabel, solarLabel, gyroLabel) {
         buildList {
-            if (rom.hasRtc) add("RTC")
-            if (rom.hasRumble) add("RUMBLE")
-            if (rom.hasSolar) add("SOLAR")
-            if (rom.hasGyro || rom.hasTilt) add("GYRO")
+            if (rom.hasRtc) add(rtcLabel)
+            if (rom.hasRumble) add(rumbleLabel)
+            if (rom.hasSolar) add(solarLabel)
+            if (rom.hasGyro || rom.hasTilt) add(gyroLabel)
         }
     }
 

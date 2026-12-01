@@ -666,7 +666,7 @@ private fun GpuTelemetryHeader(
 
     val vkVerText = if (tel.vulkanSupported) {
         val ver = tel.vulkanDeviceApi.ifBlank { tel.vulkanInstanceApi }.ifBlank { "1.1" }
-        "Vulkan API: $ver"
+        stringResource(R.string.vk_api_fmt, ver)
     } else {
         stringResource(R.string.vid_vk_not_supported)
     }
@@ -690,7 +690,7 @@ private fun GpuTelemetryHeader(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = profile.gpuDescription.ifBlank { profile.vendorFamily.displayName },
+                    text = profile.gpuDescription.ifBlank { profile.vendorFamily.localizedName() },
                     color = colors.text,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
@@ -824,14 +824,16 @@ private fun ActiveDriverDownloadBanner(
     onCancel: () -> Unit,
 ) {
     val colors = watermelon
+    val mbUnit = stringResource(R.string.update_dialog_unit_mb)
     val sizeText = when {
         state.totalBytes > 0L -> String.format(
-            Locale.US,
-            "%.1f / %.1f MB",
+            Locale.getDefault(),
+            "%.1f / %.1f %s",
             state.bytesRead / (1024.0 * 1024.0),
             state.totalBytes / (1024.0 * 1024.0),
+            mbUnit,
         )
-        state.bytesRead > 0L -> String.format(Locale.US, "%.1f MB", state.bytesRead / (1024.0 * 1024.0))
+        state.bytesRead > 0L -> stringResource(R.string.update_dialog_size_mb_fmt, state.bytesRead / (1024.0 * 1024.0))
         else -> "..."
     }
     Surface(
@@ -1095,7 +1097,7 @@ private fun Malisx2CompatibilityCard(profile: GpuDeviceProfile) {
                 Icon(Icons.Filled.Bolt, contentDescription = null, tint = colors.green, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = stringResource(R.string.vk_mgr_malisx2_title, profile.maliArchFamily.displayName),
+                    text = stringResource(R.string.vk_mgr_malisx2_title, profile.maliArchFamily.localizedName()),
                     color = colors.text,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
@@ -1118,7 +1120,7 @@ private fun NonAdrenoCompatibilityCard(
     showEmptyReposNotice: Boolean = false,
 ) {
     val colors = watermelon
-    val gpuLabel = profile.gpuDescription.ifBlank { profile.vendorFamily.displayName }
+    val gpuLabel = profile.gpuDescription.ifBlank { profile.vendorFamily.localizedName() }
     val baseDescription = if (profile.vendorFamily == GpuVendorFamily.ARM_MALI) {
         stringResource(R.string.vk_mgr_non_adreno_mali_desc)
     } else {
@@ -1136,7 +1138,7 @@ private fun NonAdrenoCompatibilityCard(
                 Icon(Icons.Filled.Info, contentDescription = null, tint = WatermelonColors.gold, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = stringResource(R.string.vk_mgr_non_adreno_title_fmt, profile.vendorFamily.displayName),
+                    text = stringResource(R.string.vk_mgr_non_adreno_title_fmt, profile.vendorFamily.localizedName()),
                     color = colors.text,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
@@ -1684,7 +1686,7 @@ private fun RepoGroupCard(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(asset.name, color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                                         if (asset.sizeBytes > 0L) {
-                                            Text(String.format(Locale.US, "%.1f MB", asset.sizeBytes / (1024.0 * 1024.0)), color = colors.text3, fontSize = 11.sp)
+                                            Text(stringResource(R.string.update_dialog_size_mb_fmt, asset.sizeBytes / (1024.0 * 1024.0)), color = colors.text3, fontSize = 11.sp)
                                         }
                                     }
                                     Spacer(Modifier.width(8.dp))
@@ -1741,6 +1743,6 @@ private fun mapDriverErrorMessage(context: android.content.Context, t: Throwable
         VulkanDriverManager.DriverException.Reason.Cancelled ->
             context.getString(R.string.cancel)
         null ->
-            context.getString(R.string.vk_mgr_err_download_fmt, t.localizedMessage ?: t.message ?: "Error")
+            context.getString(R.string.vk_mgr_err_download_fmt, t.localizedMessage ?: t.message ?: context.getString(R.string.err_generic))
     }
 }

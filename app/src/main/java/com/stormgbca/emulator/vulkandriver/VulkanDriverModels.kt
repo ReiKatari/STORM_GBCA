@@ -1,5 +1,10 @@
 package com.stormgbca.emulator.vulkandriver
 
+import android.content.Context
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.stormgbca.emulator.R
 import kotlinx.serialization.Serializable
 
 enum class DriverRepoCategory {
@@ -10,12 +15,22 @@ enum class DriverRepoCategory {
     ADRENO_710,
 }
 
-enum class GpuVendorFamily(val displayName: String) {
+enum class GpuVendorFamily(
+    val displayName: String,
+    @StringRes val displayNameRes: Int = 0,
+) {
     ADRENO("Qualcomm Adreno"),
     ARM_MALI("ARM Mali / Immortalis"),
     SAMSUNG_XCLIPSE("Samsung Xclipse (RDNA)"),
     POWERVR("Imagination PowerVR"),
-    OTHER("Other / Unknown GPU"),
+    OTHER("Other / Unknown GPU", R.string.vk_vendor_other);
+
+    fun localizedName(context: Context): String =
+        if (displayNameRes != 0) context.getString(displayNameRes) else displayName
+
+    @Composable
+    fun localizedName(): String =
+        if (displayNameRes != 0) stringResource(displayNameRes) else displayName
 }
 
 enum class AdrenoSubFamily {
@@ -28,16 +43,26 @@ enum class AdrenoSubFamily {
     NON_ADRENO,
 }
 
-enum class MaliArchFamily(val displayName: String) {
+enum class MaliArchFamily(
+    val displayName: String,
+    @StringRes val displayNameRes: Int = 0,
+) {
     V7_BIFROST("Arm Mali Bifrost v7 (G31/G51/G52/G76)"),
     V9_VALHALL("Arm Mali Valhall v9 (G57/G68/G77/G78)"),
     V10_VALHALL("Arm Mali Valhall v10 (G310/G510/G610/G710)"),
     V11_VALHALL("Arm Mali Valhall v11 (G615/G715)"),
     V12_FIFTH_GEN("Arm Mali 5th Gen v12 (G620/G720)"),
-    UNSUPPORTED_MIDGARD_OR_V6("Unsupported Mali Midgard / Bifrost v6"),
-    UNSUPPORTED_V13_PLUS("Unsupported Mali 5th Gen v13+"),
-    UNKNOWN_MALI("Unknown Arm Mali GPU"),
-    NON_MALI("Non-Mali GPU");
+    UNSUPPORTED_MIDGARD_OR_V6("Unsupported Mali Midgard / Bifrost v6", R.string.vk_mali_unsupported_midgard),
+    UNSUPPORTED_V13_PLUS("Unsupported Mali 5th Gen v13+", R.string.vk_mali_unsupported_v13),
+    UNKNOWN_MALI("Unknown Arm Mali GPU", R.string.vk_mali_unknown),
+    NON_MALI("Non-Mali GPU", R.string.vk_mali_non_mali);
+
+    fun localizedName(context: Context): String =
+        if (displayNameRes != 0) context.getString(displayNameRes) else displayName
+
+    @Composable
+    fun localizedName(): String =
+        if (displayNameRes != 0) stringResource(displayNameRes) else displayName
 
     fun isSupportedByMalisx2(): Boolean = when (this) {
         V7_BIFROST,

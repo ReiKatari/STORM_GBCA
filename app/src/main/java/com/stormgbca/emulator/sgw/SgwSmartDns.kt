@@ -1,5 +1,7 @@
 package com.stormgbca.emulator.sgw
 
+import com.stormgbca.emulator.R
+import com.stormgbca.emulator.StormGbcaApplication
 import kotlinx.coroutines.CancellationException
 import okhttp3.Dns
 import okhttp3.OkHttpClient
@@ -68,7 +70,7 @@ object SgwSmartDns : Dns {
         if (isSgwHost(hostname)) {
             return listOf(InetAddress.getByName(SGW_FALLBACK_IP))
         }
-        throw UnknownHostException("Unable to resolve host: $hostname")
+        throw UnknownHostException(StormGbcaApplication.appString(R.string.err_dns_resolve_fmt, hostname))
     }
 
     fun createHttpClient(): OkHttpClient {

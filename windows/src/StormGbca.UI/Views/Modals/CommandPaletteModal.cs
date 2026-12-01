@@ -6,10 +6,12 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Storm.AuroraFluid.Kit.Controls;
 using Storm.AuroraFluid.Kit.Icons;
 using Storm.AuroraFluid.Kit.Services;
 using Storm.AuroraFluid.Kit.Themes;
+using StormGbca.Core.Localization;
 using StormGbca.UI.Common;
 
 namespace StormGbca.UI.Views.Modals;
@@ -35,8 +37,8 @@ public class CommandPaletteModal : AuroraGlassCard
         var mainGrid = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), RowSpacing = 10 };
         _searchBox = new AuroraSearchBox
         {
-            PlaceholderText = "Введите команду или название игры...",
-            HotkeyHint = "ESC для закрытия",
+            PlaceholderText = GbcaLoc.T("CmdSearchHint"),
+            HotkeyHint = GbcaLoc.T("CmdEscHint"),
             Height = 40
         };
         _searchBox.TextChanged += (_, _) => FilterActions(_searchBox.Text ?? string.Empty);
@@ -50,33 +52,41 @@ public class CommandPaletteModal : AuroraGlassCard
         Content = mainGrid;
 
         RegisterActions();
+        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() =>
+        {
+            _searchBox.PlaceholderText = GbcaLoc.T("CmdSearchHint");
+            _searchBox.HotkeyHint = GbcaLoc.T("CmdEscHint");
+            RegisterActions();
+            FilterActions(_searchBox.Text ?? string.Empty);
+        });
         StormThemeBrushes.BindTheme(this, () => FilterActions(_searchBox.Text ?? string.Empty));
         FilterActions(string.Empty);
     }
 
     private void RegisterActions()
     {
-        _actions.Add((AuroraIconKind.PlayPrism, "Запустить выбранную игру", "Немедленный запуск активного картриджа GB/GBC/GBA", () =>
+        _actions.Clear();
+        _actions.Add((AuroraIconKind.PlayPrism, GbcaLoc.T("CmdLaunchTitle"), GbcaLoc.T("CmdLaunchSub"), () =>
         {
             CloseRequested?.Invoke();
             StormGbcaUiState.Instance.StartEmulation();
         }));
-        _actions.Add((AuroraIconKind.ShaderPrism, "Корпусы 3D и оверлеи", "Независимый выбор 3D-скинов и кнопок для GB, GBC и GBA", () =>
+        _actions.Add((AuroraIconKind.ShaderPrism, GbcaLoc.T("CmdSkinsTitle"), GbcaLoc.T("CmdSkinsSub"), () =>
         {
             CloseRequested?.Invoke();
             StormGbcaUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays);
         }));
-        _actions.Add((AuroraIconKind.SettingsCore, "Открыть настройки", "Ядра mGBA/SameBoy, видеофильтры, аудиомикшер и ввод", () =>
+        _actions.Add((AuroraIconKind.SettingsCore, GbcaLoc.T("CmdSettingsTitle"), GbcaLoc.T("CmdSettingsSub"), () =>
         {
             CloseRequested?.Invoke();
             StormGbcaUiState.Instance.SetNavSection(NavSectionKind.Settings);
         }));
-        _actions.Add((AuroraIconKind.FolderVault, "Пересканировать папки игр", "Поиск файлов .gb, .gbc, .gba, .sgb, .zip, .7z", async () =>
+        _actions.Add((AuroraIconKind.FolderVault, GbcaLoc.T("CmdRescanTitle"), GbcaLoc.T("CmdRescanSub"), async () =>
         {
             CloseRequested?.Invoke();
             await StormGbcaUiState.Instance.Library.ScanDirectoriesAsync(StormGbcaUiState.Instance.Settings.RomDirectories);
         }));
-        _actions.Add((AuroraIconKind.UpdateRocket, "Проверить обновления", "Двухзеркальная проверка GitHub и STORM GAMES WORLD", () =>
+        _actions.Add((AuroraIconKind.UpdateRocket, GbcaLoc.T("CmdCheckUpdatesTitle"), GbcaLoc.T("CmdCheckUpdatesSub"), () =>
         {
             CloseRequested?.Invoke();
             StormGbcaUiState.Instance.RequestUpdateCheck(true);

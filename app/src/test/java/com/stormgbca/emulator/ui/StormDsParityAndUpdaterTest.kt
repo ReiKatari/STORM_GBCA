@@ -81,7 +81,7 @@ class StormDsParityAndUpdaterTest {
         val valueDirs = resRoot.listFiles { f -> f.isDirectory && f.name.startsWith("values") }
             ?.sortedBy { it.name }
             ?: emptyList()
-        assertEquals("Expected 10 Android locale values directories", 10, valueDirs.size)
+        assertEquals("Expected 11 Android locale values directories", 11, valueDirs.size)
 
         valueDirs.forEach { dir ->
             val xml = File(dir, "strings.xml").readText(Charsets.UTF_8)

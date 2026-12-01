@@ -663,7 +663,7 @@ private fun LayoutEditorScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Filled.CenterFocusStrong, contentDescription = null, tint = colors.green, modifier = Modifier.size(13.dp))
                                 Spacer(Modifier.width(3.dp))
-                                Text("X=50%", color = colors.text, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.layout_center_x), color = colors.text, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }

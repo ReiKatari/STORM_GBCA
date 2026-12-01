@@ -1,11 +1,16 @@
 package com.stormgbca.emulator.ui.emulator.overlay
 
+import android.content.Context
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import com.stormgbca.emulator.R
+import com.stormgbca.emulator.StormGbcaApplication
 
 data class GbcaButtonStyle(
     val key: String,
-    val labelRu: String,
-    val labelEn: String,
+    @StringRes val labelRes: Int,
     val dpadBgTop: Color,
     val dpadBgBottom: Color,
     val dpadBorder: Color,
@@ -19,16 +24,18 @@ data class GbcaButtonStyle(
     val labelColor: Color,
     val glow: Color,
 ) {
-    fun localizedLabel(): String =
-        if (java.util.Locale.getDefault().language.equals("ru", ignoreCase = true)) labelRu else labelEn
+    fun localizedLabel(@Suppress("UNUSED_PARAMETER") context: Context): String =
+        StormGbcaApplication.appString(labelRes)
+
+    @Composable
+    fun localizedLabel(): String = stringResource(labelRes)
 }
 
 object ButtonThemeManager {
     val STYLES: List<GbcaButtonStyle> = listOf(
         GbcaButtonStyle(
             key = "dmg_magenta",
-            labelRu = "DMG Маджента",
-            labelEn = "DMG Magenta",
+            labelRes = R.string.btn_style_dmg_magenta,
             dpadBgTop = Color(0xFF33363E), dpadBgBottom = Color(0xFF1A1C22), dpadBorder = Color(0xFF6B7280),
             btnATop = Color(0xFF9D174D), btnABottom = Color(0xFF500724),
             btnBTop = Color(0xFF9D174D), btnBBottom = Color(0xFF500724),
@@ -37,8 +44,7 @@ object ButtonThemeManager {
         ),
         GbcaButtonStyle(
             key = "gbc_atomic_purple",
-            labelRu = "GBC Атомный фиолет",
-            labelEn = "GBC Atomic Purple",
+            labelRes = R.string.btn_style_gbc_atomic,
             dpadBgTop = Color(0xFF4C1D95), dpadBgBottom = Color(0xFF2E1065), dpadBorder = Color(0xFFA78BFA),
             btnATop = Color(0xFF6D28D9), btnABottom = Color(0xFF3B0764),
             btnBTop = Color(0xFF6D28D9), btnBBottom = Color(0xFF3B0764),
@@ -47,8 +53,7 @@ object ButtonThemeManager {
         ),
         GbcaButtonStyle(
             key = "gba_indigo",
-            labelRu = "GBA Индиго",
-            labelEn = "GBA Indigo",
+            labelRes = R.string.btn_style_gba_indigo,
             dpadBgTop = Color(0xFF94A3B8), dpadBgBottom = Color(0xFF475569), dpadBorder = Color(0xFFCBD5E1),
             btnATop = Color(0xFF6366F1), btnABottom = Color(0xFF312E81),
             btnBTop = Color(0xFF6366F1), btnBBottom = Color(0xFF312E81),
@@ -57,8 +62,7 @@ object ButtonThemeManager {
         ),
         GbcaButtonStyle(
             key = "gba_glacier",
-            labelRu = "GBA Ледник",
-            labelEn = "GBA Glacier",
+            labelRes = R.string.btn_style_gba_glacier,
             dpadBgTop = Color(0xFF60A5FA), dpadBgBottom = Color(0xFF1E3A8A), dpadBorder = Color(0xFFBFDBFE),
             btnATop = Color(0xFF93C5FD), btnABottom = Color(0xFF2563EB),
             btnBTop = Color(0xFF93C5FD), btnBBottom = Color(0xFF2563EB),
@@ -67,8 +71,7 @@ object ButtonThemeManager {
         ),
         GbcaButtonStyle(
             key = "gbasp_cobalt",
-            labelRu = "GBA SP Кобальт",
-            labelEn = "GBA SP Cobalt",
+            labelRes = R.string.btn_style_gbasp_cobalt,
             dpadBgTop = Color(0xFF1E3A8A), dpadBgBottom = Color(0xFF0F172A), dpadBorder = Color(0xFF3B82F6),
             btnATop = Color(0xFF2563EB), btnABottom = Color(0xFF1E3A8A),
             btnBTop = Color(0xFF2563EB), btnBBottom = Color(0xFF1E3A8A),
@@ -77,8 +80,7 @@ object ButtonThemeManager {
         ),
         GbcaButtonStyle(
             key = "gbm_famicom",
-            labelRu = "Micro Famicom",
-            labelEn = "Micro Famicom",
+            labelRes = R.string.btn_style_micro_famicom,
             dpadBgTop = Color(0xFF991B1B), dpadBgBottom = Color(0xFF450A0A), dpadBorder = Color(0xFFFACC15),
             btnATop = Color(0xFFDC2626), btnABottom = Color(0xFF7F1D1D),
             btnBTop = Color(0xFFDC2626), btnBBottom = Color(0xFF7F1D1D),
@@ -87,8 +89,7 @@ object ButtonThemeManager {
         ),
         GbcaButtonStyle(
             key = "storm_neon",
-            labelRu = "STORM Неон",
-            labelEn = "STORM Neon",
+            labelRes = R.string.btn_style_storm_neon,
             dpadBgTop = Color(0xFF151E2E), dpadBgBottom = Color(0xFF090D16), dpadBorder = Color(0xFF00E5FF),
             btnATop = Color(0xFF00E5FF), btnABottom = Color(0xFF0284C7),
             btnBTop = Color(0xFFA855F7), btnBBottom = Color(0xFF6B21A8),
@@ -97,8 +98,7 @@ object ButtonThemeManager {
         ),
         GbcaButtonStyle(
             key = "matte_dark",
-            labelRu = "Матовый тёмный",
-            labelEn = "Matte Dark",
+            labelRes = R.string.btn_style_matte_dark,
             dpadBgTop = Color(0xFF27272A), dpadBgBottom = Color(0xFF18181B), dpadBorder = Color(0xFF52525B),
             btnATop = Color(0xFF3F3F46), btnABottom = Color(0xFF18181B),
             btnBTop = Color(0xFF3F3F46), btnBBottom = Color(0xFF18181B),
@@ -107,8 +107,7 @@ object ButtonThemeManager {
         ),
         GbcaButtonStyle(
             key = "crystal_glass",
-            labelRu = "Хрустальное стекло",
-            labelEn = "Crystal Glass",
+            labelRes = R.string.btn_style_crystal_glass,
             dpadBgTop = Color(0x99334155), dpadBgBottom = Color(0x660F172A), dpadBorder = Color(0xCCBAE6FD),
             btnATop = Color(0xAA7DD3FC), btnABottom = Color(0x880284C7),
             btnBTop = Color(0xAA7DD3FC), btnBBottom = Color(0x880284C7),
@@ -117,8 +116,7 @@ object ButtonThemeManager {
         ),
         GbcaButtonStyle(
             key = "cyberpunk",
-            labelRu = "Киберпанк",
-            labelEn = "Cyberpunk",
+            labelRes = R.string.btn_style_cyberpunk,
             dpadBgTop = Color(0xFF2E1065), dpadBgBottom = Color(0xFF090612), dpadBorder = Color(0xFFFF007F),
             btnATop = Color(0xFFFF007F), btnABottom = Color(0xFF881337),
             btnBTop = Color(0xFF22D3EE), btnBBottom = Color(0xFF0E7490),
@@ -127,8 +125,7 @@ object ButtonThemeManager {
         ),
         GbcaButtonStyle(
             key = "sakura",
-            labelRu = "Сакура",
-            labelEn = "Sakura",
+            labelRes = R.string.btn_style_sakura,
             dpadBgTop = Color(0xFFFBCFE8), dpadBgBottom = Color(0xFFEC4899), dpadBorder = Color(0xFFBE123C),
             btnATop = Color(0xFFFB7185), btnABottom = Color(0xFFBE123C),
             btnBTop = Color(0xFFF472B6), btnBBottom = Color(0xFF9D174D),
@@ -137,8 +134,7 @@ object ButtonThemeManager {
         ),
         GbcaButtonStyle(
             key = "solar",
-            labelRu = "Солнечный янтарь",
-            labelEn = "Solar Amber",
+            labelRes = R.string.btn_style_solar_amber,
             dpadBgTop = Color(0xFF451A03), dpadBgBottom = Color(0xFF1C0A00), dpadBorder = Color(0xFFF59E0B),
             btnATop = Color(0xFFFBBF24), btnABottom = Color(0xFFB45309),
             btnBTop = Color(0xFFFB923C), btnBBottom = Color(0xFFC2410C),
@@ -147,8 +143,7 @@ object ButtonThemeManager {
         ),
         GbcaButtonStyle(
             key = "matrix",
-            labelRu = "Матрица",
-            labelEn = "Matrix",
+            labelRes = R.string.btn_style_matrix,
             dpadBgTop = Color(0xFF064E3B), dpadBgBottom = Color(0xFF022C22), dpadBorder = Color(0xFF00FF66),
             btnATop = Color(0xFF10B981), btnABottom = Color(0xFF064E3B),
             btnBTop = Color(0xFF34D399), btnBBottom = Color(0xFF047857),
@@ -157,8 +152,7 @@ object ButtonThemeManager {
         ),
         GbcaButtonStyle(
             key = "aurora_glass",
-            labelRu = "Аврора Стекло",
-            labelEn = "Aurora Glass",
+            labelRes = R.string.btn_style_aurora_glass,
             dpadBgTop = Color(0xAA0F172A), dpadBgBottom = Color(0x881E1B4B), dpadBorder = Color(0xFF2DD4BF),
             btnATop = Color(0xCC2DD4BF), btnABottom = Color(0xAA0D9488),
             btnBTop = Color(0xCCA855F7), btnBBottom = Color(0xAA6D28D9),

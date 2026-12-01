@@ -9,6 +9,7 @@ using StormGbca.Core.Audio;
 using StormGbca.Core.Configuration;
 using StormGbca.Core.Input;
 using StormGbca.Core.Library;
+using StormGbca.Core.Localization;
 using StormGbca.Core.Native;
 using StormGbca.Core.Paths;
 using StormGbca.Core.Subsystems;
@@ -433,7 +434,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
             _measuredProgress.Clear();
             _primedAchievements.Clear();
         }
-        StatusMessage?.Invoke("Консоль перезапущена");
+        StatusMessage?.Invoke(GbcaLoc.T("CoreConsoleReset"));
     }
 
     public void SetKeyboardMask(uint mask) => _keyboardMask = mask;
@@ -443,7 +444,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
     {
         if (_hardcoreMode && enabled && multiplier < 1.0f)
         {
-            StatusMessage?.Invoke("Замедление времени отключено в режиме Hardcore RetroAchievements");
+            StatusMessage?.Invoke(GbcaLoc.T("CoreSlowdownHardcoreBlocked"));
             multiplier = 1.0f;
             enabled = false;
         }
@@ -464,7 +465,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
     {
         if (_hardcoreMode)
         {
-            StatusMessage?.Invoke("Покадровый шаг отключен в режиме Hardcore RetroAchievements");
+            StatusMessage?.Invoke(GbcaLoc.T("CoreStepHardcoreBlocked"));
             return false;
         }
         lock (_coreLock)
@@ -508,7 +509,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
     {
         if (_hardcoreMode)
         {
-            StatusMessage?.Invoke("Применение мягких патчей во время игры отключено в режиме Hardcore");
+            StatusMessage?.Invoke(GbcaLoc.T("CorePatchHardcoreBlocked"));
             return false;
         }
         if (string.IsNullOrWhiteSpace(patchPath) || !File.Exists(patchPath)) return false;
@@ -519,7 +520,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
             if (rc == 0)
             {
                 RefreshVideoInfoLocked();
-                StatusMessage?.Invoke($"Применен патч: {Path.GetFileName(patchPath)}");
+                StatusMessage?.Invoke(GbcaLoc.Format("CorePatchAppliedFmt", Path.GetFileName(patchPath)));
                 return true;
             }
             return false;
@@ -565,7 +566,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
         {
             try { File.WriteAllBytes(path + ".raprog", raProg); } catch { }
         }
-        if (ok) StatusMessage?.Invoke($"Состояние сохранено в слот {slot + 1}");
+        if (ok) StatusMessage?.Invoke(GbcaLoc.Format("CoreStateSavedFmt", slot + 1));
         return ok;
     }
 
@@ -573,7 +574,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
     {
         if (_hardcoreMode)
         {
-            StatusMessage?.Invoke("Загрузка состояний отключена в режиме Hardcore RetroAchievements");
+            StatusMessage?.Invoke(GbcaLoc.T("CoreLoadHardcoreBlocked"));
             return false;
         }
         if (slot < 0 || slot >= SavestateSlotCount || string.IsNullOrWhiteSpace(_activeRomKey)) return false;
@@ -596,7 +597,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
                     catch { }
                 }
                 CopyFrameLocked();
-                StatusMessage?.Invoke($"Состояние загружено из слота {slot + 1}");
+                StatusMessage?.Invoke(GbcaLoc.Format("CoreStateLoadedFmt", slot + 1));
             }
             return ok;
         }
@@ -606,7 +607,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
     {
         if (_hardcoreMode)
         {
-            StatusMessage?.Invoke("Перемотка времени отключена в режиме Hardcore RetroAchievements");
+            StatusMessage?.Invoke(GbcaLoc.T("CoreRewindHardcoreBlocked"));
             return false;
         }
         lock (_coreLock)
@@ -818,7 +819,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
     {
         if (_hardcoreMode && mode != StormLinkMode.None && mode != StormLinkMode.GbPrinter)
         {
-            StatusMessage?.Invoke("Сетевая игра, Link Cable и Dolphin JoyBus отключены в режиме Hardcore RetroAchievements");
+            StatusMessage?.Invoke(GbcaLoc.T("CoreLinkHardcoreBlocked"));
             return false;
         }
 
@@ -828,7 +829,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
             int targetPort = port is > 0 and < 65535 ? port : (mode == StormLinkMode.DolphinJoyBus ? 54970 : 54320);
             if (!ProbeTcpEndpoint(targetIp, targetPort, 450))
             {
-                StatusMessage?.Invoke($"Link timeout: {targetIp}:{targetPort}");
+                StatusMessage?.Invoke(GbcaLoc.Format("CoreLinkTimeoutFmt", targetIp, targetPort));
                 return false;
             }
         }
@@ -855,10 +856,10 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
                         _raService?.SetActiveCore(_activeCoreName);
                     }
                 }
-                StatusMessage?.Invoke($"Link active: {mode}");
+                StatusMessage?.Invoke(GbcaLoc.Format("CoreLinkActiveFmt", mode));
                 return true;
             }
-            StatusMessage?.Invoke($"Link error ({rc}): {mode}");
+            StatusMessage?.Invoke(GbcaLoc.Format("CoreLinkErrorFmt", rc, mode));
             return false;
         }
     }
@@ -891,7 +892,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
                 NativeCoreBindings.storm_gbca_link_stop(_ctx);
             }
         }
-        StatusMessage?.Invoke("Link disconnected");
+        StatusMessage?.Invoke(GbcaLoc.T("CoreLinkDisconnected"));
     }
 
     public GbcaLinkStatusInfo GetLinkStatus()
@@ -900,7 +901,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
         {
             if (_ctx == nint.Zero || !NativeCoreBindings.IsAvailable)
             {
-                return new GbcaLinkStatusInfo(StormLinkMode.None, false, 0, 0, 0, 0, "", "", "Disconnected");
+                return new GbcaLinkStatusInfo(StormLinkMode.None, false, 0, 0, 0, 0, "", "", GbcaLoc.T("MpDisconnected"));
             }
             StormGbcaLinkStatus st = default;
             if (NativeCoreBindings.storm_gbca_link_get_status(_ctx, &st) == 0)
@@ -916,7 +917,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
                     st.GetPeerInfo(),
                     st.GetStatusText());
             }
-            return new GbcaLinkStatusInfo(StormLinkMode.None, false, 0, 0, 0, 0, "", "", "Disconnected");
+            return new GbcaLinkStatusInfo(StormLinkMode.None, false, 0, 0, 0, 0, "", "", GbcaLoc.T("MpDisconnected"));
         }
     }
 
@@ -961,7 +962,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
                     Directory.CreateDirectory(dir);
                     string file = Path.Combine(dir, $"gb_printer_{DateTime.Now:yyyyMMdd_HHmmss_fff}.png");
                     WriteRgbaPng(file, _printerBuf, w, h);
-                    StatusMessage?.Invoke($"Game Boy Printer PNG: {Path.GetFileName(file)}");
+                    StatusMessage?.Invoke(GbcaLoc.Format("CorePrinterSavedFmt", Path.GetFileName(file)));
                 }
                 catch { }
             }
@@ -1064,7 +1065,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
     {
         if (_hardcoreMode)
         {
-            StatusMessage?.Invoke("Поиск в памяти (RAM Finder) отключен в режиме Hardcore RetroAchievements");
+            StatusMessage?.Invoke(GbcaLoc.T("CoreRamHardcoreBlocked"));
             return 0;
         }
         lock (_coreLock)
@@ -1102,7 +1103,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
     {
         if (_hardcoreMode)
         {
-            StatusMessage?.Invoke("Запись в память отключена в режиме Hardcore RetroAchievements");
+            StatusMessage?.Invoke(GbcaLoc.T("CoreWriteRamHardcoreBlocked"));
             return false;
         }
         lock (_coreLock)
@@ -1170,7 +1171,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
                 {
                     _ = ActivateRaSessionAsync(_activeRaSession, _activeGameHash);
                 }
-                StatusMessage?.Invoke("Hardcore активирован: консоль перезапущена, читы и загрузка состояний отключены");
+                StatusMessage?.Invoke(GbcaLoc.T("CoreHardcoreActivated"));
             }
         }
         else
@@ -1190,7 +1191,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
             }
             if (wasHardcore && _isRunning)
             {
-                StatusMessage?.Invoke("Переключено в режим Casual (без сброса эмуляции)");
+                StatusMessage?.Invoke(GbcaLoc.T("CoreSwitchedCasual"));
             }
         }
     }
@@ -1305,7 +1306,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
                 case StormRaEventType.AchTriggered:
                 {
                     var ach = session?.Achievements.FirstOrDefault(a => a.Id == (int)ev.id)
-                        ?? new RaAchievementInfo((int)ev.id, $"Achievement #{ev.id}", string.Empty, 0, string.Empty, string.Empty, false, false);
+                        ?? new RaAchievementInfo((int)ev.id, GbcaLoc.Format("CoreAchFallbackFmt", ev.id), string.Empty, 0, string.Empty, string.Empty, false, false);
                     bool hc = _hardcoreMode;
                     if (hc && ach.Flags != 3 && ach.Flags != 0) break;
                     bool alreadyEarned = hc ? ach.UnlockedHardcore : (ach.Unlocked || ach.UnlockedHardcore);
@@ -1323,7 +1324,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
                 }
                 case StormRaEventType.AchPrimed:
                 {
-                    string title = session?.Achievements.FirstOrDefault(a => a.Id == (int)ev.id)?.Title ?? $"Challenge #{ev.id}";
+                    string title = session?.Achievements.FirstOrDefault(a => a.Id == (int)ev.id)?.Title ?? GbcaLoc.Format("CoreChallengeFallbackFmt", ev.id);
                     lock (_raStateLock) _primedAchievements.Add(ev.id);
                     RaChallengePrimedChanged?.Invoke(ev.id, title, true);
                     break;
@@ -1331,14 +1332,14 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
                 case StormRaEventType.AchUnprimed:
                 case StormRaEventType.AchReset:
                 {
-                    string title = session?.Achievements.FirstOrDefault(a => a.Id == (int)ev.id)?.Title ?? $"Challenge #{ev.id}";
+                    string title = session?.Achievements.FirstOrDefault(a => a.Id == (int)ev.id)?.Title ?? GbcaLoc.Format("CoreChallengeFallbackFmt", ev.id);
                     lock (_raStateLock) _primedAchievements.Remove(ev.id);
                     RaChallengePrimedChanged?.Invoke(ev.id, title, false);
                     break;
                 }
                 case StormRaEventType.AchMeasured:
                 {
-                    string title = session?.Achievements.FirstOrDefault(a => a.Id == (int)ev.id)?.Title ?? $"Achievement #{ev.id}";
+                    string title = session?.Achievements.FirstOrDefault(a => a.Id == (int)ev.id)?.Title ?? GbcaLoc.Format("CoreAchFallbackFmt", ev.id);
                     lock (_raStateLock)
                     {
                         _measuredProgress[ev.id] = (ev.value, ev.target, fmt);
@@ -1351,7 +1352,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
                 case StormRaEventType.LboardCanceled:
                 case StormRaEventType.LboardTriggered:
                 {
-                    string title = session?.Leaderboards.FirstOrDefault(l => l.Id == (int)ev.id)?.Title ?? $"Leaderboard #{ev.id}";
+                    string title = session?.Leaderboards.FirstOrDefault(l => l.Id == (int)ev.id)?.Title ?? GbcaLoc.Format("CoreLbFallbackFmt", ev.id);
                     RaLeaderboardUpdated?.Invoke(ev.id, title, ev.value, fmt, type);
                     if (type == StormRaEventType.LboardTriggered && _hardcoreMode)
                     {

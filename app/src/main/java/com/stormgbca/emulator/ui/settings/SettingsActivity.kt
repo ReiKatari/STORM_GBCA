@@ -110,8 +110,10 @@ import com.stormgbca.emulator.ui.common.stormHorizontalSafePadding
 import com.stormgbca.emulator.ui.common.stormTopSystemBarPadding
 import com.stormgbca.emulator.ui.emulator.MultiplayerPanelContent
 import com.stormgbca.emulator.ui.emulator.overlay.LayoutEditorActivity
+import com.stormgbca.emulator.ui.emulator.overlay.ButtonThemeManager
 import com.stormgbca.emulator.ui.emulator.overlay.OverlayPickerDialog
 import com.stormgbca.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
+import com.stormgbca.emulator.ui.emulator.skin.GbcaSkinId
 import com.stormgbca.emulator.ui.ra.RetroAchievementsSettingsContent
 import com.stormgbca.emulator.ui.theme.ACCENT_PRESETS
 import com.stormgbca.emulator.ui.theme.AppOrientationManager
@@ -281,7 +283,7 @@ class SettingsActivity : AppCompatActivity() {
             GbcaPrefs.setKeyCodeForAction(action, keyCode)
             awaitingActionState.value = null
             val cleanKey = KeyEvent.keyCodeToString(keyCode).replace("KEYCODE_", "").replace("BUTTON_", "").replace("_", " ")
-            Toast.makeText(this, "${action.name}: $cleanKey", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "${getString(actionLabelRes(action))}: $cleanKey", Toast.LENGTH_SHORT).show()
             return true
         }
         return super.onKeyDown(keyCode, event)
@@ -506,7 +508,7 @@ private fun SettingsScreen(
                         WatermelonRowSeparator()
                         val raUser = GbcaPrefs.getRaUsername()
                         val raSub = if (raUser.isNotBlank() && GbcaPrefs.getRaToken().isNotBlank()) {
-                            stringResource(R.string.ra_connected_as, "$raUser (${GbcaPrefs.getRaPoints()} pts)")
+                            stringResource(R.string.ra_connected_as, "$raUser (${stringResource(R.string.unit_pts_fmt, GbcaPrefs.getRaPoints())})")
                         } else {
                             stringResource(R.string.ra_not_connected)
                         }
@@ -617,7 +619,7 @@ private fun SettingsScreen(
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text(stringResource(R.string.sys_overclock), color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 Text(
-                                    text = if (raHardcoreLocked) "100% (Hardcore)" else "${displayOverclock}%",
+                                    text = if (raHardcoreLocked) stringResource(R.string.set_overclock_hardcore) else "${displayOverclock}%",
                                     color = if (raHardcoreLocked) Color(0xFFFACC15) else colors.green,
                                     fontFamily = WatermelonMono,
                                     fontSize = 12.sp,
@@ -801,12 +803,12 @@ private fun SettingsScreen(
                             // 2x3 Upscaler Grid (ZERO horizontal scrolling!)
                             Text(stringResource(R.string.vid_upscaler), color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             val upscalers = listOf(
-                                NativeCore.UPSCALE_NONE to "Nearest",
-                                NativeCore.UPSCALE_XBRZ to "xBRZ HD",
-                                NativeCore.UPSCALE_SCALE_EPX to "Scale2x / EPX",
-                                NativeCore.UPSCALE_MMPX to "MMPX Sharp",
-                                NativeCore.UPSCALE_LCD_HD to "LCD HD",
-                                NativeCore.UPSCALE_CRT_HD to "CRT HD",
+                                NativeCore.UPSCALE_NONE to stringResource(R.string.upscaler_nearest),
+                                NativeCore.UPSCALE_XBRZ to stringResource(R.string.upscaler_xbrz),
+                                NativeCore.UPSCALE_SCALE_EPX to stringResource(R.string.upscaler_scale2x),
+                                NativeCore.UPSCALE_MMPX to stringResource(R.string.upscaler_mmpx),
+                                NativeCore.UPSCALE_LCD_HD to stringResource(R.string.upscaler_lcd_hd),
+                                NativeCore.UPSCALE_CRT_HD to stringResource(R.string.upscaler_crt_hd),
                             )
                             upscalers.chunked(2).forEach { pair ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -1069,7 +1071,7 @@ private fun SettingsScreen(
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                 Text(
-                                    text = if (librashaderReady) "librashader: Active (GLES3 + Vulkan)" else "librashader: Fallback",
+                                    text = stringResource(if (librashaderReady) R.string.set_librashader_active else R.string.set_librashader_fallback),
                                     color = if (librashaderReady) Color(0xFF22C55E) else colors.text2,
                                     fontFamily = WatermelonMono,
                                     fontSize = 11.sp,
@@ -1121,7 +1123,8 @@ private fun SettingsScreen(
                             shaderPresets.chunked(2).forEach { pair ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                     pair.forEach { preset ->
-                                        GridSelectChip(preset.name, activeShaderPath == preset.path, Modifier.weight(1f)) {
+                                        val presetLabel = if (preset.displayNameRes != 0) stringResource(preset.displayNameRes) else preset.displayName
+                                        GridSelectChip(presetLabel, activeShaderPath == preset.path, Modifier.weight(1f)) {
                                             GbcaPrefs.updateOverlayProfile(shaderTabSystem) { it.copy(retroArchShaderPath = preset.path) }
                                             runCatching { NativeCore.nativeSetRetroArchShader(preset.path) }
                                         }
@@ -1200,13 +1203,13 @@ private fun SettingsScreen(
                             SettingsNavRow(
                                 icon = Icons.Filled.Devices,
                                 title = stringResource(R.string.ctrl_skin_fmt, sys.label),
-                                subtitle = "${GbcaPrefs.getSkinKey(sys)} (${GbcaPrefs.getSkinDimming(sys)}%)",
+                                subtitle = "${GbcaSkinId.fromKey(GbcaPrefs.getSkinKey(sys), sys).localizedLabel()} (${GbcaPrefs.getSkinDimming(sys)}%)",
                             ) { skinDialogSystem = sys }
                             WatermelonRowSeparator()
                             SettingsNavRow(
                                 icon = Icons.Filled.Gamepad,
                                 title = stringResource(R.string.ctrl_overlay_fmt, sys.label),
-                                subtitle = ov.buttonStyle,
+                                subtitle = ButtonThemeManager.resolve(ov.buttonStyle).localizedLabel(),
                             ) { overlayDialogSystem = sys }
                             WatermelonRowSeparator()
                             SettingsSwitchSubRow(
@@ -1260,7 +1263,11 @@ private fun SettingsScreen(
                         } else {
                             romFolders.forEachIndexed { idx, uriStr ->
                                 if (idx > 0) WatermelonRowSeparator()
-                                val (folderTitle, folderSubtitle) = remember(uriStr) { formatSafFolderLabel(uriStr) }
+                                val internalStorageLabel = stringResource(R.string.set_storage_internal)
+                                val sdStorageLabel = stringResource(R.string.set_storage_sd)
+                                val (folderTitle, folderSubtitle) = remember(uriStr, internalStorageLabel, sdStorageLabel) {
+                                    formatSafFolderLabel(uriStr, internalStorageLabel, sdStorageLabel)
+                                }
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
@@ -1459,6 +1466,7 @@ private fun SettingsScreen(
                             "ja" to "日本語",
                             "zh-Hans" to "简体中文",
                             "ko" to "한국어",
+                            "hi" to "हिन्दी",
                         )
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             langs.chunked(2).forEach { pair ->
@@ -1524,9 +1532,9 @@ private fun SettingsScreen(
                             Text("STORM GBCA $cleanAppVer", color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
                             Text("mGBA + SameBoy + rcheevos + librashader + Oboe", color = colors.green, fontFamily = WatermelonMono, fontSize = 11.5.sp)
                             Spacer(Modifier.height(4.dp))
-                            Text("Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})", color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.5.sp)
-                            Text("ABI: ${GbcaPrefs.detectedPrimaryAbi} | RAM: ${GbcaPrefs.detectedTotalRamMb} MB", color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.5.sp)
-                            Text("Core: $cleanCoreVer", color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.5.sp)
+                            Text(stringResource(R.string.set_android_ver_fmt, Build.VERSION.RELEASE, Build.VERSION.SDK_INT), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.5.sp)
+                            Text(stringResource(R.string.set_abi_ram_fmt, GbcaPrefs.detectedPrimaryAbi, GbcaPrefs.detectedTotalRamMb), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.5.sp)
+                            Text(stringResource(R.string.set_core_ver_fmt, cleanCoreVer), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.5.sp)
                         }
                     }
 
@@ -1937,7 +1945,7 @@ private fun BiosChip(label: String, loaded: Boolean, modifier: Modifier = Modifi
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = if (loaded) "$label OK" else label,
+            text = if (loaded) stringResource(R.string.bios_ok_fmt, label) else label,
             color = if (loaded) colors.green else colors.text,
             fontFamily = WatermelonMono,
             fontSize = 11.sp,
@@ -1946,14 +1954,37 @@ private fun BiosChip(label: String, loaded: Boolean, modifier: Modifier = Modifi
     }
 }
 
-private fun formatSafFolderLabel(uriString: String): Pair<String, String> {
+private fun actionLabelRes(action: PhysicalAction): Int = when (action) {
+    PhysicalAction.UP -> R.string.key_up
+    PhysicalAction.DOWN -> R.string.key_down
+    PhysicalAction.LEFT -> R.string.key_left
+    PhysicalAction.RIGHT -> R.string.key_right
+    PhysicalAction.A -> R.string.key_a
+    PhysicalAction.B -> R.string.key_b
+    PhysicalAction.L -> R.string.key_l
+    PhysicalAction.R -> R.string.key_r
+    PhysicalAction.START -> R.string.key_start
+    PhysicalAction.SELECT -> R.string.key_select
+    PhysicalAction.FAST_FORWARD -> R.string.key_ff
+    PhysicalAction.REWIND -> R.string.key_rewind
+    PhysicalAction.QUICK_SAVE -> R.string.key_qsave
+    PhysicalAction.QUICK_LOAD -> R.string.key_qload
+    PhysicalAction.SOLAR_UP -> R.string.key_solar_up
+    PhysicalAction.SOLAR_DOWN -> R.string.key_solar_down
+}
+
+private fun formatSafFolderLabel(
+    uriString: String,
+    internalLabel: String,
+    sdLabel: String,
+): Pair<String, String> {
     val decoded = Uri.decode(uriString)
     val afterTree = decoded.substringAfter("/tree/", decoded).substringBefore("/document/")
     val colonIdx = afterTree.indexOf(':')
     if (colonIdx >= 0) {
         val volume = afterTree.substring(0, colonIdx)
         val relPath = afterTree.substring(colonIdx + 1).trim('/')
-        val storageLabel = if (volume.equals("primary", ignoreCase = true)) "Internal Storage" else "SD"
+        val storageLabel = if (volume.equals("primary", ignoreCase = true)) internalLabel else sdLabel
         if (relPath.isEmpty()) {
             return storageLabel to storageLabel
         }

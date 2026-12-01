@@ -2,7 +2,12 @@ package com.stormgbca.emulator.data
 
 import android.content.Context
 import android.net.Uri
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.documentfile.provider.DocumentFile
+import com.stormgbca.emulator.R
+import com.stormgbca.emulator.StormGbcaApplication
 import com.stormgbca.emulator.model.RomEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -279,6 +284,27 @@ object RomRepository {
         }
         GbcaPrefs.saveCachedRoms(updated)
         return updated
+    }
+
+    @StringRes
+    fun regionRes(rawRegion: String): Int? = when (rawRegion.trim().lowercase()) {
+        "usa", "us", "u" -> R.string.region_usa
+        "europe", "eur", "eu", "e" -> R.string.region_europe
+        "japan", "jpn", "jp", "j" -> R.string.region_japan
+        "russia", "rus", "ru" -> R.string.region_russia
+        "world", "ww", "w" -> R.string.region_world
+        else -> null
+    }
+
+    fun localizeRegion(rawRegion: String): String {
+        val resId = regionRes(rawRegion) ?: return rawRegion
+        return StormGbcaApplication.appString(resId)
+    }
+
+    @Composable
+    fun localizedRegion(rawRegion: String): String {
+        val resId = regionRes(rawRegion) ?: return rawRegion
+        return stringResource(resId)
     }
 
     private fun detectRegionFallback(fileName: String): String {

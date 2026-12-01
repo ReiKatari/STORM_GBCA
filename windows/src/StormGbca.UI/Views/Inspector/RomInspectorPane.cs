@@ -33,6 +33,7 @@ public class RomInspectorPane : Border
     private readonly TextBlock _skinVal;
     private readonly TextBlock _overlayVal;
     private readonly TextBlock _coreVal;
+    private readonly TextBlock _playBtnText;
     private readonly UniformGrid _slotsGrid;
     private readonly AuroraVolumetricButton _sgwUpdateBtn;
     private readonly TextBlock _sgwUpdateBtnText;
@@ -61,7 +62,7 @@ public class RomInspectorPane : Border
 
         _headerTitle = new TextBlock
         {
-            Text = "ИНСПЕКТОР КАРТРИДЖА",
+            Text = GbcaLoc.T("InspectorTitle"),
             FontSize = 10,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.Accent,
@@ -86,12 +87,12 @@ public class RomInspectorPane : Border
         {
             if (_currentRom != null) StormGbcaUiState.Instance.RequestCoverViewer(_currentRom);
         };
-        ToolTip.SetTip(_coverFrame, "Открыть обложку во весь экран");
+        ToolTip.SetTip(_coverFrame, GbcaLoc.T("HeroViewFullCoverTip"));
         stack.Children.Add(_coverFrame);
 
         _titleText = new TextBlock
         {
-            Text = "Выберите игру",
+            Text = GbcaLoc.T("InspectorSelectGame"),
             FontSize = 14,
             FontWeight = FontWeight.Bold,
             TextAlignment = TextAlignment.Center,
@@ -116,7 +117,8 @@ public class RomInspectorPane : Border
         var playBtn = new AuroraVolumetricButton { IsHero = true, Height = 42, HorizontalAlignment = HorizontalAlignment.Stretch };
         var playStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         playStack.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.PlayPrism, Size = 16, VerticalAlignment = VerticalAlignment.Center });
-        playStack.Children.Add(new TextBlock { Text = "Запустить игру", FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center });
+        _playBtnText = new TextBlock { Text = GbcaLoc.T("HeroLaunchGame"), FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+        playStack.Children.Add(_playBtnText);
         playBtn.Content = playStack;
         playBtn.Click += (_, _) =>
         {
@@ -154,7 +156,7 @@ public class RomInspectorPane : Border
 
         _slotsHeader = new TextBlock
         {
-            Text = "БЫСТРЫЕ СЛОТЫ СОХРАНЕНИЯ (1..4)",
+            Text = GbcaLoc.T("InspectorQuickSlots"),
             FontSize = 10,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.SecondaryText
@@ -169,24 +171,33 @@ public class RomInspectorPane : Border
 
         _profileHeader = new TextBlock
         {
-            Text = "ПРОФИЛЬ СИСТЕМЫ",
+            Text = GbcaLoc.T("InspectorSystemProfile"),
             FontSize = 10,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.SecondaryText
         };
         stack.Children.Add(_profileHeader);
-        stack.Children.Add(CreateMetaRow("Активное ядро:", out _coreVal));
-        stack.Children.Add(CreateMetaRow("3D-корпус:", out _skinVal));
-        stack.Children.Add(CreateMetaRow("Оверлей:", out _overlayVal));
+        stack.Children.Add(CreateMetaRow(GbcaLoc.T("InspectorActiveCore"), out _coreVal));
+        stack.Children.Add(CreateMetaRow(GbcaLoc.T("InspectorSkin"), out _skinVal));
+        stack.Children.Add(CreateMetaRow(GbcaLoc.T("InspectorOverlay"), out _overlayVal));
 
         var tabsRow = new UniformGrid { Columns = 3, Margin = new Thickness(0, 6, 0, 0) };
-        tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.InfoCrystal, "Свойства", 0));
-        tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.CheatMatrix, "Читы", 1));
-        tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.SaveSlotRibbon, "Сохранения", 2));
+        tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.InfoCrystal, GbcaLoc.T("InspectorBtnProps"), 0));
+        tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.CheatMatrix, GbcaLoc.T("InspectorBtnCheats"), 1));
+        tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.SaveSlotRibbon, GbcaLoc.T("InspectorBtnSaves"), 2));
         stack.Children.Add(tabsRow);
 
         scroll.Content = stack;
         Child = scroll;
+
+        void OnLanguageChanged(string _) => ApplyLocalization();
+        AttachedToVisualTree += (_, _) =>
+        {
+            GbcaLoc.LanguageChanged -= OnLanguageChanged;
+            GbcaLoc.LanguageChanged += OnLanguageChanged;
+            ApplyLocalization();
+        };
+        DetachedFromVisualTree += (_, _) => GbcaLoc.LanguageChanged -= OnLanguageChanged;
 
         StormGbcaUiState.Instance.RomSelected += UpdatePane;
         StormGbcaUiState.Instance.RomUpdatesChanged += () => Avalonia.Threading.Dispatcher.UIThread.Post(() => UpdatePane(_currentRom));
@@ -266,6 +277,33 @@ public class RomInspectorPane : Border
         return g;
     }
 
+    public void ApplyLocalization()
+    {
+        if (!Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(ApplyLocalization);
+            return;
+        }
+        _headerTitle.Text = GbcaLoc.T("InspectorTitle");
+        ToolTip.SetTip(_coverFrame, GbcaLoc.T("HeroViewFullCoverTip"));
+        _playBtnText.Text = GbcaLoc.T("HeroLaunchGame");
+        _slotsHeader.Text = GbcaLoc.T("InspectorQuickSlots");
+        _profileHeader.Text = GbcaLoc.T("InspectorSystemProfile");
+        if (_metaLabels.Count >= 3)
+        {
+            _metaLabels[0].Text = GbcaLoc.T("InspectorActiveCore");
+            _metaLabels[1].Text = GbcaLoc.T("InspectorSkin");
+            _metaLabels[2].Text = GbcaLoc.T("InspectorOverlay");
+        }
+        if (_tabButtons.Count >= 3)
+        {
+            _tabButtons[0].Label.Text = GbcaLoc.T("InspectorBtnProps");
+            _tabButtons[1].Label.Text = GbcaLoc.T("InspectorBtnCheats");
+            _tabButtons[2].Label.Text = GbcaLoc.T("InspectorBtnSaves");
+        }
+        UpdatePane(_currentRom);
+    }
+
     private void UpdatePane(GbcaRomRecord? rom)
     {
         if (!Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
@@ -287,13 +325,19 @@ public class RomInspectorPane : Border
             StormPlatform.Gbc => s.PreferredCoreGbc.ToString(),
             _ => s.PreferredCoreGba.ToString(),
         };
-        _skinVal.Text = plat switch
+        string skinRaw = plat switch
         {
             StormPlatform.Gb or StormPlatform.Sgb => s.GbConsoleSkin.ToString(),
             StormPlatform.Gbc => s.GbcConsoleSkin.ToString(),
             _ => s.GbaConsoleSkin.ToString(),
         };
-        _overlayVal.Text = s.GetOverlayProfileForPlatform(plat).ButtonStyle.ToString();
+        _skinVal.Text = string.Equals(skinRaw, "None", StringComparison.OrdinalIgnoreCase)
+            ? GbcaLoc.T("SkinNoneLabel")
+            : skinRaw;
+        string overlayRaw = s.GetOverlayProfileForPlatform(plat).ButtonStyle.ToString();
+        _overlayVal.Text = string.Equals(overlayRaw, "None", StringComparison.OrdinalIgnoreCase)
+            ? GbcaLoc.T("SkinNoneLabel")
+            : overlayRaw;
 
         for (int i = 0; i < 4; i++)
         {
@@ -303,7 +347,7 @@ public class RomInspectorPane : Border
         if (rom == null)
         {
             _titleText.Text = $"STORM GBCA {GbcaLoc.AppVersion}";
-            _metaText.Text = "Выберите игру в списке";
+            _metaText.Text = GbcaLoc.T("InspectorSelectInList");
             _coverImage.Source = null;
             _coverFrame.IsVisible = false;
             _sgwUpdateBtn.IsVisible = false;
@@ -356,7 +400,7 @@ public class RomInspectorPane : Border
 
     private Control CreateSlotTile(int slotIdx)
     {
-        string timeText = "Пусто";
+        string timeText = GbcaLoc.T("SlotEmptyWord");
         if (_currentRom != null)
         {
             string key = !string.IsNullOrWhiteSpace(_currentRom.FileName) ? _currentRom.FileName : _currentRom.GameCode;
@@ -377,7 +421,7 @@ public class RomInspectorPane : Border
             BorderThickness = new Thickness(1)
         };
         var sp = new StackPanel { Spacing = 2 };
-        sp.Children.Add(new TextBlock { Text = $"Слот {slotIdx + 1}", FontSize = 10.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText });
+        sp.Children.Add(new TextBlock { Text = GbcaLoc.Format("SlotNumberFmt", slotIdx + 1), FontSize = 10.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText });
         sp.Children.Add(new TextBlock { Text = timeText, FontSize = 9.5, Foreground = StormThemeBrushes.SecondaryText });
         border.Child = sp;
         return border;

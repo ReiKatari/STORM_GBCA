@@ -3,6 +3,8 @@ package com.stormgbca.emulator.data
 import android.content.Context
 import android.os.Build
 import com.stormgbca.emulator.BuildConfig
+import com.stormgbca.emulator.R
+import com.stormgbca.emulator.StormGbcaApplication
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.FormBody
@@ -240,7 +242,7 @@ object RetroAchievementsClient {
     suspend fun login(username: String, password: String): RaLoginResult = withContext(Dispatchers.IO) {
         val cleanUser = username.trim()
         if (cleanUser.isBlank() || password.isBlank()) {
-            return@withContext RaLoginResult(false, error = "Username and password required")
+            return@withContext RaLoginResult(false, error = StormGbcaApplication.appString(R.string.err_ra_creds_required))
         }
         val reqPair = NativeCore.raBuildLoginRequest(cleanUser, password, "")
         val outcome = executeNativePost(reqPair)
@@ -248,7 +250,11 @@ object RetroAchievementsClient {
         if (obj == null) {
             return@withContext RaLoginResult(
                 false,
-                error = if (outcome.httpCode > 0) "HTTP ${outcome.httpCode}" else "Network error",
+                error = if (outcome.httpCode > 0) {
+                    StormGbcaApplication.appString(R.string.err_http_fmt, outcome.httpCode)
+                } else {
+                    StormGbcaApplication.appString(R.string.err_ra_network)
+                },
             )
         }
         if (obj.optBoolean("Success", false)) {
@@ -283,7 +289,9 @@ object RetroAchievementsClient {
         if (user.isBlank() || token.isBlank()) return@withContext RaUserProfile(connected = false)
 
         val outcome = executeNativePost(NativeCore.raBuildLoginRequest(user, "", token))
-        val obj = outcome.json ?: return@withContext getCachedProfile().copy(error = "Offline")
+        val obj = outcome.json ?: return@withContext getCachedProfile().copy(
+            error = StormGbcaApplication.appString(R.string.err_ra_offline)
+        )
         if (obj.optBoolean("Success", false)) {
             val realUser = obj.optString("User", user)
             val score = obj.optInt("Score", GbcaPrefs.getRaPoints())
@@ -332,16 +340,22 @@ object RetroAchievementsClient {
                 val ok = resp.isSuccessful
                 val authed = user.isNotBlank() && token.isNotBlank() && obj.optBoolean("Success", false)
                 val msg = when {
-                    !ok -> "HTTP ${resp.code}"
-                    authed -> "OK - Authenticated as $user (${elapsed} ms)"
-                    user.isNotBlank() -> obj.optString("Error", "Token verification failed")
-                    else -> "Server reachable (${elapsed} ms) - Not signed in"
+                    !ok -> StormGbcaApplication.appString(R.string.err_http_fmt, resp.code)
+                    authed -> StormGbcaApplication.appString(R.string.err_ra_auth_ok_fmt, user, elapsed)
+                    user.isNotBlank() -> obj.optString("Error", StormGbcaApplication.appString(R.string.err_ra_conn_failed))
+                    else -> StormGbcaApplication.appString(R.string.err_ra_reachable_not_signed_fmt, elapsed)
                 }
                 RaConnectionDiagnostics(ok, elapsed, authed, user, msg)
             }
         }.getOrElse { ex ->
             val elapsed = (System.currentTimeMillis() - startMs).coerceAtLeast(1L)
-            RaConnectionDiagnostics(false, elapsed, false, user, ex.message ?: "Connection failed")
+            RaConnectionDiagnostics(
+                false,
+                elapsed,
+                false,
+                user,
+                ex.message ?: StormGbcaApplication.appString(R.string.err_ra_conn_failed),
+            )
         }
     }
 

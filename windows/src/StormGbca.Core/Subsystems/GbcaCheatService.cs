@@ -3,6 +3,7 @@
 
 using System.Text.Json;
 using StormGbca.Core.Configuration;
+using StormGbca.Core.Localization;
 using StormGbca.Core.Native;
 using StormGbca.Core.Paths;
 
@@ -110,7 +111,7 @@ public sealed class GbcaCheatService
             {
                 NativeCoreBindings.storm_gbca_cheat_add(
                     nativeCtx,
-                    string.IsNullOrWhiteSpace(cheat.Name) ? "Cheat" : cheat.Name,
+                    string.IsNullOrWhiteSpace(cheat.Name) ? GbcaLoc.T("CheatDefaultName") : cheat.Name,
                     cheat.Code,
                     1);
             }

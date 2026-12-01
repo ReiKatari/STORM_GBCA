@@ -10,6 +10,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Storm.AuroraFluid.Kit.Services;
 using StormGbca.Core.Library;
+using StormGbca.Core.Localization;
 using StormGbca.Core.Configuration;
 using StormGbca.UI.Common;
 
@@ -41,14 +42,14 @@ public class CollectorTableView : Border
             ColumnDefinitions = new ColumnDefinitions(WideColumns)
         };
 
-        _header.Children.Add(CreateHeaderCell("ПЛАТФОРМА", 0));
-        _header.Children.Add(CreateHeaderCell("НАЗВАНИЕ ИГРЫ", 1));
-        _header.Children.Add(CreateHeaderCell("РЕГИОН", 2));
-        _header.Children.Add(CreateHeaderCell("КОД", 3));
-        _header.Children.Add(CreateHeaderCell("РАЗМЕР", 4));
+        _header.Children.Add(CreateHeaderCell(GbcaLoc.T("ColPlatform"), 0));
+        _header.Children.Add(CreateHeaderCell(GbcaLoc.T("ColGameTitle"), 1));
+        _header.Children.Add(CreateHeaderCell(GbcaLoc.T("ColRegion"), 2));
+        _header.Children.Add(CreateHeaderCell(GbcaLoc.T("ColCode"), 3));
+        _header.Children.Add(CreateHeaderCell(GbcaLoc.T("ColSize"), 4));
         _header.Children.Add(CreateHeaderCell("CRC32", 5));
-        _header.Children.Add(CreateHeaderCell("ЗАПУСКОВ", 6));
-        _header.Children.Add(CreateHeaderCell("ДАТА ЗАПУСКА", 7));
+        _header.Children.Add(CreateHeaderCell(GbcaLoc.T("ColPlays"), 6));
+        _header.Children.Add(CreateHeaderCell(GbcaLoc.T("ColLastPlayed"), 7));
         mainGrid.Children.Add(_header);
 
         _rowsStack = new StackPanel();
@@ -74,6 +75,15 @@ public class CollectorTableView : Border
                 }
             }
         };
+
+        void OnLanguageChanged(string _) => ApplyLocalization();
+        AttachedToVisualTree += (_, _) =>
+        {
+            GbcaLoc.LanguageChanged -= OnLanguageChanged;
+            GbcaLoc.LanguageChanged += OnLanguageChanged;
+            ApplyLocalization();
+        };
+        DetachedFromVisualTree += (_, _) => GbcaLoc.LanguageChanged -= OnLanguageChanged;
 
         StormGbcaUiState.Instance.Library.LibraryChanged += () => Dispatcher.UIThread.Post(RefreshRows);
         StormGbcaUiState.Instance.FilterChanged += RefreshRows;
@@ -149,6 +159,27 @@ public class CollectorTableView : Border
         }
     }
 
+    public void ApplyLocalization()
+    {
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(ApplyLocalization);
+            return;
+        }
+        if (_headerTexts.Count >= 8)
+        {
+            _headerTexts[0].Text = GbcaLoc.T("ColPlatform");
+            _headerTexts[1].Text = GbcaLoc.T("ColGameTitle");
+            _headerTexts[2].Text = GbcaLoc.T("ColRegion");
+            _headerTexts[3].Text = GbcaLoc.T("ColCode");
+            _headerTexts[4].Text = GbcaLoc.T("ColSize");
+            _headerTexts[5].Text = "CRC32";
+            _headerTexts[6].Text = GbcaLoc.T("ColPlays");
+            _headerTexts[7].Text = GbcaLoc.T("ColLastPlayed");
+        }
+        RefreshRows();
+    }
+
     public void RefreshRows()
     {
         if (!Dispatcher.UIThread.CheckAccess())
@@ -197,7 +228,7 @@ public class CollectorTableView : Border
             row.Children.Add(platCell);
 
             row.Children.Add(CreateDataCell(rom.GetDisplayTitle(), 1, subtle, bodyText, allCells, bodyTexts, bold: true));
-            row.Children.Add(CreateDataCell(rom.RegionBadgeCode, 2, subtle, bodyText, allCells, bodyTexts, hexColor: "#38BDF8"));
+            row.Children.Add(CreateDataCell(GbcaLoc.LocalizeRegion(rom.RegionBadgeCode), 2, subtle, bodyText, allCells, bodyTexts, hexColor: "#38BDF8"));
 
             var codeCell = CreateDataCell(string.IsNullOrWhiteSpace(rom.GameCode) ? "-" : rom.GameCode, 3, subtle, bodyText, allCells, bodyTexts);
             codeCell.IsVisible = !_isNarrow;

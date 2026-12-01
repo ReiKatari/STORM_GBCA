@@ -201,7 +201,7 @@ fun RetroAchievementsSettingsContent(
                                 scope.launch {
                                     busy = true
                                     profile = RetroAchievementsClient.refreshProfileWithToken()
-                                    statusMsg = if (profile.error.isBlank()) "OK" else profile.error
+                                    statusMsg = if (profile.error.isBlank()) context.getString(R.string.ra_label_ok) else profile.error
                                     statusError = profile.error.isNotBlank()
                                     busy = false
                                 }
@@ -214,8 +214,8 @@ fun RetroAchievementsSettingsContent(
                     Spacer(Modifier.height(12.dp))
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        RaStatPill("Hardcore", "${profile.points} pts", Color(0xFFFACC15), Modifier.weight(1f))
-                        RaStatPill("Casual", "${profile.softcorePoints} pts", Color(0xFF38BDF8), Modifier.weight(1f))
+                        RaStatPill(stringResource(R.string.ra_mode_hardcore), stringResource(R.string.unit_pts_fmt, profile.points), Color(0xFFFACC15), Modifier.weight(1f))
+                        RaStatPill(stringResource(R.string.ra_mode_casual), stringResource(R.string.unit_pts_fmt, profile.softcorePoints), Color(0xFF38BDF8), Modifier.weight(1f))
                         if (profile.rank > 0) {
                             RaStatPill(stringResource(R.string.ra_rank), "#${profile.rank}", colors.green, Modifier.weight(1f))
                         }
@@ -297,7 +297,7 @@ fun RetroAchievementsSettingsContent(
                                     if (res.success) {
                                         profile = res.profile
                                         password = ""
-                                        statusMsg = "OK - ${res.profile.username} (${res.profile.points} pts)"
+                                        statusMsg = context.getString(R.string.ra_ok_profile_fmt, res.profile.username, res.profile.points)
                                         statusError = false
                                     } else {
                                         statusMsg = res.error
@@ -475,7 +475,7 @@ fun RetroAchievementsSettingsContent(
                         scope.launch {
                             val synced = RetroAchievementsClient.syncPendingSubmissions()
                             pendingCount = GbcaPrefs.getRaPendingQueueCount()
-                            statusMsg = if (synced > 0) "Synced $synced pending submission(s)" else context.getString(R.string.ra_sync_all_synced)
+                            statusMsg = if (synced > 0) context.getString(R.string.ra_synced_pending_fmt, synced) else context.getString(R.string.ra_sync_all_synced)
                             statusError = false
                         }
                     }
@@ -486,7 +486,7 @@ fun RetroAchievementsSettingsContent(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.ra_sync_pending), color = colors.text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     Text(
-                        text = if (pendingCount == 0) stringResource(R.string.ra_sync_all_synced) else "$pendingCount pending",
+                        text = if (pendingCount == 0) stringResource(R.string.ra_sync_all_synced) else stringResource(R.string.ra_pending_count_fmt, pendingCount),
                         color = colors.text2,
                         fontSize = 11.5.sp,
                     )
@@ -697,7 +697,7 @@ fun GameAchievementsDialog(
                                 .padding(horizontal = 9.dp, vertical = 5.dp),
                         ) {
                             Text(
-                                text = if (raHardcoreActive) "Hardcore" else "Casual",
+                                text = stringResource(if (raHardcoreActive) R.string.ra_mode_hardcore else R.string.ra_mode_casual),
                                 color = modeColor,
                                 fontFamily = WatermelonMono,
                                 fontWeight = FontWeight.Bold,
@@ -770,7 +770,7 @@ fun GameAchievementsDialog(
                             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                     RaStatPill(stringResource(R.string.ra_unlocked_label), "${session.unlockedCount}/${session.totalCount}", colors.green, Modifier.weight(1f))
-                                    RaStatPill("Hardcore", "${session.hardcoreUnlockedCount}/${session.totalCount}", Color(0xFFFACC15), Modifier.weight(1f))
+                                    RaStatPill(stringResource(R.string.ra_mode_hardcore), "${session.hardcoreUnlockedCount}/${session.totalCount}", Color(0xFFFACC15), Modifier.weight(1f))
                                     RaStatPill(stringResource(R.string.ra_points), "${session.earnedPoints}/${session.totalPoints}", Color(0xFF38BDF8), Modifier.weight(1f))
                                 }
                                 LinearProgressIndicator(
@@ -1017,7 +1017,7 @@ private fun AchievementRowCard(
                             .background(Color(0x33FACC15))
                             .padding(horizontal = 5.dp, vertical = 2.dp),
                     ) {
-                        Text("PRIMED", color = Color(0xFFFACC15), fontFamily = WatermelonMono, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.ra_primed_badge), color = Color(0xFFFACC15), fontFamily = WatermelonMono, fontSize = 8.5.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 if (ach.type.isNotBlank()) {
@@ -1056,12 +1056,12 @@ private fun AchievementRowCard(
                     .background(Color(0x26FACC15))
                     .padding(horizontal = 8.dp, vertical = 4.dp),
             ) {
-                Text("${ach.points} pts", color = Color(0xFFFACC15), fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.unit_pts_fmt, ach.points), color = Color(0xFFFACC15), fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
             if (isEarned) {
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = if (ach.unlockedHardcore) "HARDCORE" else "CASUAL",
+                    text = stringResource(if (ach.unlockedHardcore) R.string.ra_mode_hardcore else R.string.ra_mode_casual).uppercase(),
                     color = borderCol,
                     fontFamily = WatermelonMono,
                     fontSize = 9.sp,
@@ -1235,14 +1235,14 @@ fun RaUnlockToastCard(
         Column(modifier = Modifier.weight(1f, fill = false)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = if (toast.hardcore) "HARDCORE UNLOCK" else "CASUAL UNLOCK",
+                    text = stringResource(if (toast.hardcore) R.string.ra_unlock_hardcore else R.string.ra_unlock_casual),
                     color = accent,
                     fontFamily = WatermelonMono,
                     fontWeight = FontWeight.Bold,
                     fontSize = 9.5.sp,
                 )
                 Text(
-                    text = "+${ach.points} pts",
+                    text = stringResource(R.string.unit_pts_plus_fmt, ach.points),
                     color = accent,
                     fontFamily = WatermelonMono,
                     fontWeight = FontWeight.Bold,

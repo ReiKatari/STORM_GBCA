@@ -25,6 +25,7 @@ public class RomDetailsModal : AuroraGlassCard
     private readonly WrapPanel _tabBar;
     private readonly ContentControl _tabContent;
     private readonly TextBlock _headerTitle;
+    private readonly List<TextBlock> _tabLabels = [];
     private int _selectedTab;
 
     public event Action? CloseRequested;
@@ -72,9 +73,9 @@ public class RomDetailsModal : AuroraGlassCard
         mainGrid.Children.Add(header);
 
         _tabBar = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
-        AddTabHeader(0, AuroraIconKind.InfoCrystal, "Сведения о картридже");
-        AddTabHeader(1, AuroraIconKind.CheatMatrix, "Читы");
-        AddTabHeader(2, AuroraIconKind.SaveSlotRibbon, "Сохранения (10 слотов)");
+        AddTabHeader(0, AuroraIconKind.InfoCrystal, GbcaLoc.T("RomDetailsTabInfo"));
+        AddTabHeader(1, AuroraIconKind.CheatMatrix, GbcaLoc.T("InspectorBtnCheats"));
+        AddTabHeader(2, AuroraIconKind.SaveSlotRibbon, GbcaLoc.T("RomDetailsTabSaves"));
         mainGrid.Children.Add(_tabBar);
         Grid.SetRow(_tabBar, 1);
 
@@ -83,6 +84,17 @@ public class RomDetailsModal : AuroraGlassCard
         Grid.SetRow(_tabContent, 2);
 
         Content = mainGrid;
+
+        GbcaLoc.LanguageChanged += _ => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (_tabLabels.Count >= 3)
+            {
+                _tabLabels[0].Text = GbcaLoc.T("RomDetailsTabInfo");
+                _tabLabels[1].Text = GbcaLoc.T("InspectorBtnCheats");
+                _tabLabels[2].Text = GbcaLoc.T("RomDetailsTabSaves");
+            }
+            LoadTab(_selectedTab);
+        });
 
         StormThemeBrushes.BindTheme(this, () =>
         {
@@ -105,7 +117,9 @@ public class RomDetailsModal : AuroraGlassCard
         };
         var s = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
         s.Children.Add(new AuroraVectorIcon { Kind = icon, Size = 14, VerticalAlignment = VerticalAlignment.Center });
-        s.Children.Add(new TextBlock { Text = title, FontSize = 11.5, FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center });
+        var lbl = new TextBlock { Text = title, FontSize = 11.5, FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center };
+        _tabLabels.Add(lbl);
+        s.Children.Add(lbl);
         btn.Child = s;
         btn.PointerPressed += (_, _) =>
         {
@@ -152,14 +166,14 @@ public class RomDetailsModal : AuroraGlassCard
         string ext = Path.GetExtension(sourceName).ToUpperInvariant();
         if (string.IsNullOrWhiteSpace(ext)) ext = "-";
 
-        stack.Children.Add(CreateMetaRow("Название игры:", _rom.GetCleanTitleBeforeYear()));
-        stack.Children.Add(CreateMetaRow("Файл:", _rom.FilePath));
-        stack.Children.Add(CreateMetaRow("Расширение:", ext));
-        stack.Children.Add(CreateMetaRow("Платформа:", _rom.PlatformShortName));
-        stack.Children.Add(CreateMetaRow("Заголовок ROM:", string.IsNullOrWhiteSpace(_rom.Title) ? "-" : _rom.Title));
-        stack.Children.Add(CreateMetaRow("Код игры:", string.IsNullOrWhiteSpace(_rom.GameCode) ? "-" : _rom.GameCode));
-        stack.Children.Add(CreateMetaRow("Регион:", _rom.Region));
-        stack.Children.Add(CreateMetaRow("Размер:", $"{BentoRomCard.FormatRomSize(_rom.RomSize)} ({_rom.RomSize} байт)"));
+        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldTitle"), _rom.GetCleanTitleBeforeYear()));
+        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldFile"), _rom.FilePath));
+        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldExtension"), ext));
+        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldPlatform"), _rom.PlatformShortName));
+        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldHeader"), string.IsNullOrWhiteSpace(_rom.Title) ? "-" : _rom.Title));
+        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldCode"), string.IsNullOrWhiteSpace(_rom.GameCode) ? "-" : _rom.GameCode));
+        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldRegion"), GbcaLoc.LocalizeRegion(_rom.Region)));
+        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldSize"), $"{BentoRomCard.FormatRomSize(_rom.RomSize)} ({_rom.RomSize} {GbcaLoc.T("UnitBytes")})"));
         stack.Children.Add(CreateMetaRow("CRC32:", _rom.Crc32Hex));
         stack.Children.Add(CreateMetaRow("MD5:", _rom.Md5));
 
@@ -167,7 +181,7 @@ public class RomDetailsModal : AuroraGlassCard
             ? _rom.RaHash
             : StormGbcaUiState.Instance.RetroAchievements.ComputeRomHash(_rom.FilePath, _rom.Platform);
         _rom.RaHash = raHash;
-        stack.Children.Add(CreateMetaRow("RetroAchievements Hash:", string.IsNullOrWhiteSpace(raHash) ? "-" : raHash));
+        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldRaHash"), string.IsNullOrWhiteSpace(raHash) ? "-" : raHash));
 
         var badges = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
         BentoRomCard.AddHardwareBadges(badges, _rom.HardwareFlags);
@@ -273,7 +287,7 @@ public class RomDetailsModal : AuroraGlassCard
                 BorderThickness = new Thickness(1),
                 Child = new TextBlock
                 {
-                    Text = "Режим Hardcore RetroAchievements активен: читы заблокированы.",
+                    Text = GbcaLoc.T("CheatsHardcoreLocked"),
                     FontSize = 11.5,
                     FontWeight = FontWeight.SemiBold,
                     Foreground = StormThemeBrushes.PrimaryText,
@@ -293,7 +307,7 @@ public class RomDetailsModal : AuroraGlassCard
             var list = cheats.Cheats;
             if (list.Count == 0)
             {
-                listPanel.Children.Add(new TextBlock { Text = "Читы еще не добавлены.", FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText });
+                listPanel.Children.Add(new TextBlock { Text = GbcaLoc.T("CheatsNoneAdded"), FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText });
                 return;
             }
 
@@ -335,10 +349,10 @@ public class RomDetailsModal : AuroraGlassCard
         RebuildList();
         stack.Children.Add(listPanel);
 
-        var nameBox = new TextBox { PlaceholderText = "Название чита", Height = 32, IsEnabled = !cheatsBlocked };
-        var codeBox = new TextBox { PlaceholderText = "Код (GameShark, ActionReplay или GameGenie)", Height = 54, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, IsEnabled = !cheatsBlocked };
+        var nameBox = new TextBox { PlaceholderText = GbcaLoc.T("CheatNamePlaceholder"), Height = 32, IsEnabled = !cheatsBlocked };
+        var codeBox = new TextBox { PlaceholderText = GbcaLoc.T("CheatCodePlaceholder"), Height = 54, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, IsEnabled = !cheatsBlocked };
         var addBtn = new AuroraVolumetricButton { Height = 32, Width = 180, HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = !cheatsBlocked };
-        addBtn.Content = new TextBlock { Text = "Добавить чит-код", FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        addBtn.Content = new TextBlock { Text = GbcaLoc.T("BtnAddCheatCode"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         addBtn.Click += (_, _) =>
         {
             string n = (nameBox.Text ?? string.Empty).Trim();
@@ -359,8 +373,8 @@ public class RomDetailsModal : AuroraGlassCard
     {
         string key = !string.IsNullOrWhiteSpace(_rom.FileName) ? _rom.FileName : _rom.GameCode;
         string savPath = StormGbcaPaths.GetSaveFilePath(key);
-        stack.Children.Add(CreateMetaRow("Картриджное сохранение (.sav):", savPath));
-        stack.Children.Add(CreateMetaRow("Размер .sav:", File.Exists(savPath) ? $"{new FileInfo(savPath).Length / 1024.0:0.1} КБ" : "Еще не создано"));
+        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldSavSave"), savPath));
+        stack.Children.Add(CreateMetaRow(GbcaLoc.T("RomFieldSavSize"), File.Exists(savPath) ? $"{new FileInfo(savPath).Length / 1024.0:0.1} {GbcaLoc.T("UnitKb")}" : GbcaLoc.T("RomSavNotCreated")));
 
         for (int i = 0; i < 10; i++)
         {
@@ -395,13 +409,13 @@ public class RomDetailsModal : AuroraGlassCard
             };
             g.Children.Add(thumbBox);
 
-            var slotLbl = new TextBlock { Text = $"Слот {slot + 1}", FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+            var slotLbl = new TextBlock { Text = GbcaLoc.Format("SlotNumberFmt", slot + 1), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
             g.Children.Add(slotLbl);
             Grid.SetColumn(slotLbl, 1);
 
             var dt = new TextBlock
             {
-                Text = exists ? $"{new FileInfo(slotPath).Length / 1024.0:0.1} КБ | {File.GetLastWriteTime(slotPath):dd.MM.yyyy HH:mm}" : "Пустой слот",
+                Text = exists ? $"{new FileInfo(slotPath).Length / 1024.0:0.1} {GbcaLoc.T("UnitKb")} | {File.GetLastWriteTime(slotPath):dd.MM.yyyy HH:mm}" : GbcaLoc.T("SlotEmptyLabel"),
                 FontSize = 11,
                 Foreground = StormThemeBrushes.SecondaryText,
                 VerticalAlignment = VerticalAlignment.Center,

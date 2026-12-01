@@ -10,6 +10,7 @@ using Storm.AuroraFluid.Kit.Icons;
 using Storm.AuroraFluid.Kit.Services;
 using StormGbca.Core.Engine;
 using StormGbca.Core.Library;
+using StormGbca.Core.Localization;
 using StormGbca.Core.Configuration;
 using StormGbca.UI.Common;
 
@@ -35,7 +36,7 @@ public class StormStatusBar : Border
 
         var leftStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
         leftStack.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.LibraryGrid, Size = 13, VerticalAlignment = VerticalAlignment.Center });
-        _countText = new TextBlock { Text = "0 игр", FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
+        _countText = new TextBlock { Text = GbcaLoc.FormatGamesCount(0), FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
         leftStack.Children.Add(_countText);
         grid.Children.Add(leftStack);
 
@@ -49,13 +50,13 @@ public class StormStatusBar : Border
 
         var audioRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
         audioRow.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.AudioWaveDsp, Size = 13, VerticalAlignment = VerticalAlignment.Center });
-        _audioText = new TextBlock { Text = "48000 Гц Hermite DSP", FontSize = 10.5, VerticalAlignment = VerticalAlignment.Center };
+        _audioText = new TextBlock { Text = GbcaLoc.T("StatusAudioDsp"), FontSize = 10.5, VerticalAlignment = VerticalAlignment.Center };
         audioRow.Children.Add(_audioText);
         midStack.Children.Add(audioRow);
 
         var msgRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
         msgRow.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.ShieldVerified, Size = 13, VerticalAlignment = VerticalAlignment.Center });
-        _statusText = new TextBlock { Text = "mGBA + SameBoy готовы", FontSize = 10.5, VerticalAlignment = VerticalAlignment.Center };
+        _statusText = new TextBlock { Text = GbcaLoc.T("StatusCoresReady"), FontSize = 10.5, VerticalAlignment = VerticalAlignment.Center };
         msgRow.Children.Add(_statusText);
         midStack.Children.Add(msgRow);
 
@@ -100,16 +101,20 @@ public class StormStatusBar : Border
 
         AttachedToVisualTree += (_, _) =>
         {
+            GbcaLoc.LanguageChanged -= OnLanguageChanged;
+            GbcaLoc.LanguageChanged += OnLanguageChanged;
             StormGbcaUiState.Instance.Emulator.FrameCompleted -= OnFrameCompleted;
             StormGbcaUiState.Instance.Emulator.FrameCompleted += OnFrameCompleted;
             StormGbcaUiState.Instance.EmulationStarted -= OnEmulationStarted;
             StormGbcaUiState.Instance.EmulationStarted += OnEmulationStarted;
             StormGbcaUiState.Instance.EmulationStopped -= OnEmulationStopped;
             StormGbcaUiState.Instance.EmulationStopped += OnEmulationStopped;
+            ApplyLocalization();
         };
 
         DetachedFromVisualTree += (_, _) =>
         {
+            GbcaLoc.LanguageChanged -= OnLanguageChanged;
             StormGbcaUiState.Instance.Emulator.FrameCompleted -= OnFrameCompleted;
             StormGbcaUiState.Instance.EmulationStarted -= OnEmulationStarted;
             StormGbcaUiState.Instance.EmulationStopped -= OnEmulationStopped;
@@ -153,8 +158,25 @@ public class StormStatusBar : Border
         Dispatcher.UIThread.Post(() =>
         {
             if (!StormGbcaUiState.Instance.IsEmulationActive || Environment.TickCount64 < _notificationUntilTickMs) return;
-            _statusText.Text = $"{metrics.ActiveCore} | {metrics.MeasuredFps:0.0} FPS | {metrics.FrameTimeMs:0.1} мс";
+            _statusText.Text = GbcaLoc.Format("StatusMetricsFmt", metrics.ActiveCore, metrics.MeasuredFps, metrics.FrameTimeMs);
         });
+    }
+
+    private void OnLanguageChanged(string _) => ApplyLocalization();
+
+    private void ApplyLocalization()
+    {
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(ApplyLocalization);
+            return;
+        }
+        UpdateCount();
+        _audioText.Text = GbcaLoc.T("StatusAudioDsp");
+        if (Environment.TickCount64 >= _notificationUntilTickMs)
+        {
+            ResetIdleStatusText();
+        }
     }
 
     private void ResetIdleStatusText()
@@ -164,11 +186,11 @@ public class StormStatusBar : Border
             var m = StormGbcaUiState.Instance.LastMetrics;
             if (!string.IsNullOrWhiteSpace(m.ActiveCore))
             {
-                _statusText.Text = $"{m.ActiveCore} | {m.MeasuredFps:0.0} FPS | {m.FrameTimeMs:0.1} мс";
+                _statusText.Text = GbcaLoc.Format("StatusMetricsFmt", m.ActiveCore, m.MeasuredFps, m.FrameTimeMs);
                 return;
             }
         }
-        _statusText.Text = "mGBA + SameBoy готовы";
+        _statusText.Text = GbcaLoc.T("StatusCoresReady");
     }
 
     private void UpdateCount()
@@ -179,7 +201,6 @@ public class StormStatusBar : Border
             return;
         }
         int count = StormGbcaUiState.Instance.GetFilteredRoms().Count;
-        string plural = AuroraLocalizationService.GetRussianPlural(count, "игра", "игры", "игр");
-        _countText.Text = $"{count} {plural}";
+        _countText.Text = GbcaLoc.FormatGamesCount(count);
     }
 }

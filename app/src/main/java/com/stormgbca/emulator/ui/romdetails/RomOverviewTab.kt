@@ -624,24 +624,28 @@ private fun RomTechPassportCard(
     val context = LocalContext.current
     var expanded by rememberSaveable { mutableStateOf(true) }
 
-    val formattedSize = remember(rom.romSize) {
-        if (rom.romSize <= 0L) "-"
-        else {
-            val mb = rom.romSize / (1024.0 * 1024.0)
-            if (mb >= 1.0) String.format(Locale.US, "%.2f MB", mb)
-            else String.format(Locale.US, "%.1f KB", rom.romSize / 1024.0)
-        }
+    val formattedSize = if (rom.romSize <= 0L) {
+        "-"
+    } else {
+        val mb = rom.romSize / (1024.0 * 1024.0)
+        if (mb >= 1.0) stringResource(R.string.unit_mb_fmt, mb)
+        else stringResource(R.string.unit_kb_fmt, rom.romSize / 1024.0)
     }
     val crcHex = remember(rom.crc32) {
         if (rom.crc32 != 0L) rom.crc32.toString(16).uppercase(Locale.ROOT).padStart(8, '0') else "-"
     }
-    val hwSummary = remember(rom.hwFlags) {
+    val rtcLabel = stringResource(R.string.hw_rtc)
+    val rumbleLabel = stringResource(R.string.hw_rumble)
+    val solarLabel = stringResource(R.string.hw_solar)
+    val gyroLabel = stringResource(R.string.hw_gyro)
+    val tiltLabel = stringResource(R.string.hw_tilt)
+    val hwSummary = remember(rom.hwFlags, rtcLabel, rumbleLabel, solarLabel, gyroLabel, tiltLabel) {
         buildList {
-            if (rom.hasRtc) add("RTC")
-            if (rom.hasRumble) add("Rumble")
-            if (rom.hasSolar) add("Solar")
-            if (rom.hasGyro) add("Gyro")
-            if (rom.hasTilt) add("Tilt")
+            if (rom.hasRtc) add(rtcLabel)
+            if (rom.hasRumble) add(rumbleLabel)
+            if (rom.hasSolar) add(solarLabel)
+            if (rom.hasGyro) add(gyroLabel)
+            if (rom.hasTilt) add(tiltLabel)
         }.joinToString(", ")
     }
 

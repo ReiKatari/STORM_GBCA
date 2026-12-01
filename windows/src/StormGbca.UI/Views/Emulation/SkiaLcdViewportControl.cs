@@ -11,6 +11,7 @@ using Avalonia.Skia;
 using Avalonia.Threading;
 using SkiaSharp;
 using StormGbca.Core.Engine;
+using StormGbca.Core.Localization;
 using StormGbca.Core.Native;
 
 namespace StormGbca.UI.Views.Emulation;
@@ -23,8 +24,12 @@ namespace StormGbca.UI.Views.Emulation;
 /// </summary>
 public sealed class SkiaLcdViewportControl : Control
 {
-    public static string ActiveRendererInfo { get; private set; } =
-        "Auto (Vulkan -> OpenGL/ANGLE -> Software, min. OpenGL 3.0 / Vulkan 1.1)";
+    private static bool s_rendererDetected;
+    private static GRBackend? s_detectedBackend;
+
+    public static string ActiveRendererInfo => s_rendererDetected
+        ? DescribeBackend(s_detectedBackend)
+        : GbcaLoc.T("GpuBackendAuto");
 
     public static event Action<string>? RendererInfoDetected;
 
@@ -77,30 +82,36 @@ public sealed class SkiaLcdViewportControl : Control
         ClipToBounds = true;
     }
 
-    public static string DescribeRenderer(GRContext? grContext)
+    public static string DescribeRenderer(GRContext? grContext) => DescribeBackend(grContext?.Backend);
+
+    private static string DescribeBackend(GRBackend? backend)
     {
-        if (grContext == null)
+        if (backend == null)
         {
-            return "Software Skia CPU (min. OpenGL 3.0 / Vulkan 1.1 for GPU)";
+            return GbcaLoc.T("GpuBackendSoftware");
         }
 
-        return grContext.Backend switch
+        string name = backend.Value switch
         {
-            GRBackend.Vulkan => "Vulkan / Skia GPU (min. OpenGL 3.0 / Vulkan 1.1)",
-            GRBackend.OpenGL => "OpenGL / ANGLE / Skia GPU (min. OpenGL 3.0 / Vulkan 1.1)",
-            GRBackend.Direct3D => "Direct3D / Skia GPU (min. OpenGL 3.0 / Vulkan 1.1)",
-            GRBackend.Dawn => "Dawn WebGPU / Skia GPU (min. OpenGL 3.0 / Vulkan 1.1)",
-            GRBackend.Metal => "Metal / Skia GPU (min. OpenGL 3.0 / Vulkan 1.1)",
-            _ => $"{grContext.Backend} / Skia GPU (min. OpenGL 3.0 / Vulkan 1.1)",
+            GRBackend.Vulkan => "Vulkan",
+            GRBackend.OpenGL => "OpenGL / ANGLE",
+            GRBackend.Direct3D => "Direct3D",
+            GRBackend.Dawn => "Dawn WebGPU",
+            GRBackend.Metal => "Metal",
+            _ => backend.Value.ToString(),
         };
+        return GbcaLoc.Format("GpuBackendFmt", name);
     }
 
     public static void UpdateRendererInfo(GRContext? grContext)
     {
-        string info = DescribeRenderer(grContext);
-        if (!string.Equals(ActiveRendererInfo, info, StringComparison.Ordinal))
+        GRBackend? backend = grContext?.Backend;
+        bool changed = !s_rendererDetected || s_detectedBackend != backend;
+        s_rendererDetected = true;
+        s_detectedBackend = backend;
+        if (changed)
         {
-            ActiveRendererInfo = info;
+            string info = ActiveRendererInfo;
             Dispatcher.UIThread.Post(() => RendererInfoDetected?.Invoke(info));
         }
     }

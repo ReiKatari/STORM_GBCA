@@ -7,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Storm.AuroraFluid.Kit.Icons;
+using StormGbca.Core.Localization;
 using StormGbca.Core.Native;
 using StormGbca.UI.Common;
 
@@ -23,6 +24,8 @@ public class Gbca3DBootOverlay : Border
     private readonly ProgressBar _bar;
     private DispatcherTimer? _timer;
     private double _progress;
+    private string _lastCoreName = string.Empty;
+    private bool _hasPlayed;
 
     public Gbca3DBootOverlay()
     {
@@ -78,7 +81,7 @@ public class Gbca3DBootOverlay : Border
 
         _subText = new TextBlock
         {
-            Text = "Инициализация ядра и 3D-корпуса...",
+            Text = GbcaLoc.T("BootInitCore"),
             FontSize = 11.5,
             Foreground = new SolidColorBrush(Color.Parse("#94A3B8")),
             HorizontalAlignment = HorizontalAlignment.Center
@@ -89,10 +92,20 @@ public class Gbca3DBootOverlay : Border
         Child = _glowCard;
 
         PointerPressed += (_, _) => Dismiss();
+        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(RefreshLanguage);
+    }
+
+    private void RefreshLanguage()
+    {
+        _subText.Text = _hasPlayed
+            ? GbcaLoc.Format("BootCoreSkipHintFmt", _lastCoreName)
+            : GbcaLoc.T("BootInitCore");
     }
 
     public void PlayForPlatform(StormPlatform platform, string coreName)
     {
+        _lastCoreName = coreName;
+        _hasPlayed = true;
         Color c = StormGbcaUiState.GetPlatformBadgeColor(platform);
         _glowCard.BorderBrush = new SolidColorBrush(c);
         _glowCard.BoxShadow = new BoxShadows(new BoxShadow { OffsetX = 0, OffsetY = 0, Blur = 36, Color = Color.FromArgb(140, c.R, c.G, c.B) });
@@ -104,7 +117,7 @@ public class Gbca3DBootOverlay : Border
             StormPlatform.Sgb => "SUPER GAME BOY",
             _ => "NINTENDO GAME BOY ADVANCE",
         };
-        _subText.Text = $"Ядро: {coreName} | 59.73 Гц | Нажмите для пропуска";
+        _subText.Text = GbcaLoc.Format("BootCoreSkipHintFmt", coreName);
         _bar.Foreground = new SolidColorBrush(c);
 
         _progress = 0;
@@ -128,6 +141,7 @@ public class Gbca3DBootOverlay : Border
     public void Dismiss()
     {
         _timer?.Stop();
+        _hasPlayed = false;
         IsVisible = false;
     }
 }

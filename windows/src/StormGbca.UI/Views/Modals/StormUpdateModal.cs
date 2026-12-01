@@ -844,7 +844,7 @@ public sealed class StormUpdateModal : AuroraGlassCard
                     double pct = Math.Clamp((double)p.DownloadedBytes * 100.0 / total, 0.0, 100.0);
                     _progressBar.IsIndeterminate = false;
                     _progressBar.Value = pct;
-                    _progressLeftText.Text = string.Format(CultureInfo.InvariantCulture, "{0:F1} / {1:F1} MB", dlMb, totMb);
+                    _progressLeftText.Text = GbcaLoc.Format("ProgressMbOfMbFmt", dlMb, totMb);
                     _progressPercentText.Text = $"{(int)pct}%";
                 }
                 else

@@ -81,6 +81,7 @@ import coil.ImageLoader
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.stormgbca.emulator.R
+import com.stormgbca.emulator.data.RomRepository
 import com.stormgbca.emulator.model.RomEntry
 import com.stormgbca.emulator.sgw.SgwApiClient
 import com.stormgbca.emulator.sgw.SgwCatalogSnapshot
@@ -450,9 +451,9 @@ fun StormGamesWorldScreen(
 
             // Platform & Section Segmented Tabs with Live Counts (STORM DS style + full GB/GBC/GBA names)
             val tabs = listOf(
-                SgwStoreTab.GB to "Game Boy (${snapshot.gbGames.size})",
-                SgwStoreTab.GBC to "Game Boy Color (${snapshot.gbcGames.size})",
-                SgwStoreTab.GBA to "Game Boy Advance (${snapshot.gbaGames.size})",
+                SgwStoreTab.GB to "${stringResource(R.string.sgw_tab_gb)} (${snapshot.gbGames.size})",
+                SgwStoreTab.GBC to "${stringResource(R.string.sgw_tab_gbc)} (${snapshot.gbcGames.size})",
+                SgwStoreTab.GBA to "${stringResource(R.string.sgw_tab_gba)} (${snapshot.gbaGames.size})",
                 SgwStoreTab.TRANSLATIONS to "${stringResource(R.string.sgw_tab_translations)} (${snapshot.translations.size})",
                 SgwStoreTab.UPDATES to stringResource(R.string.sgw_tab_updates, snapshot.updates.size),
             )
@@ -540,10 +541,10 @@ fun StormGamesWorldScreen(
                 items(SgwRegionFilter.entries) { reg ->
                     val label = when (reg) {
                         SgwRegionFilter.ALL -> stringResource(R.string.sgw_filter_region_all)
-                        SgwRegionFilter.US -> "USA"
-                        SgwRegionFilter.EU -> "EUR"
-                        SgwRegionFilter.JP -> "JPN"
-                        SgwRegionFilter.WW -> "WW"
+                        SgwRegionFilter.US -> stringResource(R.string.region_usa)
+                        SgwRegionFilter.EU -> stringResource(R.string.region_europe)
+                        SgwRegionFilter.JP -> stringResource(R.string.region_japan)
+                        SgwRegionFilter.WW -> stringResource(R.string.region_world)
                     }
                     SgwFilterChip(
                         label = label,
@@ -578,7 +579,7 @@ fun StormGamesWorldScreen(
                     } else {
                         stringResource(
                             R.string.sgw_operation_failed,
-                            res.errorMessage ?: "HTTP ${res.httpStatusCode ?: 0}",
+                            res.errorMessage ?: stringResource(R.string.sgw_http_status_fmt, res.httpStatusCode ?: 0),
                         )
                     }
                     Row(
@@ -1087,7 +1088,7 @@ private fun SgwGameCard(
                 ) {
                     if (entry.regions.isNotEmpty()) {
                         StormColorPill(
-                            text = entry.regions.joinToString(", "),
+                            text = entry.regions.map { RomRepository.localizedRegion(it) }.joinToString(", "),
                             bg = pills.blueBg,
                             textColor = pills.blueText,
                             fontSize = 9.5.sp,
@@ -1377,7 +1378,7 @@ private fun SgwSelectedDetailsCard(
                 ) {
                     if (entry.regions.isNotEmpty()) {
                         StormColorPill(
-                            text = entry.regions.joinToString(", "),
+                            text = entry.regions.map { RomRepository.localizedRegion(it) }.joinToString(", "),
                             bg = pills.blueBg,
                             textColor = pills.blueText,
                             fontSize = 10.sp,

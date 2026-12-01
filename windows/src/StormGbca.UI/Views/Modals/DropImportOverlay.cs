@@ -5,7 +5,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Storm.AuroraFluid.Kit.Icons;
+using StormGbca.Core.Localization;
 using StormGbca.UI.Common;
 
 namespace StormGbca.UI.Views.Modals;
@@ -40,7 +42,7 @@ public class DropImportOverlay : Border
         stack.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.ImportBox, Size = 48, HorizontalAlignment = HorizontalAlignment.Center });
         var titleText = new TextBlock
         {
-            Text = "ОТПУСТИТЕ ФАЙЛЫ ДЛЯ ЗАПУСКА И ИМПОРТА",
+            Text = GbcaLoc.T("DropImportTitle"),
             FontSize = 13.5,
             FontWeight = FontWeight.Bold,
             TextWrapping = TextWrapping.Wrap,
@@ -49,7 +51,7 @@ public class DropImportOverlay : Border
         };
         var subText = new TextBlock
         {
-            Text = "Поддерживаются .gb, .gbc, .gba, .sgb, .zip, .7z и папки с играми",
+            Text = GbcaLoc.T("DropImportSub"),
             FontSize = 11.5,
             TextWrapping = TextWrapping.Wrap,
             TextAlignment = TextAlignment.Center,
@@ -60,6 +62,12 @@ public class DropImportOverlay : Border
 
         centerBorder.Child = stack;
         Child = centerBorder;
+
+        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() =>
+        {
+            titleText.Text = GbcaLoc.T("DropImportTitle");
+            subText.Text = GbcaLoc.T("DropImportSub");
+        });
 
         StormThemeBrushes.BindTheme(this, () =>
         {

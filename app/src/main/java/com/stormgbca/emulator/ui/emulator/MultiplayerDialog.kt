@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -132,6 +133,7 @@ fun MultiplayerPanelContent(
     onStatusRefresh: (() -> LinkStatusInfo)? = null,
 ) {
     val colors = watermelon
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val cfg = GbcaPrefs.coreConfigState.value
     val blockedLinkMsg = stringResource(R.string.ra_hardcore_blocked_link)
@@ -185,7 +187,7 @@ fun MultiplayerPanelContent(
                         text = if (status.mode == NativeCore.LINK_NONE) {
                             stringResource(R.string.mp_status_disconnected)
                         } else {
-                            status.statusText.ifBlank { "Active (P${status.playerId + 1} / ${status.playerCount}P)" }
+                            status.statusText.ifBlank { stringResource(R.string.mp_status_active_fmt, status.playerId + 1, status.playerCount) }
                         },
                         color = colors.text,
                         fontWeight = FontWeight.Bold,
@@ -312,12 +314,12 @@ fun MultiplayerPanelContent(
                                             val rc = onStartLink(hostMode, "", p, 49420, roomName)
                                             status = onStatusRefresh?.invoke() ?: status
                                             feedback = when (rc) {
-                                                0 -> "Room hosted on :$p"
+                                                0 -> context.getString(R.string.mp_hosted_fmt, p)
                                                 NativeCore.STORM_ERR_HARDCORE_BLOCKED -> blockedLinkMsg
-                                                else -> "Failed to host on :$p"
+                                                else -> context.getString(R.string.mp_host_failed_fmt, p)
                                             }
                                         } else {
-                                            feedback = "Saved! Launch a game and open Pause -> Link / Net to start."
+                                            feedback = context.getString(R.string.mp_saved_launch_host)
                                         }
                                     }
                                     .padding(vertical = 11.dp),
@@ -339,13 +341,13 @@ fun MultiplayerPanelContent(
                                                 val rc = withContext(Dispatchers.IO) { onStartLink(clientMode, hostIp.trim(), p, 49420, "") }
                                                 status = onStatusRefresh?.invoke() ?: status
                                                 feedback = when (rc) {
-                                                    0 -> "Connected to $hostIp:$p"
+                                                    0 -> context.getString(R.string.mp_connected_fmt, hostIp, p)
                                                     NativeCore.STORM_ERR_HARDCORE_BLOCKED -> blockedLinkMsg
-                                                    else -> "Could not connect to $hostIp:$p"
+                                                    else -> context.getString(R.string.mp_connect_failed_fmt, hostIp, p)
                                                 }
                                             }
                                         } else {
-                                            feedback = "Saved! Launch a game and open Pause -> Link / Net to connect."
+                                            feedback = context.getString(R.string.mp_saved_launch_join)
                                         }
                                     }
                                     .padding(vertical = 11.dp),
@@ -409,9 +411,9 @@ fun MultiplayerPanelContent(
                                                     val rc = withContext(Dispatchers.IO) { onStartLink(joinMode, r.hostIp, r.port, 49420, "") }
                                                     status = onStatusRefresh?.invoke() ?: status
                                                     feedback = when (rc) {
-                                                        0 -> "Joined ${r.roomName}"
+                                                        0 -> context.getString(R.string.mp_joined_fmt, r.roomName)
                                                         NativeCore.STORM_ERR_HARDCORE_BLOCKED -> blockedLinkMsg
-                                                        else -> "Connection failed"
+                                                        else -> context.getString(R.string.mp_conn_failed)
                                                     }
                                                 }
                                             }
@@ -433,7 +435,7 @@ fun MultiplayerPanelContent(
                         OutlinedTextField(
                             value = dolphinIp,
                             onValueChange = { dolphinIp = it },
-                            label = { Text("Dolphin IP") },
+                            label = { Text(stringResource(R.string.mp_dolphin_ip)) },
                             singleLine = true,
                             colors = fieldColors,
                             shape = RoundedCornerShape(10.dp),
@@ -443,7 +445,7 @@ fun MultiplayerPanelContent(
                             OutlinedTextField(
                                 value = dolphinDataPort,
                                 onValueChange = { dolphinDataPort = it.filter { c -> c.isDigit() } },
-                                label = { Text("Data Port (54970)") },
+                                label = { Text(stringResource(R.string.mp_dolphin_data_port)) },
                                 singleLine = true,
                                 colors = fieldColors,
                                 shape = RoundedCornerShape(10.dp),
@@ -452,7 +454,7 @@ fun MultiplayerPanelContent(
                             OutlinedTextField(
                                 value = dolphinClockPort,
                                 onValueChange = { dolphinClockPort = it.filter { c -> c.isDigit() } },
-                                label = { Text("Clock Port (49420)") },
+                                label = { Text(stringResource(R.string.mp_dolphin_clock_port)) },
                                 singleLine = true,
                                 colors = fieldColors,
                                 shape = RoundedCornerShape(10.dp),
@@ -473,13 +475,13 @@ fun MultiplayerPanelContent(
                                             val rc = withContext(Dispatchers.IO) { onStartLink(NativeCore.LINK_DOLPHIN_JOYBUS, dolphinIp.trim(), dp, cp, "") }
                                             status = onStatusRefresh?.invoke() ?: status
                                             feedback = when (rc) {
-                                                0 -> "Dolphin JoyBus connected!"
+                                                0 -> context.getString(R.string.mp_dolphin_connected)
                                                 NativeCore.STORM_ERR_HARDCORE_BLOCKED -> blockedLinkMsg
-                                                else -> "Dolphin refused connection (enable GBA JoyBus in Dolphin)"
+                                                else -> context.getString(R.string.mp_dolphin_refused)
                                             }
                                         }
                                     } else {
-                                        feedback = "Saved! Start GBA game and open Pause -> Link / Net."
+                                        feedback = context.getString(R.string.mp_dolphin_saved)
                                     }
                                 }
                                 .padding(vertical = 11.dp),
@@ -492,7 +494,7 @@ fun MultiplayerPanelContent(
                     4 -> {
                         // Game Boy Printer
                         Text(
-                            "Emulates Nintendo Game Boy Printer (MGB-007) for Game Boy Camera, Pokemon Gold/Silver/Crystal Pokedex/Diploma, Zelda DX, Mario Bros DX. Printed images automatically save as PNG in Screenshots.",
+                            stringResource(R.string.mp_printer_desc),
                             color = colors.text2,
                             fontSize = 12.sp,
                         )
@@ -505,9 +507,9 @@ fun MultiplayerPanelContent(
                                     if (onStartLink != null) {
                                         val rc = onStartLink(NativeCore.LINK_GB_PRINTER, "", 0, 0, "")
                                         status = onStatusRefresh?.invoke() ?: status
-                                        feedback = if (rc == 0) "Game Boy Printer attached!" else "Attach failed"
+                                        feedback = if (rc == 0) context.getString(R.string.mp_printer_attached) else context.getString(R.string.mp_printer_failed)
                                     } else {
-                                        feedback = "Launch a GB/GBC game and attach Game Boy Printer from Pause -> Link / Net."
+                                        feedback = context.getString(R.string.mp_printer_saved)
                                     }
                                 }
                                 .padding(vertical = 11.dp),
@@ -520,7 +522,7 @@ fun MultiplayerPanelContent(
                     5 -> {
                         // Local Loopback
                         Text(
-                            "Attaches a virtual local loopback link cable for instant 2-player SIO testing or solo link checks without Wi-Fi.",
+                            stringResource(R.string.mp_loopback_desc),
                             color = colors.text2,
                             fontSize = 12.sp,
                         )
@@ -531,15 +533,15 @@ fun MultiplayerPanelContent(
                                 .background(colors.green)
                                 .clickable {
                                     if (onStartLink != null) {
-                                        val rc = onStartLink(NativeCore.LINK_LOCAL_LOOPBACK, "127.0.0.1", 0, 0, "Local")
+                                        val rc = onStartLink(NativeCore.LINK_LOCAL_LOOPBACK, "127.0.0.1", 0, 0, context.getString(R.string.mp_local_room))
                                         status = onStatusRefresh?.invoke() ?: status
                                         feedback = when (rc) {
-                                            0 -> "Local Loopback Link active!"
+                                            0 -> context.getString(R.string.mp_loopback_active)
                                             NativeCore.STORM_ERR_HARDCORE_BLOCKED -> blockedLinkMsg
-                                            else -> "Failed"
+                                            else -> context.getString(R.string.mp_loopback_failed)
                                         }
                                     } else {
-                                        feedback = "Launch a game and activate Local Loopback from Pause -> Link / Net."
+                                        feedback = context.getString(R.string.mp_loopback_saved)
                                     }
                                 }
                                 .padding(vertical = 11.dp),

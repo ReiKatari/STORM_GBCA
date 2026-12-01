@@ -62,9 +62,17 @@ fun RamCheatFinderDialog(
     val context = LocalContext.current
     val regions = remember(system) {
         if (system == ConsoleSystem.GBA) {
-            listOf(NativeCore.MEM_IWRAM to "IWRAM (32 KB)", NativeCore.MEM_EWRAM to "EWRAM (256 KB)", NativeCore.MEM_CART_RAM to "SRAM")
+            listOf(
+                NativeCore.MEM_IWRAM to R.string.ram_region_iwram,
+                NativeCore.MEM_EWRAM to R.string.ram_region_ewram,
+                NativeCore.MEM_CART_RAM to R.string.ram_region_sram,
+            )
         } else {
-            listOf(NativeCore.MEM_WRAM to "WRAM (8 KB)", NativeCore.MEM_HRAM to "HRAM", NativeCore.MEM_CART_RAM to "SRAM")
+            listOf(
+                NativeCore.MEM_WRAM to R.string.ram_region_wram,
+                NativeCore.MEM_HRAM to R.string.ram_region_hram,
+                NativeCore.MEM_CART_RAM to R.string.ram_region_sram,
+            )
         }
     }
     var selectedRegion by remember { mutableIntStateOf(regions.first().first) }
@@ -95,7 +103,7 @@ fun RamCheatFinderDialog(
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    regions.forEach { (reg, lbl) ->
+                    regions.forEach { (reg, lblRes) ->
                         val active = selectedRegion == reg
                         Box(
                             modifier = Modifier
@@ -106,7 +114,7 @@ fun RamCheatFinderDialog(
                                 .padding(vertical = 7.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(lbl, color = if (active) Color(0xFF05060A) else colors.text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(lblRes), color = if (active) Color(0xFF05060A) else colors.text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -252,7 +260,7 @@ fun RamCheatFinderDialog(
                                 } else {
                                     "01${(wv and 0xFF).toString(16).uppercase().padStart(2, '0')}${(fullAddr and 0xFF).toString(16).uppercase().padStart(2, '0')}${((fullAddr ushr 8) and 0xFF).toString(16).uppercase().padStart(2, '0')}"
                                 }
-                                onAddAsCheat("RAM $hexAddr", code)
+                                onAddAsCheat(context.getString(R.string.ram_addr_fmt, hexAddr), code)
                                 statusText = context.getString(R.string.ram_cheat_added_fmt, code)
                             }
                         }

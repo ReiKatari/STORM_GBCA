@@ -905,7 +905,7 @@ fun RomRetroAchievementsTab(
                             mono = true,
                         )
                         StormColorPill(
-                            text = "${session.earnedPoints}/${session.totalPoints} pts",
+                            text = "${session.earnedPoints}/${stringResource(R.string.unit_pts_fmt, session.totalPoints)}",
                             bg = pills.cyanBg,
                             textColor = pills.cyanText,
                             mono = true,
@@ -1027,7 +1027,7 @@ fun RomRetroAchievementsTab(
 
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         StormColorPill(
-                            text = "${ach.points} pts",
+                            text = stringResource(R.string.unit_pts_fmt, ach.points),
                             bg = pills.amberBg,
                             textColor = pills.amberText,
                             fontSize = 9.5.sp,
@@ -1145,14 +1145,19 @@ fun RomOfflineAchievementsTab(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        val kindLabel = if (kind.equals("leaderboard", ignoreCase = true)) {
+                            stringResource(R.string.ra_kind_leaderboard)
+                        } else {
+                            stringResource(R.string.ra_kind_achievement)
+                        }
                         Text(
-                            text = "${idx + 1}. $kind #$id",
+                            text = "${idx + 1}. $kindLabel #$id",
                             color = colors.text,
                             fontFamily = WatermelonMono,
                             fontSize = 11.5.sp,
                         )
                         Text(
-                            text = if (hc) "HARDCORE" else "SOFTCORE",
+                            text = stringResource(if (hc) R.string.ra_mode_hardcore else R.string.ra_softcore_badge),
                             color = if (hc) WatermelonColors.gold else colors.green,
                             fontFamily = WatermelonMono,
                             fontSize = 10.sp,

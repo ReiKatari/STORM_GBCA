@@ -131,7 +131,12 @@ public class StormGbcaApp : Application
                 });
             }
 
-            GbcaLoc.LanguageChanged += _ => RefreshTrayMenu();
+            AuroraLocalizationService.Instance.SetLanguageCode(GbcaLoc.CurrentLanguage);
+            GbcaLoc.LanguageChanged += lang =>
+            {
+                AuroraLocalizationService.Instance.SetLanguageCode(lang);
+                RefreshTrayMenu();
+            };
             uiState.EmulationStarted += _ => RefreshTrayMenu();
             uiState.EmulationStopped += RefreshTrayMenu;
             uiState.StateChanged += RefreshTrayMenu;

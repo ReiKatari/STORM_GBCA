@@ -11,6 +11,7 @@ using Storm.AuroraFluid.Kit.Icons;
 using Storm.AuroraFluid.Kit.Services;
 using StormGbca.Core.Configuration;
 using StormGbca.Core.Library;
+using StormGbca.Core.Localization;
 using StormGbca.UI.Common;
 using StormGbca.UI.Views.Bento;
 
@@ -93,11 +94,12 @@ public class CoverViewerModal : AuroraGlassCard
             Source = BitmapHelper.LoadBitmapCached(rom.CoverLocalPath)
         };
         bool allowAutoCover = settings.ShowLibretroCovers || settings.ShowRaCovers;
+        string statusKey = img.Source == null
+            ? (allowAutoCover ? "CoverAutoLoading" : "CoverAutoDisabled")
+            : string.Empty;
         var statusLabel = new TextBlock
         {
-            Text = img.Source == null
-                ? (allowAutoCover ? "Загрузка обложки из Libretro Thumbnails..." : "Автозагрузка обложек отключена. Нажмите «Загрузить обложку».")
-                : string.Empty,
+            Text = string.IsNullOrEmpty(statusKey) ? string.Empty : GbcaLoc.T(statusKey),
             FontSize = 12,
             Foreground = StormThemeBrushes.SecondaryText,
             HorizontalAlignment = HorizontalAlignment.Center,
@@ -123,7 +125,7 @@ public class CoverViewerModal : AuroraGlassCard
         var fetchBtn = new AuroraVolumetricButton { Height = 34, Padding = new Thickness(14, 0), Margin = new Thickness(0, 0, 10, 4) };
         var fetchLabel = new TextBlock
         {
-            Text = img.Source == null ? "Загрузить обложку" : "Обновить обложку",
+            Text = GbcaLoc.T(img.Source == null ? "CoverDownloadBtn" : "CoverRefreshBtn"),
             FontSize = 12,
             FontWeight = FontWeight.SemiBold,
             Foreground = StormThemeBrushes.PrimaryText,
@@ -132,20 +134,27 @@ public class CoverViewerModal : AuroraGlassCard
         fetchBtn.Content = fetchLabel;
         fetchBtn.Click += async (_, _) =>
         {
-            statusLabel.Text = "Поиск обложки...";
+            statusKey = "CoverSearching";
+            statusLabel.Text = GbcaLoc.T(statusKey);
             statusLabel.IsVisible = true;
             string? path = await StormGbcaUiState.Instance.Library.EnsureCoverArtAsync(rom);
             await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
             {
                 img.Source = BitmapHelper.LoadBitmapCached(path);
                 statusLabel.IsVisible = img.Source == null;
-                if (img.Source == null) statusLabel.Text = "Обложка не найдена в базе Libretro Thumbnails.";
+                if (img.Source == null)
+                {
+                    statusKey = "CoverNotFoundLibretro";
+                    statusLabel.Text = GbcaLoc.T(statusKey);
+                }
+                fetchLabel.Text = GbcaLoc.T(img.Source == null ? "CoverDownloadBtn" : "CoverRefreshBtn");
             });
         };
         footer.Children.Add(fetchBtn);
 
         var playBtn = new AuroraVolumetricButton { IsHero = true, Height = 34, Padding = new Thickness(16, 0), Margin = new Thickness(0, 0, 0, 4) };
-        playBtn.Content = new TextBlock { Text = "Запустить игру", FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+        var playLabel = new TextBlock { Text = GbcaLoc.T("HeroLaunchGame"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+        playBtn.Content = playLabel;
         playBtn.Click += (_, _) =>
         {
             CloseRequested?.Invoke();
@@ -157,6 +166,13 @@ public class CoverViewerModal : AuroraGlassCard
         Grid.SetRow(footer, 2);
 
         Content = grid;
+
+        GbcaLoc.LanguageChanged += _ => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (!string.IsNullOrEmpty(statusKey)) statusLabel.Text = GbcaLoc.T(statusKey);
+            fetchLabel.Text = GbcaLoc.T(img.Source == null ? "CoverDownloadBtn" : "CoverRefreshBtn");
+            playLabel.Text = GbcaLoc.T("HeroLaunchGame");
+        });
 
         StormThemeBrushes.BindTheme(this, () =>
         {
@@ -176,7 +192,12 @@ public class CoverViewerModal : AuroraGlassCard
                 {
                     img.Source = BitmapHelper.LoadBitmapCached(path);
                     statusLabel.IsVisible = img.Source == null;
-                    if (img.Source == null) statusLabel.Text = "Обложка не найдена в базе Libretro Thumbnails.";
+                    if (img.Source == null)
+                    {
+                        statusKey = "CoverNotFoundLibretro";
+                        statusLabel.Text = GbcaLoc.T(statusKey);
+                    }
+                    fetchLabel.Text = GbcaLoc.T(img.Source == null ? "CoverDownloadBtn" : "CoverRefreshBtn");
                 });
             });
         }

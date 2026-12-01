@@ -5,6 +5,7 @@ using Avalonia.Media;
 using StormGbca.Core.Configuration;
 using StormGbca.Core.Engine;
 using StormGbca.Core.Library;
+using StormGbca.Core.Localization;
 using StormGbca.Core.Native;
 using StormGbca.Core.Subsystems;
 
@@ -171,7 +172,7 @@ public sealed class StormGbcaUiState
         }
         SettingsSaved?.Invoke();
         SkinOrOverlayChanged?.Invoke();
-        if (notify) NotifyStatus("Конфигурация сохранена");
+        if (notify) NotifyStatus(GbcaLoc.T("UiConfigSaved"));
     }
 
     public void NotifyStatus(string message) => StatusNotification?.Invoke(message ?? string.Empty);
@@ -274,7 +275,7 @@ public sealed class StormGbcaUiState
         var target = rom ?? SelectedRom;
         if (target == null)
         {
-            NotifyStatus("Выберите игру в библиотеке или перетащите ROM-файл в окно");
+            NotifyStatus(GbcaLoc.T("UiSelectOrDropRom"));
             return false;
         }
 
@@ -282,7 +283,7 @@ public sealed class StormGbcaUiState
         bool ok = Emulator.LoadAndStartRom(target, Settings, Cheats, RetroAchievements);
         if (!ok)
         {
-            NotifyStatus($"Не удалось запустить {target.FileName}");
+            NotifyStatus(GbcaLoc.Format("UiLaunchFailedFmt", target.FileName));
             return false;
         }
 
@@ -306,7 +307,7 @@ public sealed class StormGbcaUiState
                 if (session != null && IsEmulationActive)
                 {
                     await Emulator.ActivateRaSessionAsync(session, raHash).ConfigureAwait(false);
-                    NotifyStatus($"RetroAchievements: {session.GameTitle} ({session.UnlockedCount}/{session.TotalCount} | {session.EarnedPoints} pts)");
+                    NotifyStatus(GbcaLoc.Format("UiRaSummaryFmt", session.GameTitle, session.UnlockedCount, session.TotalCount, session.EarnedPoints));
                 }
             });
         }
@@ -328,7 +329,7 @@ public sealed class StormGbcaUiState
         }
         else
         {
-            NotifyStatus($"Неподдерживаемый или поврежденный файл: {Path.GetFileName(romPath)}");
+            NotifyStatus(GbcaLoc.Format("UiUnsupportedFileFmt", Path.GetFileName(romPath)));
         }
     }
 

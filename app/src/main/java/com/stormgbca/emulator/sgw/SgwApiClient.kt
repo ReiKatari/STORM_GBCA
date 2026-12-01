@@ -1,5 +1,7 @@
 package com.stormgbca.emulator.sgw
 
+import com.stormgbca.emulator.R
+import com.stormgbca.emulator.StormGbcaApplication
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,7 +25,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 object SgwApiClient {
     const val BASE_URL = "https://stormgamesworld.ru"
-    private const val USER_AGENT = "STORM-GBCA/1.9.8 (Android)"
+    private const val USER_AGENT = "STORM-GBCA/1.9.9 (Android)"
 
     private val REGION_TAG_REGEX = Regex("""\[(US|EU|JP|WW|AU|RU)\]""", RegexOption.IGNORE_CASE)
     private val COVER_BRACKET_GROUP_REGEX = Regex("""\[([^\]]+)\]""")
@@ -525,10 +527,13 @@ object SgwApiClient {
             .filter { it.isNotBlank() }
             .distinct()
         if (urls.isEmpty()) {
-            return@withContext DownloadOutcome(success = false, errorMessage = "No download URL available")
+            return@withContext DownloadOutcome(
+                success = false,
+                errorMessage = StormGbcaApplication.appString(R.string.err_url_missing),
+            )
         }
 
-        var lastError = "Download failed"
+        var lastError = StormGbcaApplication.appString(R.string.err_download_failed)
         var lastStatus: Int? = null
         var all404 = true
         val activeCall = AtomicReference<Call?>(null)
@@ -545,7 +550,10 @@ object SgwApiClient {
                 for (attempt in 0..1) {
                     if (isCancelled() || !currentCoroutineContext().isActive) {
                         activeCall.get()?.cancel()
-                        return@withContext DownloadOutcome(success = false, errorMessage = "Cancelled by user")
+                        return@withContext DownloadOutcome(
+                            success = false,
+                            errorMessage = StormGbcaApplication.appString(R.string.err_cancelled),
+                        )
                     }
 
                     var existingBytes = if (useRange && partFile.exists()) partFile.length() else 0L
@@ -562,7 +570,10 @@ object SgwApiClient {
                     activeCall.set(call)
                     if (isCancelled() || !currentCoroutineContext().isActive) {
                         call.cancel()
-                        return@withContext DownloadOutcome(success = false, errorMessage = "Cancelled by user")
+                        return@withContext DownloadOutcome(
+                            success = false,
+                            errorMessage = StormGbcaApplication.appString(R.string.err_cancelled),
+                        )
                     }
 
                     var retryWithoutRange = false
@@ -580,16 +591,16 @@ object SgwApiClient {
                                     retryWithoutRange = true
                                     return@use
                                 }
-                                lastError = "HTTP 416"
+                                lastError = StormGbcaApplication.appString(R.string.err_http_fmt, 416)
                                 return@use
                             }
                             if (!response.isSuccessful && response.code != 206) {
-                                lastError = "HTTP ${response.code}"
+                                lastError = StormGbcaApplication.appString(R.string.err_http_fmt, response.code)
                                 return@use
                             }
 
                             val body = response.body ?: run {
-                                lastError = "Empty response body"
+                                lastError = StormGbcaApplication.appString(R.string.err_empty_body)
                                 return@use
                             }
 
@@ -598,7 +609,7 @@ object SgwApiClient {
                                 .lowercase()
                             if (contentType.contains("text/html") || contentType.contains("application/json")) {
                                 partFile.delete()
-                                lastError = "Unexpected response type: $contentType"
+                                lastError = StormGbcaApplication.appString(R.string.err_unexpected_content_type_fmt, contentType)
                                 return@use
                             }
 
@@ -624,7 +635,7 @@ object SgwApiClient {
                                     while (true) {
                                         if (isCancelled() || !currentCoroutineContext().isActive) {
                                             call.cancel()
-                                            throw CancellationException("Cancelled by user")
+                                            throw CancellationException(StormGbcaApplication.appString(R.string.err_cancelled))
                                         }
                                         val read = input.read(buf)
                                         if (read < 0) break
@@ -637,7 +648,7 @@ object SgwApiClient {
                             }
 
                             if (partFile.length() <= 0L) {
-                                lastError = "Downloaded file is empty"
+                                lastError = StormGbcaApplication.appString(R.string.err_empty_download)
                                 return@use
                             }
 
@@ -650,13 +661,19 @@ object SgwApiClient {
                         }
                     } catch (_: CancellationException) {
                         call.cancel()
-                        return@withContext DownloadOutcome(success = false, errorMessage = "Cancelled by user")
+                        return@withContext DownloadOutcome(
+                            success = false,
+                            errorMessage = StormGbcaApplication.appString(R.string.err_cancelled),
+                        )
                     } catch (t: Throwable) {
                         all404 = false
                         lastError = t.message ?: t::class.java.simpleName
                         if (isCancelled() || !currentCoroutineContext().isActive) {
                             call.cancel()
-                            return@withContext DownloadOutcome(success = false, errorMessage = "Cancelled by user")
+                            return@withContext DownloadOutcome(
+                                success = false,
+                                errorMessage = StormGbcaApplication.appString(R.string.err_cancelled),
+                            )
                         }
                     } finally {
                         activeCall.compareAndSet(call, null)
@@ -675,7 +692,7 @@ object SgwApiClient {
             return@withContext DownloadOutcome(
                 success = false,
                 httpStatusCode = 404,
-                errorMessage = "File is missing on server (HTTP 404)",
+                errorMessage = StormGbcaApplication.appString(R.string.err_file_404),
             )
         }
 
@@ -699,7 +716,7 @@ object SgwApiClient {
         return try {
             call.execute().use { response ->
                 if (!response.isSuccessful) {
-                    throw IOException("HTTP ${response.code} for $url")
+                    throw IOException("${StormGbcaApplication.appString(R.string.err_http_fmt, response.code)} ($url)")
                 }
                 response.body?.string().orEmpty()
             }
@@ -725,7 +742,7 @@ object SgwApiClient {
                 .ifBlank { obj.optJSONObject("pagination")?.optCleanString("nextCursor").orEmpty() }
                 .takeIf { it.isNotBlank() }
         } else {
-            throw IOException("Unexpected non-JSON SGW response")
+            throw IOException(StormGbcaApplication.appString(R.string.err_unexpected_sgw_json))
         }
         val out = ArrayList<SgwGameEntry>(arr.length())
         for (i in 0 until arr.length()) {
@@ -955,7 +972,7 @@ object SgwApiClient {
             val obj = JSONObject(trimmed)
             return extractArrayFromObject(obj, *keys)
         }
-        throw IOException("Unexpected non-JSON SGW response")
+        throw IOException(StormGbcaApplication.appString(R.string.err_unexpected_sgw_json))
     }
 
     private fun parseFileNameFromHeaders(xFilename: String?, contentDisposition: String?): String? {

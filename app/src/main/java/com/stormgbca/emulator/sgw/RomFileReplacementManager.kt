@@ -6,6 +6,7 @@ import android.provider.DocumentsContract
 import android.util.Log
 import androidx.documentfile.provider.DocumentFile
 import com.stormgbca.emulator.R
+import com.stormgbca.emulator.StormGbcaApplication
 import com.stormgbca.emulator.data.BoxArtRepository
 import com.stormgbca.emulator.data.GbcaPrefs
 import com.stormgbca.emulator.data.RomRepository
@@ -33,7 +34,10 @@ object RomFileReplacementManager {
         isCancelled: () -> Boolean,
     ): SgwReplaceResult = withContext(Dispatchers.IO) {
         val targetDirDoc = resolveInstallDirectoryDoc(context)
-            ?: return@withContext SgwReplaceResult(success = false, errorMessage = "No writable ROM folder configured")
+            ?: return@withContext SgwReplaceResult(
+                success = false,
+                errorMessage = StormGbcaApplication.appString(R.string.err_no_writable_rom_dir),
+            )
 
         val workDir = File(context.cacheDir, "sgw_stage").apply { mkdirs() }
         val partFile = File(workDir, "entry_${entry.id}_${entry.translationReleaseId ?: 0}.part")
@@ -46,15 +50,18 @@ object RomFileReplacementManager {
                     success = false,
                     httpStatusCode = outcome.httpStatusCode,
                     errorMessage = if (outcome.httpStatusCode == 404) {
-                        context.getString(R.string.sgw_err_file_missing_on_server)
+                        StormGbcaApplication.appString(R.string.sgw_err_file_missing_on_server)
                     } else {
-                        outcome.errorMessage ?: "Download failed"
+                        outcome.errorMessage ?: StormGbcaApplication.appString(R.string.err_download_failed)
                     },
                 )
             }
 
             if (isCancelled() || !currentCoroutineContext().isActive) {
-                return@withContext SgwReplaceResult(success = false, errorMessage = "Cancelled by user")
+                return@withContext SgwReplaceResult(
+                    success = false,
+                    errorMessage = StormGbcaApplication.appString(R.string.err_cancelled),
+                )
             }
 
             val (romPayload, cleanTargetName) = prepareRomPayload(partFile, outcome.suggestedFileName, entry)
@@ -64,17 +71,23 @@ object RomFileReplacementManager {
             val inspectedPayload = RomRepository.inspectUri(context, Uri.fromFile(romPayload), cleanTargetName)
                 ?: return@withContext SgwReplaceResult(
                     success = false,
-                    errorMessage = "Downloaded file is not a valid GB/GBC/GBA ROM",
+                    errorMessage = StormGbcaApplication.appString(R.string.err_invalid_rom),
                 )
 
             if (isCancelled() || !currentCoroutineContext().isActive) {
-                return@withContext SgwReplaceResult(success = false, errorMessage = "Cancelled by user")
+                return@withContext SgwReplaceResult(
+                    success = false,
+                    errorMessage = StormGbcaApplication.appString(R.string.err_cancelled),
+                )
             }
 
             deleteMatchingFilesIgnoreCase(context, targetDirDoc, cleanTargetName)
 
             val writtenDoc = writeVerifiedFileDirectly(context, targetDirDoc, romPayload, cleanTargetName)
-                ?: return@withContext SgwReplaceResult(success = false, errorMessage = "Failed to write ROM file")
+                ?: return@withContext SgwReplaceResult(
+                    success = false,
+                    errorMessage = StormGbcaApplication.appString(R.string.err_write_rom_failed),
+                )
 
             val resolvedName = writtenDoc.name ?: cleanTargetName
             val inspected = (RomRepository.inspectUri(context, writtenDoc.uri, resolvedName) ?: inspectedPayload).copy(
@@ -116,7 +129,7 @@ object RomFileReplacementManager {
         val parentDirDoc = resolveParentDirectoryForRom(context, oldUri)
             ?: return@withContext SgwReplaceResult(
                 success = false,
-                errorMessage = "ROM folder is read-only or unavailable",
+                errorMessage = StormGbcaApplication.appString(R.string.err_rom_dir_readonly),
             )
 
         val workDir = File(context.cacheDir, "sgw_stage").apply { mkdirs() }
@@ -131,15 +144,18 @@ object RomFileReplacementManager {
                     success = false,
                     httpStatusCode = outcome.httpStatusCode,
                     errorMessage = if (outcome.httpStatusCode == 404) {
-                        context.getString(R.string.sgw_err_file_missing_on_server)
+                        StormGbcaApplication.appString(R.string.sgw_err_file_missing_on_server)
                     } else {
-                        outcome.errorMessage ?: "Download failed"
+                        outcome.errorMessage ?: StormGbcaApplication.appString(R.string.err_download_failed)
                     },
                 )
             }
 
             if (isCancelled() || !currentCoroutineContext().isActive) {
-                return@withContext SgwReplaceResult(success = false, errorMessage = "Cancelled by user")
+                return@withContext SgwReplaceResult(
+                    success = false,
+                    errorMessage = StormGbcaApplication.appString(R.string.err_cancelled),
+                )
             }
 
             // 2. Extract archive (ZIP/7z/RAR) into cache staging file with exact clean server/archive filename
@@ -151,11 +167,14 @@ object RomFileReplacementManager {
             val inspectedPayload = RomRepository.inspectUri(context, Uri.fromFile(romPayload), cleanTargetName)
                 ?: return@withContext SgwReplaceResult(
                     success = false,
-                    errorMessage = "Replacement ROM is not a valid GB/GBC/GBA file",
+                    errorMessage = StormGbcaApplication.appString(R.string.err_invalid_replacement_rom),
                 )
 
             if (isCancelled() || !currentCoroutineContext().isActive) {
-                return@withContext SgwReplaceResult(success = false, errorMessage = "Cancelled by user")
+                return@withContext SgwReplaceResult(
+                    success = false,
+                    errorMessage = StormGbcaApplication.appString(R.string.err_cancelled),
+                )
             }
 
             // 4. BEFORE deleting oldRom, migrate saves (.sav/.srm/.rtc), save states, cheats, covers, play stats
@@ -170,7 +189,10 @@ object RomFileReplacementManager {
             val (migratedSaves, migratedStates) = migrateRomData(context, oldRom, stagedRom, parentDirDoc)
 
             if (isCancelled() || !currentCoroutineContext().isActive) {
-                return@withContext SgwReplaceResult(success = false, errorMessage = "Cancelled by user")
+                return@withContext SgwReplaceResult(
+                    success = false,
+                    errorMessage = StormGbcaApplication.appString(R.string.err_cancelled),
+                )
             }
 
             // 5. Delete oldRom AND any pre-existing file matching cleanTargetName BEFORE calling createFile
@@ -191,7 +213,10 @@ object RomFileReplacementManager {
 
             // 6. Write verified payload directly into cleanTargetName and verify length == payload.length()
             val finalDoc = writeVerifiedFileDirectly(context, parentDirDoc, romPayload, cleanTargetName)
-                ?: return@withContext SgwReplaceResult(success = false, errorMessage = "Failed to write replacement ROM")
+                ?: return@withContext SgwReplaceResult(
+                    success = false,
+                    errorMessage = StormGbcaApplication.appString(R.string.err_write_replacement_failed),
+                )
 
             val resolvedNewName = finalDoc.name ?: cleanTargetName
             val finalRom = (RomRepository.inspectUri(context, finalDoc.uri, resolvedNewName) ?: inspectedPayload).copy(
@@ -293,7 +318,7 @@ object RomFileReplacementManager {
                     zipEntry = zis.nextEntry
                 }
             }
-            throw IllegalStateException("ZIP archive contains no .gb/.gbc/.gba/.sgb ROM file")
+            throw IllegalStateException(StormGbcaApplication.appString(R.string.err_zip_no_rom))
         }
 
         val is7z = isSevenZFile(partFile) || (suggestedName?.endsWith(".7z", ignoreCase = true) == true)
@@ -320,13 +345,13 @@ object RomFileReplacementManager {
                     sevenZEntry = sevenZ.nextEntry
                 }
             }
-            throw IllegalStateException("7z archive contains no .gb/.gbc/.gba/.sgb ROM file")
+            throw IllegalStateException(StormGbcaApplication.appString(R.string.err_7z_no_rom))
         }
 
         val isRar = isRarFile(partFile) || (suggestedName?.endsWith(".rar", ignoreCase = true) == true)
         if (isRar) {
             extractRarPayloadIfSupported(partFile, entry)?.let { return it }
-            throw IllegalStateException("RAR archive extraction is not supported for this package")
+            throw IllegalStateException(StormGbcaApplication.appString(R.string.err_rar_unsupported))
         }
 
         val defaultExt = defaultExtFor(entry.platform)
@@ -391,10 +416,10 @@ object RomFileReplacementManager {
 
     private fun verifyRomPayload(payload: File) {
         if (!payload.isFile || payload.length() < MIN_VALID_ROM_BYTES) {
-            throw IllegalStateException("ROM payload is missing or smaller than $MIN_VALID_ROM_BYTES bytes")
+            throw IllegalStateException(StormGbcaApplication.appString(R.string.err_rom_too_small_fmt, MIN_VALID_ROM_BYTES))
         }
         if (isZipFile(payload) || isSevenZFile(payload) || isRarFile(payload)) {
-            throw IllegalStateException("ROM payload is still an unextracted archive")
+            throw IllegalStateException(StormGbcaApplication.appString(R.string.err_rom_still_archive))
         }
         val head = ByteArray(128)
         val read = FileInputStream(payload).use { it.read(head) }
@@ -410,7 +435,7 @@ object RomFileReplacementManager {
                 headText.startsWith("{\"") ||
                 headText.startsWith("[{")
             ) {
-                throw IllegalStateException("Downloaded payload is HTML/XML/JSON instead of a ROM")
+                throw IllegalStateException(StormGbcaApplication.appString(R.string.err_html_instead_of_rom))
             }
         }
     }

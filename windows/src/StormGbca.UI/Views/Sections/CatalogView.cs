@@ -659,7 +659,7 @@ public sealed class CatalogView : Grid
         var splitRegions = SgwCatalogService.SplitRegionStrings(game.Regions);
         if (splitRegions.Count > 0)
         {
-            AddMetaRow(GbcaLoc.T("CatalogMetaRegion"), string.Join(", ", splitRegions));
+            AddMetaRow(GbcaLoc.T("CatalogMetaRegion"), string.Join(", ", splitRegions.Select(GbcaLoc.LocalizeRegion)));
         }
         AddMetaRow(GbcaLoc.T("CatalogMetaVersion"), game.CleanVersion);
         AddMetaRow(GbcaLoc.T("CatalogMetaCodeName"), game.CodeName);
@@ -896,9 +896,8 @@ public sealed class CatalogView : Grid
                     _dlProgressBar.IsIndeterminate = false;
                     double pct = Math.Clamp((double)p.DownloadedBytes * 100.0 / total, 0.0, 100.0);
                     _dlProgressBar.Value = pct;
-                    _dlStatsText.Text = string.Format(
-                        CultureInfo.InvariantCulture,
-                        "{0:F1} / {1:F1} MB",
+                    _dlStatsText.Text = GbcaLoc.Format(
+                        "ProgressMbOfMbFmt",
                         p.DownloadedBytes / (1024.0 * 1024.0),
                         total / (1024.0 * 1024.0));
                     _dlPercentText.Text = $"{(int)pct}%";
@@ -920,7 +919,7 @@ public sealed class CatalogView : Grid
             {
                 string errText = res.HttpStatusCode == 404
                     ? GbcaLoc.T("CatalogHttp404Error")
-                    : (res.ErrorMessage ?? "Error");
+                    : (res.ErrorMessage ?? GbcaLoc.T("CommonError"));
                 StormGbcaUiState.Instance.NotifyStatus(errText);
             }
         }

@@ -1,3 +1,49 @@
+# STORM GBCA 1.9.9
+
+## Русский
+- **100% полная локализация на 11 языков на Android, Windows и в установщике (`ru`, `en`, `de`, `fr`, `es`, `it`, `pt`, `ja`, `zh`, `ko`, `hi`):** добавлен полноценный перевод интерфейса Android на **хинди (`values-b+hi/strings.xml`, `locales_config.xml`)**, исправлены все оставшиеся непереведённые строки, ошибки форматирования и 2-язычные перечисления скинов, кнопок, акцентов, тем и шейдеров.
+- **Устранение всех захардкоженных строк UI и сервисов:** переведены все экраны паузы, мультиплеера, RetroAchievements, поиска читов в RAM, настроек, центра драйверов Vulkan, Bento-карточек, инспектора картриджа, статусной строки, студии 3D-корпусов, уведомлений и сетевых ошибок.
+- **Мгновенное живое переключение языка на Windows:** все экраны, вкладки, меню паузы, карточки, заголовки и диалоги подписаны на `GbcaLoc.LanguageChanged` и `AuroraLocalizationService.LanguageChanged` с правильным склонением счётчика игр на всех 11 языках.
+- **Полная локализация установщика Windows:** переведены заголовок окна, сообщения об ошибках и все 13 акцентных цветов в списке выбора во всех 11 языках.
+
+## English
+- **100% Full 11-Language Localization Across Android, Windows & Installer (`ru`, `en`, `de`, `fr`, `es`, `it`, `pt`, `ja`, `zh`, `ko`, `hi`):** added full Hindi (`values-b+hi/strings.xml`, `locales_config.xml`) support on Android, eliminated all remaining English/Russian leaks, and refactored all bilingual enums (console skins, button styles, accents, themes, shaders) to full localized string resources.
+- **Zero Hardcoded UI or Service Strings:** localized every screen, pause menu, multiplayer setup, RetroAchievements view, RAM cheat finder, Bento cards, cartridge inspector, status bar, 3D Skin Studio, and backend network/error messages across Android and Windows.
+- **Instant Live Language Switching on Windows:** wired `GbcaLoc.LanguageChanged` and `AuroraLocalizationService.LanguageChanged` across all Windows views, overlays, and modals, with locale-aware game count pluralization across all 11 languages.
+- **Full Windows Installer Localization:** localized the installer window title, error messages, and all 13 accent color names across all 11 languages.
+
+## Deutsch
+- **100% vollständige Lokalisierung in 11 Sprachen für Android, Windows und Installer:** vollständige Hindi-Unterstützung (`values-b+hi`) auf Android hinzugefügt, alle zweisprachigen Enums und hartkodierten Texte in UI, Pause-Menü, RetroAchievements, Vulkan-Hub und Core-Diensten lokalisiert sowie sofortige Sprachumschaltung unter Windows aktiviert.
+
+## Español
+- **Localización 100% completa en 11 idiomas en Android, Windows y el instalador:** soporte completo para hindi (`values-b+hi`) en Android, eliminación de todas las cadenas fijas en menús, pausa, RetroAchievements, Bento, multijugador y servicios, con cambio de idioma en vivo en todas las vistas de Windows.
+
+## Français
+- **Localisation complète à 100% en 11 langues sur Android, Windows et l'installateur :** ajout complet du hindi (`values-b+hi`) sur Android, traduction de toutes les chaînes codées en dur (skins, styles, pause, RetroAchievements, services) et actualisation instantanée sur tout Windows.
+
+## Bahasa Indonesia
+- **Lokalisasi Penuh 100% untuk 11 Bahasa di Android, Windows & Pemasang:** menambahkan dukungan penuh bahasa Hindi (`values-b+hi`), menghapus seluruh teks UI maupun layanan yang sebelumnya hardcoded, dan menyinkronkan pergantian bahasa secara langsung di seluruh tampilan Windows.
+
+## Italiano
+- **Localizzazione completa al 100% in 11 lingue su Android, Windows e Installer:** supporto completo in hindi (`values-b+hi`) su Android, rimozione di tutte le stringhe fisse in menu, pausa, RetroAchievements e servizi, con aggiornamento immediato della lingua su tutto Windows.
+
+## 日本語
+- **Android・Windows・インストーラー全画面の 11言語 100% 完全ローカライズ:** Android にヒンディー語 (`values-b+hi` / `locales_config.xml`) を追加し、スキン・ボタン・ポーズ画面・RetroAchievements・Vulkan ハブ・各種エラーを含むすべてのハードコード文字列を完全翻訳しました。Windows でも言語切替が全画面に即時反映されます。
+
+## Português
+- **Localização 100% completa em 11 idiomas no Android, Windows e Instalador:** suporte completo a hindi (`values-b+hi`) no Android, remoção de todos os textos fixos em menus, pausa, RetroAchievements, Bento e serviços, e atualização instantânea de idioma em todo o Windows.
+
+## 简体中文
+- **Android、Windows 与安装程序实现 11 种语言 100% 全量本地化:** 为 Android 新增完整的印地语支持 (`values-b+hi` 与 `locales_config.xml`)，消除界面、暂停菜单、RetroAchievements、Bento 卡片与后台服务中的硬编码文本，并实现 Windows 全界面实时切换语言。
+
+## 한국어
+- **Android, Windows 및 설치 프로그램 전체 11개 언어 100% 완전 현지화:** Android 힌디어(`values-b+hi`) 지원 추가, 스킨·버튼·일시정지·RetroAchievements·Bento·백엔드 오류 등 모든 하드코딩 문자열 제거 및 Windows 전 화면 실시간 언어 전환을 적용했습니다.
+
+## हिन्दी
+- **Android, Windows और इंस्टॉलर में 11 भाषाओं का 100% पूर्ण अनुवाद:** Android में पूर्ण हिन्दी (`values-b+hi`, `locales_config.xml`) समर्थन जोड़ा गया, सभी हार्डकोडेड UI व सेवा संदेश हटाए गए, और Windows के हर स्क्रीन पर लाइव भाषा बदलाव लागू किया गया।
+
+---
+
 # STORM GBCA 1.9.8
 
 ## Русский

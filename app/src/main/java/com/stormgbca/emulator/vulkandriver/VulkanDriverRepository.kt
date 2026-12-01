@@ -2,6 +2,8 @@ package com.stormgbca.emulator.vulkandriver
 
 import android.app.ActivityManager
 import android.content.Context
+import com.stormgbca.emulator.R
+import com.stormgbca.emulator.StormGbcaApplication
 import android.os.Build
 import android.os.Process
 import kotlinx.coroutines.Dispatchers
@@ -25,7 +27,7 @@ object VulkanDriverRepository {
     private const val CACHE_TTL_MS = 30L * 60L * 1000L
     private const val RELEASES_PER_PAGE = 12
     private const val MAX_CONCURRENT_REQUESTS = 4
-    const val USER_AGENT = "STORM-GBCA/1.9.8 (Android)"
+    const val USER_AGENT = "STORM-GBCA/1.9.9 (Android)"
 
     val STORM_DRIVER_MIRRORS: List<String> = listOf(
         "https://stormgamesworld.ru/uploads/programs/STORM_DRIVER/STORM_DRIVER_12.0.0.zip",
@@ -436,7 +438,7 @@ object VulkanDriverRepository {
 
         val supportsCustom = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && is64BitArmProcess()
         val blockReason = if (!supportsCustom) {
-            "Requires Android 9+ (64-bit arm64-v8a)"
+            StormGbcaApplication.appString(R.string.vk_req_arm64)
         } else {
             null
         }
@@ -446,16 +448,18 @@ object VulkanDriverRepository {
             bestName.isNotBlank() && soc.isNotBlank() && !bestName.contains(soc, ignoreCase = true) -> "$bestName ($soc)"
             bestName.isNotBlank() -> bestName
             vendorFamily == GpuVendorFamily.ADRENO -> "Qualcomm Adreno ($soc)"
-            else -> "${vendorFamily.displayName} (${soc.ifBlank { hardware }})"
+            else -> "${vendorFamily.localizedName(context)} (${soc.ifBlank { hardware }})"
         }
 
         val hasPanfrost = detectPanfrostKernel()
         val recommendedTitle = getRecommendedDriverDisplayTitle(adrenoSub, malisx2Supported)
         val drvInfo = buildString {
-            if (telemetry.vulkanDeviceApi.isNotBlank()) append("Device API ").append(telemetry.vulkanDeviceApi)
+            if (telemetry.vulkanDeviceApi.isNotBlank()) {
+                append(StormGbcaApplication.appString(R.string.vk_device_api_fmt, telemetry.vulkanDeviceApi))
+            }
             if (telemetry.vulkanInstanceApi.isNotBlank()) {
                 if (isNotEmpty()) append(" | ")
-                append("Instance API ").append(telemetry.vulkanInstanceApi)
+                append(StormGbcaApplication.appString(R.string.vk_instance_api_fmt, telemetry.vulkanInstanceApi))
             }
         }
 
@@ -767,12 +771,12 @@ object VulkanDriverRepository {
                 }
 
                 if (!response.isSuccessful) {
-                    throw IllegalStateException("HTTP ${response.code}")
+                    throw IllegalStateException(StormGbcaApplication.appString(R.string.err_http_fmt, response.code))
                 }
 
                 val bodyText = response.body?.string().orEmpty()
                 if (bodyText.isBlank()) {
-                    throw IllegalStateException("Empty JSON")
+                    throw IllegalStateException(StormGbcaApplication.appString(R.string.err_empty_body))
                 }
 
                 val parsed = parseReleasesJson(spec, bodyText, isOfflineFallback = false)
@@ -914,7 +918,7 @@ object VulkanDriverRepository {
                     title = "STORM DRIVER 12.0.0",
                     tagName = "12.0.0",
                     publishedAt = "2026",
-                    releaseNotes = "Qualcomm Adreno 6xx/7xx/8xx unified multi-SO package (STORM GAMES WORLD + GitHub mirrors).",
+                    releaseNotes = StormGbcaApplication.appString(R.string.vk_storm_driver_desc),
                     assets = listOf(
                         VulkanDriverAsset(
                             name = "STORM_DRIVER_12.0.0.zip",

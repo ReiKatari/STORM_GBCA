@@ -150,7 +150,7 @@ public sealed class RetroAchievementsService
         AvatarUrl = string.Empty;
         Motto = string.Empty;
         ActiveSession = null;
-        LastStatusMessage = "Вы вышли из аккаунта RetroAchievements.";
+        LastStatusMessage = GbcaLoc.T("RaSvcLoggedOut");
     }
 
     public bool IsFeatureAllowedInCurrentMode(string featureName)
@@ -209,7 +209,7 @@ public sealed class RetroAchievementsService
     {
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
         {
-            return (false, "Введите имя пользователя и пароль RetroAchievements.");
+            return (false, GbcaLoc.T("RaSvcCredsReq"));
         }
 
         string user = username.Trim();
@@ -234,18 +234,18 @@ public sealed class RetroAchievementsService
                 Rank = ReadInt(root, "Rank");
                 Motto = root.TryGetProperty("Motto", out var mProp) ? (mProp.GetString() ?? string.Empty) : string.Empty;
                 AvatarUrl = $"https://media.retroachievements.org/UserPic/{Uri.EscapeDataString(Username)}.png";
-                LastStatusMessage = $"Подключен: {Username} | Hardcore: {Points} pts | Casual: {SoftcorePoints} pts";
+                LastStatusMessage = GbcaLoc.Format("RaSvcConnectedFmt", Username, Points, SoftcorePoints);
                 _ = FlushOfflineQueueAsync(ct);
                 return (true, LastStatusMessage);
             }
 
-            string err = root.TryGetProperty("Error", out var eProp) ? (eProp.GetString() ?? "Ошибка входа") : "Неверные учетные данные";
+            string err = root.TryGetProperty("Error", out var eProp) ? (eProp.GetString() ?? GbcaLoc.T("RaSvcLoginError")) : GbcaLoc.T("RaSvcInvalidCreds");
             LastStatusMessage = err;
             return (false, err);
         }
         catch (Exception ex)
         {
-            LastStatusMessage = $"Ошибка сети RA: {ex.Message}";
+            LastStatusMessage = GbcaLoc.Format("RaSvcNetErrFmt", ex.Message);
             return (false, LastStatusMessage);
         }
     }
@@ -272,9 +272,9 @@ public sealed class RetroAchievementsService
                     Points = ReadInt(doc.RootElement, "Score");
                     SoftcorePoints = ReadInt(doc.RootElement, "SoftcoreScore");
                     Rank = ReadInt(doc.RootElement, "Rank");
-                    return (true, (int)sw.ElapsedMilliseconds, $"OK ({sw.ElapsedMilliseconds} ms) - {Username} | Hardcore: {Points} | Casual: {SoftcorePoints}");
+                    return (true, (int)sw.ElapsedMilliseconds, GbcaLoc.Format("RaSvcTestOkFmt", sw.ElapsedMilliseconds, Username, Points, SoftcorePoints));
                 }
-                return (false, (int)sw.ElapsedMilliseconds, $"Token rejected ({sw.ElapsedMilliseconds} ms)");
+                return (false, (int)sw.ElapsedMilliseconds, GbcaLoc.Format("RaSvcTokenRejectedFmt", sw.ElapsedMilliseconds));
             }
             else
             {
@@ -282,14 +282,14 @@ public sealed class RetroAchievementsService
                 sw.Stop();
                 return (resp.IsSuccessStatusCode, (int)sw.ElapsedMilliseconds,
                     resp.IsSuccessStatusCode
-                        ? $"Server reachable ({sw.ElapsedMilliseconds} ms) - Sign in to track trophies"
+                        ? GbcaLoc.Format("RaSvcReachableFmt", sw.ElapsedMilliseconds)
                         : $"HTTP {(int)resp.StatusCode} ({sw.ElapsedMilliseconds} ms)");
             }
         }
         catch (Exception ex)
         {
             sw.Stop();
-            return (false, (int)sw.ElapsedMilliseconds, $"Error: {ex.Message}");
+            return (false, (int)sw.ElapsedMilliseconds, GbcaLoc.Format("RaSvcErrFmt", ex.Message));
         }
     }
 
@@ -314,7 +314,7 @@ public sealed class RetroAchievementsService
                 Rank = ReadInt(root, "Rank");
                 Motto = root.TryGetProperty("Motto", out var mProp) ? (mProp.GetString() ?? string.Empty) : string.Empty;
                 AvatarUrl = $"https://media.retroachievements.org/UserPic/{Uri.EscapeDataString(Username)}.png";
-                LastStatusMessage = $"Профиль обновлен: {Username} ({Points} pts)";
+                LastStatusMessage = GbcaLoc.Format("RaSvcProfileUpdatedFmt", Username, Points);
                 return true;
             }
         }
@@ -344,7 +344,7 @@ public sealed class RetroAchievementsService
             using var pDoc = JsonDocument.Parse(pJson);
             if (!pDoc.RootElement.TryGetProperty("PatchData", out var patchData)) return null;
 
-            string title = patchData.TryGetProperty("Title", out var tEl) ? (tEl.GetString() ?? $"Game #{gameId}") : $"Game #{gameId}";
+            string title = patchData.TryGetProperty("Title", out var tEl) ? (tEl.GetString() ?? GbcaLoc.Format("RaSvcGameFallbackFmt", gameId)) : GbcaLoc.Format("RaSvcGameFallbackFmt", gameId);
             string iconName = patchData.TryGetProperty("ImageIcon", out var iEl) ? (iEl.GetString() ?? string.Empty) : string.Empty;
             string gameIconUrl = string.IsNullOrWhiteSpace(iconName) ? string.Empty : $"https://media.retroachievements.org{iconName}";
             string boxArtName = patchData.TryGetProperty("ImageBoxArt", out var baEl) ? (baEl.GetString() ?? string.Empty) : string.Empty;
@@ -499,7 +499,7 @@ public sealed class RetroAchievementsService
         ActiveGameHash = raHash ?? string.Empty;
         if (!IsLoggedIn || string.IsNullOrWhiteSpace(ActiveGameHash))
         {
-            return "Недостаточно данных для сессии RetroAchievements.";
+            return GbcaLoc.T("RaSvcInsufficientData");
         }
 
         try
@@ -507,17 +507,17 @@ public sealed class RetroAchievementsService
             var session = await FetchGameSessionAsync(ActiveGameHash, ct).ConfigureAwait(false);
             if (session == null)
             {
-                return $"Игра с хэшем {ActiveGameHash} не найдена в базе RetroAchievements.";
+                return GbcaLoc.Format("RaSvcHashNotFoundFmt", ActiveGameHash);
             }
 
             bool started = await StartSessionAsync(session.GameId, ActiveGameHash, IsHardcoreMode, ct).ConfigureAwait(false);
             return started
-                ? $"RetroAchievements: {session.GameTitle} ({session.UnlockedCount}/{session.TotalCount} | {session.EarnedPoints} pts)"
-                : $"Игра распознана ({session.GameTitle}), ожидание ответа сервера RA.";
+                ? GbcaLoc.Format("UiRaSummaryFmt", session.GameTitle, session.UnlockedCount, session.TotalCount, session.EarnedPoints)
+                : GbcaLoc.Format("RaSvcRecognizedFmt", session.GameTitle);
         }
         catch (Exception ex)
         {
-            return $"Ошибка проверки игры RA: {ex.Message}";
+            return GbcaLoc.Format("RaSvcCheckErrFmt", ex.Message);
         }
     }
 

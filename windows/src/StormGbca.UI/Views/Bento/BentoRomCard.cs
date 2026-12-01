@@ -11,6 +11,7 @@ using Storm.AuroraFluid.Kit.Icons;
 using Storm.AuroraFluid.Kit.Services;
 using StormGbca.Core.Configuration;
 using StormGbca.Core.Library;
+using StormGbca.Core.Localization;
 using StormGbca.Core.Native;
 using StormGbca.Core.Subsystems;
 using StormGbca.UI.Common;
@@ -154,7 +155,7 @@ public class BentoRomCard : AuroraGlassCard
 
         _updatePillText = new TextBlock
         {
-            Text = "UPD",
+            Text = GbcaLoc.T("BadgeUpdatePrefix"),
             FontSize = 9,
             FontWeight = FontWeight.Bold,
             Foreground = Brushes.White
@@ -313,6 +314,11 @@ public class BentoRomCard : AuroraGlassCard
         }
         void OnSettingsSaved() => Avalonia.Threading.Dispatcher.UIThread.Post(RefreshBadgesAndCover);
         void OnUpdatesChanged() => Avalonia.Threading.Dispatcher.UIThread.Post(RefreshUpdateBadge);
+        void OnLanguageChanged(string _) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            _sizeText.Text = FormatRomSize(_rom.RomSize);
+            RefreshUpdateBadge();
+        });
 
         AttachedToVisualTree += (_, _) =>
         {
@@ -322,6 +328,9 @@ public class BentoRomCard : AuroraGlassCard
             StormGbcaUiState.Instance.SettingsSaved += OnSettingsSaved;
             StormGbcaUiState.Instance.RomUpdatesChanged -= OnUpdatesChanged;
             StormGbcaUiState.Instance.RomUpdatesChanged += OnUpdatesChanged;
+            GbcaLoc.LanguageChanged -= OnLanguageChanged;
+            GbcaLoc.LanguageChanged += OnLanguageChanged;
+            _sizeText.Text = FormatRomSize(_rom.RomSize);
             RefreshUpdateBadge();
         };
         DetachedFromVisualTree += (_, _) =>
@@ -329,6 +338,7 @@ public class BentoRomCard : AuroraGlassCard
             StormGbcaUiState.Instance.Library.CoverArtUpdated -= OnCoverArtUpdated;
             StormGbcaUiState.Instance.SettingsSaved -= OnSettingsSaved;
             StormGbcaUiState.Instance.RomUpdatesChanged -= OnUpdatesChanged;
+            GbcaLoc.LanguageChanged -= OnLanguageChanged;
         };
 
         StormThemeBrushes.BindTheme(this, () =>
@@ -482,8 +492,8 @@ public class BentoRomCard : AuroraGlassCard
 
     public static string FormatRomSize(uint bytes)
     {
-        if (bytes >= 1024 * 1024) return $"{bytes / (1024.0 * 1024.0):0.1} MB";
-        return $"{Math.Max(1, bytes / 1024.0):0} KB";
+        if (bytes >= 1024 * 1024) return GbcaLoc.Format("SizeMbFmt", bytes / (1024.0 * 1024.0));
+        return GbcaLoc.Format("SizeKbFmt", Math.Max(1, bytes / 1024.0));
     }
 
     private void UpdateFavoriteVisual()

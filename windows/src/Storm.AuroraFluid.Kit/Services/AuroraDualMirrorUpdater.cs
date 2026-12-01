@@ -213,7 +213,7 @@ public sealed class AuroraDualMirrorUpdater
             DefaultRequestVersion = HttpVersion.Version11,
             DefaultVersionPolicy = HttpVersionPolicy.RequestVersionExact,
         };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("STORM_GBCA-AuroraFluid-Updater/1.9.8 (Windows; Android; Linux)");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("STORM_GBCA-AuroraFluid-Updater/1.9.9 (Windows; Android; Linux)");
         return client;
     }
 
@@ -426,7 +426,7 @@ public sealed class AuroraDualMirrorUpdater
                 ExpectedSha256: null,
                 SourceMirror: "None",
                 CheckSucceeded: false,
-                ErrorMessage: "Не удалось подключиться ни к GitHub Releases, ни к зеркалу STORM GAMES WORLD."
+                ErrorMessage: AuroraLocalizationService.Instance.GetString("UpdaterBothMirrorsFailed")
             );
         }
 

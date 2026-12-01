@@ -27,6 +27,8 @@ public class BentoWorkspaceView : Grid
     private readonly ScrollViewer _workspaceScroll;
     private readonly StackPanel _workspaceStack;
     private readonly CollectorTableView _collectorTable;
+    private readonly BentoHeroCard _heroCard;
+    private readonly BentoHardwareCard _hwCard;
     private readonly Border _viewToggleBtn;
     private readonly TextBlock _viewToggleLabel;
     private readonly Border _scanBtn;
@@ -61,22 +63,22 @@ public class BentoWorkspaceView : Grid
         };
 
         _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        AddChip(GbcaPlatformFilter.All, AuroraIconKind.FilterFunnel, "Все", Color.Parse("#38BDF8"));
+        AddChip(GbcaPlatformFilter.All, AuroraIconKind.FilterFunnel, GbcaLoc.T("FilterAll"), Color.Parse("#38BDF8"));
         AddChip(GbcaPlatformFilter.Gb, AuroraIconKind.RomCartridge, "GB", Color.Parse("#8BAC0F"));
         AddChip(GbcaPlatformFilter.Gbc, AuroraIconKind.ThemePalette, "GBC", Color.Parse("#7B42F6"));
         AddChip(GbcaPlatformFilter.Gba, AuroraIconKind.GamepadController, "GBA", Color.Parse("#4F46E5"));
-        AddChip(GbcaPlatformFilter.Favorites, AuroraIconKind.StarFavorite, "Избранное", Color.Parse("#EF4444"));
+        AddChip(GbcaPlatformFilter.Favorites, AuroraIconKind.StarFavorite, GbcaLoc.T("FilterFavorites"), Color.Parse("#EF4444"));
         controlsBar.Children.Add(_chipsPanel);
 
         var rightStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
-        (_viewToggleBtn, _viewToggleLabel) = CreateActionButton(AuroraIconKind.LibraryGrid, "Таблица", () =>
+        (_viewToggleBtn, _viewToggleLabel) = CreateActionButton(AuroraIconKind.LibraryGrid, GbcaLoc.T("ViewTable"), () =>
         {
             var next = StormGbcaUiState.Instance.ActiveViewMode == GbcaViewMode.BentoCards
                 ? GbcaViewMode.CollectorTable
                 : GbcaViewMode.BentoCards;
             StormGbcaUiState.Instance.SetViewMode(next);
         });
-        (_scanBtn, _scanLabel) = CreateActionButton(AuroraIconKind.FolderVault, "Добавить папку", async () => await PickAndScanFolderAsync());
+        (_scanBtn, _scanLabel) = CreateActionButton(AuroraIconKind.FolderVault, GbcaLoc.T("BtnAddFolder"), async () => await PickAndScanFolderAsync());
         rightStack.Children.Add(_viewToggleBtn);
         rightStack.Children.Add(_scanBtn);
         controlsBar.Children.Add(rightStack);
@@ -101,11 +103,11 @@ public class BentoWorkspaceView : Grid
             ColumnDefinitions = new ColumnDefinitions("*,330"),
             RowDefinitions = new RowDefinitions("Auto")
         };
-        var heroCard = new BentoHeroCard();
-        var hwCard = new BentoHardwareCard();
-        topBento.Children.Add(heroCard);
-        topBento.Children.Add(hwCard);
-        Grid.SetColumn(hwCard, 1);
+        _heroCard = new BentoHeroCard();
+        _hwCard = new BentoHardwareCard();
+        topBento.Children.Add(_heroCard);
+        topBento.Children.Add(_hwCard);
+        Grid.SetColumn(_hwCard, 1);
 
         _romsWrapPanel = new WrapPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
         _collectorTable = new CollectorTableView { IsVisible = false, MinHeight = 340 };
@@ -244,17 +246,17 @@ public class BentoWorkspaceView : Grid
                 {
                     topBento.ColumnDefinitions = new ColumnDefinitions("*");
                     topBento.RowDefinitions = new RowDefinitions("Auto,Auto");
-                    Grid.SetColumn(hwCard, 0);
-                    Grid.SetRow(hwCard, 1);
-                    heroCard.Margin = new Thickness(0, 0, 0, 8);
+                    Grid.SetColumn(_hwCard, 0);
+                    Grid.SetRow(_hwCard, 1);
+                    _heroCard.Margin = new Thickness(0, 0, 0, 8);
                 }
                 else
                 {
                     topBento.ColumnDefinitions = new ColumnDefinitions("*,330");
                     topBento.RowDefinitions = new RowDefinitions("Auto");
-                    Grid.SetColumn(hwCard, 1);
-                    Grid.SetRow(hwCard, 0);
-                    heroCard.Margin = new Thickness(0, 0, 8, 8);
+                    Grid.SetColumn(_hwCard, 1);
+                    Grid.SetRow(_hwCard, 0);
+                    _heroCard.Margin = new Thickness(0, 0, 8, 8);
                 }
                 double reserve = stacked ? 68 : 250;
                 _collectorTable.Height = Math.Max(340, Bounds.Height - reserve);
@@ -269,12 +271,7 @@ public class BentoWorkspaceView : Grid
         StormGbcaUiState.Instance.StateChanged += RefreshGrid;
         StormGbcaUiState.Instance.RomUpdatesChanged += () => Dispatcher.UIThread.Post(RefreshUpdateBanner);
         StormGbcaUiState.Instance.RomSelected += UpdateSelectionVisual;
-        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() =>
-        {
-            RefreshUpdateBanner();
-            RebuildModChipsIfNeeded();
-            UpdateChipStyles();
-        });
+        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyLocalization);
         StormThemeBrushes.BindTheme(this, () =>
         {
             UpdateChipStyles();
@@ -286,6 +283,23 @@ public class BentoWorkspaceView : Grid
         UpdateChipStyles();
         UpdateActionButtonBrushes();
         RefreshUpdateBanner();
+        RefreshGrid();
+    }
+
+    private void ApplyLocalization()
+    {
+        foreach (var item in _chips)
+        {
+            if (item.Filter == GbcaPlatformFilter.All) item.Label.Text = GbcaLoc.T("FilterAll");
+            else if (item.Filter == GbcaPlatformFilter.Favorites) item.Label.Text = GbcaLoc.T("FilterFavorites");
+        }
+        _scanLabel.Text = GbcaLoc.T("BtnAddFolder");
+        bool isTable = StormGbcaUiState.Instance.ActiveViewMode == GbcaViewMode.CollectorTable;
+        _viewToggleLabel.Text = isTable ? GbcaLoc.T("ViewGrid") : GbcaLoc.T("ViewTable");
+        RefreshUpdateBanner();
+        _heroCard.ApplyLocalization();
+        _hwCard.ApplyLocalization();
+        _collectorTable.ApplyLocalization();
         RefreshGrid();
     }
 
@@ -488,7 +502,7 @@ public class BentoWorkspaceView : Grid
 
         var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = "Выберите папку с играми GB / GBC / GBA",
+            Title = GbcaLoc.T("PickRomFolderTitle"),
             AllowMultiple = false
         });
         string? folderPath = folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
@@ -500,7 +514,7 @@ public class BentoWorkspaceView : Grid
                 StormGbcaUiState.Instance.SaveSettings();
             }
             await StormGbcaUiState.Instance.Library.ScanDirectoriesAsync(StormGbcaUiState.Instance.Settings.RomDirectories);
-            StormGbcaUiState.Instance.NotifyStatus($"Папка добавлена: {folderPath}");
+            StormGbcaUiState.Instance.NotifyStatus(GbcaLoc.Format("FolderAddedFmt", folderPath));
         }
     }
 
@@ -514,7 +528,7 @@ public class BentoWorkspaceView : Grid
         RebuildModChipsIfNeeded();
         UpdateChipStyles();
         bool isTable = StormGbcaUiState.Instance.ActiveViewMode == GbcaViewMode.CollectorTable;
-        _viewToggleLabel.Text = isTable ? "Сетка" : "Таблица";
+        _viewToggleLabel.Text = isTable ? GbcaLoc.T("ViewGrid") : GbcaLoc.T("ViewTable");
         _romsWrapPanel.IsVisible = !isTable;
         _collectorTable.IsVisible = isTable;
 

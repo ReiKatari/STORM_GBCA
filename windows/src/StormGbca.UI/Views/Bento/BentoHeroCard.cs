@@ -27,6 +27,7 @@ public class BentoHeroCard : AuroraGlassCard
     private readonly WrapPanel _badgesRow;
     private readonly Border _favButton;
     private readonly AuroraVectorIcon _favIcon;
+    private readonly TextBlock _launchBtnText;
     private readonly TextBlock _detailsBtnText;
     private GbcaRomRecord? _currentRom;
 
@@ -62,7 +63,7 @@ public class BentoHeroCard : AuroraGlassCard
                 StormGbcaUiState.Instance.RequestCoverViewer(_currentRom);
             }
         };
-        ToolTip.SetTip(_coverFrame, "Нажмите для просмотра обложки во весь экран");
+        ToolTip.SetTip(_coverFrame, GbcaLoc.T("HeroViewFullCoverTip"));
         grid.Children.Add(_coverFrame);
 
         var infoStack = new StackPanel
@@ -77,7 +78,7 @@ public class BentoHeroCard : AuroraGlassCard
 
         _titleText = new TextBlock
         {
-            Text = "Выберите игру из библиотеки или перетащите ROM",
+            Text = GbcaLoc.T("HeroEmptyTitle"),
             FontSize = 16.5,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.PrimaryText,
@@ -96,7 +97,7 @@ public class BentoHeroCard : AuroraGlassCard
 
         _descText = new TextBlock
         {
-            Text = "Поддерживаются картриджи Game Boy, Game Boy Color и Game Boy Advance, 3D-корпусы и мягкие патчи IPS/UPS/BPS.",
+            Text = GbcaLoc.T("HeroDesc"),
             FontSize = 11.5,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap,
@@ -123,7 +124,8 @@ public class BentoHeroCard : AuroraGlassCard
         };
         var btnContent = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         btnContent.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.PlayPrism, Size = 18, VerticalAlignment = VerticalAlignment.Center });
-        btnContent.Children.Add(new TextBlock { Text = "Запустить игру", FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center });
+        _launchBtnText = new TextBlock { Text = GbcaLoc.T("HeroLaunchGame"), FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+        btnContent.Children.Add(_launchBtnText);
         launchBtn.Content = btnContent;
         launchBtn.Click += (_, _) =>
         {
@@ -133,7 +135,7 @@ public class BentoHeroCard : AuroraGlassCard
 
         var subRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center };
         var detailsBtn = new AuroraVolumetricButton { Height = 32, MinWidth = 112, Padding = new Thickness(10, 2) };
-        _detailsBtnText = new TextBlock { Text = "Свойства игры", FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        _detailsBtnText = new TextBlock { Text = GbcaLoc.T("HeroGameDetails"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         detailsBtn.Content = _detailsBtnText;
         detailsBtn.Click += (_, _) =>
         {
@@ -176,6 +178,15 @@ public class BentoHeroCard : AuroraGlassCard
 
         Content = grid;
 
+        void OnLanguageChanged(string _) => ApplyLocalization();
+        AttachedToVisualTree += (_, _) =>
+        {
+            GbcaLoc.LanguageChanged -= OnLanguageChanged;
+            GbcaLoc.LanguageChanged += OnLanguageChanged;
+            ApplyLocalization();
+        };
+        DetachedFromVisualTree += (_, _) => GbcaLoc.LanguageChanged -= OnLanguageChanged;
+
         StormGbcaUiState.Instance.RomSelected += UpdateWithRom;
         StormGbcaUiState.Instance.SettingsSaved += () => Avalonia.Threading.Dispatcher.UIThread.Post(() => UpdateWithRom(_currentRom));
         StormGbcaUiState.Instance.StateChanged += () => Avalonia.Threading.Dispatcher.UIThread.Post(UpdateFavoriteVisual);
@@ -200,6 +211,19 @@ public class BentoHeroCard : AuroraGlassCard
         UpdateWithRom(StormGbcaUiState.Instance.SelectedRom);
     }
 
+    public void ApplyLocalization()
+    {
+        if (!Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(ApplyLocalization);
+            return;
+        }
+        ToolTip.SetTip(_coverFrame, GbcaLoc.T("HeroViewFullCoverTip"));
+        _launchBtnText.Text = GbcaLoc.T("HeroLaunchGame");
+        _detailsBtnText.Text = GbcaLoc.T("HeroGameDetails");
+        UpdateWithRom(_currentRom);
+    }
+
     private void UpdateWithRom(GbcaRomRecord? rom)
     {
         if (!Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
@@ -222,9 +246,9 @@ public class BentoHeroCard : AuroraGlassCard
                 _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("GBA", StormGbcaUiState.GetPlatformBadgeColor(StormPlatform.Gba), true));
             }
             _badgesRow.IsVisible = _badgesRow.Children.Count > 0;
-            _titleText.Text = $"STORM GBCA {GbcaLoc.AppVersion} - Готов к запуску";
-            _metaText.Text = "mGBA + SameBoy | 59.73 FPS | 48 кГц Hermite";
-            _descText.Text = "Перетащите любой .gb, .gbc, .gba, .sgb, .zip или .7z файл в окно, или выберите папку с играми.";
+            _titleText.Text = GbcaLoc.Format("HeroReadyBannerFmt", GbcaLoc.AppVersion);
+            _metaText.Text = GbcaLoc.T("HeroSpecLine");
+            _descText.Text = GbcaLoc.T("HeroDropTip");
             _coverImage.Source = null;
             _coverFrame.IsVisible = false;
             UpdateFavoriteVisual();
@@ -251,10 +275,10 @@ public class BentoHeroCard : AuroraGlassCard
 
         _titleText.Text = rom.GetDisplayTitle();
         string codePart = string.IsNullOrWhiteSpace(rom.GameCode) ? "-" : rom.GameCode;
-        _metaText.Text = $"Код: {codePart} | {BentoRomCard.FormatRomSize(rom.RomSize)} | CRC32: {rom.Crc32Hex}";
+        _metaText.Text = GbcaLoc.Format("HeroMetaFmt", codePart, BentoRomCard.FormatRomSize(rom.RomSize), rom.Crc32Hex);
         _descText.Text = showCover
-            ? $"Запусков: {rom.PlayCount} | Нажмите на обложку для увеличения во весь экран."
-            : $"Запусков: {rom.PlayCount} | Откройте свойства игры для настройки читов и сохранений.";
+            ? GbcaLoc.Format("HeroPlaysWithCoverFmt", rom.PlayCount)
+            : GbcaLoc.Format("HeroPlaysNoCoverFmt", rom.PlayCount);
 
         var coverBmp = showCover ? BitmapHelper.LoadBitmapCached(rom.CoverLocalPath) : null;
         _coverImage.Source = coverBmp;

@@ -68,9 +68,21 @@ public class EmulationPauseOverlay : Border
 
     private readonly TextBlock _bannerTelemetry;
 
+    private readonly TextBlock _pausedBadgeLabel;
+
+    private readonly TextBlock _resumeBtnLabel;
+
+    private readonly List<TextBlock> _tabLabels = [];
+
     private readonly List<Border> _bottomPills = [];
 
     private readonly Border _bottomRewindBtn;
+
+    private readonly TextBlock _bottomRewindLabel;
+
+    private readonly TextBlock _bottomResetLabel;
+
+    private readonly TextBlock _bottomExitLabel;
 
     private int _activeTab;
 
@@ -142,6 +154,8 @@ public class EmulationPauseOverlay : Border
 
         _bannerGameTitle = new TextBlock { Text = "STORM GBCA", FontSize = 16, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 2), TextWrapping = TextWrapping.Wrap };
 
+        _pausedBadgeLabel = new TextBlock { Text = GbcaLoc.T("PauseBadge"), FontSize = 10, FontWeight = FontWeight.Black, Foreground = Brushes.White };
+
         var pausedBadge = new Border
 
         {
@@ -154,7 +168,7 @@ public class EmulationPauseOverlay : Border
 
             VerticalAlignment = VerticalAlignment.Center,
 
-            Child = new TextBlock { Text = GbcaLoc.T("PauseBadge"), FontSize = 10, FontWeight = FontWeight.Black, Foreground = Brushes.White }
+            Child = _pausedBadgeLabel
 
         };
 
@@ -164,7 +178,7 @@ public class EmulationPauseOverlay : Border
 
         titleStack.Children.Add(titleRow);
 
-        _bannerTelemetry = new TextBlock { Text = "ESC - Resume", FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap };
+        _bannerTelemetry = new TextBlock { Text = GbcaLoc.T("PauseEscResume"), FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap };
 
         titleStack.Children.Add(_bannerTelemetry);
 
@@ -174,7 +188,9 @@ public class EmulationPauseOverlay : Border
 
         var resumeBtn = new AuroraVolumetricButton { IsHero = true, Height = 36, MinWidth = 136, Padding = new Thickness(14, 0) };
 
-        resumeBtn.Content = new TextBlock { Text = "Продолжить", FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        _resumeBtnLabel = new TextBlock { Text = GbcaLoc.T("PauseBtnResume"), FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+
+        resumeBtn.Content = _resumeBtnLabel;
 
         resumeBtn.Click += (_, _) => ResumeRequested?.Invoke();
 
@@ -240,7 +256,7 @@ public class EmulationPauseOverlay : Border
 
         var leftBottom = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
 
-        var rwBtn = CreateActionPill("Перемотка назад", Color.Parse("#38BDF8"), () =>
+        var rwBtn = CreateActionPill(GbcaLoc.T("PauseBtnRewind"), Color.Parse("#38BDF8"), () =>
 
         {
 
@@ -252,9 +268,13 @@ public class EmulationPauseOverlay : Border
 
         _bottomRewindBtn = rwBtn;
 
+        _bottomRewindLabel = (TextBlock)rwBtn.Child!;
+
         rwBtn.Margin = new Thickness(0, 0, 8, 4);
 
-        var rstBtn = CreateActionPill("Перезапуск", Color.Parse("#F59E0B"), () => ResetRequested?.Invoke());
+        var rstBtn = CreateActionPill(GbcaLoc.T("PauseBtnReset"), Color.Parse("#F59E0B"), () => ResetRequested?.Invoke());
+
+        _bottomResetLabel = (TextBlock)rstBtn.Child!;
 
         rstBtn.Margin = new Thickness(0, 0, 8, 4);
 
@@ -266,7 +286,9 @@ public class EmulationPauseOverlay : Border
 
 
 
-        var exitBtn = CreateActionPill("Выйти в библиотеку", Color.Parse("#EF4444"), () => StopRequested?.Invoke());
+        var exitBtn = CreateActionPill(GbcaLoc.T("PauseBtnExitLib"), Color.Parse("#EF4444"), () => StopRequested?.Invoke());
+
+        _bottomExitLabel = (TextBlock)exitBtn.Child!;
 
         exitBtn.Margin = new Thickness(0, 0, 0, 4);
 
@@ -296,6 +318,8 @@ public class EmulationPauseOverlay : Border
 
 
 
+        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(RefreshLanguage);
+
         StormThemeBrushes.BindTheme(this, () =>
 
         {
@@ -322,6 +346,64 @@ public class EmulationPauseOverlay : Border
 
 
 
+    private void RefreshLanguage()
+
+    {
+
+        _pausedBadgeLabel.Text = GbcaLoc.T("PauseBadge");
+
+        _resumeBtnLabel.Text = GbcaLoc.T("PauseBtnResume");
+
+        if (_tabLabels.Count >= 7)
+
+        {
+
+            _tabLabels[0].Text = GbcaLoc.T("PauseTabSlots");
+
+            _tabLabels[1].Text = GbcaLoc.T("PauseTabSkins");
+
+            _tabLabels[2].Text = GbcaLoc.T("PauseTabVideo");
+
+            _tabLabels[3].Text = GbcaLoc.T("PauseTabAudio");
+
+            _tabLabels[4].Text = GbcaLoc.T("PauseTabLink");
+
+            _tabLabels[5].Text = GbcaLoc.T("PauseTabSensors");
+
+            _tabLabels[6].Text = GbcaLoc.T("PauseTabRam");
+
+        }
+
+        _bottomRewindLabel.Text = GbcaLoc.T("PauseBtnRewind");
+
+        _bottomResetLabel.Text = GbcaLoc.T("PauseBtnReset");
+
+        _bottomExitLabel.Text = GbcaLoc.T("PauseBtnExitLib");
+
+        UpdateBannerTelemetry();
+
+        RefreshTab();
+
+    }
+
+
+
+    private void UpdateBannerTelemetry()
+
+    {
+
+        var link = StormGbcaUiState.Instance.Emulator.GetLinkStatus();
+
+        string linkTag = link.Mode == StormLinkMode.None ? "" : GbcaLoc.Format("PauseLinkTagFmt", link.Mode, link.PlayerCount);
+
+        string hcTag = StormGbcaUiState.Instance.Emulator.IsHardcoreMode ? GbcaLoc.T("PauseHardcoreTag") : "";
+
+        _bannerTelemetry.Text = $"{DateTime.Now:HH:mm}  |  {StormGbcaUiState.Instance.Emulator.ActivePlatform}  |  {GbcaLoc.T("PauseEscResume")}{hcTag}{linkTag}";
+
+    }
+
+
+
     public void RefreshOnOpen()
 
     {
@@ -334,13 +416,7 @@ public class EmulationPauseOverlay : Border
 
         _bannerGameTitle.Text = rom?.GetDisplayTitle() ?? "STORM GBCA";
 
-        var link = StormGbcaUiState.Instance.Emulator.GetLinkStatus();
-
-        string linkTag = link.Mode == StormLinkMode.None ? "" : $"  |  LINK: {link.Mode} ({link.PlayerCount}P)";
-
-        string hcTag = StormGbcaUiState.Instance.Emulator.IsHardcoreMode ? "  |  RA HARDCORE" : "";
-
-        _bannerTelemetry.Text = $"{DateTime.Now:HH:mm}  |  {StormGbcaUiState.Instance.Emulator.ActivePlatform}  |  ESC: {GbcaLoc.T("MenuResume")}{hcTag}{linkTag}";
+        UpdateBannerTelemetry();
 
         RefreshTab();
 
@@ -351,6 +427,10 @@ public class EmulationPauseOverlay : Border
     private void AddTab(int idx, string title)
 
     {
+
+        var tabLabel = new TextBlock { Text = title, FontSize = 11, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+
+        _tabLabels.Add(tabLabel);
 
         var b = new Border
 
@@ -368,7 +448,7 @@ public class EmulationPauseOverlay : Border
 
             Cursor = new Cursor(StandardCursorType.Hand),
 
-            Child = new TextBlock { Text = title, FontSize = 11, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }
+            Child = tabLabel
 
         };
 
@@ -424,7 +504,7 @@ public class EmulationPauseOverlay : Border
 
         _bottomRewindBtn.Opacity = hc ? 0.42 : 1.0;
 
-        ToolTip.SetTip(_bottomRewindBtn, hc ? "Перемотка отключена в режиме Hardcore RetroAchievements" : null);
+        ToolTip.SetTip(_bottomRewindBtn, hc ? GbcaLoc.T("CoreRewindHardcoreBlocked") : null);
 
 
 
@@ -484,7 +564,7 @@ public class EmulationPauseOverlay : Border
 
                 {
 
-                    Text = "Режим Hardcore: сохранение состояний разрешено для отладки, загрузка состояний заблокирована.",
+                    Text = GbcaLoc.T("CoreLoadHardcoreBlocked"),
 
                     FontSize = 11.5,
 
@@ -576,13 +656,13 @@ public class EmulationPauseOverlay : Border
 
             var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0), Spacing = 2 };
 
-            info.Children.Add(new TextBlock { Text = $"Слот {slot + 1}", FontSize = 12, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText });
+            info.Children.Add(new TextBlock { Text = GbcaLoc.Format("SlotNumberFmt", slot + 1), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText });
 
             info.Children.Add(new TextBlock
 
             {
 
-                Text = exists ? $"{File.GetLastWriteTime(stPath):dd.MM.yyyy HH:mm}" : "Пустой слот",
+                Text = exists ? $"{File.GetLastWriteTime(stPath):dd.MM.yyyy HH:mm}" : GbcaLoc.T("SlotEmptyLabel"),
 
                 FontSize = 10,
 
@@ -598,7 +678,7 @@ public class EmulationPauseOverlay : Border
 
             var btns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
 
-            btns.Children.Add(CreateMiniBtn("Сохранить", Color.Parse("#10B981"), () =>
+            btns.Children.Add(CreateMiniBtn(GbcaLoc.T("PauseSaveBtn"), Color.Parse("#10B981"), () =>
 
             {
 
@@ -608,7 +688,7 @@ public class EmulationPauseOverlay : Border
 
             }));
 
-            var loadBtn = CreateMiniBtn("Загрузить", Color.Parse("#38BDF8"), () =>
+            var loadBtn = CreateMiniBtn(GbcaLoc.T("PauseLoadBtn"), Color.Parse("#38BDF8"), () =>
 
             {
 
@@ -632,7 +712,7 @@ public class EmulationPauseOverlay : Border
 
                 loadBtn.Opacity = 0.42;
 
-                ToolTip.SetTip(loadBtn, "Загрузка состояний отключена в режиме Hardcore");
+                ToolTip.SetTip(loadBtn, GbcaLoc.T("CoreLoadHardcoreBlocked"));
 
             }
 
@@ -656,6 +736,9 @@ public class EmulationPauseOverlay : Border
 
 
 
+    private static string[] LocalizeSkinNames(string[] names)
+        => names.Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray();
+
     private void BuildSkinOverlayTab()
 
     {
@@ -668,7 +751,7 @@ public class EmulationPauseOverlay : Border
 
 
 
-        _bodyPanel.Children.Add(new TextBlock { Text = $"Активная платформа: {plat}", FontSize = 12, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.Accent });
+        _bodyPanel.Children.Add(new TextBlock { Text = GbcaLoc.Format("PauseActivePlatFmt", plat), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.Accent });
 
 
 
@@ -676,7 +759,7 @@ public class EmulationPauseOverlay : Border
 
         {
 
-            _bodyPanel.Children.Add(CreateCombo("3D-корпус Game Boy:", Enum.GetNames<GbConsoleSkin>(), (int)s.GbConsoleSkin, idx =>
+            _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbLabel"), LocalizeSkinNames(Enum.GetNames<GbConsoleSkin>()), (int)s.GbConsoleSkin, idx =>
 
             {
 
@@ -692,7 +775,7 @@ public class EmulationPauseOverlay : Border
 
         {
 
-            _bodyPanel.Children.Add(CreateCombo("3D-корпус Game Boy Color:", Enum.GetNames<GbcConsoleSkin>(), (int)s.GbcConsoleSkin, idx =>
+            _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbcLabel"), LocalizeSkinNames(Enum.GetNames<GbcConsoleSkin>()), (int)s.GbcConsoleSkin, idx =>
 
             {
 
@@ -708,7 +791,7 @@ public class EmulationPauseOverlay : Border
 
         {
 
-            _bodyPanel.Children.Add(CreateCombo("3D-корпус Game Boy Advance:", Enum.GetNames<GbaConsoleSkin>(), (int)s.GbaConsoleSkin, idx =>
+            _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbaLabel"), LocalizeSkinNames(Enum.GetNames<GbaConsoleSkin>()), (int)s.GbaConsoleSkin, idx =>
 
             {
 
@@ -722,7 +805,7 @@ public class EmulationPauseOverlay : Border
 
 
 
-        _bodyPanel.Children.Add(CreateCombo("Рамка оверлея:", Enum.GetNames<OverlayBezelStyle>(), (int)prof.OverlayLayout, idx =>
+        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("StudioOverlayLayoutLabel"), LocalizeSkinNames(Enum.GetNames<OverlayBezelStyle>()), (int)prof.OverlayLayout, idx =>
 
         {
 
@@ -734,7 +817,7 @@ public class EmulationPauseOverlay : Border
 
 
 
-        _bodyPanel.Children.Add(CreateCombo("Стиль кнопок оверлея:", Enum.GetNames<OverlayButtonStyle>(), (int)prof.ButtonStyle, idx =>
+        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("StudioBtnStyleLabel"), Enum.GetNames<OverlayButtonStyle>(), (int)prof.ButtonStyle, idx =>
 
         {
 
@@ -746,7 +829,7 @@ public class EmulationPauseOverlay : Border
 
 
 
-        var deckCheck = new AuroraNeonCheckBox { Label = "Показывать панель экранных кнопок", IsChecked = prof.ShowControlsDeck };
+        var deckCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("StudioShowButtonsChk"), IsChecked = prof.ShowControlsDeck };
 
         deckCheck.IsCheckedChanged += (_, v) =>
 
@@ -762,7 +845,7 @@ public class EmulationPauseOverlay : Border
 
 
 
-        var lrCheck = new AuroraNeonCheckBox { Label = "Показывать боковые триггеры L и R", IsChecked = prof.ShowLR };
+        var lrCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("StudioShowShouldersChk"), IsChecked = prof.ShowLR };
 
         lrCheck.IsCheckedChanged += (_, v) =>
 
@@ -778,7 +861,7 @@ public class EmulationPauseOverlay : Border
 
 
 
-        var dimCheck = new AuroraNeonCheckBox { Label = "Ночное затемнение 3D-корпуса", IsChecked = s.SkinNightDimming };
+        var dimCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("SetSkinDimLabel"), IsChecked = s.SkinNightDimming };
 
         dimCheck.IsCheckedChanged += (_, v) =>
 
@@ -802,7 +885,7 @@ public class EmulationPauseOverlay : Border
 
         var s = StormGbcaUiState.Instance.Settings;
 
-        _bodyPanel.Children.Add(CreateCombo("Увеличение разрешения (Internal Scale):", ["1x (Нативное)", "2x HD", "3x Full HD", "4x Ultra HD"], Math.Clamp(s.ResolutionScale - 1, 0, 3), idx =>
+        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetVidInternalScale"), [GbcaLoc.T("SetScale1xShort"), "2x HD", "3x Full HD", "4x Ultra HD"], Math.Clamp(s.ResolutionScale - 1, 0, 3), idx =>
 
         {
 
@@ -814,7 +897,15 @@ public class EmulationPauseOverlay : Border
 
         }));
 
-        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("UpscalingAlgorithmLabel"), ["Nearest", "xBRZ HD", "Scale2x / EPX", "MMPX Sharp", "LCD Subpixel HD", "CRT Scanlines HD"], (int)s.UpscaleMode, idx =>
+        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("UpscalingAlgorithmLabel"),
+        [
+            GbcaLoc.T("SetUpscalerNearestDesc"),
+            GbcaLoc.T("SetUpscalerXbrzDesc"),
+            GbcaLoc.T("SetUpscalerScale2xDesc"),
+            GbcaLoc.T("SetUpscalerMmpxDesc"),
+            GbcaLoc.T("SetUpscalerLcdDesc"),
+            GbcaLoc.T("SetUpscalerCrtDesc")
+        ], (int)s.UpscaleMode, idx =>
 
         {
 
@@ -830,7 +921,7 @@ public class EmulationPauseOverlay : Border
 
         bool hc = StormGbcaUiState.Instance.Emulator.IsHardcoreMode;
 
-        var ocSlider = CreateSlider(hc ? "Разгон процессора (Hardcore 100%):" : "Разгон процессора (CPU Overclock):", 50, 400, hc ? 100 : s.CpuOverclockPct, "%", v =>
+        var ocSlider = CreateSlider(hc ? GbcaLoc.T("SetCpuOverclockHardcore") : GbcaLoc.T("SetCpuOverclockLabel"), 50, 400, hc ? 100 : s.CpuOverclockPct, "%", v =>
 
         {
 
@@ -850,13 +941,20 @@ public class EmulationPauseOverlay : Border
 
             ocSlider.Opacity = 0.45;
 
-            ToolTip.SetTip(ocSlider, "Разгон заблокирован в режиме Hardcore RetroAchievements");
+            ToolTip.SetTip(ocSlider, GbcaLoc.T("CoreHardcoreActivated"));
 
         }
 
         _bodyPanel.Children.Add(ocSlider);
 
-        _bodyPanel.Children.Add(CreateCombo("Пропуск кадров (Frame Skip):", ["Выкл (0)", "1", "2", "3", "4"], Math.Clamp(s.FrameSkip, 0, 4), idx =>
+        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetFrameSkipLabel"),
+        [
+            GbcaLoc.T("SetFrameSkip0"),
+            GbcaLoc.T("SetFrameSkip1"),
+            GbcaLoc.T("SetFrameSkip2"),
+            GbcaLoc.T("SetFrameSkip3"),
+            GbcaLoc.T("SetFrameSkip4")
+        ], Math.Clamp(s.FrameSkip, 0, 4), idx =>
 
         {
 
@@ -866,7 +964,17 @@ public class EmulationPauseOverlay : Border
 
         }));
 
-        _bodyPanel.Children.Add(CreateCombo("Цветокоррекция LCD:", Enum.GetNames<StormColorCorrectionMode>(), (int)s.ColorCorrectionMode, idx =>
+        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetColorModesLabel"),
+        [
+            GbcaLoc.T("SetColorOff"),
+            GbcaLoc.T("SetColorCurves"),
+            GbcaLoc.T("SetColorModBal"),
+            GbcaLoc.T("SetColorModBoost"),
+            GbcaLoc.T("SetColorReduce"),
+            GbcaLoc.T("SetColorLow"),
+            GbcaLoc.T("SetColorModAcc"),
+            GbcaLoc.T("SetColorGba")
+        ], (int)s.ColorCorrectionMode, idx =>
 
         {
 
@@ -926,7 +1034,7 @@ public class EmulationPauseOverlay : Border
 
 
 
-        _bodyPanel.Children.Add(CreateCombo("Видеофильтр:",
+        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetVideoFilterLabel"),
 
         [
 
@@ -1221,7 +1329,7 @@ public class EmulationPauseOverlay : Border
 
         var palNames = GbcaEmulatorSession.GetDmgPaletteNames().ToArray();
 
-        _bodyPanel.Children.Add(CreateCombo("Палитра DMG (28 пресетов):", palNames, Math.Clamp(s.DmgPaletteIndex, 0, palNames.Length - 1), idx =>
+        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetDmgPalLabel"), palNames, Math.Clamp(s.DmgPaletteIndex, 0, palNames.Length - 1), idx =>
 
         {
 
@@ -1231,7 +1339,7 @@ public class EmulationPauseOverlay : Border
 
         }));
 
-        _bodyPanel.Children.Add(CreateSlider("Инерционность LCD (Ghosting):", 0, 100, s.LcdGhosting, "%", v =>
+        _bodyPanel.Children.Add(CreateSlider(GbcaLoc.T("SetGhostingCheck"), 0, 100, s.LcdGhosting, "%", v =>
 
         {
 
@@ -1241,7 +1349,7 @@ public class EmulationPauseOverlay : Border
 
         }));
 
-        _bodyPanel.Children.Add(CreateSlider("Скорость ускорения (Fast-Forward):", 1, 8, s.FastForwardMultiplier, "x", v =>
+        _bodyPanel.Children.Add(CreateSlider(GbcaLoc.T("SetFastForwardLabel"), 1, 8, s.FastForwardMultiplier, "x", v =>
 
         {
 
@@ -1483,7 +1591,7 @@ public class EmulationPauseOverlay : Border
 
         var s = StormGbcaUiState.Instance.Settings;
 
-        _bodyPanel.Children.Add(CreateSlider("Общая громкость:", 0.0, 2.0, s.MasterVolume, "x", v =>
+        _bodyPanel.Children.Add(CreateSlider(GbcaLoc.T("AudMasterVolLabel"), 0.0, 2.0, s.MasterVolume, "x", v =>
 
         {
 
@@ -1497,17 +1605,17 @@ public class EmulationPauseOverlay : Border
 
         [
 
-            "Канал 1: PSG Pulse 1 (Меандр 1)",
+            GbcaLoc.T("AudCh1"),
 
-            "Канал 2: PSG Pulse 2 (Меандр 2)",
+            GbcaLoc.T("AudCh2"),
 
-            "Канал 3: PSG Wave (Волновой)",
+            GbcaLoc.T("AudCh3"),
 
-            "Канал 4: PSG Noise (Шумовой)",
+            GbcaLoc.T("AudCh4"),
 
-            "Канал 5: GBA Direct Sound A",
+            GbcaLoc.T("AudCh5"),
 
-            "Канал 6: GBA Direct Sound B"
+            GbcaLoc.T("AudCh6")
 
         ];
 
@@ -1549,9 +1657,9 @@ public class EmulationPauseOverlay : Border
 
             Text = st.Mode == StormLinkMode.None
 
-                ? $"Link Status: {GbcaLoc.T("MpDisconnected")}"
+                ? GbcaLoc.Format("PauseLinkStatusFmt", GbcaLoc.T("MpDisconnected"))
 
-                : $"Link Active: {st.Mode} | Players: {st.PlayerCount} | Port: {st.Port} | {st.StatusText}",
+                : GbcaLoc.Format("PauseLinkActiveFmt", st.Mode, st.PlayerCount, st.Port, st.StatusText),
 
             FontSize = 12,
 
@@ -1597,19 +1705,19 @@ public class EmulationPauseOverlay : Border
 
         }
 
-        AddQuickAsync("Host LAN Link (2P-4P)", Color.Parse("#10B981"), () => emu.StartLinkAsync(StormLinkMode.LanHost, "", s.MultiplayerPort, 0, s.MultiplayerRoomName));
+        AddQuickAsync(GbcaLoc.T("MpQuickHostLan"), Color.Parse("#10B981"), () => emu.StartLinkAsync(StormLinkMode.LanHost, "", s.MultiplayerPort, 0, s.MultiplayerRoomName));
 
-        AddQuickAsync("Join LAN (" + s.MultiplayerLastHostIp + ")", Color.Parse("#38BDF8"), () => emu.StartLinkAsync(StormLinkMode.LanClient, s.MultiplayerLastHostIp, s.MultiplayerPort, 0, s.MultiplayerRoomName));
+        AddQuickAsync(GbcaLoc.Format("MpQuickJoinLanFmt", s.MultiplayerLastHostIp), Color.Parse("#38BDF8"), () => emu.StartLinkAsync(StormLinkMode.LanClient, s.MultiplayerLastHostIp, s.MultiplayerPort, 0, s.MultiplayerRoomName));
 
-        AddQuickAsync("GBA Wireless Host (RFU)", Color.Parse("#8B5CF6"), () => emu.StartLinkAsync(StormLinkMode.WirelessHost, "", s.MultiplayerPort, 0, s.MultiplayerRoomName));
+        AddQuickAsync(GbcaLoc.T("MpQuickWireless"), Color.Parse("#8B5CF6"), () => emu.StartLinkAsync(StormLinkMode.WirelessHost, "", s.MultiplayerPort, 0, s.MultiplayerRoomName));
 
-        AddQuickAsync("GBC IR Host", Color.Parse("#F59E0B"), () => emu.StartLinkAsync(StormLinkMode.IrHost, "", s.MultiplayerPort, 0, s.MultiplayerRoomName));
+        AddQuickAsync(GbcaLoc.T("MpQuickIr"), Color.Parse("#F59E0B"), () => emu.StartLinkAsync(StormLinkMode.IrHost, "", s.MultiplayerPort, 0, s.MultiplayerRoomName));
 
-        AddQuickAsync("Dolphin JoyBus (GC)", Color.Parse("#06B6D4"), () => emu.StartLinkAsync(StormLinkMode.DolphinJoyBus, s.DolphinIp, s.DolphinDataPort, s.DolphinClockPort, "Dolphin"));
+        AddQuickAsync(GbcaLoc.T("MpQuickDolphin"), Color.Parse("#06B6D4"), () => emu.StartLinkAsync(StormLinkMode.DolphinJoyBus, s.DolphinIp, s.DolphinDataPort, s.DolphinClockPort, "Dolphin"));
 
-        AddQuickAsync("Game Boy Printer (PNG)", Color.Parse("#EC4899"), () => emu.StartLinkAsync(StormLinkMode.GbPrinter, "", 0, 0, "GBPrinter"));
+        AddQuickAsync(GbcaLoc.T("MpQuickPrinter"), Color.Parse("#EC4899"), () => emu.StartLinkAsync(StormLinkMode.GbPrinter, "", 0, 0, "GBPrinter"));
 
-        AddQuickAsync("Local Loopback", Color.Parse("#22C55E"), () => emu.StartLinkAsync(StormLinkMode.LocalLoopback, "", 0, 0, "Loopback"));
+        AddQuickAsync(GbcaLoc.T("MpQuickLoopback"), Color.Parse("#22C55E"), () => emu.StartLinkAsync(StormLinkMode.LocalLoopback, "", 0, 0, "Loopback"));
 
         if (st.Mode != StormLinkMode.None)
 
@@ -1635,7 +1743,7 @@ public class EmulationPauseOverlay : Border
 
 
 
-        _bodyPanel.Children.Add(CreateSlider("Солнечный датчик Boktai (Solar LUX):", 0, 10, s.SolarLuxLevel, "Lux", v =>
+        _bodyPanel.Children.Add(CreateSlider(GbcaLoc.T("SetBoktaiSolarLabel"), 0, 10, s.SolarLuxLevel, "Lux", v =>
 
         {
 
@@ -1649,13 +1757,13 @@ public class EmulationPauseOverlay : Border
 
 
 
-        _bodyPanel.Children.Add(CreateSlider("Наклон датчика Tilt X:", -1.0, 1.0, 0.0, "G", v => emu.SetTilt((float)v, 0f)));
+        _bodyPanel.Children.Add(CreateSlider(GbcaLoc.T("SetTiltXLabel"), -1.0, 1.0, 0.0, "G", v => emu.SetTilt((float)v, 0f)));
 
-        _bodyPanel.Children.Add(CreateSlider("Гироскоп Gyro Z (WarioWare Twisted):", -1.0, 1.0, 0.0, "rad", v => emu.SetGyro((float)v)));
+        _bodyPanel.Children.Add(CreateSlider(GbcaLoc.T("SetGyroZLabel"), -1.0, 1.0, 0.0, "rad", v => emu.SetGyro((float)v)));
 
 
 
-        _bodyPanel.Children.Add(CreateCombo("Ядро Game Boy:", new[] { "mGBA", "SameBoy" }, (int)s.PreferredCoreGb, idx =>
+        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetGbCoreLabel"), new[] { "mGBA", "SameBoy" }, (int)s.PreferredCoreGb, idx =>
 
         {
 
@@ -1665,7 +1773,7 @@ public class EmulationPauseOverlay : Border
 
         }));
 
-        _bodyPanel.Children.Add(CreateCombo("Ядро Game Boy Color:", new[] { "mGBA", "SameBoy" }, (int)s.PreferredCoreGbc, idx =>
+        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetGbcCoreLabel"), new[] { "mGBA", "SameBoy" }, (int)s.PreferredCoreGbc, idx =>
 
         {
 
@@ -1681,7 +1789,7 @@ public class EmulationPauseOverlay : Border
 
         var row = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
 
-        var patchPill = CreateActionPill("Применить патч IPS/UPS/BPS...", Color.Parse("#8B5CF6"), async () =>
+        var patchPill = CreateActionPill(GbcaLoc.T("PauseApplyPatchBtn"), Color.Parse("#8B5CF6"), async () =>
 
         {
 
@@ -1695,11 +1803,11 @@ public class EmulationPauseOverlay : Border
 
             {
 
-                Title = "Выберите файл патча (.ips, .ups, .bps)",
+                Title = GbcaLoc.T("PausePickPatchTitle"),
 
                 AllowMultiple = false,
 
-                FileTypeFilter = [new FilePickerFileType("ROM Patches") { Patterns = ["*.ips", "*.ups", "*.bps"] }]
+                FileTypeFilter = [new FilePickerFileType(GbcaLoc.T("PausePatchesTitle")) { Patterns = ["*.ips", "*.ups", "*.bps"] }]
 
             });
 
@@ -1719,7 +1827,7 @@ public class EmulationPauseOverlay : Border
 
             patchPill.Opacity = 0.42;
 
-            ToolTip.SetTip(patchPill, "Применение патчей во время игры отключено в режиме Hardcore");
+            ToolTip.SetTip(patchPill, GbcaLoc.T("CorePatchHardcoreBlocked"));
 
         }
 
@@ -1727,7 +1835,7 @@ public class EmulationPauseOverlay : Border
 
 
 
-        var cheatPill = CreateActionPill("Менеджер читов", Color.Parse("#10B981"), () =>
+        var cheatPill = CreateActionPill(GbcaLoc.T("PauseCheatMgrBtn"), Color.Parse("#10B981"), () =>
 
         {
 
@@ -1749,7 +1857,7 @@ public class EmulationPauseOverlay : Border
 
             cheatPill.Opacity = 0.42;
 
-            ToolTip.SetTip(cheatPill, "Читы отключены в режиме Hardcore");
+            ToolTip.SetTip(cheatPill, GbcaLoc.T("CheatsHardcoreLocked"));
 
         }
 
@@ -1769,7 +1877,7 @@ public class EmulationPauseOverlay : Border
 
     private string _ramWriteInput = "99";
 
-    private string _ramStatus = "Нажмите 'Новый поиск' для создания снимка оперативной памяти";
+    private Func<string> _ramStatusProvider = () => GbcaLoc.T("RamTapNewSearch");
 
     private List<(uint Offset, uint Value)> _ramHits = [];
 
@@ -1803,7 +1911,7 @@ public class EmulationPauseOverlay : Border
 
                 {
 
-                    Text = "Поиск и изменение памяти (RAM Finder) полностью заблокированы в режиме Hardcore RetroAchievements.",
+                    Text = GbcaLoc.T("CoreRamHardcoreBlocked"),
 
                     FontSize = 12,
 
@@ -1829,11 +1937,13 @@ public class EmulationPauseOverlay : Border
 
             : [StormMemoryRegion.Wram, StormMemoryRegion.Hram, StormMemoryRegion.CartRam];
 
+        string unitKb = GbcaLoc.T("UnitKb");
+
         string[] regionNames = isGba
 
-            ? ["IWRAM (32 КБ)", "EWRAM (256 КБ)", "SRAM"]
+            ? [$"IWRAM (32 {unitKb})", $"EWRAM (256 {unitKb})", "SRAM"]
 
-            : ["WRAM (8 КБ)", "HRAM", "SRAM"];
+            : [$"WRAM (8 {unitKb})", "HRAM", "SRAM"];
 
         int regIdx = Array.IndexOf(regions, _ramRegion);
 
@@ -1841,25 +1951,25 @@ public class EmulationPauseOverlay : Border
 
 
 
-        _bodyPanel.Children.Add(new TextBlock { Text = _ramStatus, FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.Accent });
+        _bodyPanel.Children.Add(new TextBlock { Text = _ramStatusProvider(), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.Accent });
 
 
 
-        _bodyPanel.Children.Add(CreateCombo("Область памяти:", regionNames, regIdx, idx => _ramRegion = regions[idx]));
+        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("RamRegionLabel"), regionNames, regIdx, idx => _ramRegion = regions[idx]));
 
         int szIdx = _ramValSize == 4 ? 2 : (_ramValSize == 2 ? 1 : 0);
 
-        _bodyPanel.Children.Add(CreateCombo("Размер значения:", ["8 бит (1 байт)", "16 бит (2 байта)", "32 бита (4 байта)"], szIdx, idx => _ramValSize = idx == 2 ? 4 : (idx == 1 ? 2 : 1)));
+        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("RamSizeLabel"), [GbcaLoc.T("Ram8Bit"), GbcaLoc.T("Ram16Bit"), GbcaLoc.T("Ram32Bit")], szIdx, idx => _ramValSize = idx == 2 ? 4 : (idx == 1 ? 2 : 1)));
 
 
 
         var inputs = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 10 };
 
-        var searchBox = new TextBox { Text = _ramSearchInput, PlaceholderText = "Значение поиска", Height = 30 };
+        var searchBox = new TextBox { Text = _ramSearchInput, PlaceholderText = GbcaLoc.T("RamSearchValueHint"), Height = 30 };
 
         searchBox.TextChanged += (_, _) => _ramSearchInput = searchBox.Text ?? "0";
 
-        var writeBox = new TextBox { Text = _ramWriteInput, PlaceholderText = "Значение записи", Height = 30 };
+        var writeBox = new TextBox { Text = _ramWriteInput, PlaceholderText = GbcaLoc.T("RamWriteValueHint"), Height = 30 };
 
         writeBox.TextChanged += (_, _) => _ramWriteInput = writeBox.Text ?? "99";
 
@@ -1887,7 +1997,7 @@ public class EmulationPauseOverlay : Border
 
         }
 
-        AddSearchPill("Новый поиск", Color.Parse("#10B981"), () =>
+        AddSearchPill(GbcaLoc.T("RamBtnNewSearch"), Color.Parse("#10B981"), () =>
 
         {
 
@@ -1895,21 +2005,21 @@ public class EmulationPauseOverlay : Border
 
             _ramHits = n <= 64 ? emu.MemSearchGetResults(48) : [];
 
-            _ramStatus = $"Снимок создан: {n} адресов";
+            _ramStatusProvider = () => GbcaLoc.Format("RamSnapshotFmt", n);
 
             RefreshTab();
 
         });
 
-        AddSearchPill("Равно", Color.Parse("#38BDF8"), () => RunRamFilter(StormSearchCmp.Eq));
+        AddSearchPill(GbcaLoc.T("RamEq"), Color.Parse("#38BDF8"), () => RunRamFilter(StormSearchCmp.Eq));
 
-        AddSearchPill("Больше", Color.Parse("#38BDF8"), () => RunRamFilter(StormSearchCmp.Gt));
+        AddSearchPill(GbcaLoc.T("RamGt"), Color.Parse("#38BDF8"), () => RunRamFilter(StormSearchCmp.Gt));
 
-        AddSearchPill("Меньше", Color.Parse("#38BDF8"), () => RunRamFilter(StormSearchCmp.Lt));
+        AddSearchPill(GbcaLoc.T("RamLt"), Color.Parse("#38BDF8"), () => RunRamFilter(StormSearchCmp.Lt));
 
-        AddSearchPill("Увеличилось", Color.Parse("#A855F7"), () => RunRamFilter(StormSearchCmp.Increased));
+        AddSearchPill(GbcaLoc.T("RamInc"), Color.Parse("#A855F7"), () => RunRamFilter(StormSearchCmp.Increased));
 
-        AddSearchPill("Уменьшилось", Color.Parse("#F59E0B"), () => RunRamFilter(StormSearchCmp.Decreased));
+        AddSearchPill(GbcaLoc.T("RamDec"), Color.Parse("#F59E0B"), () => RunRamFilter(StormSearchCmp.Decreased));
 
         _bodyPanel.Children.Add(row1);
 
@@ -1953,7 +2063,7 @@ public class EmulationPauseOverlay : Border
 
             {
 
-                Text = $"{hexAddr}  |  Текущее: {hit.Value} (0x{hit.Value:X})",
+                Text = GbcaLoc.Format("RamHitRowFmt", hexAddr, hit.Value, hit.Value),
 
                 FontSize = 11.5,
 
@@ -1965,7 +2075,7 @@ public class EmulationPauseOverlay : Border
 
             });
 
-            var wBtn = CreateMiniBtn("Записать", Color.Parse("#10B981"), () =>
+            var wBtn = CreateMiniBtn(GbcaLoc.T("RamBtnWrite"), Color.Parse("#10B981"), () =>
 
             {
 
@@ -1975,7 +2085,7 @@ public class EmulationPauseOverlay : Border
 
                 {
 
-                    _ramStatus = $"Записано {wv} по адресу {hexAddr}";
+                    _ramStatusProvider = () => GbcaLoc.Format("RamWroteFmt", wv, hexAddr);
 
                     _ramHits = emu.MemSearchGetResults(48);
 
@@ -2009,7 +2119,7 @@ public class EmulationPauseOverlay : Border
 
         _ramHits = StormGbcaUiState.Instance.Emulator.MemSearchGetResults(48);
 
-        _ramStatus = $"Найдено совпадений: {n}";
+        _ramStatusProvider = () => GbcaLoc.Format("RamMatchesFmt", n);
 
         RefreshTab();
 
@@ -2055,7 +2165,7 @@ public class EmulationPauseOverlay : Border
 
         {
 
-            Text = hc ? "Режим: RetroAchievements - Hardcore" : "Режим: RetroAchievements - Casual",
+            Text = hc ? GbcaLoc.T("RaBannerHardcore") : GbcaLoc.T("RaBannerCasual"),
 
             FontSize = 13,
 
@@ -2071,9 +2181,9 @@ public class EmulationPauseOverlay : Border
 
             Text = hc
 
-                ? "Загрузка состояний, перемотка, читы, RAM Finder, разгон и замедление отключены. Сохранение состояний разрешено для отладки."
+                ? GbcaLoc.T("RaUiModeHardcoreLong")
 
-                : "Стандартный режим Casual: все функции эмулятора доступны.",
+                : GbcaLoc.T("RaUiModeCasualLong"),
 
             FontSize = 11,
 
@@ -2089,7 +2199,7 @@ public class EmulationPauseOverlay : Border
 
         var toggleBtn = CreateActionPill(
 
-            hc ? "Перейти в Casual" : "Включить Hardcore",
+            hc ? GbcaLoc.T("RaBadgeCasual") : GbcaLoc.T("RaBadgeHardcore"),
 
             hc ? Color.Parse("#38BDF8") : Color.Parse("#FACC15"),
 
@@ -2157,7 +2267,7 @@ public class EmulationPauseOverlay : Border
 
             {
 
-                Text = "Включение режима Hardcore выполнит полный перезапуск консоли (сброс текущей сессии) и отключит читы, загрузку состояний, перемотку и разгон.",
+                Text = GbcaLoc.T("SetRaConfirmTitleMsg"),
 
                 FontSize = 11.5,
 
@@ -2171,7 +2281,7 @@ public class EmulationPauseOverlay : Border
 
             var cBtns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
 
-            cBtns.Children.Add(CreateActionPill("Подтвердить и перезапустить", Color.Parse("#FACC15"), () =>
+            cBtns.Children.Add(CreateActionPill(GbcaLoc.T("SetBtnConfirmRestart"), Color.Parse("#FACC15"), () =>
 
             {
 
@@ -2183,7 +2293,7 @@ public class EmulationPauseOverlay : Border
 
             }));
 
-            cBtns.Children.Add(CreateActionPill("Отмена", Color.Parse("#64748B"), () =>
+            cBtns.Children.Add(CreateActionPill(GbcaLoc.T("ActionCancel"), Color.Parse("#64748B"), () =>
 
             {
 
@@ -2239,9 +2349,9 @@ public class EmulationPauseOverlay : Border
 
                 Text = ra.IsLoggedIn
 
-                    ? "Нет активного набора достижений для текущей игры."
+                    ? GbcaLoc.T("RaUiSelectAnyHint")
 
-                    : "Войдите в аккаунт RetroAchievements в Настройках для отслеживания трофеев.",
+                    : GbcaLoc.T("RaUiSignInFirst"),
 
                 FontSize = 12,
 
@@ -2261,7 +2371,7 @@ public class EmulationPauseOverlay : Border
 
         {
 
-            Text = $"{session.GameTitle}  |  {session.UnlockedCount}/{session.TotalCount} ({session.CompletionPercent}%)  |  {session.EarnedPoints}/{session.TotalPoints} pts",
+            Text = $"{session.GameTitle}  |  {session.UnlockedCount}/{session.TotalCount} ({session.CompletionPercent}%)  |  {session.EarnedPoints}/{session.TotalPoints} {GbcaLoc.T("UnitPts")}",
 
             FontSize = 12.5,
 
@@ -2321,7 +2431,7 @@ public class EmulationPauseOverlay : Border
 
             var col = new StackPanel { Spacing = 2 };
 
-            string extraTag = isPrimed ? " [CHALLENGE ACTIVE]" : (hasMeasured ? $" [{(!string.IsNullOrWhiteSpace(mInfo.Formatted) ? mInfo.Formatted : $"{mInfo.Value}/{mInfo.Target}")}]" : string.Empty);
+            string extraTag = isPrimed ? GbcaLoc.T("RaUiChallengeTag") : (hasMeasured ? $" [{(!string.IsNullOrWhiteSpace(mInfo.Formatted) ? mInfo.Formatted : $"{mInfo.Value}/{mInfo.Target}")}]" : string.Empty);
 
             col.Children.Add(new TextBlock
 
@@ -2363,7 +2473,7 @@ public class EmulationPauseOverlay : Border
 
             {
 
-                Text = $"{ach.Points} pts",
+                Text = $"{ach.Points} {GbcaLoc.T("UnitPts")}",
 
                 FontSize = 11,
 
@@ -2379,7 +2489,7 @@ public class EmulationPauseOverlay : Border
 
             {
 
-                Text = ach.UnlockedHardcore ? "HARDCORE" : (ach.Unlocked ? "CASUAL" : "LOCKED"),
+                Text = ach.UnlockedHardcore ? GbcaLoc.T("RaBadgeHardcore") : (ach.Unlocked ? GbcaLoc.T("RaBadgeCasual") : GbcaLoc.T("RaBadgeLocked")),
 
                 FontSize = 9.5,
 

@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
+import com.stormgbca.emulator.R
+import com.stormgbca.emulator.StormGbcaApplication
 import com.stormgbca.emulator.data.GbcaPrefs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -172,9 +174,9 @@ object VulkanDriverManager {
             val totalBytes = dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
             if (totalBytes <= 0L) return null
             if (totalBytes >= 1024L * 1024L) {
-                String.format(Locale.US, "%.1f MB", totalBytes / (1024.0 * 1024.0))
+                StormGbcaApplication.appString(R.string.update_dialog_size_mb_fmt, totalBytes / (1024.0 * 1024.0))
             } else {
-                String.format(Locale.US, "%d KB", (totalBytes / 1024L).coerceAtLeast(1L))
+                StormGbcaApplication.appString(R.string.unit_kb_fmt, (totalBytes / 1024L).coerceAtLeast(1L).toDouble())
             }
         }.getOrNull()
     }
@@ -189,7 +191,7 @@ object VulkanDriverManager {
             if (isKnownNonZipFileName(queriedName)) {
                 throw DriverException(DriverException.Reason.NotZip)
             }
-            val rawName = queriedName ?: "Custom Vulkan Driver"
+            val rawName = queriedName ?: StormGbcaApplication.appString(R.string.vk_custom_driver_fallback)
             val tempZip = File(context.cacheDir, "vk_import_${System.currentTimeMillis()}.zip")
             try {
                 context.contentResolver.openInputStream(uri)?.use { input ->
@@ -249,13 +251,13 @@ object VulkanDriverManager {
 
                 call.execute().use { response ->
                     if (!response.isSuccessful) {
-                        throw IllegalStateException("HTTP ${response.code}")
+                        throw IllegalStateException(StormGbcaApplication.appString(R.string.err_http_fmt, response.code))
                     }
                     val contentType = response.header("Content-Type").orEmpty().lowercase(Locale.ROOT)
                     if (contentType.contains("text/html") || contentType.contains("application/xhtml")) {
                         throw DriverException(DriverException.Reason.InvalidArchive)
                     }
-                    val body = response.body ?: throw IllegalStateException("Empty HTTP body")
+                    val body = response.body ?: throw IllegalStateException(StormGbcaApplication.appString(R.string.err_empty_body))
                     val totalBytes = body.contentLength()
                     var downloadedBytes = 0L
 
@@ -351,7 +353,7 @@ object VulkanDriverManager {
                     "${metadata.name} ($versionSuffix)"
                 !metadata.name.isNullOrBlank() -> metadata.name
                 fallbackDisplayName.isNotBlank() -> fallbackDisplayName
-                else -> "Custom Vulkan Driver"
+                else -> StormGbcaApplication.appString(R.string.vk_custom_driver_fallback)
             }
 
             val existingDrivers = GbcaPrefs.getInstalledVulkanDrivers()

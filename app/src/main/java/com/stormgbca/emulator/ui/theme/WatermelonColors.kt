@@ -1,8 +1,14 @@
 package com.stormgbca.emulator.ui.theme
 
+import android.content.Context
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import com.stormgbca.emulator.R
+import com.stormgbca.emulator.StormGbcaApplication
 
 @Immutable
 data class WatermelonColors(
@@ -218,22 +224,32 @@ fun baseWatermelonColorsFor(theme: Theme): WatermelonColors {
     }
 }
 
-data class AccentPreset(val key: String, val labelRu: String, val labelEn: String, val previewColor: Color)
+data class AccentPreset(
+    val key: String,
+    @StringRes val labelRes: Int,
+    val previewColor: Color,
+) {
+    fun localizedLabel(@Suppress("UNUSED_PARAMETER") context: Context): String =
+        StormGbcaApplication.appString(labelRes)
+
+    @Composable
+    fun localizedLabel(): String = stringResource(labelRes)
+}
 
 val ACCENT_PRESETS: List<AccentPreset> = listOf(
-    AccentPreset("theme_default", "По умолчанию", "Theme Default", Color(0xFF00E5FF)),
-    AccentPreset("electric_cyan", "Неоновый циан", "Electric Cyan", Color(0xFF00E5FF)),
-    AccentPreset("matrix_emerald", "Изумрудный", "Matrix Emerald", Color(0xFF00E676)),
-    AccentPreset("amber_gold", "Янтарное золото", "Amber Gold", Color(0xFFFBBF24)),
-    AccentPreset("cyber_red", "Кибер-алый", "Cyber Red", Color(0xFFFF2A55)),
-    AccentPreset("neon_magenta", "Неон-маджента", "Neon Magenta", Color(0xFFF50057)),
-    AccentPreset("royal_violet", "Королевский фиолет", "Royal Violet", Color(0xFFA855F7)),
-    AccentPreset("deep_sapphire", "Сапфировый синий", "Deep Sapphire", Color(0xFF3B82F6)),
-    AccentPreset("solar_orange", "Солнечный оранж", "Solar Orange", Color(0xFFFF6D00)),
-    AccentPreset("mint_frost", "Морозная мята", "Mint Frost", Color(0xFF00BFA5)),
-    AccentPreset("toxic_lime", "Яркий лайм", "Toxic Lime", Color(0xFFAEEA00)),
-    AccentPreset("hot_pink", "Ярко-розовый", "Hot Pink", Color(0xFFFF4081)),
-    AccentPreset("oled_white", "Чистый белый", "OLED White", Color(0xFFE2E8F0)),
+    AccentPreset("theme_default", R.string.accent_default, Color(0xFF00E5FF)),
+    AccentPreset("electric_cyan", R.string.accent_cyan, Color(0xFF00E5FF)),
+    AccentPreset("matrix_emerald", R.string.accent_green, Color(0xFF00E676)),
+    AccentPreset("amber_gold", R.string.accent_amber, Color(0xFFFBBF24)),
+    AccentPreset("cyber_red", R.string.accent_red, Color(0xFFFF2A55)),
+    AccentPreset("neon_magenta", R.string.accent_magenta, Color(0xFFF50057)),
+    AccentPreset("royal_violet", R.string.accent_violet, Color(0xFFA855F7)),
+    AccentPreset("deep_sapphire", R.string.accent_blue, Color(0xFF3B82F6)),
+    AccentPreset("solar_orange", R.string.accent_orange, Color(0xFFFF6D00)),
+    AccentPreset("mint_frost", R.string.accent_teal, Color(0xFF00BFA5)),
+    AccentPreset("toxic_lime", R.string.accent_lime, Color(0xFFAEEA00)),
+    AccentPreset("hot_pink", R.string.accent_pink, Color(0xFFFF4081)),
+    AccentPreset("oled_white", R.string.accent_white, Color(0xFFE2E8F0)),
 )
 
 fun resolveCustomAccentColor(accentKey: String, isDark: Boolean): Color? {

@@ -212,7 +212,22 @@ public sealed class InstallerForm : Form
             $"✨ {AppDisplayName} {AppVersion} успешно установлен!",
             "✓ Готово",
             "Закрыть",
-            "✗ Ошибка установки: "
+            "✗ Ошибка установки: ",
+            "Установщик STORM",
+            "Заблокирован небезопасный путь записи архива: ",
+            "Фиолетовый (#8B5CF6)",
+            "Циан (#06B6D4)",
+            "Электрик синий (#3B82F6)",
+            "Королевский индиго (#6366F1)",
+            "Бирюзовая мята (#14B8A6)",
+            "Изумрудный зелёный (#10B981)",
+            "Неоновый лайм (#84CC16)",
+            "Янтарное золото (#F59E0B)",
+            "Солнечный оранжевый (#F97316)",
+            "Алый красный (#EF4444)",
+            "Нежно-розовый (#F43F5E)",
+            "Маджента фуксия (#EC4899)",
+            "Платиновое серебро (#E2E8F0)"
         },
         ["en"] = new[] {
             $"Setup Wizard • Version {AppVersion}",
@@ -238,7 +253,22 @@ public sealed class InstallerForm : Form
             $"✨ {AppDisplayName} {AppVersion} installed successfully!",
             "✓ Done",
             "Close",
-            "✗ Installation error: "
+            "✗ Installation error: ",
+            "STORM INSTALLER",
+            "Unsafe archive entry path blocked: ",
+            "Violet (#8B5CF6)",
+            "Cyan (#06B6D4)",
+            "Electric Blue (#3B82F6)",
+            "Royal Indigo (#6366F1)",
+            "Teal Mint (#14B8A6)",
+            "Emerald Green (#10B981)",
+            "Neon Lime (#84CC16)",
+            "Amber Gold (#F59E0B)",
+            "Solar Orange (#F97316)",
+            "Crimson Red (#EF4444)",
+            "Rose Pink (#F43F5E)",
+            "Magenta Fuchsia (#EC4899)",
+            "Platinum Silver (#E2E8F0)"
         },
         ["de"] = new[] {
             $"Installationsassistent • Version {AppVersion}",
@@ -264,7 +294,22 @@ public sealed class InstallerForm : Form
             $"✨ {AppDisplayName} {AppVersion} wurde erfolgreich installiert!",
             "✓ Fertig",
             "Schließen",
-            "✗ Installationsfehler: "
+            "✗ Installationsfehler: ",
+            "STORM INSTALLATIONSPROGRAMM",
+            "Unsicherer Archivpfad blockiert: ",
+            "Violett (#8B5CF6)",
+            "Cyan (#06B6D4)",
+            "Elektroblau (#3B82F6)",
+            "Königsindigo (#6366F1)",
+            "Türkis-Minze (#14B8A6)",
+            "Smaragdgrün (#10B981)",
+            "Neon-Limette (#84CC16)",
+            "Bernsteingold (#F59E0B)",
+            "Sonnenorange (#F97316)",
+            "Karmesinrot (#EF4444)",
+            "Rosarot (#F43F5E)",
+            "Magenta-Fuchsie (#EC4899)",
+            "Platinsilber (#E2E8F0)"
         },
         ["fr"] = new[] {
             $"Assistant d'installation • Version {AppVersion}",
@@ -290,7 +335,22 @@ public sealed class InstallerForm : Form
             $"✨ {AppDisplayName} {AppVersion} installé avec succès !",
             "✓ Terminé",
             "Fermer",
-            "✗ Erreur d'installation : "
+            "✗ Erreur d'installation : ",
+            "PROGRAMME D'INSTALLATION STORM",
+            "Chemin d'archive non sécurisé bloqué : ",
+            "Violet (#8B5CF6)",
+            "Cyan (#06B6D4)",
+            "Bleu électrique (#3B82F6)",
+            "Indigo royal (#6366F1)",
+            "Menthe sarcelle (#14B8A6)",
+            "Vert émeraude (#10B981)",
+            "Citron vert néon (#84CC16)",
+            "Or ambré (#F59E0B)",
+            "Orange solaire (#F97316)",
+            "Rouge cramoisi (#EF4444)",
+            "Rose pétale (#F43F5E)",
+            "Fuchsia magenta (#EC4899)",
+            "Argent platine (#E2E8F0)"
         },
         ["zh"] = new[] {
             $"安装向导 • 版本 {AppVersion}",
@@ -316,7 +376,22 @@ public sealed class InstallerForm : Form
             $"✨ {AppDisplayName} {AppVersion} 安装成功！",
             "✓ 完成",
             "关闭",
-            "✗ 安装错误："
+            "✗ 安装错误：",
+            "STORM 安装程序",
+            "已拦截不安全的压缩包路径: ",
+            "紫罗兰 (#8B5CF6)",
+            "青色 (#06B6D4)",
+            "电光蓝 (#3B82F6)",
+            "皇家靛蓝 (#6366F1)",
+            "青薄荷 (#14B8A6)",
+            "祖母绿 (#10B981)",
+            "霓虹青柠 (#84CC16)",
+            "琥珀金 (#F59E0B)",
+            "烈阳橙 (#F97316)",
+            "绯红 (#EF4444)",
+            "玫瑰粉 (#F43F5E)",
+            "洋红品红 (#EC4899)",
+            "铂金银 (#E2E8F0)"
         },
         ["ko"] = new[] {
             $"설치 마법사 • 버전 {AppVersion}",
@@ -342,7 +417,22 @@ public sealed class InstallerForm : Form
             $"✨ {AppDisplayName} {AppVersion} 설치가 완료되었습니다!",
             "✓ 완료",
             "닫기",
-            "✗ 설치 오류: "
+            "✗ 설치 오류: ",
+            "STORM 설치 프로그램",
+            "안전하지 않은 압축 파일 경로가 차단됨: ",
+            "바이올렛 (#8B5CF6)",
+            "시안 (#06B6D4)",
+            "일렉트릭 블루 (#3B82F6)",
+            "로열 인디고 (#6366F1)",
+            "틸 민트 (#14B8A6)",
+            "에메랄드 그린 (#10B981)",
+            "네온 라임 (#84CC16)",
+            "앰버 골드 (#F59E0B)",
+            "솔라 오렌지 (#F97316)",
+            "크림슨 레드 (#EF4444)",
+            "로즈 핑크 (#F43F5E)",
+            "마젠타 퓨시아 (#EC4899)",
+            "플래티넘 실버 (#E2E8F0)"
         },
         ["ja"] = new[] {
             $"セットアップウィザード • バージョン {AppVersion}",
@@ -368,7 +458,22 @@ public sealed class InstallerForm : Form
             $"✨ {AppDisplayName} {AppVersion} のインストールが完了しました！",
             "✓ 完了",
             "閉じる",
-            "✗ インストールエラー: "
+            "✗ インストールエラー: ",
+            "STORM インストーラー",
+            "安全でないアーカイブパスをブロックしました: ",
+            "バイオレット (#8B5CF6)",
+            "シアン (#06B6D4)",
+            "エレクトリックブルー (#3B82F6)",
+            "ロイヤルインディゴ (#6366F1)",
+            "ティールミント (#14B8A6)",
+            "エメラルドグリーン (#10B981)",
+            "ネオンライム (#84CC16)",
+            "アンバーゴールド (#F59E0B)",
+            "ソーラーオレンジ (#F97316)",
+            "クリムゾンレッド (#EF4444)",
+            "ローズピンク (#F43F5E)",
+            "マゼンタフクシア (#EC4899)",
+            "プラチナシルバー (#E2E8F0)"
         },
         ["es"] = new[] {
             $"Asistente de instalación • Versión {AppVersion}",
@@ -394,7 +499,22 @@ public sealed class InstallerForm : Form
             $"✨ ¡{AppDisplayName} {AppVersion} instalado correctamente!",
             "✓ Listo",
             "Cerrar",
-            "✗ Error de instalación: "
+            "✗ Error de instalación: ",
+            "INSTALADOR STORM",
+            "Ruta de archivo insegura bloqueada: ",
+            "Violeta (#8B5CF6)",
+            "Cian (#06B6D4)",
+            "Azul eléctrico (#3B82F6)",
+            "Índigo real (#6366F1)",
+            "Menta turquesa (#14B8A6)",
+            "Verde esmeralda (#10B981)",
+            "Lima neón (#84CC16)",
+            "Oro ámbar (#F59E0B)",
+            "Naranja solar (#F97316)",
+            "Rojo carmesí (#EF4444)",
+            "Rosa vivo (#F43F5E)",
+            "Magenta fucsia (#EC4899)",
+            "Plata platino (#E2E8F0)"
         },
         ["it"] = new[] {
             $"Procedura d'installazione • Versione {AppVersion}",
@@ -420,7 +540,22 @@ public sealed class InstallerForm : Form
             $"✨ {AppDisplayName} {AppVersion} installato correttamente!",
             "✓ Fatto",
             "Chiudi",
-            "✗ Errore d'installazione: "
+            "✗ Errore d'installazione: ",
+            "INSTALLER STORM",
+            "Percorso archivio non sicuro bloccato: ",
+            "Viola (#8B5CF6)",
+            "Ciano (#06B6D4)",
+            "Blu elettrico (#3B82F6)",
+            "Indaco reale (#6366F1)",
+            "Menta verde acqua (#14B8A6)",
+            "Verde smeraldo (#10B981)",
+            "Lime neon (#84CC16)",
+            "Oro ambra (#F59E0B)",
+            "Arancione solare (#F97316)",
+            "Rosso cremisi (#EF4444)",
+            "Rosa acceso (#F43F5E)",
+            "Magenta fucsia (#EC4899)",
+            "Argento platino (#E2E8F0)"
         },
         ["pt"] = new[] {
             $"Assistente de instalação • Versão {AppVersion}",
@@ -446,7 +581,22 @@ public sealed class InstallerForm : Form
             $"✨ {AppDisplayName} {AppVersion} instalado com sucesso!",
             "✓ Concluído",
             "Fechar",
-            "✗ Erro na instalação: "
+            "✗ Erro na instalação: ",
+            "INSTALADOR STORM",
+            "Caminho inseguro no arquivo bloqueado: ",
+            "Violeta (#8B5CF6)",
+            "Ciano (#06B6D4)",
+            "Azul elétrico (#3B82F6)",
+            "Índigo real (#6366F1)",
+            "Menta turquesa (#14B8A6)",
+            "Verde esmeralda (#10B981)",
+            "Lima neon (#84CC16)",
+            "Ouro âmbar (#F59E0B)",
+            "Laranja solar (#F97316)",
+            "Vermelho carmesim (#EF4444)",
+            "Rosa choque (#F43F5E)",
+            "Magenta fúcsia (#EC4899)",
+            "Prata platina (#E2E8F0)"
         },
         ["hi"] = new[] {
             $"इंस्टॉलेशन विज़ार्ड • संस्करण {AppVersion}",
@@ -472,7 +622,22 @@ public sealed class InstallerForm : Form
             $"✨ {AppDisplayName} {AppVersion} सफलतापूर्वक इंस्टॉल हो गया!",
             "✓ पूर्ण",
             "बंद करें",
-            "✗ इंस्टॉलेशन त्रुटि: "
+            "✗ इंस्टॉलेशन त्रुटि: ",
+            "STORM इंस्टॉलर",
+            "असुरक्षित संग्रह पथ अवरुद्ध: ",
+            "वायलेट (#8B5CF6)",
+            "सियान (#06B6D4)",
+            "इलेक्ट्रिक ब्लू (#3B82F6)",
+            "रॉयल इंडिगो (#6366F1)",
+            "टील मिंट (#14B8A6)",
+            "एमराल्ड ग्रीन (#10B981)",
+            "नियॉन लाइम (#84CC16)",
+            "एम्बर गोल्ड (#F59E0B)",
+            "सोलर ऑरेंज (#F97316)",
+            "क्रिमसन रेड (#EF4444)",
+            "रोज़ पिंक (#F43F5E)",
+            "मैजेंटा फ्यूशिया (#EC4899)",
+            "प्लैटिनम सिल्वर (#E2E8F0)"
         }
     };
 
@@ -695,7 +860,7 @@ public sealed class InstallerForm : Form
             "Platinum Silver (#E2E8F0)"
         });
         cmbAccent.SelectedIndex = 0;
-        cmbAccent.SelectedIndexChanged += (s, e) => ApplyAccent(cmbAccent.SelectedIndex);
+        cmbAccent.SelectedIndexChanged += (s, e) => { if (cmbAccent.SelectedIndex >= 0) ApplyAccent(cmbAccent.SelectedIndex); };
         headerPanel.Controls.Add(cmbAccent);
 
         this.Controls.Add(headerPanel);
@@ -967,6 +1132,17 @@ public sealed class InstallerForm : Form
         string[] langs = { "ru", "en", "de", "fr", "zh", "ko", "ja", "es", "it", "pt", "hi" };
         currentLang = langs[Math.Clamp(index, 0, langs.Length - 1)];
 
+        this.Text = $"{AppDisplayName} - {T(24)}";
+        int prevAccentIdx = cmbAccent.SelectedIndex >= 0 ? cmbAccent.SelectedIndex : 0;
+        cmbAccent.BeginUpdate();
+        try
+        {
+            cmbAccent.Items.Clear();
+            for (int i = 0; i < 13; i++) cmbAccent.Items.Add(T(26 + i));
+            if (prevAccentIdx >= 0 && prevAccentIdx < cmbAccent.Items.Count)
+                cmbAccent.SelectedIndex = prevAccentIdx;
+        }
+        finally { cmbAccent.EndUpdate(); }
         lblSubtitle.Text = T(0);
         lblModeTitle.Text = T(1);
         rbStandard.Text = T(2);
@@ -1253,14 +1429,14 @@ public sealed class InstallerForm : Form
         }
     }
 
-    private static string GetSafeZipExtractPath(string targetDir, string entryFullName)
+    private string GetSafeZipExtractPath(string targetDir, string entryFullName)
     {
         string normalizedRoot = Path.GetFullPath(targetDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
         string sanitizedEntry = entryFullName.Replace('/', Path.DirectorySeparatorChar).TrimStart(Path.DirectorySeparatorChar);
         string candidate = Path.GetFullPath(Path.Combine(normalizedRoot, sanitizedEntry));
         if (!candidate.StartsWith(normalizedRoot, StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException($"Unsafe archive entry path blocked: {entryFullName}");
+            throw new InvalidOperationException(T(25) + entryFullName);
         }
         return candidate;
     }
@@ -1441,7 +1617,7 @@ public sealed class InstallerForm : Form
                         using var zip = new ZipArchive(s, ZipArchiveMode.Read);
                         foreach (var entry in zip.Entries)
                         {
-                            string outPath = GetSafeZipExtractPath(targetDir, entry.FullName);
+                            string outPath = form.GetSafeZipExtractPath(targetDir, entry.FullName);
                             if (string.IsNullOrEmpty(entry.Name))
                             {
                                 Directory.CreateDirectory(outPath);

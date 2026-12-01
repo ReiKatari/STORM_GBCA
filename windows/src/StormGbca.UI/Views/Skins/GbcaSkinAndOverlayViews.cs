@@ -7,6 +7,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Storm.AuroraFluid.Kit.Controls;
 using Storm.AuroraFluid.Kit.Icons;
 using Storm.AuroraFluid.Kit.Services;
@@ -26,6 +27,8 @@ public class GbcaSkinAndOverlayViews : Grid
 {
     private readonly StackPanel _tabsRow;
     private readonly StackPanel _bodyStack;
+    private readonly TextBlock _titleText;
+    private readonly TextBlock _subtitleText;
     private Image? _overlayLivePreview;
     private Grid? _ovGrid;
     private Border? _previewFrame;
@@ -39,8 +42,10 @@ public class GbcaSkinAndOverlayViews : Grid
         var headerCard = new AuroraGlassCard { Padding = new Thickness(16, 12), Margin = new Thickness(0, 0, 0, 10), SpotlightEnabled = true };
         var hGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 12, RowSpacing = 8 };
         var titleCol = new StackPanel { Spacing = 3 };
-        titleCol.Children.Add(new TextBlock { Text = "СТУДИЯ 3D-КОРПУСОВ И ОВЕРЛЕЕВ ПО СИСТЕМАМ", FontSize = 14.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.Accent, TextWrapping = TextWrapping.Wrap });
-        titleCol.Children.Add(new TextBlock { Text = "Настройте отдельный 3D-корпус, рамку оверлея, стиль кнопок и LCD-фильтр отдельно для GB, GBC и GBA.", FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap });
+        _titleText = new TextBlock { Text = GbcaLoc.T("StudioTitle"), FontSize = 14.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.Accent, TextWrapping = TextWrapping.Wrap };
+        _subtitleText = new TextBlock { Text = GbcaLoc.T("StudioSubtitle"), FontSize = 11.5, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap };
+        titleCol.Children.Add(_titleText);
+        titleCol.Children.Add(_subtitleText);
         hGrid.Children.Add(titleCol);
 
         _tabsRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
@@ -86,6 +91,12 @@ public class GbcaSkinAndOverlayViews : Grid
             }
         };
 
+        GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(() =>
+        {
+            _titleText.Text = GbcaLoc.T("StudioTitle");
+            _subtitleText.Text = GbcaLoc.T("StudioSubtitle");
+            RefreshBody();
+        });
         StormThemeBrushes.BindTheme(this, RefreshBody);
         RefreshBody();
     }
@@ -132,6 +143,8 @@ public class GbcaSkinAndOverlayViews : Grid
 
     public void RefreshBody()
     {
+        _titleText.Foreground = StormThemeBrushes.Accent;
+        _subtitleText.Foreground = StormThemeBrushes.SecondaryText;
         Color[] tabColors = [Color.Parse("#8BAC0F"), Color.Parse("#7B42F6"), Color.Parse("#4F46E5")];
         for (int i = 0; i < _tabsRow.Children.Count; i++)
         {
@@ -159,7 +172,7 @@ public class GbcaSkinAndOverlayViews : Grid
         var skinStack = new StackPanel { Spacing = 10 };
         skinStack.Children.Add(new TextBlock
         {
-            Text = $"ВЫБОР 3D-КОРПУСА ДЛЯ {plat}",
+            Text = GbcaLoc.Format("StudioPickSkinFmt", plat),
             FontSize = 11.5,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.Accent
@@ -210,7 +223,7 @@ public class GbcaSkinAndOverlayViews : Grid
         }
         skinStack.Children.Add(skinsWrap);
 
-        var nightCheck = new AuroraNeonCheckBox { Label = "Ночное затемнение 3D-корпуса (снижает яркость пластика и LED)", IsChecked = s.SkinNightDimming };
+        var nightCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("StudioSkinDimmingLong"), IsChecked = s.SkinNightDimming };
         nightCheck.IsCheckedChanged += (_, v) =>
         {
             s.SkinNightDimming = v;
@@ -228,20 +241,20 @@ public class GbcaSkinAndOverlayViews : Grid
         var controlsCol = new StackPanel { Spacing = 8 };
         controlsCol.Children.Add(new TextBlock
         {
-            Text = $"НЕЗАВИСИМЫЙ ПРОФИЛЬ ОВЕРЛЕЯ И КНОПОК ДЛЯ {plat}",
+            Text = GbcaLoc.Format("StudioOverlayProfileFmt", plat),
             FontSize = 11.5,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.Accent
         });
 
-        controlsCol.Children.Add(CreateCombo("Макет рамки оверлея:", Enum.GetNames<OverlayBezelStyle>(), (int)prof.OverlayLayout, idx =>
+        controlsCol.Children.Add(CreateCombo(GbcaLoc.T("StudioOverlayLayoutLabel"), Enum.GetNames<OverlayBezelStyle>(), (int)prof.OverlayLayout, idx =>
         {
             prof.OverlayLayout = (OverlayBezelStyle)idx;
             StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
             UpdateOverlayPreview(plat, prof);
         }));
 
-        controlsCol.Children.Add(CreateCombo("Стиль кнопок оверлея:", Enum.GetNames<OverlayButtonStyle>(), (int)prof.ButtonStyle, idx =>
+        controlsCol.Children.Add(CreateCombo(GbcaLoc.T("StudioBtnStyleLabel"), Enum.GetNames<OverlayButtonStyle>(), (int)prof.ButtonStyle, idx =>
         {
             prof.ButtonStyle = (OverlayButtonStyle)idx;
             StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
@@ -266,21 +279,21 @@ public class GbcaSkinAndOverlayViews : Grid
             StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
         }));
 
-        controlsCol.Children.Add(CreateSlider("Прозрачность оверлея:", 0.15, 1.0, prof.Opacity, "", v =>
+        controlsCol.Children.Add(CreateSlider(GbcaLoc.T("StudioOverlayOpacityLabel"), 0.15, 1.0, prof.Opacity, "", v =>
         {
             prof.Opacity = (float)v;
             StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
             UpdateOverlayPreview(plat, prof);
         }));
 
-        controlsCol.Children.Add(CreateSlider("Масштаб панели кнопок:", 0.6, 1.6, prof.Scale, "x", v =>
+        controlsCol.Children.Add(CreateSlider(GbcaLoc.T("StudioOverlayScaleLabel"), 0.6, 1.6, prof.Scale, "x", v =>
         {
             prof.Scale = (float)v;
             StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
             UpdateOverlayPreview(plat, prof);
         }));
 
-        var deckCheck = new AuroraNeonCheckBox { Label = "Показывать панель интерактивных кнопок", IsChecked = prof.ShowControlsDeck };
+        var deckCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("StudioShowButtonsChk"), IsChecked = prof.ShowControlsDeck };
         deckCheck.IsCheckedChanged += (_, v) =>
         {
             prof.ShowControlsDeck = v;
@@ -289,7 +302,7 @@ public class GbcaSkinAndOverlayViews : Grid
         };
         controlsCol.Children.Add(deckCheck);
 
-        var lrCheck = new AuroraNeonCheckBox { Label = "Показывать боковые триггеры L и R", IsChecked = prof.ShowLR };
+        var lrCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("StudioShowShouldersChk"), IsChecked = prof.ShowLR };
         lrCheck.IsCheckedChanged += (_, v) =>
         {
             prof.ShowLR = v;
@@ -298,7 +311,7 @@ public class GbcaSkinAndOverlayViews : Grid
         };
         controlsCol.Children.Add(lrCheck);
 
-        var sepAbCheck = new AuroraNeonCheckBox { Label = "Раздельные кнопки A и B (без наложения)", IsChecked = prof.SeparateABButtons };
+        var sepAbCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("StudioSeparateABChk"), IsChecked = prof.SeparateABButtons };
         sepAbCheck.IsCheckedChanged += (_, v) =>
         {
             prof.SeparateABButtons = v;
@@ -307,7 +320,7 @@ public class GbcaSkinAndOverlayViews : Grid
         };
         controlsCol.Children.Add(sepAbCheck);
 
-        controlsCol.Children.Add(CreateSlider("Расстояние между кнопками A и B (%):", 95, 200, prof.AbSpacingPercent, "%", v =>
+        controlsCol.Children.Add(CreateSlider(GbcaLoc.T("StudioAbSpacingLabel"), 95, 200, prof.AbSpacingPercent, "%", v =>
         {
             prof.AbSpacingPercent = (int)Math.Round(v);
             StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
@@ -331,7 +344,7 @@ public class GbcaSkinAndOverlayViews : Grid
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Children =
                 {
-                    new TextBlock { Text = "ПРЕДПРОСМОТР ОВЕРЛЕЯ", FontSize = 10, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.SecondaryText, HorizontalAlignment = HorizontalAlignment.Center },
+                    new TextBlock { Text = GbcaLoc.T("StudioOverlayPreviewHdr"), FontSize = 10, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.SecondaryText, HorizontalAlignment = HorizontalAlignment.Center },
                     _overlayLivePreview
                 }
             }
@@ -352,7 +365,7 @@ public class GbcaSkinAndOverlayViews : Grid
         var screenStack = new StackPanel { Spacing = 8 };
         screenStack.Children.Add(new TextBlock
         {
-            Text = $"РАЗМЕР, РАСПОЛОЖЕНИЕ ЭКРАНА И ШЕЙДЕР RETROARCH ДЛЯ {plat}",
+            Text = GbcaLoc.Format("StudioScreenShaderHdrFmt", plat),
             FontSize = 11.5,
             FontWeight = FontWeight.Bold,
             Foreground = StormThemeBrushes.Accent
@@ -361,10 +374,10 @@ public class GbcaSkinAndOverlayViews : Grid
         var presetRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 4) };
         (int Id, string Label)[] screenPresets =
         [
-            (0, "Внутри 3D-корпуса"),
-            (1, "Максимум (пропорции)"),
-            (2, "Во весь экран (100%)"),
-            (3, "Пиксель-в-пиксель")
+            (0, GbcaLoc.T("StudioPresetInsideSkin")),
+            (1, GbcaLoc.T("StudioPresetMaxAspect")),
+            (2, GbcaLoc.T("StudioPresetFullscreen")),
+            (3, GbcaLoc.T("StudioPresetPixelPerfect"))
         ];
         foreach (var pr in screenPresets)
         {
@@ -389,7 +402,7 @@ public class GbcaSkinAndOverlayViews : Grid
         }
         screenStack.Children.Add(presetRow);
 
-        var hideSkinFs = new AuroraNeonCheckBox { Label = "Автоматически скрывать 3D-корпус в полноэкранном режиме", IsChecked = scr.HideSkinInFullscreen };
+        var hideSkinFs = new AuroraNeonCheckBox { Label = GbcaLoc.T("StudioAutoHideSkinFs"), IsChecked = scr.HideSkinInFullscreen };
         hideSkinFs.IsCheckedChanged += (_, v) =>
         {
             scr.HideSkinInFullscreen = v;
@@ -397,7 +410,7 @@ public class GbcaSkinAndOverlayViews : Grid
         };
         screenStack.Children.Add(hideSkinFs);
 
-        var customCheck = new AuroraNeonCheckBox { Label = "Включить пользовательский размер и позицию экрана", IsChecked = scr.UseCustom };
+        var customCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("StudioCustomRectChk"), IsChecked = scr.UseCustom };
         customCheck.IsCheckedChanged += (_, v) =>
         {
             scr.UseCustom = v;
@@ -406,25 +419,25 @@ public class GbcaSkinAndOverlayViews : Grid
         };
         screenStack.Children.Add(customCheck);
 
-        screenStack.Children.Add(CreateSlider("Ширина экрана (%):", 25, 100, Math.Round(scr.WidthFraction * 100), "%", v =>
+        screenStack.Children.Add(CreateSlider(GbcaLoc.T("StudioScreenW"), 25, 100, Math.Round(scr.WidthFraction * 100), "%", v =>
         {
             scr.UseCustom = true;
             scr.WidthFraction = (float)(v / 100.0);
             StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
         }));
-        screenStack.Children.Add(CreateSlider("Высота экрана (%):", 20, 100, Math.Round(scr.HeightFraction * 100), "%", v =>
+        screenStack.Children.Add(CreateSlider(GbcaLoc.T("StudioScreenH"), 20, 100, Math.Round(scr.HeightFraction * 100), "%", v =>
         {
             scr.UseCustom = true;
             scr.HeightFraction = (float)(v / 100.0);
             StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
         }));
-        screenStack.Children.Add(CreateSlider("Позиция X (центр %):", 10, 90, Math.Round(scr.CenterX * 100), "%", v =>
+        screenStack.Children.Add(CreateSlider(GbcaLoc.T("StudioScreenPosX"), 10, 90, Math.Round(scr.CenterX * 100), "%", v =>
         {
             scr.UseCustom = true;
             scr.CenterX = (float)(v / 100.0);
             StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
         }));
-        screenStack.Children.Add(CreateSlider("Позиция Y (центр %):", 10, 90, Math.Round(scr.CenterY * 100), "%", v =>
+        screenStack.Children.Add(CreateSlider(GbcaLoc.T("StudioScreenPosY"), 10, 90, Math.Round(scr.CenterY * 100), "%", v =>
         {
             scr.UseCustom = true;
             scr.CenterY = (float)(v / 100.0);
@@ -433,7 +446,7 @@ public class GbcaSkinAndOverlayViews : Grid
 
         int[] rotAngles = [0, 90, 180, 270];
         int rotIdx = Math.Max(0, Array.IndexOf(rotAngles, scr.RotationDeg));
-        screenStack.Children.Add(CreateCombo("Поворот экрана:", ["0 градусов", "90 градусов", "180 градусов", "270 градусов"], rotIdx, idx =>
+        screenStack.Children.Add(CreateCombo(GbcaLoc.T("StudioScreenRotLabel"), [GbcaLoc.T("StudioDeg0"), GbcaLoc.T("StudioDeg90"), GbcaLoc.T("StudioDeg180"), GbcaLoc.T("StudioDeg270")], rotIdx, idx =>
         {
             scr.RotationDeg = rotAngles[Math.Clamp(idx, 0, rotAngles.Length - 1)];
             StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
@@ -441,7 +454,7 @@ public class GbcaSkinAndOverlayViews : Grid
 
         // RetroArch .slangp shader presets installed in shaders/
         var shaderFiles = DiscoverRetroArchShaders();
-        var shaderLabels = new List<string> { "Отключен (Встроенный)" };
+        var shaderLabels = new List<string> { GbcaLoc.T("StudioShaderOffBuiltin") };
         shaderLabels.AddRange(shaderFiles.Select(Path.GetFileNameWithoutExtension)!);
         int shaderIdx = 0;
         if (!string.IsNullOrWhiteSpace(prof.RetroArchShaderPath))
@@ -450,14 +463,14 @@ public class GbcaSkinAndOverlayViews : Grid
                 || string.Equals(Path.GetFileName(f), Path.GetFileName(prof.RetroArchShaderPath), StringComparison.OrdinalIgnoreCase));
             if (found >= 0) shaderIdx = found + 1;
         }
-        screenStack.Children.Add(CreateCombo("Шейдер RetroArch (.slangp):", shaderLabels.ToArray(), shaderIdx, idx =>
+        screenStack.Children.Add(CreateCombo(GbcaLoc.T("StudioShaderLabel"), shaderLabels.ToArray(), shaderIdx, idx =>
         {
             prof.RetroArchShaderPath = idx == 0 ? string.Empty : shaderFiles[idx - 1];
             StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
         }));
 
         var resetBtn = new AuroraVolumetricButton { Height = 32, Width = 240, HorizontalAlignment = HorizontalAlignment.Left };
-        resetBtn.Content = new TextBlock { Text = "Сбросить геометрию экрана", FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        resetBtn.Content = new TextBlock { Text = GbcaLoc.T("StudioResetGeoBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         resetBtn.Click += (_, _) =>
         {
             prof.ScreenRect = new ScreenRectSettings();
@@ -531,7 +544,7 @@ public class GbcaSkinAndOverlayViews : Grid
         stack.Children.Add(imgBorder);
         stack.Children.Add(new TextBlock
         {
-            Text = pal.DisplayName == "None" ? "Без корпуса" : pal.DisplayName,
+            Text = pal.DisplayName == "None" ? GbcaLoc.T("SkinNoneLabel") : pal.DisplayName,
             FontSize = 11.5,
             FontWeight = isSelected ? FontWeight.Bold : FontWeight.SemiBold,
             Foreground = StormThemeBrushes.PrimaryText,

@@ -772,7 +772,7 @@ public class SettingsView : Grid
 
             {
 
-                container.Children.Add(new TextBlock { Text = $"По запросу '{q}' ничего не найдено.", FontSize = 12, Foreground = StormThemeBrushes.SecondaryText });
+                container.Children.Add(new TextBlock { Text = GbcaLoc.Format("SetSearchNotFoundFmt", q), FontSize = 12, Foreground = StormThemeBrushes.SecondaryText });
 
             }
 
@@ -946,7 +946,7 @@ public class SettingsView : Grid
 
         {
 
-            Text = $"CPU Cores: {Environment.ProcessorCount} | 64-bit OS: {Environment.Is64BitOperatingSystem} | Recommended: {(Environment.ProcessorCount <= 4 ? "Lite" : "Balanced")}",
+            Text = GbcaLoc.Format("SetCpuCoresInfoFmt", Environment.ProcessorCount, Environment.Is64BitOperatingSystem, Environment.ProcessorCount <= 4 ? GbcaLoc.T("OptLite") : GbcaLoc.T("OptBalanced")),
 
             FontSize = 11,
 
@@ -966,21 +966,21 @@ public class SettingsView : Grid
 
 
 
-        p.Children.Add(CreateSectionTitle("Выбор эмулирующих ядер, BIOS и перемотки"));
+        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecCoreBios")));
 
-        p.Children.Add(CreateCombo("Ядро для Game Boy (GB):", ["mGBA (Высокая скорость)", "SameBoy (Максимальная точность)"], (int)s.PreferredCoreGb, i => s.PreferredCoreGb = (StormCoreBackend)i));
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetGbCoreLabel"), [GbcaLoc.T("SetCoreMgbaFast"), GbcaLoc.T("SetCoreSameboyAcc")], (int)s.PreferredCoreGb, i => s.PreferredCoreGb = (StormCoreBackend)i));
 
-        p.Children.Add(CreateCombo("Ядро для Game Boy Color (GBC):", ["mGBA (Высокая скорость)", "SameBoy (Максимальная точность)"], (int)s.PreferredCoreGbc, i => s.PreferredCoreGbc = (StormCoreBackend)i));
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetGbcCoreLabel"), [GbcaLoc.T("SetCoreMgbaFast"), GbcaLoc.T("SetCoreSameboyAcc")], (int)s.PreferredCoreGbc, i => s.PreferredCoreGbc = (StormCoreBackend)i));
 
-        p.Children.Add(CreateCombo("Ядро для Game Boy Advance (GBA):", ["mGBA (Высокая точность)"], 0, _ => s.PreferredCoreGba = StormCoreBackend.Mgba));
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetGbaCoreLabel"), [GbcaLoc.T("SetCoreMgbaAcc")], 0, _ => s.PreferredCoreGba = StormCoreBackend.Mgba));
 
-        p.Children.Add(CreateCombo("Модель оборудования Game Boy:", ["Автоопределение", "DMG (Классический)", "MGB (Pocket)", "SGB (Super Game Boy)", "SGB2", "CGB (Color)", "AGB (GBA)"], (int)s.GbModel, i => s.GbModel = (StormGbModel)i));
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetGbHwModelLabel"), [GbcaLoc.T("SetHwAuto"), GbcaLoc.T("SetHwDmg"), GbcaLoc.T("SetHwMgb"), GbcaLoc.T("SetHwSgb"), "SGB2", "CGB (Color)", "AGB (GBA)"], (int)s.GbModel, i => s.GbModel = (StormGbModel)i));
 
-        p.Children.Add(CreateCheck("Пропускать заставку BIOS при запуске", s.SkipBiosIntro, v => s.SkipBiosIntro = v));
+        p.Children.Add(CreateCheck(GbcaLoc.T("SetSkipBios"), s.SkipBiosIntro, v => s.SkipBiosIntro = v));
 
         bool hcCore = StormGbcaUiState.Instance.IsEmulationActive && StormGbcaUiState.Instance.Emulator.IsHardcoreMode;
 
-        var rwCheck = CreateCheck(hcCore ? "Включить перемотку времени назад (заблокировано в Hardcore)" : "Включить перемотку времени назад (Rewind)", hcCore ? false : s.RewindEnabled, v => { if (!hcCore) s.RewindEnabled = v; });
+        var rwCheck = CreateCheck(hcCore ? GbcaLoc.T("SetRewindBlocked") : GbcaLoc.T("SetRewindEnable"), hcCore ? false : s.RewindEnabled, v => { if (!hcCore) s.RewindEnabled = v; });
 
         if (hcCore)
 
@@ -994,23 +994,23 @@ public class SettingsView : Grid
 
         p.Children.Add(rwCheck);
 
-        p.Children.Add(CreateSlider("Упреждающие кадры (Run-Ahead):", 0, 2, s.RunAheadFrames, "кадра", v => s.RunAheadFrames = (int)v));
+        p.Children.Add(CreateSlider(GbcaLoc.T("SetRunAheadLabel"), 0, 2, s.RunAheadFrames, GbcaLoc.T("UnitFrames"), v => s.RunAheadFrames = (int)v));
 
-        p.Children.Add(CreateSlider("Буфер перемотки назад:", 8, 64, s.RewindBufferMb, "МБ", v => s.RewindBufferMb = (int)v));
+        p.Children.Add(CreateSlider(GbcaLoc.T("SetRewindBufLabel"), 8, 64, s.RewindBufferMb, GbcaLoc.T("UnitMb"), v => s.RewindBufferMb = (int)v));
 
-        p.Children.Add(CreateSlider("Скорость ускорения (Fast-Forward):", 1, 8, s.FastForwardMultiplier, "x", v => s.FastForwardMultiplier = (float)v));
+        p.Children.Add(CreateSlider(GbcaLoc.T("SetFastForwardLabel"), 1, 8, s.FastForwardMultiplier, "x", v => s.FastForwardMultiplier = (float)v));
 
 
 
-        p.Children.Add(CreateSectionTitle("Файлы BIOS (необязательно)"));
+        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecBiosFiles")));
 
-        p.Children.Add(CreatePathRow("BIOS Game Boy:", s.BiosGbPath, ["*.bin"], t => { s.BiosGbPath = t; ScheduleDebouncedSave(); }, tImmediate => { s.BiosGbPath = tImmediate; CommitSave(); }));
+        p.Children.Add(CreatePathRow(GbcaLoc.T("SetBiosGb"), s.BiosGbPath, ["*.bin"], t => { s.BiosGbPath = t; ScheduleDebouncedSave(); }, tImmediate => { s.BiosGbPath = tImmediate; CommitSave(); }));
 
-        p.Children.Add(CreatePathRow("BIOS Game Boy Color:", s.BiosGbcPath, ["*.bin"], t => { s.BiosGbcPath = t; ScheduleDebouncedSave(); }, tImmediate => { s.BiosGbcPath = tImmediate; CommitSave(); }));
+        p.Children.Add(CreatePathRow(GbcaLoc.T("SetBiosGbc"), s.BiosGbcPath, ["*.bin"], t => { s.BiosGbcPath = t; ScheduleDebouncedSave(); }, tImmediate => { s.BiosGbcPath = tImmediate; CommitSave(); }));
 
-        p.Children.Add(CreatePathRow("BIOS Game Boy Advance:", s.BiosGbaPath, ["*.bin"], t => { s.BiosGbaPath = t; ScheduleDebouncedSave(); }, tImmediate => { s.BiosGbaPath = tImmediate; CommitSave(); }));
+        p.Children.Add(CreatePathRow(GbcaLoc.T("SetBiosGba"), s.BiosGbaPath, ["*.bin"], t => { s.BiosGbaPath = t; ScheduleDebouncedSave(); }, tImmediate => { s.BiosGbaPath = tImmediate; CommitSave(); }));
 
-        p.Children.Add(CreatePathRow("BIOS Super Game Boy:", s.BiosSgbPath, ["*.bin"], t => { s.BiosSgbPath = t; ScheduleDebouncedSave(); }, tImmediate => { s.BiosSgbPath = tImmediate; CommitSave(); }));
+        p.Children.Add(CreatePathRow(GbcaLoc.T("SetBiosSgb"), s.BiosSgbPath, ["*.bin"], t => { s.BiosSgbPath = t; ScheduleDebouncedSave(); }, tImmediate => { s.BiosSgbPath = tImmediate; CommitSave(); }));
 
     }
 
@@ -1372,13 +1372,13 @@ public class SettingsView : Grid
 
 
 
-        p.Children.Add(CreateSectionTitle("Увеличение разрешения (1x..4x), апскейлинг и производительность"));
+        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecVidScale")));
 
-        p.Children.Add(CreateCombo("Внутреннее увеличение разрешения (Internal Scale):",
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetVidInternalScale"),
 
         [
 
-            "1x (Нативное разрешение)",
+            GbcaLoc.T("SetScale1xLong"),
 
             "2x HD (480x320 / 320x288)",
 
@@ -1408,17 +1408,17 @@ public class SettingsView : Grid
 
         [
 
-            "Nearest (Без сглаживания)",
+            GbcaLoc.T("SetUpscalerNearestDesc"),
 
-            "xBRZ HD (Сглаживание диагоналей)",
+            GbcaLoc.T("SetUpscalerXbrzDesc"),
 
-            "Scale2x / EPX (Классический пиксель-арт)",
+            GbcaLoc.T("SetUpscalerScale2xDesc"),
 
-            "MMPX Sharp (Четкие контуры)",
+            GbcaLoc.T("SetUpscalerMmpxDesc"),
 
-            "LCD Subpixel HD (Субпиксельная сетка HD)",
+            GbcaLoc.T("SetUpscalerLcdDesc"),
 
-            "CRT Scanlines HD (ЭЛТ-развертка HD)"
+            GbcaLoc.T("SetUpscalerCrtDesc")
 
         ], (int)s.UpscaleMode, i =>
 
@@ -1448,7 +1448,7 @@ public class SettingsView : Grid
 
         bool hcVideo = StormGbcaUiState.Instance.IsEmulationActive && StormGbcaUiState.Instance.Emulator.IsHardcoreMode;
 
-        var ocSlider = CreateSlider(hcVideo ? "Разгон процессора консоли (Hardcore 100%):" : "Разгон процессора консоли (CPU Overclock):", 50, 400, hcVideo ? 100 : s.CpuOverclockPct, "%", v =>
+        var ocSlider = CreateSlider(hcVideo ? GbcaLoc.T("SetCpuOverclockHardcore") : GbcaLoc.T("SetCpuOverclockLabel"), 50, 400, hcVideo ? 100 : s.CpuOverclockPct, "%", v =>
 
         {
 
@@ -1468,31 +1468,31 @@ public class SettingsView : Grid
 
         p.Children.Add(ocSlider);
 
-        p.Children.Add(CreateCombo("Пропуск кадров (Frame Skip):", ["Выкл (0)", "1 кадр", "2 кадра", "3 кадра", "4 кадра"], Math.Clamp(s.FrameSkip, 0, 4), i => s.FrameSkip = i));
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetFrameSkipLabel"), [GbcaLoc.T("SetFrameSkip0"), GbcaLoc.T("SetFrameSkip1"), GbcaLoc.T("SetFrameSkip2"), GbcaLoc.T("SetFrameSkip3"), GbcaLoc.T("SetFrameSkip4")], Math.Clamp(s.FrameSkip, 0, 4), i => s.FrameSkip = i));
 
 
 
-        p.Children.Add(CreateSectionTitle("Цветокоррекция LCD, палитры DMG и фильтры"));
+        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecVidColor")));
 
-        p.Children.Add(CreateCombo("Режим цветокоррекции (7 режимов + GBA):",
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetColorModesLabel"),
 
         [
 
-            "Отключена (Сырой RGB)",
+            GbcaLoc.T("SetColorOff"),
 
-            "Точные кривые (Correct Curves)",
+            GbcaLoc.T("SetColorCurves"),
 
-            "Современный баланс (Modern Balanced)",
+            GbcaLoc.T("SetColorModBal"),
 
-            "Современный яркий (Modern Boost)",
+            GbcaLoc.T("SetColorModBoost"),
 
-            "Пониженный контраст (Reduce Contrast)",
+            GbcaLoc.T("SetColorReduce"),
 
-            "Низкий контраст (Low Contrast)",
+            GbcaLoc.T("SetColorLow"),
 
-            "Современный точный (Modern Accurate)",
+            GbcaLoc.T("SetColorModAcc"),
 
-            "Оригинальный экран GBA AGB/AGS"
+            GbcaLoc.T("SetColorGba")
 
         ], (int)s.ColorCorrectionMode, i => s.ColorCorrectionMode = (StormColorCorrectionMode)i));
 
@@ -1500,7 +1500,7 @@ public class SettingsView : Grid
 
         var palNames = GbcaEmulatorSession.GetDmgPaletteNames().ToArray();
 
-        p.Children.Add(CreateCombo($"Палитра монохромного Game Boy ({palNames.Length} вариантов):", palNames, Math.Clamp(s.DmgPaletteIndex, 0, palNames.Length - 1), i => s.DmgPaletteIndex = i));
+        p.Children.Add(CreateCombo(GbcaLoc.Format("SetDmgPalCountFmt", palNames.Length), palNames, Math.Clamp(s.DmgPaletteIndex, 0, palNames.Length - 1), i => s.DmgPaletteIndex = i));
 
 
 
@@ -1550,7 +1550,7 @@ public class SettingsView : Grid
 
 
 
-        p.Children.Add(CreateCombo("Видеофильтр экрана:",
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetVideoFilterLabel"),
 
         [
 
@@ -1826,7 +1826,7 @@ public class SettingsView : Grid
 
 
 
-        p.Children.Add(CreateCombo("Масштабирование экрана:", ["Вписать с сохранением пропорций", "Целочисленное (Pixel-Perfect)", "Растянуть на область экрана"], (int)s.ScaleMode, i =>
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetAspectModeLabel"), [GbcaLoc.T("SetAspectKeep"), GbcaLoc.T("SetAspectInt"), GbcaLoc.T("SetAspectStretch")], (int)s.ScaleMode, i =>
 
         {
 
@@ -1838,11 +1838,11 @@ public class SettingsView : Grid
 
 
 
-        p.Children.Add(CreateSlider("Инерционность матрицы LCD (Ghosting):", 0, 100, s.LcdGhosting, "%", v => s.LcdGhosting = (int)v));
+        p.Children.Add(CreateSlider(GbcaLoc.T("SetGhostingCheck"), 0, 100, s.LcdGhosting, "%", v => s.LcdGhosting = (int)v));
 
-        p.Children.Add(CreateCheck("Отображать декоративные рамки Super Game Boy (SGB)", s.SgbBorders, v => s.SgbBorders = v));
+        p.Children.Add(CreateCheck(GbcaLoc.T("SetSgbBorderCheck"), s.SgbBorders, v => s.SgbBorders = v));
 
-        p.Children.Add(CreateCheck("Показывать 3D-заставку STORM при запуске игры", s.Show3DBootSplash, v => s.Show3DBootSplash = v));
+        p.Children.Add(CreateCheck(GbcaLoc.T("SetBoot3dCheck"), s.Show3DBootSplash, v => s.Show3DBootSplash = v));
 
     }
 
@@ -2210,7 +2210,7 @@ public class SettingsView : Grid
 
             _ = lib.PreloadAllMissingCoversAsync(s);
 
-            StormGbcaUiState.Instance.NotifyStatus("Downloading missing covers...");
+            StormGbcaUiState.Instance.NotifyStatus(GbcaLoc.T("SetDownloadingCovers"));
 
             LoadTab(_activeTabIndex);
 
@@ -2230,7 +2230,7 @@ public class SettingsView : Grid
 
             int removed = lib.ClearCoverCache();
 
-            StormGbcaUiState.Instance.NotifyStatus($"Cover cache cleared ({removed} files)");
+            StormGbcaUiState.Instance.NotifyStatus(GbcaLoc.Format("SetCoverCacheClearedFmt", removed));
 
             CommitSave();
 
@@ -2296,9 +2296,9 @@ public class SettingsView : Grid
 
             Text = status.Mode == StormLinkMode.None
 
-                ? $"Status: {GbcaLoc.T("MpDisconnected")}"
+                ? GbcaLoc.Format("MpUiStatusFmt", GbcaLoc.T("MpDisconnected"))
 
-                : $"Mode: {status.Mode} | Players: {status.PlayerCount} | Port: {status.Port} | Ping: {status.PingMs} ms",
+                : GbcaLoc.Format("MpUiActiveLineFmt", status.Mode, status.PlayerCount, status.Port, status.PingMs),
 
             FontSize = 12.5,
 
@@ -2314,7 +2314,7 @@ public class SettingsView : Grid
 
         {
 
-            Text = string.IsNullOrWhiteSpace(status.StatusText) ? "Supports GB/GBC 2P Link, GBA 2-4P Multi-SIO, AGB-015 Wireless RFU, GBC IR, Dolphin GameCube JoyBus & Game Boy Printer PNG." : status.StatusText,
+            Text = string.IsNullOrWhiteSpace(status.StatusText) ? GbcaLoc.T("MpUiBannerDesc") : status.StatusText,
 
             FontSize = 11,
 
@@ -2360,11 +2360,11 @@ public class SettingsView : Grid
 
         int mIdx = Math.Max(0, Array.IndexOf(modes, _mpSelectedMode));
 
-        p.Children.Add(CreateCombo("Link Mode:", modeLabels, mIdx, i => { _mpSelectedMode = modes[i]; LoadTab(_activeTabIndex); }));
+        p.Children.Add(CreateCombo(GbcaLoc.T("MpUiLinkModeLabel"), modeLabels, mIdx, i => { _mpSelectedMode = modes[i]; LoadTab(_activeTabIndex); }));
 
-        p.Children.Add(CreateTextRow("Room Name:", s.MultiplayerRoomName, t => s.MultiplayerRoomName = t));
+        p.Children.Add(CreateTextRow(GbcaLoc.T("MpUiRoomNameLabel"), s.MultiplayerRoomName, t => s.MultiplayerRoomName = t));
 
-        p.Children.Add(CreateTextRow("Host / Dolphin IP:", _mpSelectedMode == StormLinkMode.DolphinJoyBus ? s.DolphinIp : s.MultiplayerLastHostIp, t =>
+        p.Children.Add(CreateTextRow(GbcaLoc.T("MpUiHostIpLabel"), _mpSelectedMode == StormLinkMode.DolphinJoyBus ? s.DolphinIp : s.MultiplayerLastHostIp, t =>
 
         {
 
@@ -2374,7 +2374,7 @@ public class SettingsView : Grid
 
         }));
 
-        p.Children.Add(CreateTextRow("Port (Data / TCP):", (_mpSelectedMode == StormLinkMode.DolphinJoyBus ? s.DolphinDataPort : s.MultiplayerPort).ToString(), t =>
+        p.Children.Add(CreateTextRow(GbcaLoc.T("MpUiPortLabel"), (_mpSelectedMode == StormLinkMode.DolphinJoyBus ? s.DolphinDataPort : s.MultiplayerPort).ToString(), t =>
 
         {
 
@@ -2424,7 +2424,7 @@ public class SettingsView : Grid
 
             int clk = _mpSelectedMode == StormLinkMode.DolphinJoyBus ? s.DolphinClockPort : 0;
 
-            _mpFeedback = $"Connecting: {_mpSelectedMode}...";
+            _mpFeedback = GbcaLoc.Format("MpUiConnectingFmt", _mpSelectedMode);
 
             LoadTab(_activeTabIndex);
 
@@ -2434,7 +2434,7 @@ public class SettingsView : Grid
 
             {
 
-                _mpFeedback = ok ? $"Link started: {_mpSelectedMode}" : "Start a game first or verify host IP/port";
+                _mpFeedback = ok ? GbcaLoc.Format("MpUiStartedFmt", _mpSelectedMode) : GbcaLoc.T("MpUiStartHint");
 
                 LoadTab(_activeTabIndex);
 
@@ -2474,7 +2474,7 @@ public class SettingsView : Grid
 
         {
 
-            _mpFeedback = "Scanning local network (UDP 54321)...";
+            _mpFeedback = GbcaLoc.T("MpUiScanningLan");
 
             LoadTab(_activeTabIndex);
 
@@ -2488,7 +2488,7 @@ public class SettingsView : Grid
 
                 _discoveredRooms.AddRange(found);
 
-                _mpFeedback = found.Count > 0 ? $"Found {found.Count} LAN room(s)" : "No active LAN rooms found";
+                _mpFeedback = found.Count > 0 ? GbcaLoc.Format("MpUiFoundRoomsFmt", found.Count) : GbcaLoc.T("MpUiNoRooms");
 
                 LoadTab(_activeTabIndex);
 
@@ -2552,7 +2552,7 @@ public class SettingsView : Grid
 
             });
 
-            var joinLbl = new TextBlock { Text = "Join ->", FontSize = 11, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.Accent, VerticalAlignment = VerticalAlignment.Center };
+            var joinLbl = new TextBlock { Text = GbcaLoc.T("MpUiJoinArrow"), FontSize = 11, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.Accent, VerticalAlignment = VerticalAlignment.Center };
 
             rg.Children.Add(joinLbl);
 
@@ -2592,21 +2592,21 @@ public class SettingsView : Grid
 
         var s = StormGbcaUiState.Instance.Settings;
 
-        p.Children.Add(CreateSectionTitle("Аудиотракт 48000 Гц, фильтр высоких частот и 6-канальный микшер"));
+        p.Children.Add(CreateSectionTitle(GbcaLoc.T("AudSecDsp")));
 
-        p.Children.Add(CreateCombo("Фильтр высоких частот (High-Pass):", ["Отключен", "Аппаратно точный (Accurate)", "Удаление постоянной составляющей (Remove DC)"], (int)s.AudioHighpassMode, i => s.AudioHighpassMode = (StormAudioHighpassMode)i));
+        p.Children.Add(CreateCombo(GbcaLoc.T("AudHpLabel"), [GbcaLoc.T("AudHpOff"), GbcaLoc.T("AudHpAcc"), GbcaLoc.T("AudHpDc")], (int)s.AudioHighpassMode, i => s.AudioHighpassMode = (StormAudioHighpassMode)i));
 
-        p.Children.Add(CreateCombo("Интерполяция звука:", ["Ближайшая (Nearest)", "Линейная (Linear)", "Кубическая Эрмита (Hermite High Quality)"], (int)s.AudioInterpMode, i => s.AudioInterpMode = (StormAudioInterpMode)i));
+        p.Children.Add(CreateCombo(GbcaLoc.T("AudInterpLabel"), [GbcaLoc.T("AudInterpNear"), GbcaLoc.T("AudInterpLin"), GbcaLoc.T("AudInterpHerm")], (int)s.AudioInterpMode, i => s.AudioInterpMode = (StormAudioInterpMode)i));
 
-        p.Children.Add(CreateCheck("Динамическая синхронизация частоты (Dynamic Rate Control)", s.DynamicRateControl, v => s.DynamicRateControl = v));
+        p.Children.Add(CreateCheck(GbcaLoc.T("AudDrcLabel"), s.DynamicRateControl, v => s.DynamicRateControl = v));
 
-        p.Children.Add(CreateCheck("Без звука (Mute)", s.AudioMuted, v => s.AudioMuted = v));
+        p.Children.Add(CreateCheck(GbcaLoc.T("AudMuteLabel"), s.AudioMuted, v => s.AudioMuted = v));
 
-        p.Children.Add(CreateSlider("Общая громкость:", 0.0, 2.0, s.MasterVolume, "x", v => s.MasterVolume = (float)v));
+        p.Children.Add(CreateSlider(GbcaLoc.T("AudMasterVolLabel"), 0.0, 2.0, s.MasterVolume, "x", v => s.MasterVolume = (float)v));
 
 
 
-        string[] chLabels = ["Канал 1: PSG Pulse 1", "Канал 2: PSG Pulse 2", "Канал 3: PSG Wave", "Канал 4: PSG Noise", "Канал 5: GBA Direct Sound A", "Канал 6: GBA Direct Sound B"];
+        string[] chLabels = [GbcaLoc.T("AudCh1"), GbcaLoc.T("AudCh2"), GbcaLoc.T("AudCh3"), GbcaLoc.T("AudCh4"), GbcaLoc.T("AudCh5"), GbcaLoc.T("AudCh6")];
 
         for (int i = 0; i < 6; i++)
 
@@ -2620,7 +2620,7 @@ public class SettingsView : Grid
 
 
 
-        p.Children.Add(CreateCheck("Тактильные звуки интерфейса STORM", s.UiTactileAudioEnabled, v =>
+        p.Children.Add(CreateCheck(GbcaLoc.T("AudUiSoundsLabel"), s.UiTactileAudioEnabled, v =>
 
         {
 
@@ -2640,21 +2640,21 @@ public class SettingsView : Grid
 
         var s = StormGbcaUiState.Instance.Settings;
 
-        p.Children.Add(CreateSectionTitle("Независимые 3D-корпусы и оверлеи по системам"));
+        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecSkins")));
 
-        p.Children.Add(CreateCombo("3D-корпус для Game Boy (GB):", Enum.GetNames<GbConsoleSkin>(), (int)s.GbConsoleSkin, i => { s.GbConsoleSkin = (GbConsoleSkin)i; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbLabel"), Enum.GetNames<GbConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.GbConsoleSkin, i => { s.GbConsoleSkin = (GbConsoleSkin)i; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
 
-        p.Children.Add(CreateCombo("3D-корпус для Game Boy Color (GBC):", Enum.GetNames<GbcConsoleSkin>(), (int)s.GbcConsoleSkin, i => { s.GbcConsoleSkin = (GbcConsoleSkin)i; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbcLabel"), Enum.GetNames<GbcConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.GbcConsoleSkin, i => { s.GbcConsoleSkin = (GbcConsoleSkin)i; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
 
-        p.Children.Add(CreateCombo("3D-корпус для Game Boy Advance (GBA):", Enum.GetNames<GbaConsoleSkin>(), (int)s.GbaConsoleSkin, i => { s.GbaConsoleSkin = (GbaConsoleSkin)i; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbaLabel"), Enum.GetNames<GbaConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.GbaConsoleSkin, i => { s.GbaConsoleSkin = (GbaConsoleSkin)i; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
 
-        p.Children.Add(CreateCheck("Ночное затемнение 3D-корпуса", s.SkinNightDimming, v => { s.SkinNightDimming = v; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCheck(GbcaLoc.T("SetSkinDimLabel"), s.SkinNightDimming, v => { s.SkinNightDimming = v; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
 
 
 
         var openStudioBtn = new AuroraVolumetricButton { IsHero = true, Height = 38, Padding = new Thickness(18, 0), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
 
-        openStudioBtn.Content = new TextBlock { Text = "Открыть студию 3D-корпусов с предпросмотром", FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        openStudioBtn.Content = new TextBlock { Text = GbcaLoc.T("SetOpenStudioBtn"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
 
         openStudioBtn.Click += (_, _) => StormGbcaUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays);
 
@@ -2670,7 +2670,7 @@ public class SettingsView : Grid
 
         var s = StormGbcaUiState.Instance.Settings;
 
-        p.Children.Add(CreateSectionTitle("Назначение клавиш клавиатуры (нажмите значок клавиши для переназначения)"));
+        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecKeyboard")));
 
 
 
@@ -2682,29 +2682,29 @@ public class SettingsView : Grid
 
         [
 
-            ("Up", "Крестовина: Вверх"),
+            ("Up", GbcaLoc.T("KeyUpLabel")),
 
-            ("Down", "Крестовина: Вниз"),
+            ("Down", GbcaLoc.T("KeyDownLabel")),
 
-            ("Left", "Крестовина: Влево"),
+            ("Left", GbcaLoc.T("KeyLeftLabel")),
 
-            ("Right", "Крестовина: Вправо"),
+            ("Right", GbcaLoc.T("KeyRightLabel")),
 
-            ("A", "Кнопка A"),
+            ("A", GbcaLoc.T("KeyALabel")),
 
-            ("B", "Кнопка B"),
+            ("B", GbcaLoc.T("KeyBLabel")),
 
-            ("L", "Триггер L (GBA)"),
+            ("L", GbcaLoc.T("KeyLLabel")),
 
-            ("R", "Триггер R (GBA)"),
+            ("R", GbcaLoc.T("KeyRLabel")),
 
-            ("Start", "Кнопка Start"),
+            ("Start", GbcaLoc.T("KeyStartLabel")),
 
-            ("Select", "Кнопка Select"),
+            ("Select", GbcaLoc.T("KeySelectLabel")),
 
-            ("FastForward", "Ускорение (Fast-Forward)"),
+            ("FastForward", GbcaLoc.T("KeyFfLabel")),
 
-            ("Rewind", "Перемотка назад (Rewind)"),
+            ("Rewind", GbcaLoc.T("KeyRewindLabel")),
 
             ("QuickSave", GbcaLoc.T("MenuQuickSave")),
 
@@ -2766,7 +2766,7 @@ public class SettingsView : Grid
 
 
 
-            var keyCap = Create3DPhysicalKeyBadge(listening ? "Нажмите клавишу..." : currentKey, listening);
+            var keyCap = Create3DPhysicalKeyBadge(listening ? GbcaLoc.T("SetPressKeyWait") : currentKey, listening);
 
             rg.Children.Add(keyCap);
 
@@ -2798,13 +2798,13 @@ public class SettingsView : Grid
 
 
 
-        p.Children.Add(CreateSectionTitle("Геймпад XInput и сенсоры картриджа"));
+        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecXinput")));
 
         p.Children.Add(new TextBlock
 
         {
 
-            Text = $"Статус XInput: {(StormGbcaUiState.Instance.Emulator.Gamepad.IsSupported ? "Драйвер XInput активен (подключите геймпад Xbox / совместимый)" : "XInput недоступен")}",
+            Text = $"{GbcaLoc.T("SetXinputStatusLabel")} {(StormGbcaUiState.Instance.Emulator.Gamepad.IsSupported ? GbcaLoc.T("SetXinputActive") : GbcaLoc.T("SetXinputUnavail"))}",
 
             FontSize = 11.5,
 
@@ -2814,11 +2814,11 @@ public class SettingsView : Grid
 
         });
 
-        p.Children.Add(CreateCheck("Передавать вибрацию картриджа (Rumble) на геймпад XInput", s.RumbleToXInput, v => s.RumbleToXInput = v));
+        p.Children.Add(CreateCheck(GbcaLoc.T("SetXinputRumble"), s.RumbleToXInput, v => s.RumbleToXInput = v));
 
-        p.Children.Add(CreateCheck("Использовать системное время ПК для часов реального времени (RTC)", s.UseHostRtc, v => s.UseHostRtc = v));
+        p.Children.Add(CreateCheck(GbcaLoc.T("SetRtcSync"), s.UseHostRtc, v => s.UseHostRtc = v));
 
-        p.Children.Add(CreateSlider("Солнечный датчик Boktai (Solar LUX):", 0, 10, s.SolarLuxLevel, "Lux", v => s.SolarLuxLevel = (int)v));
+        p.Children.Add(CreateSlider(GbcaLoc.T("SetBoktaiSolarLabel"), 0, 10, s.SolarLuxLevel, "Lux", v => s.SolarLuxLevel = (int)v));
 
     }
 
@@ -2968,7 +2968,7 @@ public class SettingsView : Grid
 
         var ra = StormGbcaUiState.Instance.RetroAchievements;
 
-        p.Children.Add(CreateSectionTitle("Аккаунт RetroAchievements (Статус и очки)"));
+        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecRaAccount")));
 
 
 
@@ -2998,7 +2998,7 @@ public class SettingsView : Grid
 
         {
 
-            Text = ra.IsLoggedIn ? $"Подключен: {ra.Username}" : "Аккаунт RetroAchievements не подключен",
+            Text = ra.IsLoggedIn ? GbcaLoc.Format("RaUiConnectedFmt", ra.Username) : GbcaLoc.T("SetRaNotLinked"),
 
             FontSize = 13.5,
 
@@ -3016,9 +3016,9 @@ public class SettingsView : Grid
 
             Text = ra.IsLoggedIn
 
-                ? $"Hardcore: {ra.Points} pts  |  Casual: {ra.SoftcorePoints} pts{(ra.Rank > 0 ? $"  |  Рейтинг: #{ra.Rank}" : "")}"
+                ? $"Hardcore: {ra.Points} {GbcaLoc.T("UnitPts")}  |  Casual: {ra.SoftcorePoints} {GbcaLoc.T("UnitPts")}{(ra.Rank > 0 ? $"  |  {GbcaLoc.T("SetRaRankWord")} #{ra.Rank}" : "")}"
 
-                : "Введите логин и пароль RetroAchievements для синхронизации очков и трофеев",
+                : GbcaLoc.T("SetRaLoginDesc"),
 
             FontSize = 11.5,
 
@@ -3038,7 +3038,7 @@ public class SettingsView : Grid
 
 
 
-        p.Children.Add(CreateTextRow("Логин (Username):", s.RetroAchievementsUsername, t => s.RetroAchievementsUsername = t));
+        p.Children.Add(CreateTextRow(GbcaLoc.T("SetRaUserLabel"), s.RetroAchievementsUsername, t => s.RetroAchievementsUsername = t));
 
 
 
@@ -3048,7 +3048,7 @@ public class SettingsView : Grid
 
         {
 
-            Text = "Пароль (не сохраняется):",
+            Text = GbcaLoc.T("SetRaPassLabel"),
 
             FontSize = 11.5,
 
@@ -3062,7 +3062,7 @@ public class SettingsView : Grid
 
         });
 
-        var passBox = new TextBox { PlaceholderText = "Введите пароль RetroAchievements", PasswordChar = '*', Height = 32, MinWidth = 0 };
+        var passBox = new TextBox { PlaceholderText = GbcaLoc.T("SetRaPassHint"), PasswordChar = '*', Height = 32, MinWidth = 0 };
 
         passGrid.Children.Add(passBox);
 
@@ -3080,13 +3080,13 @@ public class SettingsView : Grid
 
         var loginBtn = new AuroraVolumetricButton { IsHero = true, Height = 34, Padding = new Thickness(16, 0) };
 
-        loginBtn.Content = new TextBlock { Text = "Войти в RetroAchievements", FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        loginBtn.Content = new TextBlock { Text = GbcaLoc.T("SetRaBtnSignIn"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
 
         loginBtn.Click += async (_, _) =>
 
         {
 
-            statusTxt.Text = "Авторизация на retroachievements.org...";
+            statusTxt.Text = GbcaLoc.T("SetRaAuthorizing");
 
             var res = await ra.LoginAsync(s.RetroAchievementsUsername, passBox.Text ?? string.Empty);
 
@@ -3138,7 +3138,7 @@ public class SettingsView : Grid
 
             var logoutBtn = new AuroraVolumetricButton { Height = 34, Padding = new Thickness(14, 0) };
 
-            logoutBtn.Content = new TextBlock { Text = "Выйти из аккаунта", FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = GetDangerTextBrush(), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            logoutBtn.Content = new TextBlock { Text = GbcaLoc.T("SetRaBtnSignOut"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = GetDangerTextBrush(), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
 
             logoutBtn.Click += (_, _) =>
 
@@ -3180,7 +3180,7 @@ public class SettingsView : Grid
 
         {
 
-            Label = "Режим Hardcore (запрещает загрузку состояний, перемотку, читы, RAM Finder, разгон и замедление)",
+            Label = GbcaLoc.T("SetRaHardcoreLong"),
 
             IsChecked = s.RetroAchievementsHardcoreMode,
 
@@ -3242,7 +3242,7 @@ public class SettingsView : Grid
 
             {
 
-                Text = "Переход из Casual в Hardcore во время игры выполнит полный перезапуск консоли и отключит читы, загрузку состояний, перемотку, RAM Finder и разгон.",
+                Text = GbcaLoc.T("SetRaConfirmTitleMsg"),
 
                 FontSize = 11.5,
 
@@ -3258,7 +3258,7 @@ public class SettingsView : Grid
 
             var okBtn = new AuroraVolumetricButton { IsHero = true, Height = 30, Padding = new Thickness(12, 0) };
 
-            okBtn.Content = new TextBlock { Text = "Подтвердить и перезапустить", FontSize = 11, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+            okBtn.Content = new TextBlock { Text = GbcaLoc.T("SetBtnConfirmRestart"), FontSize = 11, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
 
             okBtn.Click += (_, _) =>
 
@@ -3274,7 +3274,7 @@ public class SettingsView : Grid
 
             var cancelBtn = new AuroraVolumetricButton { Height = 30, Padding = new Thickness(12, 0) };
 
-            cancelBtn.Content = new TextBlock { Text = "Отмена", FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+            cancelBtn.Content = new TextBlock { Text = GbcaLoc.T("ActionCancel"), FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
 
             cancelBtn.Click += (_, _) =>
 
@@ -3302,7 +3302,7 @@ public class SettingsView : Grid
 
         bool isHardcore = s.RetroAchievementsHardcoreMode;
 
-        var rpCheck = CreateCheck("Rich Presence статус активности (в Hardcore активен всегда)", isHardcore || s.RetroAchievementsRichPresence, v => s.RetroAchievementsRichPresence = v);
+        var rpCheck = CreateCheck(GbcaLoc.T("SetRaRichPres"), isHardcore || s.RetroAchievementsRichPresence, v => s.RetroAchievementsRichPresence = v);
 
         rpCheck.IsEnabled = !isHardcore;
 
@@ -3310,11 +3310,11 @@ public class SettingsView : Grid
 
         p.Children.Add(rpCheck);
 
-        p.Children.Add(CreateCheck("Enable RetroAchievements", s.RetroAchievementsEnabled, v => s.RetroAchievementsEnabled = v));
+        p.Children.Add(CreateCheck(GbcaLoc.T("SetRaEnableChk"), s.RetroAchievementsEnabled, v => s.RetroAchievementsEnabled = v));
 
-        p.Children.Add(CreateCheck("Encore Mode (re-trigger unlocked trophies)", s.RetroAchievementsEncoreMode, v => s.RetroAchievementsEncoreMode = v));
+        p.Children.Add(CreateCheck(GbcaLoc.T("SetRaEncoreChk"), s.RetroAchievementsEncoreMode, v => s.RetroAchievementsEncoreMode = v));
 
-        var unoffCheck = CreateCheck("Unofficial Achievements", !isHardcore && s.RetroAchievementsUnofficial, v => s.RetroAchievementsUnofficial = v);
+        var unoffCheck = CreateCheck(GbcaLoc.T("SetRaUnofficialChk"), !isHardcore && s.RetroAchievementsUnofficial, v => s.RetroAchievementsUnofficial = v);
 
         unoffCheck.IsEnabled = !isHardcore;
 
@@ -3322,9 +3322,9 @@ public class SettingsView : Grid
 
         p.Children.Add(unoffCheck);
 
-        p.Children.Add(CreateCheck("In-Game Unlock Notifications", s.RetroAchievementsNotifications, v => s.RetroAchievementsNotifications = v));
+        p.Children.Add(CreateCheck(GbcaLoc.T("SetRaNotifPopupsChk"), s.RetroAchievementsNotifications, v => s.RetroAchievementsNotifications = v));
 
-        var lbCheck = CreateCheck("Leaderboards Evaluation (в Hardcore активна всегда)", isHardcore || s.RetroAchievementsLeaderboards, v => s.RetroAchievementsLeaderboards = v);
+        var lbCheck = CreateCheck(GbcaLoc.T("SetRaLbEvalChk"), isHardcore || s.RetroAchievementsLeaderboards, v => s.RetroAchievementsLeaderboards = v);
 
         lbCheck.IsEnabled = !isHardcore;
 
@@ -3332,9 +3332,9 @@ public class SettingsView : Grid
 
         p.Children.Add(lbCheck);
 
-        p.Children.Add(CreateCheck("Show Leaderboard Popups (OSD-уведомления таблиц лидеров)", s.RetroAchievementsShowLeaderboardPopups, v => s.RetroAchievementsShowLeaderboardPopups = v));
+        p.Children.Add(CreateCheck(GbcaLoc.T("SetRaLbPopupsChk"), s.RetroAchievementsShowLeaderboardPopups, v => s.RetroAchievementsShowLeaderboardPopups = v));
 
-        p.Children.Add(CreateCheck("Progress & Challenge Indicators", s.RetroAchievementsProgressIndicators, v => { s.RetroAchievementsProgressIndicators = v; s.RetroAchievementsChallengeIndicators = v; }));
+        p.Children.Add(CreateCheck(GbcaLoc.T("SetRaChallengeIndChk"), s.RetroAchievementsProgressIndicators, v => { s.RetroAchievementsProgressIndicators = v; s.RetroAchievementsChallengeIndicators = v; }));
 
 
 
@@ -3346,7 +3346,7 @@ public class SettingsView : Grid
 
         {
 
-            statusTxt.Text = "Testing RetroAchievements server...";
+            statusTxt.Text = GbcaLoc.T("RaUiTestingServer");
 
             var (ok, _, details) = await ra.TestConnectionAsync();
 
@@ -3366,7 +3366,7 @@ public class SettingsView : Grid
 
         var s = StormGbcaUiState.Instance.Settings;
 
-        p.Children.Add(CreateSectionTitle("9 Dynamic Themes (English Names)"));
+        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecThemes9")));
 
 
 
@@ -3456,7 +3456,7 @@ public class SettingsView : Grid
 
 
 
-        p.Children.Add(CreateSectionTitle("Акцентные цвета интерфейса (13 вариантов)"));
+        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecAccents13")));
 
         var accentsWrap = new WrapPanel { Orientation = Orientation.Horizontal };
 
@@ -3492,7 +3492,7 @@ public class SettingsView : Grid
 
             row.Children.Add(new Border { Width = 12, Height = 12, CornerRadius = new CornerRadius(6), Background = new SolidColorBrush(swatchColor) });
 
-            row.Children.Add(new TextBlock { Text = kind == AuroraAccentKind.DefaultThemeAccent ? "По теме" : kind.ToString(), FontSize = 10.5, Foreground = StormThemeBrushes.PrimaryText });
+            row.Children.Add(new TextBlock { Text = kind == AuroraAccentKind.DefaultThemeAccent ? GbcaLoc.T("SetAccentByTheme") : kind.ToString(), FontSize = 10.5, Foreground = StormThemeBrushes.PrimaryText });
 
             swatchBtn.Content = row;
 
@@ -3518,7 +3518,7 @@ public class SettingsView : Grid
 
 
 
-        p.Children.Add(CreateSectionTitle("Шрифты интерфейса (10 пресетов)"));
+        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecFonts10")));
 
         var fontsGrid = new UniformGrid { Columns = 2 };
 
@@ -3574,9 +3574,9 @@ public class SettingsView : Grid
 
 
 
-        p.Children.Add(CreateSectionTitle("Язык интерфейса и автообновление (GitHub + STORM GAMES WORLD)"));
+        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecLangUpdater")));
 
-        p.Children.Add(CreateCombo("Язык интерфейса:", GbcaLoc.SupportedLanguages.Select(l => l.NativeName).ToArray(),
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetLangLabel"), GbcaLoc.SupportedLanguages.Select(l => l.NativeName).ToArray(),
 
             Math.Max(0, GbcaLoc.SupportedLanguages.ToList().FindIndex(l => string.Equals(l.Code, s.Language, StringComparison.OrdinalIgnoreCase))),
 
@@ -3594,7 +3594,7 @@ public class SettingsView : Grid
 
             }));
 
-        p.Children.Add(CreateCheck("Автоматически проверять обновления при запуске", s.AutoCheckUpdates, v => s.AutoCheckUpdates = v));
+        p.Children.Add(CreateCheck(GbcaLoc.T("SetAutoCheckUpdatesChk"), s.AutoCheckUpdates, v => s.AutoCheckUpdates = v));
 
         p.Children.Add(CreateCombo(
 
@@ -3620,7 +3620,7 @@ public class SettingsView : Grid
 
         var updBtn = new AuroraVolumetricButton { Height = 34, Padding = new Thickness(16, 0), HorizontalAlignment = HorizontalAlignment.Left };
 
-        updBtn.Content = new TextBlock { Text = "Проверить обновления сейчас", FontSize = 12, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        updBtn.Content = new TextBlock { Text = GbcaLoc.T("SetBtnCheckUpdatesNow"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
 
         updBtn.Click += (_, _) => StormGbcaUiState.Instance.RequestUpdateCheck(true);
 
@@ -3628,7 +3628,7 @@ public class SettingsView : Grid
 
 
 
-        p.Children.Add(CreateSectionTitle("О программе, конфиденциальность и лицензии (Open Source)"));
+        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecAboutOpenSource")));
 
         var aboutCard = new Border
 
@@ -3652,7 +3652,7 @@ public class SettingsView : Grid
 
         {
 
-            Text = $"STORM GBCA {GbcaLoc.AppVersion} - 100% бесплатное ПО с открытым исходным кодом (MPL-2.0): без рекламы, без платных подписок и без телеметрии.",
+            Text = GbcaLoc.Format("SetAboutMplDescFmt", GbcaLoc.AppVersion),
 
             FontSize = 11.5,
 
@@ -3664,11 +3664,11 @@ public class SettingsView : Grid
 
         var linksWrap = new WrapPanel { Orientation = Orientation.Horizontal };
 
-        linksWrap.Children.Add(CreateExternalLinkBtn("Политика конфиденциальности (PRIVACY_POLICY.md)", "https://github.com/ReiKatari/STORM_GBCA/blob/main/PRIVACY_POLICY.md"));
+        linksWrap.Children.Add(CreateExternalLinkBtn($"{GbcaLoc.T("PrivacyPolicyLink")} (PRIVACY_POLICY.md)", "https://github.com/ReiKatari/STORM_GBCA/blob/main/PRIVACY_POLICY.md"));
 
-        linksWrap.Children.Add(CreateExternalLinkBtn("Сторонние лицензии (THIRD_PARTY_LICENSES.md)", "https://github.com/ReiKatari/STORM_GBCA/blob/main/THIRD_PARTY_LICENSES.md"));
+        linksWrap.Children.Add(CreateExternalLinkBtn($"{GbcaLoc.T("ThirdPartyLicensesLink")} (THIRD_PARTY_LICENSES.md)", "https://github.com/ReiKatari/STORM_GBCA/blob/main/THIRD_PARTY_LICENSES.md"));
 
-        linksWrap.Children.Add(CreateExternalLinkBtn("Исходный код на GitHub", "https://github.com/ReiKatari/STORM_GBCA"));
+        linksWrap.Children.Add(CreateExternalLinkBtn(GbcaLoc.T("SetGithubSourceBtn"), "https://github.com/ReiKatari/STORM_GBCA"));
 
         aboutCol.Children.Add(linksWrap);
 

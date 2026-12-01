@@ -2024,7 +2024,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     val scoreLabel = formatted.ifBlank { value.toString() }
                     raActiveLeaderboardState.value = RaActiveLeaderboardData(
                         id = id,
-                        title = lb?.title ?: "Leaderboard #$id",
+                        title = lb?.title ?: getString(R.string.ra_leaderboard_fallback_fmt, id),
                         scoreText = scoreLabel,
                     )
                 }
@@ -2046,7 +2046,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         RetroAchievementsClient.submitLeaderboard(id, value.toInt(), hash, true)
                     }
                     if (RetroAchievementsClient.isLeaderboardPopupsEnabled()) {
-                        showToast(getString(R.string.ra_lb_submitted_fmt, lb?.title ?: "Leaderboard #$id", scoreLabel))
+                        showToast(getString(R.string.ra_lb_submitted_fmt, lb?.title ?: getString(R.string.ra_leaderboard_fallback_fmt, id), scoreLabel))
                     }
                 }
             }
