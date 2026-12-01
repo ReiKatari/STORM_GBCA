@@ -321,13 +321,20 @@ object NativeCore {
     const val FILTER_FSR1 = 7
     const val FILTER_FSR3 = 8
 
-    const val FSR_QUALITY_QUALITY = 0
-    const val FSR_QUALITY_BALANCED = 1
-    const val FSR_QUALITY_PERFORMANCE = 2
-    const val FSR_QUALITY_ULTRA_PERFORMANCE = 3
+    const val FSR_QUALITY_ULTRA = 0
+    const val FSR_QUALITY_QUALITY = 1
+    const val FSR_QUALITY_BALANCED = 2
+    const val FSR_QUALITY_PERFORMANCE = 3
+
+    const val DEPTH_3D_OFF = 0
+    const val DEPTH_3D_GYRO_PARALLAX = 1
+    const val DEPTH_3D_ANAGLYPH = 2
+    const val DEPTH_3D_SBS_XR = 3
 
     @JvmStatic external fun nativeGetVulkanInfo(): String
     @JvmStatic external fun nativeGetGlesVersion(): String
     @JvmStatic external fun nativeSetPostProcess(fsrMode: Int, rcasSharpness: Float, fsrQuality: Int, frameGenEnabled: Boolean)
     @JvmStatic external fun nativeSetFrameGenAlpha(alpha: Float)
+    @JvmStatic external fun nativeSetDepth3d(mode: Int, strength: Float)
+    @JvmStatic external fun nativeSetDepth3dTilt(tiltX: Float, tiltY: Float)
 }

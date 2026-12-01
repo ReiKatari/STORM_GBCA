@@ -6,12 +6,12 @@
 
 <p align="center">
   <strong>Флагманский кроссплатформенный эмулятор Nintendo Game Boy, Game Boy Color и Game Boy Advance для Android и Windows x64 (mGBA + SameBoy + Vulkan 1.1 + RetroArch librashader + 40 аутентичных 3D-скинов + Link Cable / Wireless RFU / Dolphin JoyBus / GB Printer + интерфейс STORM DS Watermelon / AuroraFluid)</strong><br />
-  Версия <code>1.9.7</code> | Платформы: <code>Android (arm64-v8a, armeabi-v7a, x86_64)</code> и <code>Windows x64</code>
+  Версия <code>1.9.8</code> | Платформы: <code>Android (arm64-v8a, armeabi-v7a, x86_64)</code> и <code>Windows x64</code>
 </p>
 
 <p align="center">
   <a href="https://github.com/ReiKatari/STORM_GBCA">GitHub Repository</a> -
-  <a href="https://github.com/ReiKatari/STORM_GBCA/releases/tag/1.9.7">Релиз STORM GBCA 1.9.7</a> -
+  <a href="https://github.com/ReiKatari/STORM_GBCA/releases/tag/1.9.8">Релиз STORM GBCA 1.9.8</a> -
   <a href="https://stormgamesworld.ru/programs?repo=STORM_GBCA">Страница на STORM GAMES WORLD</a> -
   <a href="PRIVACY_POLICY.md">Политика конфиденциальности (Privacy Policy)</a> -
   <a href="THIRD_PARTY_LICENSES.md">Лицензии и компоненты (Third-Party Licenses)</a>
@@ -24,6 +24,14 @@
 **STORM GBCA** - это современный 100% бесплатный эмулятор с открытым исходным кодом (MPL-2.0, без рекламы, без платных подписок и без телеметрии) для семейства портативных консолей **Nintendo Game Boy (DMG / Pocket / Light / Super Game Boy)**, **Nintendo Game Boy Color (GBC)** и **Nintendo Game Boy Advance (GBA / GBA SP / Game Boy Micro)** для **Android 8.0+ (API 26+)** и **Windows 10/11 (x64)**.
 
 Проект выполнен в фирменном визуальном стиле экосистемы **STORM** (единая дизайн-система **Watermelon** на Android и **AuroraFluid** на Windows, полностью повторяющая эргономику **STORM DS** и **STORM 3DS**), открывается мгновенно в истинно полноэкранном режиме без системных панелей и стартовой заставки, полностью очищен от элементов Nintendo DS / 3DS и объединяет мощь ядер **mGBA** и **SameBoy** с поддержкой **Vulkan 1.1**, **шейдеров RetroArch (`.slangp` via `librashader`)**, внутреннего **апскейлинга `1x..4x`**, **40 аутентичных 3D-корпусов консолей**, **раздельных кнопок A/B и быстрых действий с полной настройкой расположения**, **полного сетевого и локального мультиплеера (Link Cable / Wireless RFU / IR / Dolphin JoyBus / GB Printer)** и **живого сканера читов в RAM**.
+
+---
+
+## Что нового в версии 1.9.8
+
+- **1:1 паритет окна обновлений и автообновление со STORM GAMES WORLD:** диалоги Android (`StormUpdateDialog`, `StormUpdateProgressDialog`, `StormUpdateInfoDialog`) и Windows (`StormUpdateModal` + 4-чанк `AuroraDualMirrorUpdater`) выровнены 1-в-1 со **STORM DS** с переключателем `GitHub` / `STORM GAMES WORLD`, честным отображением ошибок и откатом на резервное зеркало.
+- **Графический движок, пресеты FSR 1:1 и 2.5D-движок 3D-глубины:** унифицирован выбор рендерера и пресетов FSR (`Ультра качество (3.0x)`, `Качество (2.5x)`, `Баланс (2.0x)`, `Производительность (1.5x)`), а также реализован полноценный режим 3D-глубины (`Гироскопический 3D-параллакс`, `3D-анаглиф`, `XR / VR стереопара`) в OpenGL ES 3.2, Vulkan и Windows SkSL.
+- **1:1 Центр драйверов Vulkan:** расширен до 15 репозиториев, добавлены пилюли телеметрии, очистка кэша шейдеров рядом с `Импорт ZIP`, динамические фильтры `Adreno 8xx` / `Adreno 710/720` и раскрываемые заметки релиза.
 
 ---
 
@@ -79,13 +87,13 @@
 
 ---
 
-## Релиз 1.9.7
+## Релиз 1.9.8
 
 | Файл релиза | Назначение | Ключевые возможности |
 | --- | --- | --- |
-| `STORM_GBCA_1.9.7.apk` | Подписанная универсальная сборка для Android 8.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | Единый каталог **STORM GAMES WORLD** (`Game Boy` / `Game Boy Color` / `Game Boy Advance`), точная проверка версий и чистая замена ROM при обновлении, библиотека STORM DS с бейджами по умолчанию и индексом `#` / `0-9` / `A-Z` / `А-Я`, глобальная блокировка ориентации экрана, шейдеры **AMD FSR 1** и **AMD FSR 3** |
-| `STORM_GBCA_1.9.7_Windows.zip` | Портативная сборка для Windows 10/11 (x64) | Автономный `STORM GBCA.exe` + нативное ядро `storm_gbca_core.dll`, единый каталог **STORM GAMES WORLD** и `/translations`, точное сопоставление установленных версий и чистая замена ROM с сохранением сейвов, слотов, `.raprog`, скриншотов и статистики |
-| `STORM_GBCA_1.9.7_Setup.exe` | Установщик для Windows 10/11 (x64) | Эталонный `STORM INSTALLER` (`840x580`, 11 языков, 9 тем, 13 акцентов, Standard/Portable, Drag-and-Drop, подпись `STORM TEAM`), распаковка в `C:\Program Files\STORM GBCA`, создание ярлыков, регистрация в Windows и чистое удаление |
+| `STORM_GBCA_1.9.8.apk` | Подписанная универсальная сборка для Android 8.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | Единый каталог **STORM GAMES WORLD** (`Game Boy` / `Game Boy Color` / `Game Boy Advance`), точная проверка версий и чистая замена ROM при обновлении, библиотека STORM DS с бейджами по умолчанию и индексом `#` / `0-9` / `A-Z` / `А-Я`, глобальная блокировка ориентации экрана, шейдеры **AMD FSR 1** и **AMD FSR 3** |
+| `STORM_GBCA_1.9.8_Windows.zip` | Портативная сборка для Windows 10/11 (x64) | Автономный `STORM GBCA.exe` + нативное ядро `storm_gbca_core.dll`, единый каталог **STORM GAMES WORLD** и `/translations`, точное сопоставление установленных версий и чистая замена ROM с сохранением сейвов, слотов, `.raprog`, скриншотов и статистики |
+| `STORM_GBCA_1.9.8_Setup.exe` | Установщик для Windows 10/11 (x64) | Эталонный `STORM INSTALLER` (`840x580`, 11 языков, 9 тем, 13 акцентов, Standard/Portable, Drag-and-Drop, подпись `STORM TEAM`), распаковка в `C:\Program Files\STORM GBCA`, создание ярлыков, регистрация в Windows и чистое удаление |
 
 ---
 
@@ -139,9 +147,9 @@ dotnet publish windows/src/StormGbca.Desktop/StormGbca.Desktop.csproj -c Release
 ./gradlew :app:assembleRelease --max-workers=3 -Dorg.gradle.priority=low
 ```
 Готовые артефакты релиза сохраняются в папку `releases/`:
-- `releases/STORM_GBCA_1.9.7.apk`
-- `releases/STORM_GBCA_1.9.7_Windows.zip`
-- `releases/STORM_GBCA_1.9.7_Setup.exe`
+- `releases/STORM_GBCA_1.9.8.apk`
+- `releases/STORM_GBCA_1.9.8_Windows.zip`
+- `releases/STORM_GBCA_1.9.8_Setup.exe`
 
 ---
 

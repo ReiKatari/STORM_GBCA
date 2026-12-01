@@ -313,6 +313,111 @@ static void run_fsr3_cpu(const uint32_t* src, const uint32_t* prev_src, int sw, 
     history_valid = true;
 }
 
+static inline float smoothstep01(float e0, float e1, float x) {
+    float t = std::clamp((x - e0) / (e1 - e0), 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+
+static inline float estimate_depth_cpu(const uint32_t* src, int w, int h, int x, int y, const std::vector<float>& luma) {
+    const float u = (static_cast<float>(x) + 0.5f) / static_cast<float>(w);
+    const float v = (static_cast<float>(y) + 0.5f) / static_cast<float>(h);
+    const float persp = -0.18f + 0.50f * v;
+    const int xL = std::max(0, x - 2), xR = std::min(w - 1, x + 2);
+    const int yU = std::max(0, y - 2), yD = std::min(h - 1, y + 2);
+    const float lc = luma[static_cast<size_t>(y) * w + x];
+    const float lBlur = 0.25f * (
+        luma[static_cast<size_t>(y) * w + xR] +
+        luma[static_cast<size_t>(y) * w + xL] +
+        luma[static_cast<size_t>(yD) * w + x] +
+        luma[static_cast<size_t>(yU) * w + x]
+    );
+    const float pop = std::clamp((lc - lBlur) * 1.45f, -0.10f, 0.16f);
+    const float margin = std::min(std::min(u, 1.0f - u), std::min(v, 1.0f - v));
+    const float edgeTaper = smoothstep01(0.0f, 0.06f, margin);
+    return std::clamp((persp + pop) * edgeTaper, -0.25f, 0.42f);
+}
+
+static void run_depth3d_cpu(
+    const uint32_t* src, int w, int h,
+    int mode, float strength, float tilt_x, float tilt_y,
+    std::vector<float>& luma_buf, std::vector<uint32_t>& out_rgba,
+    int& out_w, int& out_h
+) {
+    if (!src || w <= 0 || h <= 0 || mode == 0) {
+        out_w = w;
+        out_h = h;
+        return;
+    }
+    const size_t src_count = static_cast<size_t>(w) * static_cast<size_t>(h);
+    luma_buf.resize(src_count);
+    for (size_t i = 0; i < src_count; ++i) {
+        luma_buf[i] = rgb_luma(unpack_rgba(src[i]));
+    }
+
+    const float s = std::clamp(strength, 0.0f, 1.0f);
+    out_w = (mode == 3 && w < 384) ? (w * 2) : w;
+    out_h = h;
+    out_rgba.resize(static_cast<size_t>(out_w) * static_cast<size_t>(out_h));
+
+    if (mode == 1) {
+        const float sx = tilt_x * (0.005f + 0.016f * s) * static_cast<float>(w);
+        const float sy = tilt_y * (0.005f + 0.016f * s) * static_cast<float>(h);
+        for (int y = 0; y < h; ++y) {
+            const float v = (static_cast<float>(y) + 0.5f) / static_cast<float>(h);
+            for (int x = 0; x < w; ++x) {
+                const float u = (static_cast<float>(x) + 0.5f) / static_cast<float>(w);
+                const float d = estimate_depth_cpu(src, w, h, x, y, luma_buf);
+                RgbF c = sample_bilinear_rgba(src, w, h, static_cast<float>(x) + sx * d, static_cast<float>(y) + sy * d);
+                const float posD = std::max(d, 0.0f);
+                const float sheen = std::clamp((tilt_x * (u - 0.5f) - tilt_y * (v - 0.5f)) * 0.10f * s, -0.05f, 0.05f) * posD;
+                const float fgBoost = 1.0f + posD * 0.06f * s;
+                out_rgba[static_cast<size_t>(y) * w + x] = pack_rgba(c.r * fgBoost + sheen, c.g * fgBoost + sheen, c.b * fgBoost + sheen);
+            }
+        }
+        return;
+    }
+
+    if (mode == 2) {
+        const float maxShiftPx = (0.003f + 0.011f * s) * static_cast<float>(w);
+        for (int y = 0; y < h; ++y) {
+            for (int x = 0; x < w; ++x) {
+                const float d = estimate_depth_cpu(src, w, h, x, y, luma_buf);
+                const float shift = maxShiftPx * (d - 0.06f);
+                RgbF ls = sample_bilinear_rgba(src, w, h, static_cast<float>(x) - shift, static_cast<float>(y));
+                RgbF rs = sample_bilinear_rgba(src, w, h, static_cast<float>(x) + shift, static_cast<float>(y));
+                const float lr = std::pow(std::max(0.0f, ls.r), 2.2f), lg = std::pow(std::max(0.0f, ls.g), 2.2f), lb = std::pow(std::max(0.0f, ls.b), 2.2f);
+                const float rr = std::pow(std::max(0.0f, rs.r), 2.2f), rg = std::pow(std::max(0.0f, rs.g), 2.2f), rb = std::pow(std::max(0.0f, rs.b), 2.2f);
+                const float ar = std::clamp(0.4561f * lr + 0.50048f * lg + 0.17638f * lb - 0.04347f * rr - 0.08794f * rg - 0.00156f * rb, 0.0f, 1.0f);
+                const float ag = std::clamp(-0.04008f * lr - 0.03782f * lg - 0.01576f * lb + 0.37848f * rr + 0.73364f * rg - 0.01845f * rb, 0.0f, 1.0f);
+                const float ab = std::clamp(-0.01522f * lr - 0.02059f * lg - 0.00547f * lb - 0.07215f * rr - 0.11296f * rg + 1.2264f * rb, 0.0f, 1.0f);
+                out_rgba[static_cast<size_t>(y) * w + x] = pack_rgba(std::pow(ar, 1.0f / 2.2f), std::pow(ag, 1.0f / 2.2f), std::pow(ab, 1.0f / 2.2f));
+            }
+        }
+        return;
+    }
+
+    // Mode 3: Side-by-Side (XR / VR)
+    const int halfW = out_w / 2;
+    const float maxShiftPx = (0.003f + 0.011f * s) * static_cast<float>(w);
+    for (int y = 0; y < out_h; ++y) {
+        for (int x = 0; x < out_w; ++x) {
+            if (std::abs(x - halfW) <= 1) {
+                out_rgba[static_cast<size_t>(y) * out_w + x] = 0xFF000000u;
+                continue;
+            }
+            const bool rightEye = (x >= halfW);
+            const float localX = rightEye
+                ? (static_cast<float>(x - halfW) * static_cast<float>(w) / static_cast<float>(std::max(1, out_w - halfW)))
+                : (static_cast<float>(x) * static_cast<float>(w) / static_cast<float>(std::max(1, halfW)));
+            const int ix = std::clamp(static_cast<int>(localX), 0, w - 1);
+            const float d = estimate_depth_cpu(src, w, h, ix, y, luma_buf);
+            const float shift = maxShiftPx * (d - 0.06f) * (rightEye ? 1.0f : -1.0f);
+            RgbF c = sample_bilinear_rgba(src, w, h, localX + shift, static_cast<float>(y));
+            out_rgba[static_cast<size_t>(y) * out_w + x] = pack_rgba(c.r, c.g, c.b);
+        }
+    }
+}
+
 struct VkFuncs {
     void* lib = nullptr;
     PFN_vkGetInstanceProcAddr getInstanceProcAddr = nullptr;
@@ -739,9 +844,12 @@ public:
 
         if (!librashader_has_preset() && (post.fsr_mode == 1 || post.fsr_mode == 2) && w <= 256 && h <= 224) {
             float sharp = std::clamp(post.rcas_sharpness + fsr_quality_sharpness_bias(post.fsr_quality), 0.0f, 1.0f);
-            float mult = (post.fsr_quality <= 1) ? 2.0f : 1.5f;
-            int target_w = std::max(w, static_cast<int>(std::lround(static_cast<float>(w) * mult)));
-            int target_h = std::max(h, static_cast<int>(std::lround(static_cast<float>(h) * mult)));
+            float mult = 3.0f;
+            if (post.fsr_quality == 1) mult = 2.5f;
+            else if (post.fsr_quality == 2) mult = 2.0f;
+            else if (post.fsr_quality >= 3) mult = 1.5f;
+            int target_w = std::clamp(static_cast<int>(std::lround(static_cast<float>(w) * mult)), w, 720);
+            int target_h = std::clamp(static_cast<int>(std::lround(static_cast<float>(h) * mult)), h, 480);
             if (post.fsr_mode == 1) {
                 run_fsr1_cpu(base_rgba, w, h, target_w, target_h, sharp, fsr_stage_, fsr_out_rgba_);
             } else {
@@ -753,6 +861,20 @@ public:
             upload_h = target_h;
             upload_rgba = fsr_out_rgba_.data();
             native_fsr_used = true;
+        }
+
+        if (post.depth_3d_mode != 0) {
+            int depth_w = upload_w;
+            int depth_h = upload_h;
+            run_depth3d_cpu(
+                upload_rgba, upload_w, upload_h,
+                post.depth_3d_mode, post.depth_3d_strength, post.depth_tilt_x, post.depth_tilt_y,
+                depth3d_luma_, depth3d_out_rgba_, depth_w, depth_h);
+            if (!depth3d_out_rgba_.empty()) {
+                upload_w = depth_w;
+                upload_h = depth_h;
+                upload_rgba = depth3d_out_rgba_.data();
+            }
         }
 
         // Clamp viewport safely inside swapchain extent (Android Y=0 at top for Vulkan)
@@ -1241,6 +1363,8 @@ private:
     std::vector<RgbF> fsr_stage_;
     std::vector<RgbF> fsr3_history_stage_;
     std::vector<uint32_t> fsr_out_rgba_;
+    std::vector<float> depth3d_luma_;
+    std::vector<uint32_t> depth3d_out_rgba_;
     int cached_w_ = 0, cached_h_ = 0;
     bool fsr3_history_valid_ = false;
 

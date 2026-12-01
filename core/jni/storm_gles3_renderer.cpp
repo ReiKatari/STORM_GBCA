@@ -164,6 +164,78 @@ void main() {
 }
 )GLSL";
 
+static const char* kDepth3dFragmentShader = R"GLSL(#version 300 es
+precision highp float;
+uniform sampler2D u_tex;
+uniform vec2 u_inv_size;
+uniform int u_depth_mode;
+uniform float u_strength;
+uniform vec2 u_tilt;
+in vec2 v_uv;
+out vec4 frag_color;
+
+float depth_luma(vec3 c) {
+    return dot(c, vec3(0.299, 0.587, 0.114));
+}
+
+float estimate_depth(vec2 uv) {
+    float persp = mix(0.32, -0.18, clamp(uv.y, 0.0, 1.0));
+    vec2 stepUv = u_inv_size * 2.0;
+    float lc = depth_luma(texture(u_tex, uv).rgb);
+    float l1 = depth_luma(texture(u_tex, clamp(uv + vec2(stepUv.x, 0.0), vec2(0.001), vec2(0.999))).rgb);
+    float l2 = depth_luma(texture(u_tex, clamp(uv - vec2(stepUv.x, 0.0), vec2(0.001), vec2(0.999))).rgb);
+    float l3 = depth_luma(texture(u_tex, clamp(uv + vec2(0.0, stepUv.y), vec2(0.001), vec2(0.999))).rgb);
+    float l4 = depth_luma(texture(u_tex, clamp(uv - vec2(0.0, stepUv.y), vec2(0.001), vec2(0.999))).rgb);
+    float lBlur = 0.25 * (l1 + l2 + l3 + l4);
+    float pop = clamp((lc - lBlur) * 1.45, -0.10, 0.16);
+    float margin = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
+    float edgeTaper = smoothstep(0.0, 0.06, margin);
+    return clamp((persp + pop) * edgeTaper, -0.25, 0.42);
+}
+
+void main() {
+    float s = clamp(u_strength, 0.0, 1.0);
+    if (u_depth_mode == 1) {
+        float d = estimate_depth(v_uv);
+        vec2 localShift = vec2(u_tilt.x, -u_tilt.y) * (0.005 + 0.016 * s);
+        vec2 shiftedUv = clamp(v_uv + localShift * d, vec2(0.001), vec2(0.999));
+        vec3 col = texture(u_tex, shiftedUv).rgb;
+        float sheen = clamp((u_tilt.x * (v_uv.x - 0.5) + u_tilt.y * (v_uv.y - 0.5)) * 0.10 * s, -0.05, 0.05) * max(d, 0.0);
+        float fgBoost = 1.0 + max(d, 0.0) * 0.06 * s;
+        frag_color = vec4(clamp(col * fgBoost + vec3(sheen), 0.0, 1.0), 1.0);
+        return;
+    }
+    if (u_depth_mode == 2) {
+        float d = estimate_depth(v_uv);
+        float shift = (0.003 + 0.011 * s) * (d - 0.06);
+        vec3 leftSrgb = texture(u_tex, clamp(v_uv - vec2(shift, 0.0), vec2(0.001), vec2(0.999))).rgb;
+        vec3 rightSrgb = texture(u_tex, clamp(v_uv + vec2(shift, 0.0), vec2(0.001), vec2(0.999))).rgb;
+        vec3 leftLin = pow(max(leftSrgb, vec3(0.0)), vec3(2.2));
+        vec3 rightLin = pow(max(rightSrgb, vec3(0.0)), vec3(2.2));
+        vec3 anaglyphLin;
+        anaglyphLin.r = clamp(dot(leftLin, vec3(0.4561, 0.50048, 0.17638)) + dot(rightLin, vec3(-0.04347, -0.08794, -0.00156)), 0.0, 1.0);
+        anaglyphLin.g = clamp(dot(leftLin, vec3(-0.04008, -0.03782, -0.01576)) + dot(rightLin, vec3(0.37848, 0.73364, -0.01845)), 0.0, 1.0);
+        anaglyphLin.b = clamp(dot(leftLin, vec3(-0.01522, -0.02059, -0.00547)) + dot(rightLin, vec3(-0.07215, -0.11296, 1.2264)), 0.0, 1.0);
+        frag_color = vec4(pow(anaglyphLin, vec3(1.0 / 2.2)), 1.0);
+        return;
+    }
+    if (u_depth_mode == 3) {
+        if (abs(v_uv.x - 0.5) < max(u_inv_size.x * 1.5, 0.0015)) {
+            frag_color = vec4(0.0, 0.0, 0.0, 1.0);
+            return;
+        }
+        bool rightEye = (v_uv.x >= 0.5);
+        vec2 sbsUv = vec2(rightEye ? ((v_uv.x - 0.5) * 2.0) : (v_uv.x * 2.0), v_uv.y);
+        float d = estimate_depth(sbsUv);
+        float shift = (0.003 + 0.011 * s) * (d - 0.06) * (rightEye ? 1.0 : -1.0);
+        vec2 eyeUv = clamp(vec2(sbsUv.x + shift, sbsUv.y), vec2(0.001), vec2(0.999));
+        frag_color = vec4(texture(u_tex, eyeUv).rgb, 1.0);
+        return;
+    }
+    frag_color = texture(u_tex, v_uv);
+}
+)GLSL";
+
 static const char* kFsr1EasuFragmentShader = R"GLSL(#version 300 es
 precision highp float;
 uniform sampler2D u_tex;
@@ -512,11 +584,12 @@ public:
             return false;
         }
 
-        // Compile optional Frame Gen & AMD FSR 1 / FSR 3 programs (fallback safely to prog_ if driver rejects)
+        // Compile optional Frame Gen, AMD FSR 1/3, and 2.5D Depth programs (fallback safely if driver rejects)
         prog_fg_ = link_program(kPostVertexShader, kFrameGenFragmentShader);
         prog_easu_ = link_program(kPostVertexShader, kFsr1EasuFragmentShader);
         prog_temporal_ = link_program(kPostVertexShader, kFsr3TemporalFragmentShader);
         prog_rcas_ = link_program(kPostVertexShader, kFsrRcasFragmentShader);
+        prog_depth3d_ = link_program(kPostVertexShader, kDepth3dFragmentShader);
 
         glGenTextures(2, tex_);
         for (int i = 0; i < 2; ++i) {
@@ -686,6 +759,11 @@ public:
             else if (display_mode == STORM_VIDEO_FILTER_FSR3) eff_fsr = 2;
         }
 
+        const bool use_depth = (post.depth_3d_mode != 0) && (prog_depth3d_ != 0) && ensure_depth_fbo(vp_w, vp_h);
+        const GLuint out_fbo = use_depth ? fbo_depth_ : 0;
+        const int out_x = use_depth ? 0 : vp_x;
+        const int out_y = use_depth ? 0 : vp_y;
+
         if ((eff_fsr == 1 || eff_fsr == 2) && prog_rcas_) {
             float q_scale = fsr_quality_scale(post.fsr_quality);
             int max_w = std::max(w, vp_w);
@@ -714,7 +792,10 @@ public:
                 glBindVertexArray(vao_fbo_);
                 glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 
-                draw_rcas_to_screen(vp_x, vp_y, vp_w, vp_h, st_w, st_h, sharp, cc_strength);
+                draw_rcas_to_target(out_fbo, out_x, out_y, vp_w, vp_h, st_w, st_h, sharp, cc_strength);
+                if (use_depth) {
+                    draw_depth3d_to_screen(vp_x, vp_y, vp_w, vp_h, post);
+                }
                 return;
             }
 
@@ -743,7 +824,10 @@ public:
                 glBindVertexArray(vao_fbo_);
                 glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 
-                draw_rcas_to_screen(vp_x, vp_y, vp_w, vp_h, st_w, st_h, sharp, cc_strength);
+                draw_rcas_to_target(out_fbo, out_x, out_y, vp_w, vp_h, st_w, st_h, sharp, cc_strength);
+                if (use_depth) {
+                    draw_depth3d_to_screen(vp_x, vp_y, vp_w, vp_h, post);
+                }
 
                 std::swap(fbo_stage1_, fbo_history_);
                 std::swap(tex_stage1_, tex_history_);
@@ -753,8 +837,8 @@ public:
             }
         }
 
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        glViewport(vp_x, vp_y, vp_w, vp_h);
+        glBindFramebuffer(GL_FRAMEBUFFER, out_fbo);
+        glViewport(out_x, out_y, vp_w, vp_h);
         glUseProgram(prog_);
 
         if (loc_tex_ >= 0) {
@@ -781,6 +865,10 @@ public:
 
         glBindVertexArray(vao_);
         glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+
+        if (use_depth) {
+            draw_depth3d_to_screen(vp_x, vp_y, vp_w, vp_h, post);
+        }
     }
 
     void set_rotation(int deg) {
@@ -799,6 +887,7 @@ public:
         if (prog_easu_) { glDeleteProgram(prog_easu_); prog_easu_ = 0; }
         if (prog_temporal_) { glDeleteProgram(prog_temporal_); prog_temporal_ = 0; }
         if (prog_rcas_) { glDeleteProgram(prog_rcas_); prog_rcas_ = 0; }
+        if (prog_depth3d_) { glDeleteProgram(prog_depth3d_); prog_depth3d_ = 0; }
         if (prog_) { glDeleteProgram(prog_); prog_ = 0; }
         has_cur_ = false;
         has_prev_ = false;
@@ -847,6 +936,41 @@ private:
             rcas_loc_blue_ = glGetUniformLocation(prog_rcas_, "u_blue_color");
             rcas_loc_gamma_ = glGetUniformLocation(prog_rcas_, "u_input_gamma");
         }
+        if (prog_depth3d_) {
+            depth_loc_tex_ = glGetUniformLocation(prog_depth3d_, "u_tex");
+            depth_loc_inv_size_ = glGetUniformLocation(prog_depth3d_, "u_inv_size");
+            depth_loc_mode_ = glGetUniformLocation(prog_depth3d_, "u_depth_mode");
+            depth_loc_strength_ = glGetUniformLocation(prog_depth3d_, "u_strength");
+            depth_loc_tilt_ = glGetUniformLocation(prog_depth3d_, "u_tilt");
+        }
+    }
+
+    bool ensure_depth_fbo(int w, int h) {
+        if (w <= 0 || h <= 0) return false;
+        if (fbo_depth_ && tex_depth_ && depth_w_ == w && depth_h_ == h) return true;
+        if (!create_fbo_tex(fbo_depth_, tex_depth_, w, h, GL_LINEAR)) {
+            return false;
+        }
+        depth_w_ = w;
+        depth_h_ = h;
+        return true;
+    }
+
+    void draw_depth3d_to_screen(int vp_x, int vp_y, int vp_w, int vp_h, const PostProcessParams& post) {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glViewport(vp_x, vp_y, vp_w, vp_h);
+        glUseProgram(prog_depth3d_);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, tex_depth_);
+        if (depth_loc_tex_ >= 0) glUniform1i(depth_loc_tex_, 0);
+        if (depth_loc_inv_size_ >= 0) {
+            glUniform2f(depth_loc_inv_size_, 1.0f / static_cast<float>(std::max(1, depth_w_)), 1.0f / static_cast<float>(std::max(1, depth_h_)));
+        }
+        if (depth_loc_mode_ >= 0) glUniform1i(depth_loc_mode_, post.depth_3d_mode);
+        if (depth_loc_strength_ >= 0) glUniform1f(depth_loc_strength_, post.depth_3d_strength);
+        if (depth_loc_tilt_ >= 0) glUniform2f(depth_loc_tilt_, post.depth_tilt_x, post.depth_tilt_y);
+        glBindVertexArray(vao_fbo_);
+        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     }
 
     static bool create_fbo_tex(GLuint& fbo, GLuint& tex, int w, int h, GLenum filter) {
@@ -901,9 +1025,9 @@ private:
         return true;
     }
 
-    void draw_rcas_to_screen(int vp_x, int vp_y, int vp_w, int vp_h,
+    void draw_rcas_to_target(GLuint target_fbo, int vp_x, int vp_y, int vp_w, int vp_h,
                              int st_w, int st_h, float sharp, float cc_strength) {
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glBindFramebuffer(GL_FRAMEBUFFER, target_fbo);
         glViewport(vp_x, vp_y, vp_w, vp_h);
         glUseProgram(prog_rcas_);
         glActiveTexture(GL_TEXTURE0);
@@ -927,8 +1051,11 @@ private:
         if (tex_stage1_) { glDeleteTextures(1, &tex_stage1_); tex_stage1_ = 0; }
         if (fbo_history_) { glDeleteFramebuffers(1, &fbo_history_); fbo_history_ = 0; }
         if (tex_history_) { glDeleteTextures(1, &tex_history_); tex_history_ = 0; }
+        if (fbo_depth_) { glDeleteFramebuffers(1, &fbo_depth_); fbo_depth_ = 0; }
+        if (tex_depth_) { glDeleteTextures(1, &tex_depth_); tex_depth_ = 0; }
         fg_w_ = fg_h_ = 0;
         stage_w_ = stage_h_ = 0;
+        depth_w_ = depth_h_ = 0;
     }
 
     GLuint prog_ = 0;
@@ -936,6 +1063,7 @@ private:
     GLuint prog_easu_ = 0;
     GLuint prog_temporal_ = 0;
     GLuint prog_rcas_ = 0;
+    GLuint prog_depth3d_ = 0;
 
     GLuint tex_[2] = {0, 0};
     GLuint vao_ = 0;
@@ -952,6 +1080,10 @@ private:
     GLuint fbo_history_ = 0;
     GLuint tex_history_ = 0;
     int stage_w_ = 0, stage_h_ = 0;
+
+    GLuint fbo_depth_ = 0;
+    GLuint tex_depth_ = 0;
+    int depth_w_ = 0, depth_h_ = 0;
 
     int cur_tex_ = 0;
     bool has_cur_ = false;
@@ -988,6 +1120,7 @@ private:
     GLint temp_loc_jitter_ = -1, temp_loc_reset_ = -1, temp_loc_ghosting_ = -1;
     GLint rcas_loc_tex_ = -1, rcas_loc_inv_tex_ = -1, rcas_loc_sharp_ = -1;
     GLint rcas_loc_cc_ = -1, rcas_loc_red_ = -1, rcas_loc_green_ = -1, rcas_loc_blue_ = -1, rcas_loc_gamma_ = -1;
+    GLint depth_loc_tex_ = -1, depth_loc_inv_size_ = -1, depth_loc_mode_ = -1, depth_loc_strength_ = -1, depth_loc_tilt_ = -1;
 };
 
 static Gles3Renderer g_gles3;

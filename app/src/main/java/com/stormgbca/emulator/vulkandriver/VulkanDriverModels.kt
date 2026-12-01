@@ -6,8 +6,8 @@ enum class DriverRepoCategory {
     ALL,
     STORM,
     TURNIP,
-    ADRENO,
-    MALI,
+    QUALCOMM_8XX,
+    ADRENO_710,
 }
 
 enum class GpuVendorFamily(val displayName: String) {
@@ -121,6 +121,9 @@ data class GpuDeviceProfile(
     val maliArchFamily: MaliArchFamily,
     val isAdrenoTurnipCapable: Boolean,
     val isMalisx2Supported: Boolean,
+    val hasPanfrostKernel: Boolean = false,
+    val driverInfo: String = "",
+    val recommendedDriverTitle: String? = null,
     val supportsCustomDrivers: Boolean,
     val blockReason: String? = null,
 )

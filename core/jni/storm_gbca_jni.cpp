@@ -707,6 +707,20 @@ Java_ru_stormgames_gbca_NativeCore_nativeSetFrameGenAlpha(JNIEnv*, jclass, jfloa
     st.frame_gen_alpha.store(std::clamp(static_cast<float>(alpha), 0.0f, 1.0f), std::memory_order_relaxed);
 }
 
+JNIEXPORT void JNICALL
+Java_ru_stormgames_gbca_NativeCore_nativeSetDepth3d(JNIEnv*, jclass, jint mode, jfloat strength) {
+    auto& st = storm::post_process_state();
+    st.depth_3d_mode.store(std::clamp(static_cast<int>(mode), 0, 3), std::memory_order_relaxed);
+    st.depth_3d_strength.store(std::clamp(static_cast<float>(strength), 0.0f, 1.0f), std::memory_order_relaxed);
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_gbca_NativeCore_nativeSetDepth3dTilt(JNIEnv*, jclass, jfloat tiltX, jfloat tiltY) {
+    auto& st = storm::post_process_state();
+    st.depth_tilt_x.store(std::clamp(static_cast<float>(tiltX), -1.0f, 1.0f), std::memory_order_relaxed);
+    st.depth_tilt_y.store(std::clamp(static_cast<float>(tiltY), -1.0f, 1.0f), std::memory_order_relaxed);
+}
+
 JNIEXPORT jboolean JNICALL
 Java_ru_stormgames_gbca_NativeCore_nativeVkInit(JNIEnv* env, jclass, jobject surface, jstring customDriverPath) {
     if (!surface) return JNI_FALSE;

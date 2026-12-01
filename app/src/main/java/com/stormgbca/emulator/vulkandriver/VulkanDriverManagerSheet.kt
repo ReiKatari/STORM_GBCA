@@ -52,11 +52,13 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.GetApp
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -99,6 +101,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.Locale
 
 private data class PendingDriverInstall(
@@ -133,6 +136,9 @@ fun VulkanDriverManagerSheet(
                 maliArchFamily = MaliArchFamily.NON_MALI,
                 isAdrenoTurnipCapable = false,
                 isMalisx2Supported = false,
+                hasPanfrostKernel = false,
+                driverInfo = "",
+                recommendedDriverTitle = null,
                 supportsCustomDrivers = false,
                 blockReason = null,
             )
@@ -149,11 +155,20 @@ fun VulkanDriverManagerSheet(
     var downloadState by remember { mutableStateOf<DriverDownloadState>(DriverDownloadState.Idle) }
     var activeDownloadJob by remember { mutableStateOf<Job?>(null) }
     var isImportingLocal by remember { mutableStateOf(false) }
-    var statusBanner by remember { mutableStateOf<String?>(null) }
+    var statusBanner by remember { mutableStateOf<Pair<String, Boolean>?>(null) } // msg to isError
     var pendingDelete by remember { mutableStateOf<InstalledVulkanDriver?>(null) }
     var pending8xxWarn by remember { mutableStateOf<PendingDriverInstall?>(null) }
 
     val recommendedRepoIds = remember(gpuProfile) { VulkanDriverRepository.getRecommendedRepoIds(gpuProfile) }
+    val supportedCatalogGroups = remember(repoGroups, gpuProfile) {
+        if (!gpuProfile.supportsCustomDrivers) {
+            emptyList()
+        } else if (gpuProfile.isAdrenoTurnipCapable || gpuProfile.isMalisx2Supported) {
+            repoGroups.filter { VulkanDriverRepository.isRepoSupportedOnDevice(it.spec.id, gpuProfile) }
+        } else {
+            emptyList()
+        }
+    }
     val recommendedGroups = remember(repoGroups, gpuProfile) {
         VulkanDriverRepository.filterRecommendedGroups(repoGroups, gpuProfile)
     }
@@ -204,10 +219,10 @@ fun VulkanDriverManagerSheet(
             }
             result.onSuccess { drv ->
                 downloadState = DriverDownloadState.Idle
-                statusBanner = context.getString(R.string.vk_mgr_installed_ok_fmt, drv.displayName)
+                statusBanner = context.getString(R.string.vk_mgr_installed_ok_fmt, drv.displayName) to false
             }.onFailure { err ->
                 downloadState = DriverDownloadState.Idle
-                statusBanner = mapDriverErrorMessage(context, err)
+                statusBanner = mapDriverErrorMessage(context, err) to true
             }
         }
     }
@@ -269,9 +284,9 @@ fun VulkanDriverManagerSheet(
                 val res = VulkanDriverManager.importFromUri(context, uri)
                 isImportingLocal = false
                 res.onSuccess { drv ->
-                    statusBanner = context.getString(R.string.vk_mgr_installed_ok_fmt, drv.displayName)
+                    statusBanner = context.getString(R.string.vk_mgr_installed_ok_fmt, drv.displayName) to false
                 }.onFailure { err ->
-                    statusBanner = mapDriverErrorMessage(context, err)
+                    statusBanner = mapDriverErrorMessage(context, err) to true
                 }
             }
         }
@@ -289,6 +304,13 @@ fun VulkanDriverManagerSheet(
         )
     }
 
+    fun clearShaderCache() {
+        scope.launch {
+            val count = withContext(Dispatchers.IO) { VulkanDriverManager.clearShaderCache(context) }
+            statusBanner = context.getString(R.string.vk_mgr_caches_cleared_fmt, count) to false
+        }
+    }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -298,10 +320,8 @@ fun VulkanDriverManagerSheet(
             modifier = Modifier.fillMaxSize(),
             color = colors.bg,
         ) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                // Header
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Header (1:1 STORM DS TopAppBar style)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -312,7 +332,7 @@ fun VulkanDriverManagerSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .stormHorizontalSafePadding()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
@@ -320,7 +340,7 @@ fun VulkanDriverManagerSheet(
                             color = colors.text,
                             fontFamily = SpaceGrotesk,
                             fontSize = 18.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
@@ -331,7 +351,7 @@ fun VulkanDriverManagerSheet(
                                 Icon(
                                     Icons.Filled.FileOpen,
                                     contentDescription = stringResource(R.string.vk_mgr_import_zip),
-                                    tint = colors.green,
+                                    tint = colors.text,
                                 )
                             }
                             IconButton(onClick = { syncRepos(force = true) }) {
@@ -351,171 +371,160 @@ fun VulkanDriverManagerSheet(
                         .fillMaxWidth()
                         .stormHorizontalSafePadding(),
                 ) {
-
-                // GPU Telemetry Header
-                GpuTelemetryHeader(
-                    profile = gpuProfile,
-                    installedDrivers = installedDrivers,
-                    activeDriverPath = activeDriverPath,
-                )
-
-                // Status message toast banner
-                statusBanner?.let { msg ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 2.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.greenDim)
-                            .border(1.dp, colors.green.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(msg, color = colors.green, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        Icon(
-                            Icons.Filled.Close,
-                            contentDescription = null,
-                            tint = colors.green,
-                            modifier = Modifier.size(16.dp).clickable { statusBanner = null },
-                        )
-                    }
-                }
-
-                // Active Download Progress Banner with Cancel
-                val dl = downloadState as? DriverDownloadState.Downloading
-                if (dl != null) {
-                    ActiveDriverDownloadBanner(
-                        state = dl,
-                        onCancel = {
-                            VulkanDriverManager.cancelActiveDownload()
-                            activeDownloadJob?.cancel()
-                            downloadState = DriverDownloadState.Idle
-                        },
+                    GpuTelemetryHeader(
+                        profile = gpuProfile,
+                        installedDrivers = installedDrivers,
+                        activeDriverPath = activeDriverPath,
                     )
-                }
 
-                if (!gpuProfile.supportsCustomDrivers) {
-                    Box(
-                        modifier = Modifier.weight(1f).fillMaxWidth().padding(16.dp),
-                        contentAlignment = Alignment.TopCenter,
-                    ) {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
-                            backgroundColor = colors.surface,
-                            border = BorderStroke(1.dp, colors.red),
+                    // Status / Error Banner (green on success, red on error)
+                    statusBanner?.let { (msg, isErr) ->
+                        val bAccent = if (isErr) colors.red else colors.green
+                        val bBg = if (isErr) colors.red.copy(alpha = 0.14f) else colors.greenDim
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 2.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(bBg)
+                                .border(1.dp, bAccent.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(stringResource(R.string.vk_mgr_system_title), color = colors.text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                Text(stringResource(R.string.vk_mgr_blocked_desc), color = colors.text2, fontSize = 13.sp)
-                            }
+                            Text(msg, color = bAccent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            Icon(
+                                Icons.Filled.Close,
+                                contentDescription = null,
+                                tint = bAccent,
+                                modifier = Modifier.size(16.dp).clickable { statusBanner = null },
+                            )
                         }
                     }
-                } else {
-                    TabRow(
-                        selectedTabIndex = selectedTab,
-                        backgroundColor = colors.surface,
-                        contentColor = colors.green,
-                        indicator = { tabPositions ->
-                            if (selectedTab < tabPositions.size) {
-                                TabRowDefaults.Indicator(
-                                    modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                                    color = colors.green,
-                                    height = 3.dp,
-                                )
-                            }
-                        },
-                    ) {
-                        Tab(
-                            selected = selectedTab == 0,
-                            onClick = { selectedTab = 0 },
-                            text = {
-                                Text(
-                                    text = stringResource(R.string.vk_mgr_tab_installed, installedDrivers.size + 1),
-                                    color = if (selectedTab == 0) colors.green else colors.text2,
-                                    fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    fontSize = 12.sp,
-                                )
-                            },
-                        )
-                        Tab(
-                            selected = selectedTab == 1,
-                            onClick = { selectedTab = 1 },
-                            text = {
-                                Text(
-                                    text = stringResource(R.string.vk_mgr_tab_recommended),
-                                    color = if (selectedTab == 1) colors.green else colors.text2,
-                                    fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    fontSize = 12.sp,
-                                )
-                            },
-                        )
-                        Tab(
-                            selected = selectedTab == 2,
-                            onClick = { selectedTab = 2 },
-                            text = {
-                                Text(
-                                    text = stringResource(R.string.vk_mgr_tab_catalog, repoGroups.size),
-                                    color = if (selectedTab == 2) colors.green else colors.text2,
-                                    fontWeight = if (selectedTab == 2) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    fontSize = 12.sp,
-                                )
+
+                    // Active Download Progress Banner with Cancel
+                    val dl = downloadState as? DriverDownloadState.Downloading
+                    if (dl != null) {
+                        ActiveDriverDownloadBanner(
+                            state = dl,
+                            onCancel = {
+                                VulkanDriverManager.cancelActiveDownload()
+                                activeDownloadJob?.cancel()
+                                downloadState = DriverDownloadState.Idle
                             },
                         )
                     }
 
-                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                        when (selectedTab) {
-                            0 -> InstalledDriversTabContent(
-                                profile = gpuProfile,
-                                installedDrivers = installedDrivers,
-                                activeDriverPath = activeDriverPath,
-                                isBusy = dl != null || isImportingLocal,
-                                onSelectSystem = { VulkanDriverManager.setSystemDriver() },
-                                onSelectDriver = { VulkanDriverManager.selectDriver(it) },
-                                onDeleteDriver = { pendingDelete = it },
-                                onInstallStorm = { installStormQuick() },
-                                onImportZip = { launchZipPicker() },
+                    if (!gpuProfile.supportsCustomDrivers) {
+                        BlockedDeviceContent(
+                            profile = gpuProfile,
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        // 1:1 STORM DS Tab Order: Installed | Repositories | For your GPU
+                        TabRow(
+                            selectedTabIndex = selectedTab,
+                            backgroundColor = colors.surface,
+                            contentColor = colors.green,
+                            indicator = { tabPositions ->
+                                if (selectedTab < tabPositions.size) {
+                                    TabRowDefaults.Indicator(
+                                        modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
+                                        color = colors.green,
+                                        height = 3.dp,
+                                    )
+                                }
+                            },
+                        ) {
+                            Tab(
+                                selected = selectedTab == 0,
+                                onClick = { selectedTab = 0 },
+                                text = {
+                                    Text(
+                                        text = stringResource(R.string.vk_mgr_tab_installed, installedDrivers.size + 1),
+                                        color = if (selectedTab == 0) colors.green else colors.text2,
+                                        fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
                             )
-                            1 -> RecommendedDriversTabContent(
-                                profile = gpuProfile,
-                                recommendedGroups = recommendedGroups,
-                                installedDrivers = installedDrivers,
-                                activeDriverPath = activeDriverPath,
-                                isBusy = dl != null || isImportingLocal,
-                                isSyncing = isSyncingRepos,
-                                onSelectSystem = { VulkanDriverManager.setSystemDriver() },
-                                onInstallStorm = { installStormQuick() },
-                                onSelectDriver = { VulkanDriverManager.selectDriver(it) },
-                                onInstallAsset = { repo, rel, asset -> requestInstallAsset(repo, rel, asset) },
-                                onImportZip = { launchZipPicker() },
+                            Tab(
+                                selected = selectedTab == 1,
+                                onClick = { selectedTab = 1 },
+                                text = {
+                                    Text(
+                                        text = stringResource(R.string.vk_mgr_tab_catalog, supportedCatalogGroups.size),
+                                        color = if (selectedTab == 1) colors.green else colors.text2,
+                                        fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
                             )
-                            else -> CatalogDriversTabContent(
-                                repoGroups = repoGroups,
-                                recommendedRepoIds = recommendedRepoIds,
-                                installedDrivers = installedDrivers,
-                                activeDriverPath = activeDriverPath,
-                                searchQuery = searchQuery,
-                                selectedCategory = selectedCategory,
-                                isSyncing = isSyncingRepos,
-                                isBusy = dl != null || isImportingLocal,
-                                onSearchQueryChange = { searchQuery = it },
-                                onCategorySelect = { selectedCategory = it },
-                                onSelectDriver = { VulkanDriverManager.selectDriver(it) },
-                                onInstallAsset = { repo, rel, asset -> requestInstallAsset(repo, rel, asset) },
+                            Tab(
+                                selected = selectedTab == 2,
+                                onClick = { selectedTab = 2 },
+                                text = {
+                                    Text(
+                                        text = stringResource(R.string.vk_mgr_tab_recommended),
+                                        color = if (selectedTab == 2) colors.green else colors.text2,
+                                        fontWeight = if (selectedTab == 2) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
                             )
+                        }
+
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                            when (selectedTab) {
+                                0 -> InstalledDriversTabContent(
+                                    profile = gpuProfile,
+                                    installedDrivers = installedDrivers,
+                                    activeDriverPath = activeDriverPath,
+                                    isBusy = dl != null || isImportingLocal,
+                                    onSelectSystem = { VulkanDriverManager.setSystemDriver() },
+                                    onSelectDriver = { VulkanDriverManager.selectDriver(it) },
+                                    onDeleteDriver = { pendingDelete = it },
+                                    onInstallStorm = { installStormQuick() },
+                                    onImportZip = { launchZipPicker() },
+                                    onClearCache = { clearShaderCache() },
+                                )
+                                1 -> CatalogDriversTabContent(
+                                    profile = gpuProfile,
+                                    repoGroups = supportedCatalogGroups,
+                                    recommendedRepoIds = recommendedRepoIds,
+                                    installedDrivers = installedDrivers,
+                                    activeDriverPath = activeDriverPath,
+                                    searchQuery = searchQuery,
+                                    selectedCategory = selectedCategory,
+                                    isSyncing = isSyncingRepos,
+                                    isBusy = dl != null || isImportingLocal,
+                                    onSearchQueryChange = { searchQuery = it },
+                                    onCategorySelect = { selectedCategory = it },
+                                    onSelectDriver = { VulkanDriverManager.selectDriver(it) },
+                                    onInstallAsset = { repo, rel, asset -> requestInstallAsset(repo, rel, asset) },
+                                    onImportZip = { launchZipPicker() },
+                                )
+                                else -> RecommendedDriversTabContent(
+                                    profile = gpuProfile,
+                                    recommendedGroups = recommendedGroups,
+                                    installedDrivers = installedDrivers,
+                                    activeDriverPath = activeDriverPath,
+                                    isBusy = dl != null || isImportingLocal,
+                                    isSyncing = isSyncingRepos,
+                                    onSelectSystem = { VulkanDriverManager.setSystemDriver() },
+                                    onInstallStorm = { installStormQuick() },
+                                    onSelectDriver = { VulkanDriverManager.selectDriver(it) },
+                                    onInstallAsset = { repo, rel, asset -> requestInstallAsset(repo, rel, asset) },
+                                    onImportZip = { launchZipPicker() },
+                                )
+                            }
                         }
                     }
                 }
-                }
 
-                // Bottom-centered STORM DS Back Button
+                // Fixed bottom-centered STORM DS Back Button (16.dp)
                 StormBottomBackBar(
                     onBack = onDismiss,
                     backgroundColor = colors.surface,
@@ -566,7 +575,7 @@ fun VulkanDriverManagerSheet(
                         Button(
                             onClick = {
                                 VulkanDriverManager.deleteDriver(context, target.id)
-                                statusBanner = context.getString(R.string.vk_mgr_removed_fmt, target.displayName)
+                                statusBanner = context.getString(R.string.vk_mgr_removed_fmt, target.displayName) to false
                                 pendingDelete = null
                             },
                             colors = ButtonDefaults.buttonColors(backgroundColor = colors.red, contentColor = Color.White),
@@ -647,62 +656,88 @@ private fun GpuTelemetryHeader(
 ) {
     val colors = watermelon
     val tel = profile.telemetry
+    val isCustomActive = activeDriverPath.isNotBlank()
     val activeCustom = activeDriverPath.takeIf { it.isNotBlank() }?.let { path ->
         installedDrivers.firstOrNull { it.soPath == path }
     }
     val activeLabel = activeCustom?.displayName
-        ?: activeDriverPath.takeIf { it.isNotBlank() }?.let { java.io.File(it).name }
+        ?: activeDriverPath.takeIf { it.isNotBlank() }?.let { File(it).name }
         ?: stringResource(R.string.vk_mgr_system_title)
 
     val vkVerText = if (tel.vulkanSupported) {
         val ver = tel.vulkanDeviceApi.ifBlank { tel.vulkanInstanceApi }.ifBlank { "1.1" }
-        stringResource(R.string.vid_min_vk_fmt, ver)
+        "Vulkan API: $ver"
     } else {
         stringResource(R.string.vid_vk_not_supported)
     }
-    val glesVerText = stringResource(R.string.vid_min_gles_fmt, tel.glesVersion)
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         shape = RoundedCornerShape(14.dp),
         backgroundColor = colors.surface,
-        border = BorderStroke(1.dp, colors.line),
+        border = BorderStroke(1.dp, if (profile.supportsCustomDrivers) colors.line else colors.redGlow),
         elevation = 4.dp,
     ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Memory, contentDescription = null, tint = colors.green, modifier = Modifier.size(20.dp))
+                Icon(
+                    imageVector = Icons.Filled.Memory,
+                    contentDescription = null,
+                    tint = if (profile.supportsCustomDrivers) colors.green else colors.red,
+                    modifier = Modifier.size(22.dp),
+                )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = profile.gpuDescription,
+                    text = profile.gpuDescription.ifBlank { profile.vendorFamily.displayName },
                     color = colors.text,
-                    fontFamily = SpaceGrotesk,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    fontSize = 15.sp,
                 )
             }
+            Spacer(Modifier.height(8.dp))
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                DriverPill(
-                    label = vkVerText,
-                    bg = if (tel.vulkanSupported) colors.surface2 else colors.redGlow,
-                    fg = if (tel.vulkanSupported) colors.text2 else colors.red,
-                )
-                DriverPill(
-                    label = glesVerText,
+                TelemetryPill(
+                    text = vkVerText,
                     bg = colors.surface2,
                     fg = colors.text2,
                 )
-                DriverPill(
-                    label = activeLabel,
-                    bg = if (activeDriverPath.isNotBlank()) colors.greenDim else colors.surface3,
-                    fg = if (activeDriverPath.isNotBlank()) colors.green else colors.text2,
+                TelemetryPill(
+                    text = activeLabel,
+                    bg = if (isCustomActive) colors.greenDim else colors.surface2,
+                    fg = if (isCustomActive) colors.green else colors.text2,
+                )
+                TelemetryPill(
+                    text = stringResource(if (isCustomActive) R.string.vk_mgr_mode_custom else R.string.vk_mgr_mode_system),
+                    bg = colors.surface3,
+                    fg = colors.text3,
+                )
+                val recommendedTitle = profile.recommendedDriverTitle
+                if (profile.supportsCustomDrivers) {
+                    val recText = if (!recommendedTitle.isNullOrBlank()) {
+                        stringResource(R.string.vk_mgr_recommended_pill_fmt, recommendedTitle)
+                    } else {
+                        stringResource(R.string.vk_mgr_recommended_pill_fmt, stringResource(R.string.vk_mgr_system_title))
+                    }
+                    TelemetryPill(
+                        text = recText,
+                        bg = WatermelonColors.gold.copy(alpha = 0.18f),
+                        fg = WatermelonColors.gold,
+                    )
+                }
+            }
+            if (profile.driverInfo.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = profile.driverInfo,
+                    color = colors.text3,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -710,13 +745,71 @@ private fun GpuTelemetryHeader(
 }
 
 @Composable
-private fun DriverPill(label: String, bg: Color, fg: Color) {
+private fun BlockedDeviceContent(
+    profile: GpuDeviceProfile,
+    modifier: Modifier = Modifier,
+) {
+    val colors = watermelon
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                backgroundColor = colors.surface,
+                border = BorderStroke(1.5.dp, colors.red),
+                elevation = 4.dp,
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Lock, contentDescription = null, tint = colors.red, modifier = Modifier.size(22.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.vk_mgr_blocked_title), color = colors.text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = profile.blockReason?.takeIf { it.isNotBlank() } ?: stringResource(R.string.vk_mgr_blocked_desc),
+                        color = colors.text2,
+                        fontSize = 13.sp,
+                    )
+                }
+            }
+        }
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                backgroundColor = colors.surface,
+                border = BorderStroke(1.5.dp, colors.green),
+            ) {
+                Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(
+                        selected = true,
+                        onClick = null,
+                        colors = RadioButtonDefaults.colors(selectedColor = colors.green),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.vk_mgr_system_title), color = colors.text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(stringResource(R.string.vk_mgr_system_sub), color = colors.text2, fontSize = 12.sp)
+                    }
+                    TelemetryPill(stringResource(R.string.vk_mgr_active_badge), colors.greenDim, colors.green)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TelemetryPill(text: String, bg: Color, fg: Color) {
     Surface(shape = RoundedCornerShape(8.dp), color = bg) {
         Text(
-            text = label,
+            text = text,
             color = fg,
-            fontFamily = WatermelonMono,
-            fontSize = 10.5.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -803,9 +896,11 @@ private fun InstalledDriversTabContent(
     onDeleteDriver: (InstalledVulkanDriver) -> Unit,
     onInstallStorm: () -> Unit,
     onImportZip: () -> Unit,
+    onClearCache: () -> Unit,
 ) {
     val colors = watermelon
     val isSystemActive = activeDriverPath.isBlank()
+    val isSystemRecommended = !profile.isAdrenoTurnipCapable && !profile.isMalisx2Supported
     val stormInstalled = installedDrivers.any {
         it.sourceRepo == "storm_driver" || it.displayName.contains("STORM", ignoreCase = true)
     }
@@ -819,6 +914,14 @@ private fun InstalledDriversTabContent(
             item {
                 StormQuickInstallCard(isInstalled = stormInstalled, isBusy = isBusy, onClick = onInstallStorm)
             }
+        } else if (profile.isMalisx2Supported) {
+            item {
+                Malisx2CompatibilityCard(profile = profile)
+            }
+        } else {
+            item {
+                NonAdrenoCompatibilityCard(profile = profile)
+            }
         }
 
         item {
@@ -826,21 +929,44 @@ private fun InstalledDriversTabContent(
                 modifier = Modifier.fillMaxWidth().clickable { onSelectSystem() },
                 shape = RoundedCornerShape(12.dp),
                 backgroundColor = colors.surface,
-                border = BorderStroke(if (isSystemActive) 1.5.dp else 1.dp, if (isSystemActive) colors.green else colors.line),
+                border = BorderStroke(
+                    width = if (isSystemActive) 1.5.dp else 1.dp,
+                    color = when {
+                        isSystemActive -> colors.green
+                        isSystemRecommended -> WatermelonColors.gold
+                        else -> colors.line
+                    },
+                ),
             ) {
-                Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(
                         selected = isSystemActive,
                         onClick = onSelectSystem,
                         colors = RadioButtonDefaults.colors(selectedColor = colors.green, unselectedColor = colors.text3),
                     )
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(8.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.vk_mgr_system_title), color = colors.text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = stringResource(R.string.vk_mgr_system_title),
+                                color = colors.text,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            if (isSystemRecommended) {
+                                Spacer(Modifier.width(6.dp))
+                                TelemetryPill(
+                                    text = stringResource(R.string.vk_mgr_recommended_badge),
+                                    bg = WatermelonColors.gold.copy(alpha = 0.2f),
+                                    fg = WatermelonColors.gold,
+                                )
+                            }
+                        }
                         Text(stringResource(R.string.vk_mgr_system_sub), color = colors.text2, fontSize = 12.sp)
                     }
                     if (isSystemActive) {
-                        DriverPill(stringResource(R.string.vk_mgr_active_badge), colors.greenDim, colors.green)
+                        TelemetryPill(stringResource(R.string.vk_mgr_active_badge), colors.greenDim, colors.green)
                     }
                 }
             }
@@ -854,7 +980,7 @@ private fun InstalledDriversTabContent(
                     backgroundColor = colors.surface,
                     border = BorderStroke(1.dp, colors.line),
                 ) {
-                    Text(stringResource(R.string.vk_mgr_no_installed), color = colors.text2, fontSize = 13.sp, modifier = Modifier.padding(14.dp))
+                    Text(stringResource(R.string.vk_mgr_no_installed), color = colors.text3, fontSize = 13.sp, modifier = Modifier.padding(14.dp))
                 }
             }
         } else {
@@ -876,7 +1002,7 @@ private fun InstalledDriversTabContent(
                         if (isActive) 1.5.dp else 1.dp,
                         when {
                             isActive -> colors.green
-                            !isCompatible -> WatermelonColors.gold
+                            !isCompatible -> WatermelonColors.gold.copy(alpha = 0.65f)
                             else -> colors.line
                         },
                     ),
@@ -892,7 +1018,7 @@ private fun InstalledDriversTabContent(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(drv.displayName, color = colors.text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                 drv.description?.takeIf { it.isNotBlank() }?.let { desc ->
-                                    Text(desc, color = colors.text2, fontSize = 11.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Text(desc, color = colors.text2, fontSize = 12.sp)
                                 }
                             }
                             IconButton(onClick = { onDeleteDriver(drv) }) {
@@ -902,32 +1028,138 @@ private fun InstalledDriversTabContent(
                         Spacer(Modifier.height(6.dp))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             if (isActive) {
-                                DriverPill(stringResource(R.string.vk_mgr_active_badge), colors.greenDim, colors.green)
+                                TelemetryPill(stringResource(R.string.vk_mgr_active_badge), colors.greenDim, colors.green)
                             }
                             if (!isCompatible) {
-                                DriverPill(stringResource(R.string.vk_mgr_incompatible_badge), colors.redGlow, colors.red)
+                                TelemetryPill(stringResource(R.string.vk_mgr_incompatible_badge), colors.redGlow, colors.red)
                             }
-                            DriverPill(drv.soFileName, colors.surface2, colors.text2)
-                            sizeLabel?.let { DriverPill(it, colors.surface2, colors.text3) }
-                            drv.driverVersion?.takeIf { it.isNotBlank() }?.let { DriverPill(it, colors.surface3, colors.text2) }
-                            drv.author?.takeIf { it.isNotBlank() }?.let { DriverPill(it, colors.surface3, colors.text3) }
+                            TelemetryPill(drv.soFileName, colors.surface2, colors.text2)
+                            sizeLabel?.let { TelemetryPill(it, colors.surface2, colors.text3) }
+                            drv.driverVersion?.takeIf { it.isNotBlank() }?.let { ver ->
+                                TelemetryPill(stringResource(R.string.vk_mgr_meta_version_fmt, ver), colors.surface3, colors.text2)
+                            }
+                            drv.author?.takeIf { it.isNotBlank() }?.let { auth ->
+                                TelemetryPill(stringResource(R.string.vk_mgr_meta_author_fmt, auth), colors.surface3, colors.text3)
+                            }
                         }
                     }
                 }
             }
         }
 
+        // Bottom dual action buttons: Import ZIP + Clear shader cache (1:1 STORM DS)
         item {
-            OutlinedButton(
-                enabled = !isBusy,
-                onClick = onImportZip,
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(1.dp, colors.line),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Icon(Icons.Filled.FileOpen, contentDescription = null, tint = colors.green, modifier = Modifier.size(18.dp))
+                OutlinedButton(
+                    enabled = !isBusy,
+                    onClick = onImportZip,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, colors.line),
+                ) {
+                    Icon(Icons.Filled.FileOpen, contentDescription = null, tint = colors.green, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.vk_mgr_import_zip), color = colors.text, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, maxLines = 1)
+                }
+                OutlinedButton(
+                    enabled = !isBusy,
+                    onClick = onClearCache,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, colors.line),
+                ) {
+                    Icon(Icons.Filled.DeleteSweep, contentDescription = null, tint = colors.text2, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.vk_mgr_clear_cache), color = colors.text, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Malisx2CompatibilityCard(profile: GpuDeviceProfile) {
+    val colors = watermelon
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        backgroundColor = colors.surface,
+        border = BorderStroke(1.5.dp, colors.green.copy(alpha = 0.75f)),
+        elevation = 4.dp,
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Bolt, contentDescription = null, tint = colors.green, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.vk_mgr_import_zip), color = colors.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text(
+                    text = stringResource(R.string.vk_mgr_malisx2_title, profile.maliArchFamily.displayName),
+                    color = colors.text,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.vk_mgr_malisx2_desc),
+                color = colors.text2,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NonAdrenoCompatibilityCard(
+    profile: GpuDeviceProfile,
+    showEmptyReposNotice: Boolean = false,
+) {
+    val colors = watermelon
+    val gpuLabel = profile.gpuDescription.ifBlank { profile.vendorFamily.displayName }
+    val baseDescription = if (profile.vendorFamily == GpuVendorFamily.ARM_MALI) {
+        stringResource(R.string.vk_mgr_non_adreno_mali_desc)
+    } else {
+        stringResource(R.string.vk_mgr_non_adreno_other_desc_fmt, gpuLabel)
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        backgroundColor = colors.surface,
+        border = BorderStroke(1.dp, WatermelonColors.gold.copy(alpha = 0.65f)),
+        elevation = 3.dp,
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Info, contentDescription = null, tint = WatermelonColors.gold, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.vk_mgr_non_adreno_title_fmt, profile.vendorFamily.displayName),
+                    color = colors.text,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(text = baseDescription, color = colors.text2, fontSize = 12.sp, lineHeight = 17.sp)
+            if (profile.hasPanfrostKernel) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.vk_mgr_non_adreno_panfrost),
+                    color = colors.green,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+            if (showEmptyReposNotice) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.vk_mgr_non_adreno_no_repos),
+                    color = colors.text3,
+                    fontSize = 12.sp,
+                )
             }
         }
     }
@@ -948,13 +1180,19 @@ private fun RecommendedDriversTabContent(
     onImportZip: () -> Unit,
 ) {
     val colors = watermelon
+    val buttonContentColor = if (colors.isDark) Color.Black else Color.White
     val stormInstalled = installedDrivers.any {
         it.sourceRepo == "storm_driver" || it.displayName.contains("STORM", ignoreCase = true)
     }
-    val adviceRes = when {
-        profile.isAdrenoTurnipCapable -> R.string.vk_mgr_advice_adreno
-        profile.isMalisx2Supported -> R.string.vk_mgr_advice_mali
-        else -> R.string.vk_mgr_advice_system
+    val adviceRes = when (profile.adrenoSubFamily) {
+        AdrenoSubFamily.ADRENO_840_PLUS -> R.string.vk_mgr_series_840
+        AdrenoSubFamily.ADRENO_8XX_ELITE -> R.string.vk_mgr_series_8xx
+        AdrenoSubFamily.ADRENO_710_720 -> R.string.vk_mgr_series_710
+        AdrenoSubFamily.ADRENO_7XX_MODERN -> R.string.vk_mgr_series_7xx
+        AdrenoSubFamily.ADRENO_6XX -> R.string.vk_mgr_series_6xx
+        AdrenoSubFamily.ADRENO_LEGACY_OR_UNKNOWN,
+        AdrenoSubFamily.NON_ADRENO,
+        -> if (profile.isMalisx2Supported) R.string.vk_mgr_advice_mali else R.string.vk_mgr_advice_system
     }
 
     LazyColumn(
@@ -987,9 +1225,14 @@ private fun RecommendedDriversTabContent(
             item {
                 StormQuickInstallCard(isInstalled = stormInstalled, isBusy = isBusy, onClick = onInstallStorm)
             }
-        }
-
-        if (!profile.isAdrenoTurnipCapable && !profile.isMalisx2Supported) {
+        } else if (profile.isMalisx2Supported) {
+            item {
+                Malisx2CompatibilityCard(profile = profile)
+            }
+        } else {
+            item {
+                NonAdrenoCompatibilityCard(profile = profile, showEmptyReposNotice = true)
+            }
             item {
                 val isSystemActive = activeDriverPath.isBlank()
                 Card(
@@ -1002,12 +1245,12 @@ private fun RecommendedDriversTabContent(
                         Text(stringResource(R.string.vk_mgr_system_title), color = colors.text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         Text(stringResource(R.string.vk_mgr_system_sub), color = colors.text2, fontSize = 12.sp)
                         if (isSystemActive) {
-                            DriverPill(stringResource(R.string.vk_mgr_active_badge), colors.greenDim, colors.green)
+                            TelemetryPill(stringResource(R.string.vk_mgr_active_badge), colors.greenDim, colors.green)
                         } else {
                             Button(
                                 onClick = onSelectSystem,
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(backgroundColor = colors.green, contentColor = Color(0xFF05060A)),
+                                colors = ButtonDefaults.buttonColors(backgroundColor = colors.green, contentColor = buttonContentColor),
                             ) {
                                 Text(stringResource(R.string.vk_mgr_activate), fontWeight = FontWeight.Bold)
                             }
@@ -1022,6 +1265,7 @@ private fun RecommendedDriversTabContent(
                 group = group,
                 isRecommended = true,
                 expanded = true,
+                searchQuery = "",
                 onToggleExpand = {},
                 installedDrivers = installedDrivers,
                 activeDriverPath = activeDriverPath,
@@ -1050,6 +1294,7 @@ private fun RecommendedDriversTabContent(
 
 @Composable
 private fun CatalogDriversTabContent(
+    profile: GpuDeviceProfile,
     repoGroups: List<VulkanDriverRepoGroup>,
     recommendedRepoIds: List<String>,
     installedDrivers: List<InstalledVulkanDriver>,
@@ -1062,14 +1307,28 @@ private fun CatalogDriversTabContent(
     onCategorySelect: (DriverRepoCategory) -> Unit,
     onSelectDriver: (InstalledVulkanDriver) -> Unit,
     onInstallAsset: (VulkanDriverRepoSpec, VulkanDriverRelease, VulkanDriverAsset) -> Unit,
+    onImportZip: () -> Unit,
 ) {
     val colors = watermelon
+    val buttonContentColor = if (colors.isDark) Color.Black else Color.White
     val query = searchQuery.trim()
     val expandedMap = remember { mutableStateMapOf("storm_driver" to true) }
 
-    val filtered = remember(repoGroups, query, selectedCategory) {
+    val availableCategories = remember(repoGroups) {
+        val cats = repoGroups.map { it.spec.category }.toSet()
+        buildList {
+            add(DriverRepoCategory.ALL)
+            if (DriverRepoCategory.STORM in cats) add(DriverRepoCategory.STORM)
+            if (DriverRepoCategory.TURNIP in cats) add(DriverRepoCategory.TURNIP)
+            if (DriverRepoCategory.QUALCOMM_8XX in cats) add(DriverRepoCategory.QUALCOMM_8XX)
+            if (DriverRepoCategory.ADRENO_710 in cats) add(DriverRepoCategory.ADRENO_710)
+        }
+    }
+    val effectiveCategory = if (selectedCategory in availableCategories) selectedCategory else DriverRepoCategory.ALL
+
+    val filtered = remember(repoGroups, query, effectiveCategory) {
         repoGroups.filter { group ->
-            val catOk = selectedCategory == DriverRepoCategory.ALL || group.spec.category == selectedCategory
+            val catOk = effectiveCategory == DriverRepoCategory.ALL || group.spec.category == effectiveCategory
             if (!catOk) return@filter false
             if (query.isBlank()) return@filter true
             group.spec.displayName.contains(query, ignoreCase = true) ||
@@ -1087,7 +1346,7 @@ private fun CatalogDriversTabContent(
             value = searchQuery,
             onValueChange = onSearchQueryChange,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
-            placeholder = { Text(stringResource(R.string.vk_mgr_search_hint), color = colors.text2, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            placeholder = { Text(stringResource(R.string.vk_mgr_search_hint), color = colors.text3, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = colors.text2) },
             trailingIcon = {
                 if (searchQuery.isNotEmpty()) {
@@ -1107,33 +1366,34 @@ private fun CatalogDriversTabContent(
             ),
         )
 
-        val categories = listOf(
-            DriverRepoCategory.ALL to stringResource(R.string.vk_mgr_cat_all, repoGroups.size),
-            DriverRepoCategory.STORM to stringResource(R.string.vk_mgr_cat_storm),
-            DriverRepoCategory.TURNIP to stringResource(R.string.vk_mgr_cat_turnip),
-            DriverRepoCategory.ADRENO to stringResource(R.string.vk_mgr_cat_adreno),
-            DriverRepoCategory.MALI to stringResource(R.string.vk_mgr_cat_mali),
-        )
-
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(categories, key = { it.first.name }) { (cat, label) ->
-                val sel = selectedCategory == cat
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = if (sel) colors.green else colors.surface,
-                    border = BorderStroke(1.dp, if (sel) colors.green else colors.line),
-                    modifier = Modifier.clickable { onCategorySelect(cat) },
-                ) {
-                    Text(
-                        text = label,
-                        color = if (sel) Color(0xFF05060A) else colors.text,
-                        fontSize = 12.sp,
-                        fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    )
+        if (availableCategories.size > 1) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(availableCategories, key = { it.name }) { cat ->
+                    val label = when (cat) {
+                        DriverRepoCategory.ALL -> stringResource(R.string.vk_mgr_cat_all, repoGroups.size)
+                        DriverRepoCategory.STORM -> stringResource(R.string.vk_mgr_cat_storm)
+                        DriverRepoCategory.TURNIP -> stringResource(R.string.vk_mgr_cat_turnip)
+                        DriverRepoCategory.QUALCOMM_8XX -> stringResource(R.string.vk_mgr_cat_8xx)
+                        DriverRepoCategory.ADRENO_710 -> stringResource(R.string.vk_mgr_cat_710)
+                    }
+                    val sel = effectiveCategory == cat
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = if (sel) colors.green else colors.surface,
+                        border = BorderStroke(1.dp, if (sel) colors.green else colors.line),
+                        modifier = Modifier.clickable { onCategorySelect(cat) },
+                    ) {
+                        Text(
+                            text = label,
+                            color = if (sel) buttonContentColor else colors.text,
+                            fontSize = 12.sp,
+                            fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        )
+                    }
                 }
             }
         }
@@ -1158,9 +1418,28 @@ private fun CatalogDriversTabContent(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (filtered.isEmpty() && !isSyncing) {
-                item {
-                    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), backgroundColor = colors.surface) {
-                        Text(stringResource(R.string.vk_mgr_no_matches), color = colors.text2, modifier = Modifier.padding(16.dp))
+                if (repoGroups.isEmpty() && !profile.isAdrenoTurnipCapable && !profile.isMalisx2Supported) {
+                    item {
+                        NonAdrenoCompatibilityCard(profile = profile, showEmptyReposNotice = true)
+                    }
+                    item {
+                        OutlinedButton(
+                            enabled = !isBusy,
+                            onClick = onImportZip,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, colors.line),
+                        ) {
+                            Icon(Icons.Filled.FileOpen, contentDescription = null, tint = colors.green, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.vk_mgr_import_zip), color = colors.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        }
+                    }
+                } else {
+                    item {
+                        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), backgroundColor = colors.surface) {
+                            Text(stringResource(R.string.vk_mgr_no_matches), color = colors.text2, modifier = Modifier.padding(16.dp))
+                        }
                     }
                 }
             } else {
@@ -1170,11 +1449,12 @@ private fun CatalogDriversTabContent(
                         group = group,
                         isRecommended = group.spec.id in recommendedRepoIds,
                         expanded = expanded,
+                        searchQuery = query,
                         onToggleExpand = { expandedMap[group.spec.id] = !expanded },
                         installedDrivers = installedDrivers,
                         activeDriverPath = activeDriverPath,
                         isBusy = isBusy,
-                        maxReleasesShown = 6,
+                        maxReleasesShown = 8,
                         onSelectDriver = onSelectDriver,
                         onInstallAsset = { rel, asset -> onInstallAsset(group.spec, rel, asset) },
                     )
@@ -1196,7 +1476,7 @@ private fun StormQuickInstallCard(
         shape = RoundedCornerShape(14.dp),
         backgroundColor = colors.surface,
         border = BorderStroke(1.5.dp, WatermelonColors.gold),
-        elevation = 4.dp,
+        elevation = 5.dp,
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1208,12 +1488,12 @@ private fun StormQuickInstallCard(
                             text = stringResource(R.string.vk_mgr_storm_title),
                             color = colors.text,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 14.5.sp,
+                            fontSize = 15.sp,
                             modifier = Modifier.weight(1f, fill = false),
                         )
                         Spacer(Modifier.width(6.dp))
-                        DriverPill(
-                            label = stringResource(R.string.vk_mgr_recommended_badge),
+                        TelemetryPill(
+                            text = stringResource(R.string.vk_mgr_recommended_badge),
                             bg = WatermelonColors.gold.copy(alpha = 0.2f),
                             fg = WatermelonColors.gold,
                         )
@@ -1245,6 +1525,7 @@ private fun RepoGroupCard(
     group: VulkanDriverRepoGroup,
     isRecommended: Boolean,
     expanded: Boolean,
+    searchQuery: String,
     onToggleExpand: () -> Unit,
     installedDrivers: List<InstalledVulkanDriver>,
     activeDriverPath: String,
@@ -1254,8 +1535,22 @@ private fun RepoGroupCard(
     onInstallAsset: (VulkanDriverRelease, VulkanDriverAsset) -> Unit,
 ) {
     val colors = watermelon
-    val visibleReleases = remember(group.releases, maxReleasesShown) {
-        group.releases.take(maxReleasesShown)
+    val buttonContentColor = if (colors.isDark) Color.Black else Color.White
+    val visibleReleases = remember(group.releases, searchQuery, maxReleasesShown) {
+        val q = searchQuery.trim()
+        val matched = if (q.isBlank() ||
+            group.spec.displayName.contains(q, ignoreCase = true) ||
+            group.spec.repoPath.contains(q, ignoreCase = true)
+        ) {
+            group.releases
+        } else {
+            group.releases.filter { rel ->
+                rel.title.contains(q, ignoreCase = true) ||
+                    rel.tagName.contains(q, ignoreCase = true) ||
+                    rel.assets.any { it.name.contains(q, ignoreCase = true) }
+            }.ifEmpty { group.releases }
+        }
+        matched.take(maxReleasesShown)
     }
 
     Card(
@@ -1266,6 +1561,7 @@ private fun RepoGroupCard(
             width = if (group.spec.id == "storm_driver") 1.5.dp else 1.dp,
             color = if (group.spec.id == "storm_driver") WatermelonColors.gold else colors.line,
         ),
+        elevation = 3.dp,
     ) {
         Column {
             Row(
@@ -1279,7 +1575,7 @@ private fun RepoGroupCard(
                     imageVector = if (group.spec.id == "storm_driver") Icons.Filled.Bolt else Icons.Filled.Storage,
                     contentDescription = null,
                     tint = if (group.spec.id == "storm_driver") WatermelonColors.gold else colors.green,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(22.dp),
                 )
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -1294,14 +1590,20 @@ private fun RepoGroupCard(
                             modifier = Modifier.weight(1f, fill = false),
                         )
                         if (isRecommended) {
-                            Spacer(Modifier.width(5.dp))
+                            Spacer(Modifier.width(6.dp))
                             Icon(Icons.Filled.Star, contentDescription = null, tint = WatermelonColors.gold, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(4.dp))
+                            TelemetryPill(
+                                text = stringResource(R.string.vk_mgr_recommended_badge),
+                                bg = WatermelonColors.gold.copy(alpha = 0.2f),
+                                fg = WatermelonColors.gold,
+                            )
                         }
                     }
-                    Text(group.spec.repoPath, color = colors.text2, fontFamily = WatermelonMono, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(group.spec.repoPath, color = colors.text3, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (group.releases.isNotEmpty()) {
-                    DriverPill(stringResource(R.string.vk_mgr_releases_fmt, group.releases.size), colors.surface2, colors.text2)
+                    TelemetryPill(stringResource(R.string.vk_mgr_releases_fmt, group.releases.size), colors.surface2, colors.text2)
                 }
                 Spacer(Modifier.width(4.dp))
                 Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null, tint = colors.text2)
@@ -1313,14 +1615,58 @@ private fun RepoGroupCard(
                         Text(group.error, color = colors.red, fontSize = 12.sp, modifier = Modifier.padding(vertical = 4.dp))
                     }
                     visibleReleases.forEach { release ->
+                        var showNotes by remember(release.id) { mutableStateOf(false) }
                         Divider(color = colors.line, thickness = 1.dp)
                         Spacer(Modifier.height(8.dp))
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text(release.title, color = colors.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.weight(1f))
                             if (release.publishedAt.isNotBlank()) {
                                 Spacer(Modifier.width(8.dp))
-                                Text(release.publishedAt, color = colors.text3, fontFamily = WatermelonMono, fontSize = 10.5.sp)
+                                Text(release.publishedAt, color = colors.text3, fontSize = 11.sp)
                             }
+                        }
+                        if (release.isFromOfflineFallback || group.fromCache || release.releaseNotes.isNotBlank()) {
+                            Spacer(Modifier.height(4.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                if (release.isFromOfflineFallback) {
+                                    TelemetryPill(
+                                        text = stringResource(R.string.vk_mgr_offline_mirror),
+                                        bg = WatermelonColors.gold.copy(alpha = 0.16f),
+                                        fg = WatermelonColors.gold,
+                                    )
+                                } else if (group.fromCache) {
+                                    TelemetryPill(
+                                        text = stringResource(R.string.vk_mgr_cached_badge),
+                                        bg = colors.surface2,
+                                        fg = colors.text3,
+                                    )
+                                }
+                                if (release.releaseNotes.isNotBlank()) {
+                                    Text(
+                                        text = stringResource(if (showNotes) R.string.vk_mgr_hide_notes else R.string.vk_mgr_show_notes),
+                                        color = colors.green,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.clickable { showNotes = !showNotes }.padding(vertical = 2.dp),
+                                    )
+                                }
+                            }
+                        }
+                        if (showNotes && release.releaseNotes.isNotBlank()) {
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = release.releaseNotes.take(700),
+                                color = colors.text2,
+                                fontSize = 11.5.sp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(colors.bg)
+                                    .padding(8.dp),
+                            )
                         }
                         Spacer(Modifier.height(4.dp))
                         release.assets.forEach { asset ->
@@ -1338,12 +1684,12 @@ private fun RepoGroupCard(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(asset.name, color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                                         if (asset.sizeBytes > 0L) {
-                                            Text(String.format(Locale.US, "%.1f MB", asset.sizeBytes / (1024.0 * 1024.0)), color = colors.text2, fontFamily = WatermelonMono, fontSize = 10.5.sp)
+                                            Text(String.format(Locale.US, "%.1f MB", asset.sizeBytes / (1024.0 * 1024.0)), color = colors.text3, fontSize = 11.sp)
                                         }
                                     }
                                     Spacer(Modifier.width(8.dp))
                                     when {
-                                        isActive -> DriverPill(stringResource(R.string.vk_mgr_active_badge), colors.greenDim, colors.green)
+                                        isActive -> TelemetryPill(stringResource(R.string.vk_mgr_active_badge), colors.greenDim, colors.green)
                                         matching != null -> OutlinedButton(
                                             onClick = { onSelectDriver(matching) },
                                             enabled = !isBusy,
@@ -1360,7 +1706,7 @@ private fun RepoGroupCard(
                                             enabled = !isBusy,
                                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                             shape = RoundedCornerShape(8.dp),
-                                            colors = ButtonDefaults.buttonColors(backgroundColor = colors.green, contentColor = Color(0xFF05060A)),
+                                            colors = ButtonDefaults.buttonColors(backgroundColor = colors.green, contentColor = buttonContentColor),
                                         ) {
                                             Icon(Icons.Filled.GetApp, contentDescription = null, modifier = Modifier.size(14.dp))
                                             Spacer(Modifier.width(4.dp))

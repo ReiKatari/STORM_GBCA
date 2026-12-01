@@ -95,9 +95,9 @@ private fun formatFsrActiveSummary(state: VideoInterlockState): String {
         if (state.effectiveFilter == NativeCore.FILTER_FSR3) R.string.filter_fsr3 else R.string.filter_fsr1,
     )
     val qualityRes = when (state.fsrQualityMode.coerceIn(0, 3)) {
-        NativeCore.FSR_QUALITY_BALANCED -> R.string.vid_fsr_q_balanced
-        NativeCore.FSR_QUALITY_PERFORMANCE -> R.string.vid_fsr_q_performance
-        NativeCore.FSR_QUALITY_ULTRA_PERFORMANCE -> R.string.vid_fsr_q_ultra
+        NativeCore.FSR_QUALITY_QUALITY -> R.string.vid_fsr_q_balanced
+        NativeCore.FSR_QUALITY_BALANCED -> R.string.vid_fsr_q_performance
+        NativeCore.FSR_QUALITY_PERFORMANCE -> R.string.vid_fsr_q_ultra
         else -> R.string.vid_fsr_q_quality
     }
     val qualityLabel = stringResource(qualityRes)

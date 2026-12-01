@@ -1,3 +1,79 @@
+# STORM GBCA 1.9.8
+
+## Русский
+- **1:1 паритет окна обновлений и автообновление со STORM GAMES WORLD:** диалоги `StormUpdateDialog`, `StormUpdateProgressDialog`, `StormUpdateInfoDialog` и Windows-модал `StormUpdateModal` полностью приведены к эталону STORM DS (переключатель `GitHub` / `STORM GAMES WORLD` под списком изменений, 4-чанк параллельная загрузка на Windows, автоматический переход на резервное зеркало на Android и честное отображение ошибок/актуальной версии).
+- **Единый выбор графического движка и 1:1 пресеты качества FSR:** добавлены карточки `StormPreferenceCardRow` + `StormSettingsChoiceDialog` для выбора рендерера, а пресеты FSR унифицированы на Android и Windows в шкале STORM DS (`Ультра качество (3.0x)`, `Качество (2.5x)`, `Баланс (2.0x)`, `Производительность (1.5x)`).
+- **Полноценный 2.5D-движок глубины 3D во всех рендерерах:** добавлен выбор режима 3D-глубины (`Отключён`, `Гироскопический 3D-параллакс (окно в глубину)`, `Стереоскопический 3D-анаглиф (красный / голубой)`, `Стереоскопический 3D горизонтальная стереопара (XR / VR)`) и интенсивности (`25% / 50% / 75% / 100%`) с шейдерами GLES 3.2, Vulkan, датчиками гироскопа Android и SkSL-пайплайном Windows.
+- **1:1 Центр драйверов Vulkan как в STORM DS:** расширен каталог до 15 репозиториев (`balemuni`, `amaral`, `winnative`, `ak_turnip`, `vauzi_710`), добавлена телеметрия GPU/DRM (`Версия:` / `Автор:` / статус ядра Panfrost), кнопка очистки кэша шейдеров рядом с `Импорт ZIP`, динамические фильтры `Adreno 8xx` / `Adreno 710/720`, карточки совместимости Mali/Non-Adreno и раскрываемые заметки релиза.
+
+## English
+- **1:1 STORM DS Update Dialog & Live STORM GAMES WORLD Auto-Updating:** aligned Android (`StormUpdateDialog`, `StormUpdateProgressDialog`, `StormUpdateInfoDialog`) and Windows (`StormUpdateModal` + 4-chunk parallel `AuroraDualMirrorUpdater`) to STORM DS with the GitHub / STORM GAMES WORLD source selector below the changelog, fallback mirror retries, and honest up-to-date/error states.
+- **Unified Graphics Engine & 1:1 FSR Quality Presets:** added `StormPreferenceCardRow` + `StormSettingsChoiceDialog` renderer picker on Android and unified FSR quality scale (`Ultra Quality (3.0x)`, `Quality (2.5x)`, `Balanced (2.0x)`, `Performance (1.5x)`) across Android GLES/Vulkan and Windows Skia.
+- **Full 2.5D 3D Depth Engine Across Android & Windows:** implemented `3D depth mode` (`Off`, `Gyroscopic 3D parallax (window depth)`, `Stereoscopic 3D anaglyph (red / cyan)`, `Stereoscopic 3D side-by-side (XR / VR glasses)`) and intensity (`25% / 50% / 75% / 100%`) using GLES 3.2 fragment shaders, Vulkan CPU depth pipeline, Android rotation sensors, and Windows SkSL shaders.
+- **1:1 Vulkan Driver Hub Matching STORM DS:** expanded catalog to 15 repositories (`balemuni`, `amaral`, `winnative`, `ak_turnip`, `vauzi_710`), added GPU telemetry pills (`Version:` / `Author:` / Panfrost status), side-by-side `Import ZIP` and `Clear shader cache`, dynamic `Adreno 8xx` / `Adreno 710/720` category chips, Mali/Non-Adreno compatibility cards, and expandable release notes.
+
+## Deutsch
+- **1:1 STORM DS Update-Dialog & STORM GAMES WORLD Auto-Updater:** `StormUpdateDialog` / `StormUpdateModal` im STORM-DS-Design mit GitHub-/SGW-Umschalter, 4-Chunk-Download unter Windows und automatischem Spiegel-Fallback.
+- **Grafik-Engine & 1:1 FSR-Qualitätsstufen:** `StormPreferenceCardRow` + `StormSettingsChoiceDialog` sowie einheitliche FSR-Skala (`Ultra-Qualität (3.0x)` bis `Leistung (1.5x)`).
+- **2.5D-Tiefen-Engine (Android & Windows):** Modi für Gyroskop-3D-Parallaxe, Anaglyph (Rot/Cyan) und Side-by-Side (XR/VR) mit Intensität `25%..100%` in GLES 3.2, Vulkan und Windows SkSL.
+- **1:1 Vulkan-Treiberzentrum:** 15 Repositories, `Adreno 8xx` / `Adreno 710/720`-Filter, Button zum Leeren des Shader-Caches und erweiterbare Versionshinweise.
+
+## Español
+- **Diálogo de actualización 1:1 STORM DS y actualización desde STORM GAMES WORLD:** selector GitHub / STORM GAMES WORLD debajo de novedades, descarga paralela en 4 partes en Windows y reintento en espejo alternativo en Android.
+- **Motor gráfico y preajustes FSR 1:1:** selector de motor y escala unificada `Ultra Calidad (3.0x)`, `Calidad (2.5x)`, `Equilibrado (2.0x)`, `Rendimiento (1.5x)`.
+- **Motor 2.5D de profundidad 3D:** modos de paralaje giroscópico, anaglifo rojo/cian y lado a lado XR/VR (`25%..100%`) en GLES 3.2, Vulkan y Windows SkSL.
+- **Centro de controladores Vulkan 1:1:** 15 repositorios, botón de limpieza de caché de shaders, filtros `Adreno 8xx` / `Adreno 710/720` y notas desplegables.
+
+## Français
+- **Fenêtre de mise à jour 1:1 STORM DS et mise à jour auto STORM GAMES WORLD :** sélecteur GitHub / STORM GAMES WORLD sous les nouveautés, téléchargement parallèle en 4 flux sous Windows et bascule automatique de miroir sous Android.
+- **Moteur graphique et préréglages FSR 1:1 :** sélecteur dédié et échelle unifiée `Ultra Qualité (3.0x)` à `Performances (1.5x)`.
+- **Moteur de profondeur 3D 2.5D :** parallaxe gyroscopique, anaglyphe rouge/cyan et côte à côte XR/VR (`25%..100%`) sous GLES 3.2, Vulkan et Windows SkSL.
+- **Centre des pilotes Vulkan 1:1 :** 15 dépôts, vidage du cache de shaders, filtres `Adreno 8xx` / `Adreno 710/720` et notes de version dépliables.
+
+## Bahasa Indonesia
+- **Dialog Pembaruan 1:1 STORM DS & Auto-Update STORM GAMES WORLD:** pemilih sumber GitHub / STORM GAMES WORLD, unduhan paralel 4-chunk di Windows, dan mirror cadangan otomatis di Android.
+- **Mesin Grafis & Preset Kualitas FSR 1:1:** pemilih renderer terpadu dan skala FSR `Ultra Quality (3.0x)` hingga `Performance (1.5x)`.
+- **Mesin Kedalaman 3D 2.5D:** mode paralaks giroskopik, anaglif merah/sian, dan side-by-side XR/VR (`25%..100%`) di GLES 3.2, Vulkan, dan Windows SkSL.
+- **Pusat Driver Vulkan 1:1:** 15 repositori, hapus cache shader, filter `Adreno 8xx` / `Adreno 710/720`, dan catatan rilis yang dapat dibuka.
+
+## Italiano
+- **Finestra di aggiornamento 1:1 STORM DS e aggiornamento auto STORM GAMES WORLD:** selettore GitHub / STORM GAMES WORLD sotto le novità, download parallelo a 4 blocchi su Windows e mirror di riserva su Android.
+- **Motore grafico e preset qualità FSR 1:1:** selettore dedicato e scala FSR unificata `Ultra Qualità (3.0x)` - `Prestazioni (1.5x)`.
+- **Motore di profondità 3D 2.5D:** parallasse giroscopica, anaglifo rosso/ciano e affiancato XR/VR (`25%..100%`) su GLES 3.2, Vulkan e Windows SkSL.
+- **Centro driver Vulkan 1:1:** 15 repository, pulizia cache shader, filtri `Adreno 8xx` / `Adreno 710/720` e note di rilascio espandibili.
+
+## 日本語
+- **STORM DS 1:1 アップデート画面と STORM GAMES WORLD 自動更新:** 更新内容の下に GitHub / STORM GAMES WORLD 切替を配置し、Windows 4分割並列ダウンロードと Android ミラー自動フォールバックを実装しました。
+- **グラフィックエンジン選択と FSR 品質プリセット 1:1 統一:** 統一ピッカー UI と STORM DS 基準の FSR プリセット（`ウルトラ品質 (3.0x)` - `パフォーマンス (1.5x)`）に対応しました。
+- **2.5D 3D 深度エンジン (GLES 3.2 / Vulkan / Windows SkSL):** ジャイロ 3D パララックス、赤/シアン・アナグリフ、XR/VR サイドバイサイド（強度 `25%..100%`）を追加しました。
+- **STORM DS 1:1 Vulkan ドライバーハブ:** 15リポジトリ対応、シェーダーキャッシュ削除、`Adreno 8xx` / `Adreno 710/720` フィルタ、展開可能なリリースノートを実装しました。
+
+## Português
+- **Diálogo de atualização 1:1 STORM DS e auto-atualização do STORM GAMES WORLD:** seletor GitHub / STORM GAMES WORLD, download paralelo em 4 partes no Windows e fallback de espelho no Android.
+- **Motor gráfico e predefinições FSR 1:1:** seletor unificado e escala FSR padrão STORM DS (`Ultra Qualidade (3.0x)` a `Desempenho (1.5x)`).
+- **Motor de profundidade 3D 2.5D:** paralaxe giroscópica, anáglifo vermelho/ciano e lado a lado XR/VR (`25%..100%`) em GLES 3.2, Vulkan e Windows SkSL.
+- **Central de drivers Vulkan 1:1:** 15 repositórios, limpeza do cache de shaders, filtros `Adreno 8xx` / `Adreno 710/720` e notas expansíveis.
+
+## 简体中文
+- **1:1 复刻 STORM DS 更新弹窗与 STORM GAMES WORLD 自动更新:** 新增 GitHub / STORM GAMES WORLD 切换器、Windows 四分片并行下载以及 Android 自动镜像重试。
+- **图形引擎选择器与 1:1 FSR 质量预设:** 统一 `极高质量 (3.0x)` 至 `性能 (1.5x)` FSR 预设与模态选择弹窗。
+- **跨平台 2.5D 3D 景深引擎:** 在 GLES 3.2、Vulkan 与 Windows SkSL 中新增陀螺仪 3D 视差、红青立体滤镜和 XR/VR 左右并排模式（强度 `25%..100%`）。
+- **1:1 STORM DS Vulkan 驱动中心:** 扩展至 15 个驱动仓库，新增清除着色器缓存、`Adreno 8xx` / `Adreno 710/720` 分类标签和可展开更新日志。
+
+## 한국어
+- **STORM DS 1:1 업데이트 창 및 STORM GAMES WORLD 자동 업데이트:** GitHub / STORM GAMES WORLD 전환기, Windows 4분할 병렬 다운로드, Android 자동 미러 폴백을 적용했습니다.
+- **그래픽 엔진 및 FSR 품질 프리셋 1:1 통일:** 통합 선택 다이얼로그와 STORM DS 기준 프리셋(`울트라 품질 (3.0x)` - `성능 (1.5x)`)을 적용했습니다.
+- **Android 및 Windows 2.5D 3D 깊이 엔진:** GLES 3.2, Vulkan, Windows SkSL에서 자이로 3D 시차, 적/청록 애너글리프, XR/VR 나란히 보기(`25%..100%`)를 지원합니다.
+- **STORM DS 1:1 Vulkan 드라이버 허브:** 15개 저장소, 셰이더 캐시 삭제, `Adreno 8xx` / `Adreno 710/720` 필터, 접이식 릴리스 노트를 추가했습니다.
+
+## हिन्दी
+- **STORM DS 1:1 अपडेट विंडो और STORM GAMES WORLD ऑटो-अपडेट:** GitHub / STORM GAMES WORLD स्विच, Windows पर 4-भाग समानांतर डाउनलोड और Android पर मिरर फ़ॉलबैक जोड़ा गया।
+- **ग्राफ़िक्स इंजन और 1:1 FSR प्रीसेट:** एकसमान रेंडरर चयनकर्ता और STORM DS FSR स्केल (`3.0x` से `1.5x`)।
+- **2.5D 3D डेप्थ इंजन:** GLES 3.2, Vulkan और Windows SkSL में जायरो 3D पैरालैक्स, एनाग्लिफ़ (लाल/सियान) और XR/VR साइड-बाय-साइड मोड (`25%..100%`)।
+- **1:1 Vulkan ड्राइवर हब:** 15 रिपॉजिटरी, शेडर कैश साफ़ करने का बटन, `Adreno 8xx` / `Adreno 710/720` फ़िल्टर और रिलीज़ नोट्स।
+
+---
+
 # STORM GBCA 1.9.7
 
 ## Русский

@@ -6,22 +6,18 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -33,8 +29,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -66,6 +64,7 @@ import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.WatermelonColors
 import com.stormgbca.emulator.ui.theme.WatermelonMono
 import com.stormgbca.emulator.ui.theme.watermelon
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
@@ -77,6 +76,13 @@ private sealed interface ReleaseNoteBlock {
     data class Paragraph(val text: String) : ReleaseNoteBlock
     data object Divider : ReleaseNoteBlock
 }
+
+enum class StormUpdateInfoMode {
+    UP_TO_DATE,
+    ERROR,
+}
+
+private val HTML_TAG_REGEX = Regex("</?(?:details|summary|b|i|br\\s*/?)>", RegexOption.IGNORE_CASE)
 
 private fun normalizeReleaseLocaleCode(raw: String): String {
     val clean = raw.trim().lowercase(Locale.ROOT).replace('_', '-')
@@ -191,6 +197,9 @@ internal fun selectLocalizedReleaseNotes(raw: String, locale: Locale = Locale.ge
 
     val picked = candidates.firstNotNullOfOrNull { key ->
         chosenMap[key]?.takeIf { list -> list.any { it.isNotBlank() } }
+            ?: chosenMap.entries.firstOrNull { (k, list) ->
+                k.substringBefore('-') == key.substringBefore('-') && list.any { it.isNotBlank() }
+            }?.value
     } ?: chosenMap.values.firstOrNull { list -> list.any { it.isNotBlank() } }
 
     return picked
@@ -204,7 +213,10 @@ private fun parseReleaseNotes(raw: String): List<ReleaseNoteBlock> {
     val lines = raw.replace("\r\n", "\n").lines()
     val result = mutableListOf<ReleaseNoteBlock>()
     for (line in lines) {
-        val trimmed = line.trim()
+        var trimmed = HTML_TAG_REGEX.replace(line, "").trim()
+        if (trimmed.startsWith(">")) {
+            trimmed = trimmed.removePrefix(">").trim()
+        }
         when {
             trimmed.isEmpty() -> continue
             trimmed.startsWith("<!--") && trimmed.endsWith("-->") -> continue
@@ -316,7 +328,6 @@ private fun formatPublishedDate(rawIso: String): String {
     return ""
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StormUpdateDialog(
     release: UpdateReleaseInfo,
@@ -325,7 +336,7 @@ fun StormUpdateDialog(
     preferredSource: String = "storm",
     downloadState: UpdateDownloadState,
     onStartDownload: (UpdateReleaseInfo) -> Unit,
-    onInstallApk: (java.io.File) -> Unit,
+    onInstallApk: (File) -> Unit,
     onSkipVersion: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -433,7 +444,7 @@ fun StormUpdateDialog(
                         Icon(
                             imageVector = Icons.Filled.Close,
                             contentDescription = stringResource(R.string.close),
-                            tint = colors.text,
+                            tint = colors.text2,
                             modifier = Modifier.size(16.dp),
                         )
                     }
@@ -449,7 +460,7 @@ fun StormUpdateDialog(
                         .padding(horizontal = 18.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    // Version Transition Card: Current -> New (zero 'v' prefix)
+                    // 1. Version Transition Card: Current -> New (zero 'v' prefix)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -491,44 +502,12 @@ fun StormUpdateDialog(
                         )
                     }
 
-                    // Interactive Download Source Selector: STORM GAMES WORLD vs GitHub
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = stringResource(R.string.update_source_label).uppercase(activeLocale),
-                            color = colors.text2,
-                            fontFamily = WatermelonMono,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.7.sp,
-                        )
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            UpdateSourcePill(
-                                label = "STORM GAMES WORLD",
-                                selected = selectedSource == "storm",
-                                enabled = stormAvailable && downloadState !is UpdateDownloadState.Downloading,
-                                colors = colors,
-                                modifier = Modifier.weight(1.35f),
-                                onClick = { selectedSource = "storm" },
-                            )
-                            UpdateSourcePill(
-                                label = "GitHub",
-                                selected = selectedSource == "github",
-                                enabled = githubAvailable && downloadState !is UpdateDownloadState.Downloading,
-                                colors = colors,
-                                modifier = Modifier.weight(0.85f),
-                                onClick = { selectedSource = "github" },
-                            )
-                        }
-                    }
-
-                    // Metadata Chips: Mirror Source, Size, Release Date (wrapped, zero horizontal scroll)
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
+                    // 2. Metadata Chips: Source, Size, Date in horizontally scrollable Row (1:1 STORM DS)
+                    Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
                     ) {
                         MetadataChip(Icons.Filled.Public, activeRelease.sourceLabel, colors, highlighted = true)
                         if (sizeLabel.isNotBlank()) {
@@ -539,7 +518,7 @@ fun StormUpdateDialog(
                         }
                     }
 
-                    // Changelog Section Label
+                    // 3. Changelog Section Label
                     Text(
                         text = stringResource(R.string.update_dialog_whats_new).uppercase(activeLocale),
                         color = colors.text2,
@@ -549,11 +528,11 @@ fun StormUpdateDialog(
                         letterSpacing = 0.7.sp,
                     )
 
-                    // Scrollable Structured Localized Changelog Card
+                    // 4. Scrollable Structured Localized Changelog Card (min = 100.dp, max = 220.dp)
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 110.dp, max = 230.dp)
+                            .heightIn(min = 100.dp, max = 220.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .background(colors.bg)
                             .border(1.dp, colors.line, RoundedCornerShape(14.dp))
@@ -650,63 +629,68 @@ fun StormUpdateDialog(
                         }
                     }
 
-                    // Download state area
-                    when (downloadState) {
-                        is UpdateDownloadState.Downloading -> {
-                            val progress = if (downloadState.totalBytes > 0) {
-                                (downloadState.bytesRead.toFloat() / downloadState.totalBytes.toFloat()).coerceIn(0f, 1f)
-                            } else 0f
-                            val mbSpeed = downloadState.speedBytesPerSec / (1024.0 * 1024.0)
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                LinearProgressIndicator(
-                                    progress = progress,
-                                    color = colors.green,
-                                    backgroundColor = colors.surface3,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(8.dp)
-                                        .clip(RoundedCornerShape(6.dp)),
-                                )
-                                Text(
-                                    text = stringResource(R.string.update_downloading_fmt, progress * 100f, mbSpeed),
-                                    color = colors.text2,
-                                    fontFamily = WatermelonMono,
-                                    fontSize = 11.5.sp,
-                                )
-                            }
-                        }
-                        is UpdateDownloadState.Ready -> {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(13.dp))
-                                    .background(colors.green)
-                                    .clickable { onInstallApk(downloadState.apkFile) }
-                                    .padding(vertical = 13.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.update_install),
-                                    color = Color(0xFF07131A),
-                                    fontFamily = SpaceGrotesk,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            }
-                        }
-                        is UpdateDownloadState.Error -> {
-                            Text(
-                                text = stringResource(R.string.update_error_fmt, downloadState.message),
-                                color = colors.red,
-                                fontFamily = SpaceGrotesk,
-                                fontSize = 12.sp,
+                    // 5. Mirror Selector BELOW Changelog Card (1:1 STORM DS: GitHub left, STORM GAMES WORLD right)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = stringResource(R.string.update_source_label).uppercase(activeLocale),
+                            color = colors.text2,
+                            fontFamily = WatermelonMono,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.7.sp,
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            UpdateSourcePill(
+                                label = "GitHub",
+                                selected = selectedSource == "github",
+                                enabled = githubAvailable && downloadState !is UpdateDownloadState.Downloading,
+                                colors = colors,
+                                modifier = Modifier.weight(1f),
+                                onClick = { selectedSource = "github" },
+                            )
+                            UpdateSourcePill(
+                                label = "STORM GAMES WORLD",
+                                selected = selectedSource == "storm",
+                                enabled = stormAvailable && downloadState !is UpdateDownloadState.Downloading,
+                                colors = colors,
+                                modifier = Modifier.weight(1f),
+                                onClick = { selectedSource = "storm" },
                             )
                         }
-                        UpdateDownloadState.Idle -> {}
                     }
 
-                    if (downloadState !is UpdateDownloadState.Ready) {
-                        // Primary Update CTA
+                    if (downloadState is UpdateDownloadState.Error) {
+                        Text(
+                            text = stringResource(R.string.update_error_fmt, downloadState.message),
+                            color = colors.red,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 12.sp,
+                        )
+                    }
+
+                    if (downloadState is UpdateDownloadState.Ready) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(13.dp))
+                                .background(colors.green)
+                                .clickable { onInstallApk(downloadState.apkFile) }
+                                .padding(vertical = 13.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.update_install),
+                                color = Color(0xFF07131A),
+                                fontFamily = SpaceGrotesk,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    } else {
+                        // 6. Primary Update CTA (1:1 STORM DS: Update Now)
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -730,7 +714,7 @@ fun StormUpdateDialog(
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Text(
-                                    text = stringResource(R.string.update_now),
+                                    text = stringResource(R.string.update_dialog_update_now),
                                     color = Color(0xFF07131A),
                                     fontFamily = SpaceGrotesk,
                                     fontSize = 14.sp,
@@ -739,7 +723,7 @@ fun StormUpdateDialog(
                             }
                         }
 
-                        // Secondary Actions: Remind Later + Skip Version
+                        // 7. Secondary Actions: Remind Later + Skip Version
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.fillMaxWidth(),
@@ -759,7 +743,7 @@ fun StormUpdateDialog(
                         }
                     }
 
-                    // Footer Link to Open Release Page
+                    // 8. Footer Link to Open Release Page
                     if (activeRelease.releasePageUrl.isNotBlank()) {
                         Row(
                             modifier = Modifier
@@ -791,6 +775,341 @@ fun StormUpdateDialog(
                                 fontWeight = FontWeight.SemiBold,
                             )
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun StormUpdateProgressDialog(
+    version: String,
+    downloadState: UpdateDownloadState,
+    onMoveToBackground: () -> Unit,
+    onCancelDownload: () -> Unit,
+    onInstallApk: (File) -> Unit,
+) {
+    val colors = watermelon
+    val cleanVer = version.trim().removePrefix("v").removePrefix("V")
+    var autoTriggeredPath by remember(cleanVer) { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(downloadState) {
+        if (downloadState is UpdateDownloadState.Ready) {
+            val path = downloadState.apkFile.absolutePath
+            if (autoTriggeredPath != path) {
+                autoTriggeredPath = path
+                onInstallApk(downloadState.apkFile)
+            }
+        }
+    }
+
+    StormModalDialog(
+        onDismissRequest = onMoveToBackground,
+        showBottomBackButton = true,
+        maxWidth = 520.dp,
+    ) {
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = colors.surface,
+            elevation = 20.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.green.copy(alpha = 0.14f))
+                            .border(1.dp, colors.green.copy(alpha = 0.45f), RoundedCornerShape(12.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.SystemUpdate,
+                            contentDescription = null,
+                            tint = colors.green,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.update_progress_title),
+                            color = colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 16.5.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = "STORM GBCA $cleanVer",
+                            color = colors.text2,
+                            fontFamily = WatermelonMono,
+                            fontSize = 11.sp,
+                        )
+                    }
+                }
+
+                when (downloadState) {
+                    is UpdateDownloadState.Downloading -> {
+                        val hasTotal = downloadState.totalBytes > 0L
+                        val progress = if (hasTotal) {
+                            (downloadState.bytesRead.toFloat() / downloadState.totalBytes.toFloat()).coerceIn(0f, 1f)
+                        } else 0f
+                        val dlMb = downloadState.bytesRead / (1024.0 * 1024.0)
+                        val totMb = downloadState.totalBytes / (1024.0 * 1024.0)
+                        val speedMb = downloadState.speedBytesPerSec / (1024.0 * 1024.0)
+
+                        if (hasTotal) {
+                            LinearProgressIndicator(
+                                progress = progress,
+                                color = colors.green,
+                                backgroundColor = colors.surface3,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp)
+                                    .clip(RoundedCornerShape(6.dp)),
+                            )
+                        } else {
+                            LinearProgressIndicator(
+                                color = colors.green,
+                                backgroundColor = colors.surface3,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp)
+                                    .clip(RoundedCornerShape(6.dp)),
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = if (hasTotal) {
+                                    String.format(
+                                        Locale.US,
+                                        "%.1f / %.1f %s",
+                                        dlMb,
+                                        totMb,
+                                        stringResource(R.string.update_dialog_unit_mb),
+                                    )
+                                } else {
+                                    stringResource(R.string.update_dialog_preparing)
+                                },
+                                color = colors.text2,
+                                fontFamily = WatermelonMono,
+                                fontSize = 11.5.sp,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                if (speedMb > 0.05) {
+                                    Text(
+                                        text = stringResource(R.string.update_dialog_speed_fmt, speedMb),
+                                        color = colors.text2,
+                                        fontFamily = WatermelonMono,
+                                        fontSize = 11.5.sp,
+                                    )
+                                }
+                                if (hasTotal) {
+                                    Text(
+                                        text = "${(progress * 100f).toInt()}%",
+                                        color = colors.green,
+                                        fontFamily = WatermelonMono,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                            }
+                        }
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            SecondaryActionButton(
+                                text = stringResource(R.string.update_move_to_background),
+                                colors = colors,
+                                modifier = Modifier.weight(1.3f),
+                                onClick = onMoveToBackground,
+                            )
+                            SecondaryActionButton(
+                                text = stringResource(R.string.cancel),
+                                colors = colors,
+                                modifier = Modifier.weight(0.7f),
+                                onClick = onCancelDownload,
+                            )
+                        }
+                    }
+
+                    is UpdateDownloadState.Ready -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(13.dp))
+                                .background(colors.green)
+                                .clickable { onInstallApk(downloadState.apkFile) }
+                                .padding(vertical = 13.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.update_install),
+                                color = Color(0xFF07131A),
+                                fontFamily = SpaceGrotesk,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+
+                    is UpdateDownloadState.Error -> {
+                        Text(
+                            text = stringResource(R.string.update_error_fmt, downloadState.message),
+                            color = colors.red,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 12.5.sp,
+                        )
+                        SecondaryActionButton(
+                            text = stringResource(R.string.ok),
+                            colors = colors,
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = onCancelDownload,
+                        )
+                    }
+
+                    UpdateDownloadState.Idle -> {}
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun StormUpdateInfoDialog(
+    mode: StormUpdateInfoMode,
+    message: String? = null,
+    onRetry: (() -> Unit)? = null,
+    onDismiss: () -> Unit,
+) {
+    val colors = watermelon
+    val cleanVer = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V")
+    val isError = mode == StormUpdateInfoMode.ERROR
+    val accent = if (isError) colors.red else colors.green
+
+    StormModalDialog(
+        onDismissRequest = onDismiss,
+        showBottomBackButton = true,
+        maxWidth = 460.dp,
+    ) {
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = colors.surface,
+            elevation = 20.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(accent.copy(alpha = 0.14f))
+                            .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(12.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (isError) Icons.Filled.ErrorOutline else Icons.Filled.CheckCircle,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = stringResource(if (isError) R.string.update_error_title else R.string.update_up_to_date_title),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 16.5.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+
+                if (!isError) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(colors.green.copy(alpha = 0.14f))
+                            .border(1.dp, colors.green.copy(alpha = 0.45f), RoundedCornerShape(9.dp))
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                    ) {
+                        Text(
+                            text = "STORM GBCA $cleanVer",
+                            color = colors.green,
+                            fontFamily = WatermelonMono,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+
+                val bodyText = if (isError) {
+                    message?.takeIf { it.isNotBlank() } ?: stringResource(R.string.update_error_default)
+                } else {
+                    stringResource(R.string.update_up_to_date_msg, cleanVer)
+                }
+                Text(
+                    text = bodyText,
+                    color = colors.text2,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 13.5.sp,
+                    lineHeight = 19.sp,
+                )
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    if (isError && onRetry != null) {
+                        SecondaryActionButton(
+                            text = stringResource(R.string.update_dialog_retry),
+                            colors = colors,
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                onDismiss()
+                                onRetry()
+                            },
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(colors.green)
+                            .clickable(onClick = onDismiss)
+                            .padding(vertical = 11.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ok),
+                            color = Color(0xFF07131A),
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
                     }
                 }
             }
@@ -886,11 +1205,11 @@ private fun UpdateSourcePill(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(11.dp))
             .background(
                 when {
                     !enabled -> colors.surface2.copy(alpha = 0.45f)
-                    selected -> colors.green
+                    selected -> colors.green.copy(alpha = 0.16f)
                     else -> colors.surface2
                 }
             )
@@ -901,7 +1220,7 @@ private fun UpdateSourcePill(
                     selected -> colors.green
                     else -> colors.line
                 },
-                RoundedCornerShape(10.dp),
+                RoundedCornerShape(11.dp),
             )
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 9.dp),
@@ -910,12 +1229,12 @@ private fun UpdateSourcePill(
         Text(
             text = label,
             color = when {
-                !enabled -> colors.text2.copy(alpha = 0.42f)
-                selected -> Color(0xFF05060A)
+                !enabled -> colors.text3
+                selected -> colors.green
                 else -> colors.text
             },
             fontFamily = SpaceGrotesk,
-            fontSize = 11.5.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

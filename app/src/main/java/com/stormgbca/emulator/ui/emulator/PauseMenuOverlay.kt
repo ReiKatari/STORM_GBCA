@@ -56,6 +56,7 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Layers
@@ -101,8 +102,11 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.stormgbca.emulator.R
 import com.stormgbca.emulator.ui.common.StormBackButtonBottomPadding
+import com.stormgbca.emulator.ui.common.StormChoiceOption
 import com.stormgbca.emulator.ui.common.StormModalBackBarReservedHeight
 import com.stormgbca.emulator.ui.common.StormModalDialog
+import com.stormgbca.emulator.ui.common.StormPreferenceCardRow
+import com.stormgbca.emulator.ui.common.StormSettingsChoiceDialog
 import com.stormgbca.emulator.ui.common.stormHorizontalSafePadding
 import com.stormgbca.emulator.ui.common.stormTopSystemBarPadding
 import com.stormgbca.emulator.data.GbcaPrefs
@@ -1199,11 +1203,14 @@ private fun VideoSettingsDialog(
         NativeCore.FILTER_FSR3 to R.string.filter_fsr3,
     )
     val fsrQualities = listOf(
-        NativeCore.FSR_QUALITY_QUALITY to R.string.vid_fsr_q_quality,
-        NativeCore.FSR_QUALITY_BALANCED to R.string.vid_fsr_q_balanced,
-        NativeCore.FSR_QUALITY_PERFORMANCE to R.string.vid_fsr_q_performance,
-        NativeCore.FSR_QUALITY_ULTRA_PERFORMANCE to R.string.vid_fsr_q_ultra,
+        NativeCore.FSR_QUALITY_ULTRA to R.string.vid_fsr_q_quality,
+        NativeCore.FSR_QUALITY_QUALITY to R.string.vid_fsr_q_balanced,
+        NativeCore.FSR_QUALITY_BALANCED to R.string.vid_fsr_q_performance,
+        NativeCore.FSR_QUALITY_PERFORMANCE to R.string.vid_fsr_q_ultra,
     )
+    var showFsrQualityChoice by remember { mutableStateOf(false) }
+    var showDepth3dModeChoice by remember { mutableStateOf(false) }
+    var showDepth3dStrengthChoice by remember { mutableStateOf(false) }
 
     StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
         Surface(
@@ -1395,7 +1402,6 @@ private fun VideoSettingsDialog(
                     }
                 }
 
-                Text(stringResource(R.string.vid_fsr_quality), color = colors.text, fontFamily = WatermelonMono, fontSize = 11.5.sp)
                 if (interlock.hasActiveSlangp) {
                     InterlockInlineHint(
                         message = stringResource(R.string.video_interlock_locked_by_slangp),
@@ -1406,29 +1412,16 @@ private fun VideoSettingsDialog(
                 } else if (!interlock.isFsrFilter) {
                     InterlockInlineHint(message = stringResource(R.string.fsr_interlock_requires_fsr))
                 }
-                fsrQualities.forEach { (qId, qRes) ->
-                    val sel = cfg.fsrQualityMode == qId
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .alpha(if (interlock.fsrParamsLocked) 0.48f else 1f)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(if (sel) colors.greenDim else colors.surface2)
-                            .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
-                            .clickable(enabled = !interlock.fsrParamsLocked) {
-                                GbcaPrefs.updateCoreConfig { it.copy(fsrQualityMode = qId) }
-                                onConfigApplied()
-                            }
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                    ) {
-                        Text(
-                            text = stringResource(qRes),
-                            color = if (sel) colors.green else colors.text,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                }
+                val activeFsrPill = stringResource(
+                    fsrQualities.getOrElse(cfg.fsrQualityMode.coerceIn(0, 3)) { fsrQualities.first() }.second,
+                )
+                StormPreferenceCardRow(
+                    title = stringResource(R.string.vid_fsr_quality),
+                    valuePill = activeFsrPill,
+                    leadingIcon = Icons.Filled.Tune,
+                    enabled = !interlock.fsrParamsLocked,
+                    onClick = { showFsrQualityChoice = true },
+                )
 
                 var fsrSharpnessSlider by remember(cfg.fsrSharpness) {
                     mutableFloatStateOf(cfg.fsrSharpness.toFloat())
@@ -1490,8 +1483,81 @@ private fun VideoSettingsDialog(
                         isWarning = true,
                     )
                 }
+
+                // 3D Depth Mode & Intensity (1:1 STORM DS)
+                val depthModeResList = listOf(
+                    R.string.vid_depth3d_mode_off,
+                    R.string.vid_depth3d_mode_gyro,
+                    R.string.vid_depth3d_mode_anaglyph,
+                    R.string.vid_depth3d_mode_sbs,
+                )
+                Text(stringResource(R.string.vid_depth3d_section), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp)
+                StormPreferenceCardRow(
+                    title = stringResource(R.string.vid_depth3d_mode_title),
+                    summary = stringResource(depthModeResList[cfg.depth3dMode.coerceIn(0, 3)]),
+                    leadingIcon = Icons.Filled.Tune,
+                    onClick = { showDepth3dModeChoice = true },
+                )
+                if (cfg.depth3dMode != 0) {
+                    StormPreferenceCardRow(
+                        title = stringResource(R.string.vid_depth3d_strength_title),
+                        valuePill = "${cfg.depth3dStrength}%",
+                        leadingIcon = Icons.Filled.Tune,
+                        onClick = { showDepth3dStrengthChoice = true },
+                    )
+                }
             }
         }
+    }
+
+    if (showFsrQualityChoice) {
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.vid_fsr_quality),
+            icon = Icons.Filled.GridView,
+            options = fsrQualities.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) },
+            selectedIndex = cfg.fsrQualityMode.coerceIn(0, 3),
+            onSelect = { idx ->
+                GbcaPrefs.updateCoreConfig { it.copy(fsrQualityMode = idx) }
+                onConfigApplied()
+            },
+            onDismiss = { showFsrQualityChoice = false },
+        )
+    }
+
+    if (showDepth3dModeChoice) {
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.vid_depth3d_mode_title),
+            icon = Icons.Filled.GridView,
+            options = listOf(
+                StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_off)),
+                StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_gyro)),
+                StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_anaglyph)),
+                StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_sbs)),
+            ),
+            selectedIndex = cfg.depth3dMode.coerceIn(0, 3),
+            onSelect = { idx ->
+                GbcaPrefs.updateCoreConfig { it.copy(depth3dMode = idx) }
+                onConfigApplied()
+            },
+            onDismiss = { showDepth3dModeChoice = false },
+        )
+    }
+
+    if (showDepth3dStrengthChoice) {
+        val strengths = listOf(25, 50, 75, 100)
+        val selIdx = strengths.indexOf(cfg.depth3dStrength).let { if (it >= 0) it else 1 }
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.vid_depth3d_strength_title),
+            icon = Icons.Filled.GridView,
+            options = strengths.map { pct -> StormChoiceOption(title = "$pct%") },
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosen = strengths.getOrElse(idx) { 50 }
+                GbcaPrefs.updateCoreConfig { it.copy(depth3dStrength = chosen) }
+                onConfigApplied()
+            },
+            onDismiss = { showDepth3dStrengthChoice = false },
+        )
     }
 }
 

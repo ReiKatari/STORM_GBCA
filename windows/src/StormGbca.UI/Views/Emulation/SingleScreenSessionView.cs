@@ -615,7 +615,9 @@ public class SingleScreenSessionView : Grid
             effectiveFilter,
             settings.FsrSharpness,
             settings.FsrQualityMode,
-            settings.FrameGeneration);
+            settings.FrameGeneration,
+            settings.Depth3dMode,
+            settings.Depth3dStrength);
 
         if (_lcdViewport.SourceWidth > 0 && _lcdViewport.SourceHeight > 0 &&
             (_lcdW != _lcdViewport.SourceWidth || _lcdH != _lcdViewport.SourceHeight))

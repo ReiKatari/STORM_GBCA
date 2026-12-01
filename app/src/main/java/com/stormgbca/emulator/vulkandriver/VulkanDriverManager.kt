@@ -74,6 +74,31 @@ object VulkanDriverManager {
         activeCallRef.getAndSet(null)?.cancel()
     }
 
+    fun clearShaderCache(context: Context): Int {
+        var removed = 0
+        val roots = listOfNotNull(context.cacheDir, context.filesDir)
+        for (base in roots) {
+            if (!base.exists()) continue
+            base.listFiles()?.forEach { child ->
+                val nameLower = child.name.lowercase(Locale.ROOT)
+                val isShaderOrVkCache = nameLower.contains("pipeline_cache") ||
+                    nameLower.contains("shader_cache") ||
+                    nameLower.contains("vulkan_cache") ||
+                    nameLower == "vulkan_shader_cache" ||
+                    nameLower == "adrenotools"
+                if (isShaderOrVkCache) {
+                    val fileCount = if (child.isDirectory) {
+                        child.walkTopDown().count { it.isFile }.coerceAtLeast(1)
+                    } else 1
+                    if (child.deleteRecursively()) {
+                        removed += fileCount
+                    }
+                }
+            }
+        }
+        return removed
+    }
+
     private fun driversRoot(context: Context): File =
         File(context.filesDir, "vulkan_drivers").apply { mkdirs() }
 

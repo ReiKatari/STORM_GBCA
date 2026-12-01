@@ -295,8 +295,10 @@ data class GbcaCoreConfig(
     val resolutionScale: Int = 1, // 1..4x internal upscaling
     val upscaleMode: Int = NativeCore.UPSCALE_NONE,
     val fsrSharpness: Int = 65, // 0..100 RCAS sharpness
-    val fsrQualityMode: Int = 0, // 0=Quality 67% - 1.5x, 1=Balanced 59% - 1.7x, 2=Performance 50% - 2.0x, 3=Ultra Performance 33% - 3.0x
+    val fsrQualityMode: Int = 0, // 0=Ultra Quality 3.0x, 1=Quality 2.5x, 2=Balanced 2.0x, 3=Performance 1.5x
     val frameGenerationEnabled: Boolean = false, // Optional 60 -> 120 FPS optical-flow interpolation
+    val depth3dMode: Int = 0, // 0=Off, 1=GyroParallax, 2=Anaglyph, 3=SideBySide XR/VR
+    val depth3dStrength: Int = 50, // 25, 50, 75, 100
     val cpuOverclockPct: Int = 100, // 50..400%
     val frameSkip: Int = 0, // 0..4
     val optimizationProfile: Int = -1, // -1=Auto-detect hardware, 0=Lite, 1=Balanced, 2=Performance, 3=High Accuracy

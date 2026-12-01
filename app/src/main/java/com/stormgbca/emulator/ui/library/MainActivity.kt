@@ -64,8 +64,13 @@ import com.stormgbca.emulator.ui.theme.Manrope
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.StormWatermelonTheme
 import com.stormgbca.emulator.ui.theme.watermelon
+import com.stormgbca.emulator.update.DualMirrorUpdateBundle
 import com.stormgbca.emulator.update.StormUpdateDialog
+import com.stormgbca.emulator.update.StormUpdateInfoDialog
+import com.stormgbca.emulator.update.StormUpdateInfoMode
 import com.stormgbca.emulator.update.StormUpdateMirrorClient
+import com.stormgbca.emulator.update.StormUpdateProgressDialog
+import com.stormgbca.emulator.update.StormUpdateSession
 import com.stormgbca.emulator.update.UpdateCheckResult
 import com.stormgbca.emulator.update.UpdateDownloadState
 import kotlinx.coroutines.Dispatchers
@@ -94,9 +99,10 @@ class MainActivity : AppCompatActivity() {
     private val viewModeState = mutableStateOf(RomViewMode.GRID)
     private val searchQueryState = mutableStateOf("")
     private val isScanningState = mutableStateOf(false)
-    private val latestUpdateState = mutableStateOf<UpdateCheckResult?>(null)
+    private val latestUpdateState = mutableStateOf<DualMirrorUpdateBundle?>(null)
     private val showUpdateDialogState = mutableStateOf(false)
-    private val updateDownloadState = mutableStateOf<UpdateDownloadState>(UpdateDownloadState.Idle)
+    private val activeProgressVersionState = mutableStateOf<String?>(null)
+    private val updateInfoDialogState = mutableStateOf<Pair<StormUpdateInfoMode, String?>?>(null)
     private val showRaAccountDialogState = mutableStateOf(false)
     private val raGameDialogRomState = mutableStateOf<RomEntry?>(null)
     private val raGameSessionState = mutableStateOf<RaGameSession?>(null)
@@ -358,24 +364,16 @@ class MainActivity : AppCompatActivity() {
                     onAddFolder = { folderPicker.launch(null) },
                     onOpenSingleFile = { singleFilePicker.launch(arrayOf("*/*")) },
                     onRefresh = { rescanLibrary(forceRescan = true) },
-                    onCheckUpdates = {
-                        lifecycleScope.launch {
-                            val cfg = GbcaPrefs.coreConfigState.value
-                            val res = StormUpdateMirrorClient.checkLatestUpdate(
-                                preferredSource = cfg.updateSourcePref,
-                                updateChannel = cfg.updateChannel,
-                            )
-                            if (res != null) {
-                                latestUpdateState.value = res
-                                showUpdateDialogState.value = true
-                            } else {
-                                val cleanVer = com.stormgbca.emulator.BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V")
-                                Toast.makeText(this@MainActivity, getString(R.string.update_latest, cleanVer), Toast.LENGTH_SHORT).show()
-                            }
+                    onCheckUpdates = { runManualUpdateCheck() },
+                    onOpenSettings = { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) },
+                    onOpenUpdateDialog = {
+                        val st = StormUpdateSession.state.value
+                        if (st is UpdateDownloadState.Downloading || st is UpdateDownloadState.Ready) {
+                            StormUpdateSession.showForeground()
+                        } else {
+                            showUpdateDialogState.value = true
                         }
                     },
-                    onOpenSettings = { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) },
-                    onOpenUpdateDialog = { showUpdateDialogState.value = true },
                     onLaunchRom = { launchRom(it) },
                     onOpenRomDetails = { rom ->
                         startActivity(RomDetailsActivity.createIntent(this@MainActivity, rom))
@@ -516,27 +514,57 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
 
+                val sessionDownloadState by StormUpdateSession.state.collectAsState()
+                val sessionBackgrounded by StormUpdateSession.isBackgrounded.collectAsState()
                 val updateRes = latestUpdateState.value
-                if (showUpdateDialogState.value && updateRes != null) {
+                val showProgModal = activeProgressVersionState.value != null &&
+                    !sessionBackgrounded &&
+                    sessionDownloadState !is UpdateDownloadState.Idle
+
+                if (showProgModal) {
+                    StormUpdateProgressDialog(
+                        version = activeProgressVersionState.value ?: updateRes?.primary?.version.orEmpty(),
+                        downloadState = sessionDownloadState,
+                        onMoveToBackground = { StormUpdateSession.moveToBackground() },
+                        onCancelDownload = {
+                            StormUpdateSession.cancelDownload()
+                            activeProgressVersionState.value = null
+                        },
+                        onInstallApk = { apk ->
+                            StormUpdateMirrorClient.installApkWithPermissionCheck(this@MainActivity, apk)
+                        },
+                    )
+                } else if (showUpdateDialogState.value && updateRes != null) {
                     StormUpdateDialog(
                         release = updateRes.primary,
                         stormRelease = updateRes.stormRelease,
                         githubRelease = updateRes.githubRelease,
                         preferredSource = GbcaPrefs.coreConfigState.value.updateSourcePref,
-                        downloadState = updateDownloadState.value,
+                        downloadState = sessionDownloadState,
                         onStartDownload = { selectedRel ->
-                            lifecycleScope.launch {
-                                StormUpdateMirrorClient.downloadApk(this@MainActivity, selectedRel) { st ->
-                                    updateDownloadState.value = st
-                                }
-                            }
+                            activeProgressVersionState.value = selectedRel.version
+                            showUpdateDialogState.value = false
+                            StormUpdateSession.startDownload(this@MainActivity, updateRes, selectedRel)
                         },
-                        onInstallApk = { apk -> StormUpdateMirrorClient.installApk(this@MainActivity, apk) },
+                        onInstallApk = { apk ->
+                            StormUpdateMirrorClient.installApkWithPermissionCheck(this@MainActivity, apk)
+                        },
                         onSkipVersion = {
                             GbcaPrefs.setSkippedUpdateVersion(updateRes.primary.version)
                             showUpdateDialogState.value = false
                         },
                         onDismiss = { showUpdateDialogState.value = false },
+                    )
+                }
+
+                updateInfoDialogState.value?.let { (infoMode, infoMsg) ->
+                    StormUpdateInfoDialog(
+                        mode = infoMode,
+                        message = infoMsg,
+                        onRetry = if (infoMode == StormUpdateInfoMode.ERROR) {
+                            { runManualUpdateCheck() }
+                        } else null,
+                        onDismiss = { updateInfoDialogState.value = null },
                     )
                 }
             }
@@ -554,6 +582,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         supportActionBar?.hide()
         AppThemeManager.applyImmersiveFullscreen(this)
+        StormUpdateSession.retryPendingInstallIfPermitted(this)
         installedMetaByUriState.value = GbcaPrefs.getSgwInstalledMeta()
         if (GbcaPrefs.consumeRomFoldersDirty()) {
             if (GbcaPrefs.getRomFolders().isEmpty() && !RomRepository.hasLocalFallbackRoms(this)) {
@@ -761,6 +790,29 @@ class MainActivity : AppCompatActivity() {
             putExtra(EmulatorActivity.EXTRA_ROM_JSON, json.encodeToString(rom))
         }
         startActivity(intent)
+    }
+
+    private fun runManualUpdateCheck() {
+        lifecycleScope.launch {
+            val cfg = GbcaPrefs.coreConfigState.value
+            when (
+                val res = StormUpdateMirrorClient.checkLatestUpdateDetailed(
+                    preferredSource = cfg.updateSourcePref,
+                    updateChannel = cfg.updateChannel,
+                )
+            ) {
+                is UpdateCheckResult.Available -> {
+                    latestUpdateState.value = res.bundle
+                    showUpdateDialogState.value = true
+                }
+                is UpdateCheckResult.UpToDate -> {
+                    updateInfoDialogState.value = StormUpdateInfoMode.UP_TO_DATE to null
+                }
+                is UpdateCheckResult.Error -> {
+                    updateInfoDialogState.value = StormUpdateInfoMode.ERROR to res.message
+                }
+            }
+        }
     }
 
     private fun checkUpdatesOnLaunch() {

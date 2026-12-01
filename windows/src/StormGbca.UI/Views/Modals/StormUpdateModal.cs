@@ -58,10 +58,10 @@ public sealed class StormUpdateModal : AuroraGlassCard
     public StormUpdateModal(UpdateModalMode mode, AuroraUpdateCheckResult? result = null, Action? onRetry = null)
     {
         _onRetryCallback = onRetry;
-        Width = 580;
-        MaxHeight = 660;
+        Width = 560;
+        MaxHeight = 640;
         Padding = new Thickness(0);
-        CornerRadius = new CornerRadius(20);
+        CornerRadius = new CornerRadius(18);
         SpotlightEnabled = true;
 
         var theme = AuroraThemeManager.Instance.CurrentTheme;
@@ -400,15 +400,15 @@ public sealed class StormUpdateModal : AuroraGlassCard
                     : "https://github.com/ReiKatari/STORM_GBCA/releases";
                 chipsPanel.Children.Clear();
                 string mirrorLabel = string.IsNullOrWhiteSpace(active.SourceMirror) ? "STORM GAMES WORLD" : active.SourceMirror;
-                chipsPanel.Children.Add(BuildMetadataChip(mirrorLabel, theme, true));
+                chipsPanel.Children.Add(BuildMetadataChip(AuroraIconKind.WifiGlobe, mirrorLabel, theme, true));
                 if (active.AssetSizeBytes > 0)
                 {
                     double mb = active.AssetSizeBytes / (1024.0 * 1024.0);
-                    chipsPanel.Children.Add(BuildMetadataChip(string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("UpdateSizeMbFmt"), mb), theme, false));
+                    chipsPanel.Children.Add(BuildMetadataChip(AuroraIconKind.MemoryRam, string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("UpdateSizeMbFmt"), mb), theme, false));
                 }
                 if (active.PublishedAtUtc.HasValue)
                 {
-                    chipsPanel.Children.Add(BuildMetadataChip(active.PublishedAtUtc.Value.ToLocalTime().ToString("dd.MM.yyyy", CultureInfo.InvariantCulture), theme, false));
+                    chipsPanel.Children.Add(BuildMetadataChip(AuroraIconKind.RecentClock, active.PublishedAtUtc.Value.ToLocalTime().ToString("dd.MM.yyyy", CultureInfo.InvariantCulture), theme, false));
                 }
             }
 
@@ -423,78 +423,6 @@ public sealed class StormUpdateModal : AuroraGlassCard
                 string localizedNotes = SelectLocalizedReleaseNotes(rawCleaned, GbcaLoc.CurrentLanguage);
                 if (string.IsNullOrWhiteSpace(localizedNotes)) localizedNotes = $"STORM GBCA {activeNewVer}";
                 RenderStructuredMarkdown(notesStack, localizedNotes, theme, accent);
-            }
-
-            if (stormOpt != null || ghOpt != null)
-            {
-                var srcCard = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 8 };
-                Border? stormPill = null;
-                Border? ghPill = null;
-
-                void UpdateSourcePills()
-                {
-                    void StylePill(Border? pill, bool selected, bool available)
-                    {
-                        if (pill == null) return;
-                        pill.Opacity = available ? 1.0 : 0.42;
-                        pill.IsHitTestVisible = available;
-                        pill.Background = selected
-                            ? new SolidColorBrush(Color.FromArgb(44, accent.R, accent.G, accent.B))
-                            : new SolidColorBrush(theme.HeaderColor);
-                        pill.BorderBrush = selected ? new SolidColorBrush(accent) : theme.BorderBrush;
-                        if (pill.Child is StackPanel sp && sp.Children.Count > 0 && sp.Children[0] is TextBlock tb)
-                        {
-                            tb.Foreground = selected ? theme.TextPrimaryBrush : theme.TextSecondaryBrush;
-                        }
-                    }
-
-                    bool isGh = string.Equals(_selectedOption?.SourceKey, "github", StringComparison.OrdinalIgnoreCase);
-                    StylePill(stormPill, !isGh && stormOpt != null, stormOpt != null);
-                    StylePill(ghPill, isGh && ghOpt != null, ghOpt != null);
-                }
-
-                Border BuildSourcePill(string title, AuroraUpdateMirrorOption? opt)
-                {
-                    string sub = opt != null && opt.AssetSizeBytes > 0
-                        ? string.Format(CultureInfo.InvariantCulture, "{0} | {1:F1} MB", opt.LatestVersion.ToString().TrimStart('v', 'V'), opt.AssetSizeBytes / (1024.0 * 1024.0))
-                        : (opt != null ? opt.LatestVersion.ToString().TrimStart('v', 'V') : GbcaLoc.T("UpdateSourceLabel"));
-                    var b = new Border
-                    {
-                        CornerRadius = new CornerRadius(10),
-                        Padding = new Thickness(10, 7),
-                        BorderThickness = new Thickness(1),
-                        Cursor = new Cursor(StandardCursorType.Hand),
-                        Child = new StackPanel
-                        {
-                            Spacing = 2,
-                            Children =
-                            {
-                                new TextBlock { Text = title, FontSize = 11.5, FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Center },
-                                new TextBlock { Text = sub, FontSize = 10, Foreground = theme.TextSecondaryBrush, HorizontalAlignment = HorizontalAlignment.Center }
-                            }
-                        }
-                    };
-                    if (opt != null)
-                    {
-                        b.PointerPressed += (_, _) =>
-                        {
-                            AuroraTactileFeedbackService.Instance.PlayClick();
-                            _selectedOption = opt;
-                            UpdateSourcePills();
-                            RefreshMetadataChips();
-                            RefreshChangelog();
-                        };
-                    }
-                    return b;
-                }
-
-                stormPill = BuildSourcePill("STORM GAMES WORLD", stormOpt);
-                ghPill = BuildSourcePill("GitHub", ghOpt);
-                srcCard.Children.Add(stormPill);
-                srcCard.Children.Add(ghPill);
-                Grid.SetColumn(ghPill, 1);
-                UpdateSourcePills();
-                _bodyHost.Children.Add(srcCard);
             }
 
             RefreshMetadataChips();
@@ -524,28 +452,134 @@ public sealed class StormUpdateModal : AuroraGlassCard
                 Child = notesScroll
             });
 
-            // Download Progress Card
-            _progressCard = new Border { IsVisible = false, CornerRadius = new CornerRadius(12), Background = new SolidColorBrush(theme.HeaderColor), BorderBrush = theme.BorderBrush, BorderThickness = new Thickness(1), Padding = new Thickness(12, 10) };
+            // Download Progress Card (matching STORM DS with accent border + Cancel button)
+            _progressCard = new Border
+            {
+                IsVisible = false,
+                CornerRadius = new CornerRadius(12),
+                Background = new SolidColorBrush(theme.HeaderColor),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(100, accent.R, accent.G, accent.B)),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(12, 10)
+            };
             var progStack = new StackPanel { Spacing = 8 };
-            _progressBar = new ProgressBar { Minimum = 0, Maximum = 100, Value = 0, Height = 8, Foreground = new SolidColorBrush(accent) };
+            _progressBar = new ProgressBar
+            {
+                Minimum = 0,
+                Maximum = 100,
+                Value = 0,
+                IsIndeterminate = true,
+                Height = 8,
+                Foreground = new SolidColorBrush(accent),
+                Background = new SolidColorBrush(theme.CardColor)
+            };
             progStack.Children.Add(_progressBar);
             var progStats = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto") };
-            _progressLeftText = new TextBlock { Text = GbcaLoc.T("UpdatePreparing"), FontSize = 11.5, Foreground = theme.TextSecondaryBrush };
-            _progressSpeedText = new TextBlock { Text = string.Empty, FontSize = 11.5, Margin = new Thickness(0, 0, 10, 0), Foreground = theme.TextSecondaryBrush };
-            _progressPercentText = new TextBlock { Text = string.Empty, FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(accent) };
+            _progressLeftText = new TextBlock { Text = GbcaLoc.T("UpdatePreparing"), FontSize = 11.5, FontFamily = new FontFamily("Consolas, Cascadia Mono, monospace"), Foreground = theme.TextSecondaryBrush };
+            _progressSpeedText = new TextBlock { Text = string.Empty, FontSize = 11.5, Margin = new Thickness(0, 0, 10, 0), FontFamily = new FontFamily("Consolas, Cascadia Mono, monospace"), Foreground = theme.TextSecondaryBrush };
+            _progressPercentText = new TextBlock { Text = string.Empty, FontSize = 11.5, FontWeight = FontWeight.Bold, FontFamily = new FontFamily("Consolas, Cascadia Mono, monospace"), Foreground = new SolidColorBrush(accent) };
             progStats.Children.Add(_progressLeftText);
             progStats.Children.Add(_progressSpeedText);
             Grid.SetColumn(_progressSpeedText, 1);
             progStats.Children.Add(_progressPercentText);
             Grid.SetColumn(_progressPercentText, 2);
             progStack.Children.Add(progStats);
+            progStack.Children.Add(CreateSecondaryButton(GbcaLoc.T("ActionCancel"), theme, () => _downloadCts?.Cancel()));
             _progressCard.Child = progStack;
             _bodyHost.Children.Add(_progressCard);
 
-            // Action Buttons
+            // Action Buttons + Mirror Selector BELOW Changelog (1:1 STORM DS)
             _actionsPanel = new StackPanel { Spacing = 8 };
-            var updBtn = new AuroraVolumetricButton { IsHero = true, Height = 42, HorizontalAlignment = HorizontalAlignment.Stretch };
-            updBtn.Content = new TextBlock { Text = GbcaLoc.T("UpdateNowBtn"), FontSize = 14, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+
+            if (stormOpt != null || ghOpt != null)
+            {
+                _actionsPanel.Children.Add(new TextBlock
+                {
+                    Text = GbcaLoc.T("UpdateSourceLabel").ToUpperInvariant(),
+                    FontSize = 11,
+                    FontWeight = FontWeight.Bold,
+                    FontFamily = new FontFamily("Consolas, Cascadia Mono, monospace"),
+                    Foreground = theme.TextSecondaryBrush
+                });
+
+                var srcCard = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 8 };
+                Border? stormPill = null;
+                Border? ghPill = null;
+
+                void UpdateSourcePills()
+                {
+                    void StylePill(Border? pill, bool selected, bool available)
+                    {
+                        if (pill == null) return;
+                        pill.Opacity = available ? 1.0 : 0.45;
+                        pill.IsHitTestVisible = available;
+                        pill.Background = selected
+                            ? new SolidColorBrush(Color.FromArgb(44, accent.R, accent.G, accent.B))
+                            : new SolidColorBrush(theme.HeaderColor);
+                        pill.BorderBrush = selected ? new SolidColorBrush(accent) : theme.BorderBrush;
+                        if (pill.Child is TextBlock tb)
+                        {
+                            tb.Foreground = selected ? new SolidColorBrush(accent) : theme.TextPrimaryBrush;
+                        }
+                    }
+
+                    bool isGh = string.Equals(_selectedOption?.SourceKey, "github", StringComparison.OrdinalIgnoreCase);
+                    StylePill(ghPill, isGh && ghOpt != null, ghOpt != null);
+                    StylePill(stormPill, !isGh && stormOpt != null, stormOpt != null);
+                }
+
+                Border BuildSourcePill(string title, AuroraUpdateMirrorOption? opt)
+                {
+                    var b = new Border
+                    {
+                        Height = 36,
+                        CornerRadius = new CornerRadius(10),
+                        Padding = new Thickness(10, 6),
+                        BorderThickness = new Thickness(1),
+                        Cursor = opt != null ? new Cursor(StandardCursorType.Hand) : new Cursor(StandardCursorType.Arrow),
+                        Child = new TextBlock
+                        {
+                            Text = title,
+                            FontSize = 12.5,
+                            FontWeight = FontWeight.SemiBold,
+                            HorizontalAlignment = HorizontalAlignment.Center,
+                            VerticalAlignment = VerticalAlignment.Center
+                        }
+                    };
+                    if (opt != null)
+                    {
+                        b.PointerPressed += (_, _) =>
+                        {
+                            AuroraTactileFeedbackService.Instance.PlayClick();
+                            _selectedOption = opt;
+                            UpdateSourcePills();
+                            RefreshMetadataChips();
+                            RefreshChangelog();
+                        };
+                    }
+                    return b;
+                }
+
+                ghPill = BuildSourcePill("GitHub", ghOpt);
+                stormPill = BuildSourcePill("STORM GAMES WORLD", stormOpt);
+                srcCard.Children.Add(ghPill);
+                srcCard.Children.Add(stormPill);
+                Grid.SetColumn(stormPill, 1);
+                UpdateSourcePills();
+                _actionsPanel.Children.Add(srcCard);
+            }
+
+            var updBtn = new AuroraVolumetricButton { IsHero = true, Height = 40, HorizontalAlignment = HorizontalAlignment.Stretch };
+            var updContent = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 8,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            updContent.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.UpdateRocket, Size = 16, CustomColorOverride = Brushes.White });
+            updContent.Children.Add(new TextBlock { Text = GbcaLoc.T("UpdateNowBtn"), FontSize = 13.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White });
+            updBtn.Content = updContent;
             updBtn.Click += async (_, _) => await StartDownloadAsync(ActiveResult());
             _actionsPanel.Children.Add(updBtn);
 
@@ -592,6 +626,26 @@ public sealed class StormUpdateModal : AuroraGlassCard
         SetHeaderTint(isError ? Color.Parse("#EF4444") : accent);
 
         string curClean = GetCleanCurrentVersion();
+        if (!isError)
+        {
+            _bodyHost.Children.Add(new Border
+            {
+                HorizontalAlignment = HorizontalAlignment.Left,
+                CornerRadius = new CornerRadius(9),
+                Padding = new Thickness(10, 5),
+                Background = new SolidColorBrush(Color.FromArgb(36, accent.R, accent.G, accent.B)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(115, accent.R, accent.G, accent.B)),
+                BorderThickness = new Thickness(1),
+                Child = new TextBlock
+                {
+                    Text = $"STORM GBCA {curClean}",
+                    FontSize = 12,
+                    FontWeight = FontWeight.Bold,
+                    FontFamily = new FontFamily("Consolas, Cascadia Mono, monospace"),
+                    Foreground = new SolidColorBrush(accent)
+                }
+            });
+        }
         string msg = isError
             ? (result?.ErrorMessage ?? GbcaLoc.T("UpdateErrorDefault"))
             : string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("UpdateUpToDateMsg"), curClean, result?.SourceMirror ?? "GitHub");
@@ -605,7 +659,7 @@ public sealed class StormUpdateModal : AuroraGlassCard
             okCol = 1;
         }
         var okBtn = new AuroraVolumetricButton { IsHero = true, Height = 38, HorizontalAlignment = HorizontalAlignment.Stretch };
-        okBtn.Content = new TextBlock { Text = GbcaLoc.T("ActionClose"), FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        okBtn.Content = new TextBlock { Text = GbcaLoc.T("UpdateOkBtn"), FontSize = 13, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         okBtn.Click += (_, _) => CloseRequested?.Invoke();
         row.Children.Add(okBtn);
         Grid.SetColumn(okBtn, okCol);
@@ -618,7 +672,8 @@ public sealed class StormUpdateModal : AuroraGlassCard
         var monoFont = new FontFamily("Consolas, Cascadia Mono, monospace");
         foreach (string rawLine in markdown.Replace("\r\n", "\n").Split('\n'))
         {
-            string trimmed = rawLine.Trim();
+            string trimmed = s_htmlTagRegex.Replace(rawLine, string.Empty).Trim();
+            if (trimmed.StartsWith('>')) trimmed = trimmed[1..].Trim();
             if (string.IsNullOrEmpty(trimmed)) continue;
             if (trimmed.StartsWith("<!--", StringComparison.Ordinal) && trimmed.EndsWith("-->", StringComparison.Ordinal)) continue;
 
@@ -667,6 +722,30 @@ public sealed class StormUpdateModal : AuroraGlassCard
                 bRow.Children.Add(bTb);
                 Grid.SetColumn(bTb, 1);
                 host.Children.Add(bRow);
+                continue;
+            }
+
+            if (trimmed.StartsWith('|') && trimmed.EndsWith('|'))
+            {
+                var cells = trimmed.Trim('|').Split('|').Select(c => c.Trim()).ToList();
+                bool isAlignRow = cells.Count > 0 && cells.All(c => c.Length > 0 && c.All(ch => ch is '-' or ':' or ' '));
+                if (!isAlignRow && cells.Any(c => !string.IsNullOrEmpty(c)))
+                {
+                    host.Children.Add(new Border
+                    {
+                        CornerRadius = new CornerRadius(7),
+                        Background = new SolidColorBrush(Color.FromArgb(40, theme.HeaderColor.R, theme.HeaderColor.G, theme.HeaderColor.B)),
+                        Padding = new Thickness(8, 4),
+                        Child = new TextBlock
+                        {
+                            Text = string.Join(" | ", cells),
+                            FontSize = 11,
+                            FontFamily = monoFont,
+                            Foreground = theme.TextSecondaryBrush,
+                            TextWrapping = TextWrapping.Wrap
+                        }
+                    });
+                }
                 continue;
             }
 
@@ -763,9 +842,16 @@ public sealed class StormUpdateModal : AuroraGlassCard
                 {
                     double totMb = total / (1024.0 * 1024.0);
                     double pct = Math.Clamp((double)p.DownloadedBytes * 100.0 / total, 0.0, 100.0);
+                    _progressBar.IsIndeterminate = false;
                     _progressBar.Value = pct;
                     _progressLeftText.Text = string.Format(CultureInfo.InvariantCulture, "{0:F1} / {1:F1} MB", dlMb, totMb);
                     _progressPercentText.Text = $"{(int)pct}%";
+                }
+                else
+                {
+                    _progressBar.IsIndeterminate = true;
+                    _progressLeftText.Text = GbcaLoc.T("UpdatePreparing");
+                    _progressPercentText.Text = string.Empty;
                 }
                 _progressSpeedText.Text = p.SpeedMbPerSec > 0.05
                     ? string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("UpdateSpeedMbFmt"), p.SpeedMbPerSec)
@@ -813,9 +899,30 @@ public sealed class StormUpdateModal : AuroraGlassCard
         _iconBox.BorderBrush = new SolidColorBrush(Color.FromArgb(115, c.R, c.G, c.B));
     }
 
-    private static Border BuildMetadataChip(string label, AuroraThemeDefinition theme, bool highlighted)
+    private static Border BuildMetadataChip(AuroraIconKind iconKind, string label, AuroraThemeDefinition theme, bool highlighted)
     {
         var accent = theme.DefaultAccentColor;
+        var row = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 5,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        row.Children.Add(new AuroraVectorIcon
+        {
+            Kind = iconKind,
+            Size = 13,
+            CustomColorOverride = highlighted ? new SolidColorBrush(accent) : theme.TextSecondaryBrush,
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        row.Children.Add(new TextBlock
+        {
+            Text = label,
+            FontSize = 11,
+            FontFamily = new FontFamily("Consolas, Cascadia Mono, monospace"),
+            Foreground = highlighted ? theme.TextPrimaryBrush : theme.TextSecondaryBrush,
+            VerticalAlignment = VerticalAlignment.Center
+        });
         return new Border
         {
             Margin = new Thickness(0, 0, 8, 4),
@@ -824,13 +931,7 @@ public sealed class StormUpdateModal : AuroraGlassCard
             Background = highlighted ? new SolidColorBrush(Color.FromArgb(32, accent.R, accent.G, accent.B)) : new SolidColorBrush(theme.HeaderColor),
             BorderBrush = highlighted ? new SolidColorBrush(Color.FromArgb(105, accent.R, accent.G, accent.B)) : theme.BorderBrush,
             BorderThickness = new Thickness(1),
-            Child = new TextBlock
-            {
-                Text = label,
-                FontSize = 11,
-                FontFamily = new FontFamily("Consolas, Cascadia Mono, monospace"),
-                Foreground = highlighted ? theme.TextPrimaryBrush : theme.TextSecondaryBrush
-            }
+            Child = row
         };
     }
 

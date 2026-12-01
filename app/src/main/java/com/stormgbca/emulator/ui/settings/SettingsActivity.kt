@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
@@ -56,10 +57,12 @@ import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -96,6 +99,9 @@ import com.stormgbca.emulator.model.AppOrientation
 import com.stormgbca.emulator.model.ConsoleSystem
 import com.stormgbca.emulator.model.PhysicalAction
 import com.stormgbca.emulator.ui.common.StormBottomBackBar
+import com.stormgbca.emulator.ui.common.StormChoiceOption
+import com.stormgbca.emulator.ui.common.StormPreferenceCardRow
+import com.stormgbca.emulator.ui.common.StormSettingsChoiceDialog
 import com.stormgbca.emulator.ui.common.WatermelonCard
 import com.stormgbca.emulator.ui.common.WatermelonRowSeparator
 import com.stormgbca.emulator.ui.common.WatermelonSectionLabel
@@ -114,9 +120,15 @@ import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.StormWatermelonTheme
 import com.stormgbca.emulator.ui.theme.Theme
 import com.stormgbca.emulator.ui.theme.WatermelonMono
+import com.stormgbca.emulator.ui.theme.findComponentActivity
 import com.stormgbca.emulator.ui.theme.watermelon
+import com.stormgbca.emulator.update.DualMirrorUpdateBundle
 import com.stormgbca.emulator.update.StormUpdateDialog
+import com.stormgbca.emulator.update.StormUpdateInfoDialog
+import com.stormgbca.emulator.update.StormUpdateInfoMode
 import com.stormgbca.emulator.update.StormUpdateMirrorClient
+import com.stormgbca.emulator.update.StormUpdateProgressDialog
+import com.stormgbca.emulator.update.StormUpdateSession
 import com.stormgbca.emulator.update.UpdateCheckResult
 import com.stormgbca.emulator.update.UpdateDownloadState
 import com.stormgbca.emulator.vulkandriver.GraphicsTelemetry
@@ -249,6 +261,7 @@ class SettingsActivity : AppCompatActivity() {
         super.onResume()
         supportActionBar?.hide()
         AppThemeManager.applyImmersiveFullscreen(this)
+        StormUpdateSession.retryPendingInstallIfPermitted(this)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -302,9 +315,42 @@ private fun SettingsScreen(
     var overlayDialogSystem by remember { mutableStateOf<ConsoleSystem?>(null) }
     var shaderTabSystem by remember { mutableStateOf(ConsoleSystem.GBA) }
     var showVulkanDriverSheet by remember { mutableStateOf(false) }
-    var foundUpdate by remember { mutableStateOf<UpdateCheckResult?>(null) }
-    var downloadState by remember { mutableStateOf<UpdateDownloadState>(UpdateDownloadState.Idle) }
+    var showRendererChoice by remember { mutableStateOf(false) }
+    var showFsrQualityChoice by remember { mutableStateOf(false) }
+    var showDepth3dModeChoice by remember { mutableStateOf(false) }
+    var showDepth3dStrengthChoice by remember { mutableStateOf(false) }
+    var foundUpdate by remember { mutableStateOf<DualMirrorUpdateBundle?>(null) }
+    var activeProgressVersion by remember { mutableStateOf<String?>(null) }
+    var updateInfoDialog by remember { mutableStateOf<Pair<StormUpdateInfoMode, String?>?>(null) }
     var updateStatus by remember { mutableStateOf<String?>(null) }
+    val sessionDownloadState by StormUpdateSession.state.collectAsState()
+    val sessionBackgrounded by StormUpdateSession.isBackgrounded.collectAsState()
+    val cleanAppVer = remember { BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V") }
+    val runManualUpdateCheck: () -> Unit = {
+        updateStatus = context.getString(R.string.update_checking)
+        scope.launch {
+            when (
+                val res = StormUpdateMirrorClient.checkLatestUpdateDetailed(
+                    preferredSource = GbcaPrefs.coreConfigState.value.updateSourcePref,
+                    updateChannel = GbcaPrefs.coreConfigState.value.updateChannel,
+                )
+            ) {
+                is UpdateCheckResult.Available -> {
+                    foundUpdate = res.bundle
+                    val cleanRelVer = res.bundle.primary.version.trim().removePrefix("v").removePrefix("V")
+                    updateStatus = context.getString(R.string.update_available_fmt, cleanRelVer)
+                }
+                is UpdateCheckResult.UpToDate -> {
+                    updateStatus = context.getString(R.string.update_latest, cleanAppVer)
+                    updateInfoDialog = StormUpdateInfoMode.UP_TO_DATE to null
+                }
+                is UpdateCheckResult.Error -> {
+                    updateStatus = context.getString(R.string.update_error_title)
+                    updateInfoDialog = StormUpdateInfoMode.ERROR to res.message
+                }
+            }
+        }
+    }
 
     var gfxTelemetry by remember {
         mutableStateOf(
@@ -644,17 +690,21 @@ private fun SettingsScreen(
                 }
 
                 SettingsPage.VIDEO -> {
-                    WatermelonSectionLabel(stringResource(R.string.vid_api))
+                    val rendererOptions = listOf(
+                        StormChoiceOption(title = "OpenGL ES 3.2", enabled = true),
+                        StormChoiceOption(title = "Vulkan 1.1+", enabled = vkSupported),
+                    )
+                    val activeRendererSummary = rendererOptions[cfg.graphicsBackend.coerceIn(0, 1)].title
+
+                    WatermelonSectionLabel(stringResource(R.string.vid_renderer_section))
                     WatermelonCard {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                GridSelectChip("OpenGL ES", cfg.graphicsBackend == 0, Modifier.weight(1f)) {
-                                    GbcaPrefs.updateCoreConfig { it.copy(graphicsBackend = 0) }
-                                }
-                                GridSelectChip("Vulkan", cfg.graphicsBackend == 1, Modifier.weight(1f), enabled = vkSupported) {
-                                    GbcaPrefs.updateCoreConfig { it.copy(graphicsBackend = 1) }
-                                }
-                            }
+                            StormPreferenceCardRow(
+                                title = stringResource(R.string.vid_renderer_title),
+                                summary = activeRendererSummary,
+                                leadingIcon = Icons.Filled.Tv,
+                                onClick = { showRendererChoice = true },
+                            )
 
                             // Real Graphics API & GPU Info Card
                             val vkVer = gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.1" }
@@ -715,35 +765,13 @@ private fun SettingsScreen(
                                     stringResource(R.string.vid_driver_active_custom_fmt, name)
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(colors.greenDim)
-                                            .border(1.dp, colors.green.copy(alpha = 0.65f), RoundedCornerShape(10.dp))
-                                            .clickable { showVulkanDriverSheet = true }
-                                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = stringResource(R.string.vid_driver_mgr_btn),
-                                                color = colors.green,
-                                                fontFamily = SpaceGrotesk,
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.Bold,
-                                            )
-                                            Text(
-                                                text = activeDriverSub,
-                                                color = colors.text2,
-                                                fontFamily = WatermelonMono,
-                                                fontSize = 11.sp,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        }
-                                        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = colors.green, modifier = Modifier.size(18.dp))
-                                    }
+                                    StormPreferenceCardRow(
+                                        title = stringResource(R.string.vk_mgr_title),
+                                        summary = activeDriverSub,
+                                        accentBorder = colors.green.copy(alpha = 0.65f),
+                                        modifier = Modifier.weight(1f),
+                                        onClick = { showVulkanDriverSheet = true },
+                                    )
                                     if (cfg.customVulkanDriverPath.isNotBlank()) {
                                         Box(
                                             modifier = Modifier
@@ -920,7 +948,6 @@ private fun SettingsScreen(
                                 }
                             }
 
-                            Text(stringResource(R.string.vid_fsr_quality), color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             if (interlock.hasActiveSlangp) {
                                 InterlockInlineHint(
                                     message = stringResource(R.string.video_interlock_locked_by_slangp),
@@ -932,34 +959,21 @@ private fun SettingsScreen(
                                 InterlockInlineHint(message = stringResource(R.string.fsr_interlock_requires_fsr))
                             }
                             val fsrQualities = listOf(
-                                NativeCore.FSR_QUALITY_QUALITY to R.string.vid_fsr_q_quality,
-                                NativeCore.FSR_QUALITY_BALANCED to R.string.vid_fsr_q_balanced,
-                                NativeCore.FSR_QUALITY_PERFORMANCE to R.string.vid_fsr_q_performance,
-                                NativeCore.FSR_QUALITY_ULTRA_PERFORMANCE to R.string.vid_fsr_q_ultra,
+                                NativeCore.FSR_QUALITY_ULTRA to R.string.vid_fsr_q_quality,
+                                NativeCore.FSR_QUALITY_QUALITY to R.string.vid_fsr_q_balanced,
+                                NativeCore.FSR_QUALITY_BALANCED to R.string.vid_fsr_q_performance,
+                                NativeCore.FSR_QUALITY_PERFORMANCE to R.string.vid_fsr_q_ultra,
                             )
-                            fsrQualities.forEach { (qId, qRes) ->
-                                val selected = cfg.fsrQualityMode == qId
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .alpha(if (interlock.fsrParamsLocked) 0.48f else 1f)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(if (selected) colors.green else colors.surface2)
-                                        .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
-                                        .clickable(enabled = !interlock.fsrParamsLocked) {
-                                            GbcaPrefs.updateCoreConfig { it.copy(fsrQualityMode = qId) }
-                                        }
-                                        .padding(horizontal = 12.dp, vertical = 9.dp),
-                                ) {
-                                    Text(
-                                        text = stringResource(qRes),
-                                        color = if (selected) Color(0xFF05060A) else colors.text,
-                                        fontFamily = SpaceGrotesk,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                }
-                            }
+                            val activeFsrQualityLabel = stringResource(
+                                fsrQualities.getOrElse(cfg.fsrQualityMode.coerceIn(0, 3)) { fsrQualities.first() }.second,
+                            )
+                            StormPreferenceCardRow(
+                                title = stringResource(R.string.vid_fsr_quality),
+                                summary = activeFsrQualityLabel,
+                                leadingIcon = Icons.Filled.GridView,
+                                enabled = !interlock.fsrParamsLocked,
+                                onClick = { showFsrQualityChoice = true },
+                            )
 
                             var fsrSharpnessSlider by remember(cfg.fsrSharpness) {
                                 mutableFloatStateOf(cfg.fsrSharpness.toFloat())
@@ -1017,6 +1031,33 @@ private fun SettingsScreen(
                                 InterlockInlineHint(
                                     message = stringResource(R.string.video_interlock_frame_gen_vulkan_hz_warn),
                                     isWarning = true,
+                                )
+                            }
+                        }
+                    }
+
+                    // 3D Depth, Effects and Color section (1:1 STORM DS)
+                    val depthModeResList = listOf(
+                        R.string.vid_depth3d_mode_off,
+                        R.string.vid_depth3d_mode_gyro,
+                        R.string.vid_depth3d_mode_anaglyph,
+                        R.string.vid_depth3d_mode_sbs,
+                    )
+                    WatermelonSectionLabel(stringResource(R.string.vid_depth3d_section))
+                    WatermelonCard {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            StormPreferenceCardRow(
+                                title = stringResource(R.string.vid_depth3d_mode_title),
+                                summary = stringResource(depthModeResList[cfg.depth3dMode.coerceIn(0, 3)]),
+                                leadingIcon = Icons.Filled.GridView,
+                                onClick = { showDepth3dModeChoice = true },
+                            )
+                            if (cfg.depth3dMode != 0) {
+                                StormPreferenceCardRow(
+                                    title = stringResource(R.string.vid_depth3d_strength_title),
+                                    summary = "${cfg.depth3dStrength}%",
+                                    leadingIcon = Icons.Filled.GridView,
+                                    onClick = { showDepth3dStrengthChoice = true },
                                 )
                             }
                         }
@@ -1472,7 +1513,6 @@ private fun SettingsScreen(
                 }
 
                 SettingsPage.ABOUT -> {
-                    val cleanAppVer = BuildConfig.VERSION_NAME.trim().removePrefix("v").removePrefix("V")
                     val cleanCoreVer = runCatching { NativeCore.nativeVersion() }
                         .getOrDefault(cleanAppVer)
                         .trim()
@@ -1498,20 +1538,7 @@ private fun SettingsScreen(
                             title = stringResource(R.string.check_updates),
                             subtitle = updateStatus ?: stringResource(R.string.check_updates_summary),
                         ) {
-                            updateStatus = context.getString(R.string.update_checking)
-                            scope.launch {
-                                val res = StormUpdateMirrorClient.checkLatestUpdate(
-                                    preferredSource = cfg.updateSourcePref,
-                                    updateChannel = cfg.updateChannel,
-                                )
-                                if (res != null) {
-                                    foundUpdate = res
-                                    val cleanRelVer = res.primary.version.trim().removePrefix("v").removePrefix("V")
-                                    updateStatus = context.getString(R.string.update_available_fmt, cleanRelVer)
-                                } else {
-                                    updateStatus = context.getString(R.string.update_latest, cleanAppVer)
-                                }
-                            }
+                            runManualUpdateCheck()
                         }
                         WatermelonRowSeparator()
                         SettingsSwitchSubRow(
@@ -1657,24 +1684,127 @@ private fun SettingsScreen(
         VulkanDriverManagerSheet(onDismiss = { showVulkanDriverSheet = false })
     }
 
-    foundUpdate?.let { res ->
-        StormUpdateDialog(
-            release = res.primary,
-            stormRelease = res.stormRelease,
-            githubRelease = res.githubRelease,
-            preferredSource = cfg.updateSourcePref,
-            downloadState = downloadState,
-            onStartDownload = { selectedRel ->
-                scope.launch {
-                    StormUpdateMirrorClient.downloadApk(context, selectedRel) { downloadState = it }
+    if (showRendererChoice) {
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.vid_renderer_title),
+            icon = Icons.Filled.Tv,
+            options = listOf(
+                StormChoiceOption(title = "OpenGL ES 3.2", enabled = true),
+                StormChoiceOption(title = "Vulkan 1.1+", enabled = vkSupported),
+            ),
+            selectedIndex = cfg.graphicsBackend.coerceIn(0, 1),
+            onSelect = { idx -> GbcaPrefs.updateCoreConfig { it.copy(graphicsBackend = idx) } },
+            onDismiss = { showRendererChoice = false },
+        )
+    }
+
+    if (showFsrQualityChoice) {
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.vid_fsr_quality),
+            icon = Icons.Filled.GridView,
+            options = listOf(
+                StormChoiceOption(title = stringResource(R.string.vid_fsr_q_quality)),
+                StormChoiceOption(title = stringResource(R.string.vid_fsr_q_balanced)),
+                StormChoiceOption(title = stringResource(R.string.vid_fsr_q_performance)),
+                StormChoiceOption(title = stringResource(R.string.vid_fsr_q_ultra)),
+            ),
+            selectedIndex = cfg.fsrQualityMode.coerceIn(0, 3),
+            onSelect = { idx -> GbcaPrefs.updateCoreConfig { it.copy(fsrQualityMode = idx) } },
+            onDismiss = { showFsrQualityChoice = false },
+        )
+    }
+
+    if (showDepth3dModeChoice) {
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.vid_depth3d_mode_title),
+            icon = Icons.Filled.GridView,
+            options = listOf(
+                StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_off)),
+                StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_gyro)),
+                StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_anaglyph)),
+                StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_sbs)),
+            ),
+            selectedIndex = cfg.depth3dMode.coerceIn(0, 3),
+            onSelect = { idx -> GbcaPrefs.updateCoreConfig { it.copy(depth3dMode = idx) } },
+            onDismiss = { showDepth3dModeChoice = false },
+        )
+    }
+
+    if (showDepth3dStrengthChoice) {
+        val strengths = listOf(25, 50, 75, 100)
+        val selIdx = strengths.indexOf(cfg.depth3dStrength).let { if (it >= 0) it else 1 }
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.vid_depth3d_strength_title),
+            icon = Icons.Filled.GridView,
+            options = strengths.map { pct -> StormChoiceOption(title = "$pct%") },
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosen = strengths.getOrElse(idx) { 50 }
+                GbcaPrefs.updateCoreConfig { it.copy(depth3dStrength = chosen) }
+            },
+            onDismiss = { showDepth3dStrengthChoice = false },
+        )
+    }
+
+    val hostActivity = remember(context) { context.findComponentActivity() }
+    val showProgModal = activeProgressVersion != null &&
+        !sessionBackgrounded &&
+        sessionDownloadState !is UpdateDownloadState.Idle
+
+    if (showProgModal) {
+        StormUpdateProgressDialog(
+            version = activeProgressVersion ?: foundUpdate?.primary?.version.orEmpty(),
+            downloadState = sessionDownloadState,
+            onMoveToBackground = { StormUpdateSession.moveToBackground() },
+            onCancelDownload = {
+                StormUpdateSession.cancelDownload()
+                activeProgressVersion = null
+            },
+            onInstallApk = { apk ->
+                val act = hostActivity
+                if (act != null) {
+                    StormUpdateMirrorClient.installApkWithPermissionCheck(act, apk)
+                } else {
+                    StormUpdateMirrorClient.installApk(context, apk)
                 }
             },
-            onInstallApk = { apk -> StormUpdateMirrorClient.installApk(context, apk) },
-            onSkipVersion = {
-                GbcaPrefs.setSkippedUpdateVersion(res.primary.version)
-                foundUpdate = null
-            },
-            onDismiss = { foundUpdate = null },
+        )
+    } else {
+        foundUpdate?.let { res ->
+            StormUpdateDialog(
+                release = res.primary,
+                stormRelease = res.stormRelease,
+                githubRelease = res.githubRelease,
+                preferredSource = cfg.updateSourcePref,
+                downloadState = sessionDownloadState,
+                onStartDownload = { selectedRel ->
+                    activeProgressVersion = selectedRel.version
+                    foundUpdate = null
+                    StormUpdateSession.startDownload(context, res, selectedRel)
+                },
+                onInstallApk = { apk ->
+                    val act = hostActivity
+                    if (act != null) {
+                        StormUpdateMirrorClient.installApkWithPermissionCheck(act, apk)
+                    } else {
+                        StormUpdateMirrorClient.installApk(context, apk)
+                    }
+                },
+                onSkipVersion = {
+                    GbcaPrefs.setSkippedUpdateVersion(res.primary.version)
+                    foundUpdate = null
+                },
+                onDismiss = { foundUpdate = null },
+            )
+        }
+    }
+
+    updateInfoDialog?.let { (infoMode, infoMsg) ->
+        StormUpdateInfoDialog(
+            mode = infoMode,
+            message = infoMsg,
+            onRetry = if (infoMode == StormUpdateInfoMode.ERROR) runManualUpdateCheck else null,
+            onDismiss = { updateInfoDialog = null },
         )
     }
 }

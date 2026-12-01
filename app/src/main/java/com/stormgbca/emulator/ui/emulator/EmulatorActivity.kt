@@ -155,6 +155,16 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     @Volatile private var romSupportsTilt = false
     @Volatile private var romSupportsGyro = false
     @Volatile private var isActivityResumed = false
+    @Volatile private var activeDepth3dMode = 0
+    @Volatile private var depthUsesRotationVector = false
+    @Volatile private var hasDepthBaseline = false
+    @Volatile private var baseDepthPitch = 0f
+    @Volatile private var baseDepthRoll = 0f
+    @Volatile private var smoothDepthTiltX = 0f
+    @Volatile private var smoothDepthTiltY = 0f
+    private val depthRotMatrix = FloatArray(9)
+    private val depthRemappedMatrix = FloatArray(9)
+    private val depthOrientAngles = FloatArray(3)
 
     private val showPauseMenuState = androidx.compose.runtime.mutableStateOf(false)
     private val showSkinPickerState = androidx.compose.runtime.mutableStateOf(false)
@@ -1070,6 +1080,21 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         if (!cfg.frameGenerationEnabled) {
             runCatching { NativeCore.nativeSetFrameGenAlpha(0.0f) }
         }
+        val dMode = cfg.depth3dMode.coerceIn(0, 3)
+        val dStrength = cfg.depth3dStrength.coerceIn(25, 100) / 100f
+        runCatching { NativeCore.nativeSetDepth3d(dMode, dStrength) }
+        if (dMode != NativeCore.DEPTH_3D_GYRO_PARALLAX) {
+            smoothDepthTiltX = 0f
+            smoothDepthTiltY = 0f
+            hasDepthBaseline = false
+            runCatching { NativeCore.nativeSetDepth3dTilt(0f, 0f) }
+        }
+        if (dMode != activeDepth3dMode) {
+            activeDepth3dMode = dMode
+            if (isActivityResumed) {
+                registerMotionSensorsIfNeeded()
+            }
+        }
         updateSurfaceFrameRateHint(cfg.frameGenerationEnabled)
     }
 
@@ -1503,7 +1528,22 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private fun registerMotionSensorsIfNeeded() {
         val mgr = sensorManager ?: return
         mgr.unregisterListener(this)
-        if (romSupportsTilt) {
+        depthUsesRotationVector = false
+        hasDepthBaseline = false
+        smoothDepthTiltX = 0f
+        smoothDepthTiltY = 0f
+        val wantDepthParallax = GbcaPrefs.coreConfigState.value.depth3dMode == NativeCore.DEPTH_3D_GYRO_PARALLAX
+
+        val rotSensor = if (wantDepthParallax) {
+            mgr.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
+                ?: mgr.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+        } else null
+        if (rotSensor != null) {
+            depthUsesRotationVector = true
+            mgr.registerListener(this, rotSensor, SensorManager.SENSOR_DELAY_GAME)
+        }
+
+        if (romSupportsTilt || (wantDepthParallax && !depthUsesRotationVector)) {
             mgr.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
                 mgr.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
             }
@@ -1664,16 +1704,62 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         super.onDestroy()
     }
 
+    private fun updateDepthParallaxTilt(rawRoll: Float, rawPitch: Float) {
+        if (!hasDepthBaseline) {
+            baseDepthRoll = rawRoll
+            baseDepthPitch = rawPitch
+            hasDepthBaseline = true
+            return
+        }
+        val targetX = ((rawRoll - baseDepthRoll) / 0.42f).coerceIn(-1f, 1f)
+        val targetY = ((rawPitch - baseDepthPitch) / 0.42f).coerceIn(-1f, 1f)
+        smoothDepthTiltX += (targetX - smoothDepthTiltX) * 0.18f
+        smoothDepthTiltY += (targetY - smoothDepthTiltY) * 0.18f
+        NativeCore.nativeSetDepth3dTilt(
+            smoothDepthTiltX.coerceIn(-1f, 1f),
+            smoothDepthTiltY.coerceIn(-1f, 1f),
+        )
+    }
+
     override fun onSensorChanged(event: SensorEvent?) {
         if (event == null || nativeHandle == 0L) return
         val cfg = GbcaPrefs.coreConfigState.value
+        val wantDepthParallax = cfg.depth3dMode == NativeCore.DEPTH_3D_GYRO_PARALLAX
         when (event.sensor.type) {
-            Sensor.TYPE_ACCELEROMETER -> if (cfg.sensorTiltEnabled) {
-                val tx = (event.values[0] / 9.81f).coerceIn(-2f, 2f)
-                val ty = (event.values[1] / 9.81f).coerceIn(-2f, 2f)
-                NativeCore.nativeSetTilt(nativeHandle, tx, ty)
+            Sensor.TYPE_GAME_ROTATION_VECTOR,
+            Sensor.TYPE_ROTATION_VECTOR -> if (wantDepthParallax) {
+                SensorManager.getRotationMatrixFromVector(depthRotMatrix, event.values)
+                val dispRot = @Suppress("DEPRECATION") windowManager?.defaultDisplay?.rotation ?: Surface.ROTATION_0
+                val (axisX, axisY) = when (dispRot) {
+                    Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
+                    Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
+                    Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
+                    else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
+                }
+                SensorManager.remapCoordinateSystem(depthRotMatrix, axisX, axisY, depthRemappedMatrix)
+                SensorManager.getOrientation(depthRemappedMatrix, depthOrientAngles)
+                updateDepthParallaxTilt(depthOrientAngles[2], depthOrientAngles[1])
             }
-            Sensor.TYPE_GYROSCOPE -> if (cfg.sensorGyroEnabled) {
+            Sensor.TYPE_ACCELEROMETER -> {
+                if (romSupportsTilt && cfg.sensorTiltEnabled) {
+                    val tx = (event.values[0] / 9.81f).coerceIn(-2f, 2f)
+                    val ty = (event.values[1] / 9.81f).coerceIn(-2f, 2f)
+                    NativeCore.nativeSetTilt(nativeHandle, tx, ty)
+                }
+                if (wantDepthParallax && !depthUsesRotationVector) {
+                    val dispRot = @Suppress("DEPRECATION") windowManager?.defaultDisplay?.rotation ?: Surface.ROTATION_0
+                    val ax = event.values[0] / 9.81f
+                    val ay = event.values[1] / 9.81f
+                    val (rx, ry) = when (dispRot) {
+                        Surface.ROTATION_90 -> -ay to ax
+                        Surface.ROTATION_180 -> -ax to -ay
+                        Surface.ROTATION_270 -> ay to -ax
+                        else -> ax to ay
+                    }
+                    updateDepthParallaxTilt(rx.coerceIn(-1f, 1f), ry.coerceIn(-1f, 1f))
+                }
+            }
+            Sensor.TYPE_GYROSCOPE -> if (romSupportsGyro && cfg.sensorGyroEnabled) {
                 NativeCore.nativeSetGyro(nativeHandle, event.values[2].coerceIn(-4f, 4f))
             }
         }

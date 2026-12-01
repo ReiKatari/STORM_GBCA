@@ -3,6 +3,7 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Rendering.SceneGraph;
@@ -42,6 +43,7 @@ public sealed class SkiaLcdViewportControl : Control
     private static SKRuntimeEffect? s_rgbSubpixelEffect;
     private static SKRuntimeEffect? s_crtScanlinesEffect;
     private static SKRuntimeEffect? s_xbrzLiteEffect;
+    private static SKRuntimeEffect? s_depth3dEffect;
 
     private readonly object _stateLock = new();
     private byte[] _prevBgra = [];
@@ -56,6 +58,10 @@ public sealed class SkiaLcdViewportControl : Control
     private int _fsrSharpness = 65;
     private int _fsrQualityMode;
     private bool _frameGeneration;
+    private int _depth3dMode;
+    private int _depth3dStrength = 50;
+    private float _depthTiltX;
+    private float _depthTiltY;
     private volatile bool _pendingHistoryReset;
 
     private nint _lastGrHandle;
@@ -104,7 +110,9 @@ public sealed class SkiaLcdViewportControl : Control
         StormVideoFilter filter,
         int fsrSharpness,
         int fsrQualityMode,
-        bool frameGeneration)
+        bool frameGeneration,
+        int depth3dMode = 0,
+        int depth3dStrength = 50)
     {
         lock (_stateLock)
         {
@@ -127,8 +135,46 @@ public sealed class SkiaLcdViewportControl : Control
             _fsrSharpness = Math.Clamp(fsrSharpness, 0, 100);
             _fsrQualityMode = Math.Clamp(fsrQualityMode, 0, 3);
             _frameGeneration = frameGeneration;
+            _depth3dMode = Math.Clamp(depth3dMode, 0, 3);
+            _depth3dStrength = Math.Clamp(depth3dStrength, 25, 100);
+            if (_depth3dMode != 1)
+            {
+                _depthTiltX = 0f;
+                _depthTiltY = 0f;
+            }
         }
 
+        InvalidateVisual();
+    }
+
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        if (Bounds.Width < 2 || Bounds.Height < 2) return;
+        Point pos = e.GetPosition(this);
+        float tx = Math.Clamp((float)((pos.X / Bounds.Width - 0.5) * 2.0), -1f, 1f);
+        float ty = Math.Clamp((float)((pos.Y / Bounds.Height - 0.5) * 2.0), -1f, 1f);
+        bool invalidate = false;
+        lock (_stateLock)
+        {
+            if (_depth3dMode == 1)
+            {
+                _depthTiltX += (tx - _depthTiltX) * 0.45f;
+                _depthTiltY += (ty - _depthTiltY) * 0.45f;
+                invalidate = true;
+            }
+        }
+        if (invalidate) InvalidateVisual();
+    }
+
+    protected override void OnPointerExited(PointerEventArgs e)
+    {
+        base.OnPointerExited(e);
+        lock (_stateLock)
+        {
+            _depthTiltX = 0f;
+            _depthTiltY = 0f;
+        }
         InvalidateVisual();
     }
 
@@ -182,6 +228,10 @@ public sealed class SkiaLcdViewportControl : Control
         int fsrSharpness;
         int fsrQualityMode;
         bool frameGen;
+        int depth3dMode;
+        float depth3dStrength;
+        float depthTiltX;
+        float depthTiltY;
         SKImage? currImage = null;
         SKImage? prevImage = null;
 
@@ -203,6 +253,10 @@ public sealed class SkiaLcdViewportControl : Control
             fsrSharpness = _fsrSharpness;
             fsrQualityMode = _fsrQualityMode;
             frameGen = _frameGeneration;
+            depth3dMode = _depth3dMode;
+            depth3dStrength = Math.Clamp(_depth3dStrength / 100f, 0f, 1f);
+            depthTiltX = _depthTiltX;
+            depthTiltY = _depthTiltY;
 
             var srcInfo = new SKImageInfo(srcW, srcH, SKColorType.Bgra8888, SKAlphaType.Premul);
             currImage = SKImage.FromPixelCopy(srcInfo, _currBgra.AsSpan(0, need), srcW * 4);
@@ -235,32 +289,55 @@ public sealed class SkiaLcdViewportControl : Control
             int outW = Math.Clamp((int)Math.Round(bounds.Width * Math.Max(1f, scaleX)), srcW, 3840);
             int outH = Math.Clamp((int)Math.Round(bounds.Height * Math.Max(1f, scaleY)), srcH, 2160);
 
+            bool useDepthPass = depth3dMode != 0 && s_depth3dEffect != null && (gr != null || (long)outW * outH <= 960L * 640L);
+            using SKSurface? depthSurface = useDepthPass ? CreateOffscreenSurface(gr, outW, outH) : null;
+            if (depthSurface == null) useDepthPass = false;
+
+            SKCanvas drawCanvas = useDepthPass ? depthSurface!.Canvas : canvas;
+            SKRect drawRect = useDepthPass ? SKRect.Create(0, 0, outW, outH) : dstRect;
+            if (useDepthPass)
+            {
+                drawCanvas.Clear(SKColors.Black);
+            }
+
             // Software CPU Guard: never execute multi-pass offscreen CPU SKSurface FrameGen/FSR3/FSR1 at 1080p/1440p
             if (gr == null)
             {
                 DisposeHistoryOnRenderThread();
+                bool drawn = false;
                 if ((long)outW * outH <= 960L * 640L)
                 {
                     if (filter is StormVideoFilter.Fsr1 or StormVideoFilter.Fsr3)
                     {
-                        if (DrawRcasPass(canvas, workingImage, srcW, srcH, dstRect, fsrSharpness, fsrQualityMode))
-                        {
-                            return;
-                        }
+                        drawn = DrawRcasPass(drawCanvas, workingImage, srcW, srcH, drawRect, fsrSharpness, fsrQualityMode);
                     }
-                    else if (DrawSinglePassEffect(canvas, workingImage, srcW, srcH, dstRect, filter))
+                    else
+                    {
+                        drawn = DrawSinglePassEffect(drawCanvas, workingImage, srcW, srcH, drawRect, filter);
+                    }
+                }
+                if (!drawn)
+                {
+                    var cpuSampling = filter switch
+                    {
+                        StormVideoFilter.Nearest or StormVideoFilter.LcdGrid or StormVideoFilter.RgbSubpixel => s_nearestSampling,
+                        StormVideoFilter.Bilinear => s_linearSampling,
+                        _ => s_catmullRomSampling,
+                    };
+                    drawCanvas.DrawImage(workingImage, drawRect, cpuSampling, null);
+                }
+                if (useDepthPass)
+                {
+                    using var depthInput = depthSurface!.Snapshot();
+                    if (depthInput != null && DrawDepth3dPass(canvas, depthInput, outW, outH, dstRect, depth3dMode, depth3dStrength, depthTiltX, depthTiltY))
                     {
                         return;
                     }
+                    if (depthInput != null)
+                    {
+                        canvas.DrawImage(depthInput, dstRect, s_linearSampling, null);
+                    }
                 }
-
-                var cpuSampling = filter switch
-                {
-                    StormVideoFilter.Nearest or StormVideoFilter.LcdGrid or StormVideoFilter.RgbSubpixel => s_nearestSampling,
-                    StormVideoFilter.Bilinear => s_linearSampling,
-                    _ => s_catmullRomSampling,
-                };
-                canvas.DrawImage(workingImage, dstRect, cpuSampling, null);
                 return;
             }
 
@@ -298,33 +375,41 @@ public sealed class SkiaLcdViewportControl : Control
                 }
             }
 
+            bool gpuDrawn = false;
             if (filter == StormVideoFilter.Fsr1)
             {
-                if (RenderFsr1(canvas, gr, workingImage, srcW, srcH, outW, outH, dstRect, fsrSharpness, fsrQualityMode))
-                {
-                    return;
-                }
+                gpuDrawn = RenderFsr1(drawCanvas, gr, workingImage, srcW, srcH, outW, outH, drawRect, fsrSharpness, fsrQualityMode);
             }
             else if (filter == StormVideoFilter.Fsr3)
             {
-                if (RenderFsr3(canvas, gr, workingImage, prevImage ?? workingImage, srcW, srcH, outW, outH, dstRect, haltonIndex, fsrSharpness, fsrQualityMode))
-                {
-                    return;
-                }
+                gpuDrawn = RenderFsr3(drawCanvas, gr, workingImage, prevImage ?? workingImage, srcW, srcH, outW, outH, drawRect, haltonIndex, fsrSharpness, fsrQualityMode);
             }
             else
             {
                 DisposeHistoryOnRenderThread();
-                if (DrawSinglePassEffect(canvas, workingImage, srcW, srcH, dstRect, filter))
+                gpuDrawn = DrawSinglePassEffect(drawCanvas, workingImage, srcW, srcH, drawRect, filter);
+            }
+
+            if (!gpuDrawn)
+            {
+                var fallbackSampling = filter is StormVideoFilter.Nearest or StormVideoFilter.LcdGrid or StormVideoFilter.RgbSubpixel
+                    ? s_nearestSampling
+                    : s_catmullRomSampling;
+                drawCanvas.DrawImage(workingImage, drawRect, fallbackSampling, null);
+            }
+
+            if (useDepthPass)
+            {
+                using var depthInput = depthSurface!.Snapshot();
+                if (depthInput != null && DrawDepth3dPass(canvas, depthInput, outW, outH, dstRect, depth3dMode, depth3dStrength, depthTiltX, depthTiltY))
                 {
                     return;
                 }
+                if (depthInput != null)
+                {
+                    canvas.DrawImage(depthInput, dstRect, s_linearSampling, null);
+                }
             }
-
-            var fallbackSampling = filter is StormVideoFilter.Nearest or StormVideoFilter.LcdGrid or StormVideoFilter.RgbSubpixel
-                ? s_nearestSampling
-                : s_catmullRomSampling;
-            canvas.DrawImage(workingImage, dstRect, fallbackSampling, null);
         }
         finally
         {
@@ -517,10 +602,10 @@ public sealed class SkiaLcdViewportControl : Control
     {
         float scale = fsrQualityMode switch
         {
-            1 => 0.59f,
-            2 => 0.50f,
-            3 => 0.33f,
-            _ => 0.67f,
+            1 => 0.72f,
+            2 => 0.58f,
+            3 => 0.45f,
+            _ => 0.85f,
         };
         // Keep full output resolution when viewport is near native size; scale down smoothly at 1080p/4K
         if (outW <= srcW * 2)
@@ -577,8 +662,43 @@ public sealed class SkiaLcdViewportControl : Control
             s_rgbSubpixelEffect = CompileEffect(RgbSubpixelSksl, "RgbSubpixel");
             s_crtScanlinesEffect = CompileEffect(CrtScanlinesSksl, "CrtScanlines");
             s_xbrzLiteEffect = CompileEffect(XbrzLiteSksl, "XbrzLite");
+            s_depth3dEffect = CompileEffect(Depth3dSksl, "Depth3D");
             s_shadersInitialized = true;
         }
+    }
+
+    private static bool DrawDepth3dPass(
+        SKCanvas canvas,
+        SKImage inputImage,
+        int srcW,
+        int srcH,
+        SKRect dstRect,
+        int mode,
+        float strength,
+        float tiltX,
+        float tiltY)
+    {
+        if (s_depth3dEffect == null) return false;
+
+        using var texShader = inputImage.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, s_linearSampling);
+        using var uniforms = new SKRuntimeEffectUniforms(s_depth3dEffect)
+        {
+            ["uSrcSize"] = new SKPoint(srcW, srcH),
+            ["uDstSize"] = new SKPoint(dstRect.Width, dstRect.Height),
+            ["uMode"] = (float)mode,
+            ["uStrength"] = strength,
+            ["uTilt"] = new SKPoint(tiltX, tiltY),
+        };
+        using var children = new SKRuntimeEffectChildren(s_depth3dEffect)
+        {
+            ["uTex"] = texShader,
+        };
+        using var shader = s_depth3dEffect.ToShader(uniforms, children);
+        if (shader == null) return false;
+
+        using var paint = new SKPaint { Shader = shader };
+        canvas.DrawRect(dstRect, paint);
+        return true;
     }
 
     private static SKRuntimeEffect? CompileEffect(string sksl, string tag)
@@ -1049,6 +1169,73 @@ half4 main(float2 fragCoord) {
         : 0.0;
     float3 res = mix(c, 0.5 * (hCol + vCol), diag);
     return half4(half3(clamp(res, 0.0, 1.0)), 1.0);
+}
+";
+
+    private const string Depth3dSksl = @"
+uniform shader uTex;
+uniform float2 uSrcSize;
+uniform float2 uDstSize;
+uniform float uMode;
+uniform float uStrength;
+uniform float2 uTilt;
+
+float depthLuma(float3 c) {
+    return dot(c, float3(0.299, 0.587, 0.114));
+}
+
+float3 sampleUv(float2 uv) {
+    return float3(uTex.eval(clamp(uv, float2(0.001), float2(0.999)) * uSrcSize).rgb);
+}
+
+float estimateDepth(float2 uv) {
+    float persp = mix(-0.18, 0.32, clamp(uv.y, 0.0, 1.0));
+    float2 stepUv = float2(2.0) / max(uSrcSize, float2(1.0));
+    float lc = depthLuma(sampleUv(uv));
+    float l1 = depthLuma(sampleUv(uv + float2(stepUv.x, 0.0)));
+    float l2 = depthLuma(sampleUv(uv - float2(stepUv.x, 0.0)));
+    float l3 = depthLuma(sampleUv(uv + float2(0.0, stepUv.y)));
+    float l4 = depthLuma(sampleUv(uv - float2(0.0, stepUv.y)));
+    float lBlur = 0.25 * (l1 + l2 + l3 + l4);
+    float pop = clamp((lc - lBlur) * 1.45, -0.10, 0.16);
+    float margin = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
+    float edgeTaper = smoothstep(0.0, 0.06, margin);
+    return clamp((persp + pop) * edgeTaper, -0.25, 0.42);
+}
+
+half4 main(float2 fragCoord) {
+    float2 uv = fragCoord / max(uDstSize, float2(1.0));
+    float s = clamp(uStrength, 0.0, 1.0);
+    if (uMode < 1.5 && uMode > 0.5) {
+        float d = estimateDepth(uv);
+        float2 localShift = float2(uTilt.x, uTilt.y) * (0.005 + 0.016 * s);
+        float3 col = sampleUv(uv + localShift * d);
+        float sheen = clamp((uTilt.x * (uv.x - 0.5) - uTilt.y * (uv.y - 0.5)) * 0.10 * s, -0.05, 0.05) * max(d, 0.0);
+        float fgBoost = 1.0 + max(d, 0.0) * 0.06 * s;
+        return half4(half3(clamp(col * fgBoost + float3(sheen), 0.0, 1.0)), 1.0);
+    }
+    if (uMode < 2.5 && uMode > 1.5) {
+        float d = estimateDepth(uv);
+        float shift = (0.003 + 0.011 * s) * (d - 0.06);
+        float3 leftLin = pow(max(sampleUv(uv - float2(shift, 0.0)), float3(0.0)), float3(2.2));
+        float3 rightLin = pow(max(sampleUv(uv + float2(shift, 0.0)), float3(0.0)), float3(2.2));
+        float r = clamp(dot(leftLin, float3(0.4561, 0.50048, 0.17638)) + dot(rightLin, float3(-0.04347, -0.08794, -0.00156)), 0.0, 1.0);
+        float g = clamp(dot(leftLin, float3(-0.04008, -0.03782, -0.01576)) + dot(rightLin, float3(0.37848, 0.73364, -0.01845)), 0.0, 1.0);
+        float b = clamp(dot(leftLin, float3(-0.01522, -0.02059, -0.00547)) + dot(rightLin, float3(-0.07215, -0.11296, 1.2264)), 0.0, 1.0);
+        return half4(half3(pow(float3(r, g, b), float3(1.0 / 2.2))), 1.0);
+    }
+    if (uMode > 2.5) {
+        if (abs(uv.x - 0.5) < max(1.5 / max(uDstSize.x, 1.0), 0.0015)) {
+            return half4(0.0, 0.0, 0.0, 1.0);
+        }
+        bool rightEye = uv.x >= 0.5;
+        float2 sbsUv = float2(rightEye ? (uv.x - 0.5) * 2.0 : uv.x * 2.0, uv.y);
+        float d = estimateDepth(sbsUv);
+        float shift = (0.003 + 0.011 * s) * (d - 0.06) * (rightEye ? 1.0 : -1.0);
+        float3 sbsCol = sampleUv(float2(sbsUv.x + shift, sbsUv.y));
+        return half4(half3(sbsCol), 1.0);
+    }
+    return half4(half3(sampleUv(uv)), 1.0);
 }
 ";
 }

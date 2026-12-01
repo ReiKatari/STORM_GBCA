@@ -187,16 +187,30 @@ object GbcaPrefs {
         return if (p in 0..3) p else if (isLowEndDevice) NativeCore.OPT_LITE else NativeCore.OPT_BALANCED
     }
 
+    private fun sanitizeCoreConfig(cfg: GbcaCoreConfig): GbcaCoreConfig {
+        val allowedStrength = when {
+            cfg.depth3dStrength <= 37 -> 25
+            cfg.depth3dStrength <= 62 -> 50
+            cfg.depth3dStrength <= 87 -> 75
+            else -> 100
+        }
+        return cfg.copy(
+            fsrQualityMode = cfg.fsrQualityMode.coerceIn(0, 3),
+            depth3dMode = cfg.depth3dMode.coerceIn(0, 3),
+            depth3dStrength = allowedStrength,
+        )
+    }
+
     private fun loadCoreConfig(): GbcaCoreConfig {
         val raw = prefs.getString("core_config_json", null)
         if (!raw.isNullOrBlank()) {
-            runCatching { return json.decodeFromString<GbcaCoreConfig>(raw) }
+            runCatching { return sanitizeCoreConfig(json.decodeFromString<GbcaCoreConfig>(raw)) }
         }
         return GbcaCoreConfig()
     }
 
     fun updateCoreConfig(transform: (GbcaCoreConfig) -> GbcaCoreConfig) {
-        val next = transform(coreConfigState.value)
+        val next = sanitizeCoreConfig(transform(coreConfigState.value))
         coreConfigState.value = next
         prefs.edit().putString("core_config_json", json.encodeToString(next)).apply()
     }

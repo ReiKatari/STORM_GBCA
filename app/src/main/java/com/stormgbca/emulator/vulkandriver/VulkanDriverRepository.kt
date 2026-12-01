@@ -23,9 +23,9 @@ import java.util.concurrent.TimeUnit
 
 object VulkanDriverRepository {
     private const val CACHE_TTL_MS = 30L * 60L * 1000L
-    private const val RELEASES_PER_PAGE = 10
+    private const val RELEASES_PER_PAGE = 12
     private const val MAX_CONCURRENT_REQUESTS = 4
-    const val USER_AGENT = "STORM-GBCA/1.9.1 (Android)"
+    const val USER_AGENT = "STORM-GBCA/1.9.8 (Android)"
 
     val STORM_DRIVER_MIRRORS: List<String> = listOf(
         "https://stormgamesworld.ru/uploads/programs/STORM_DRIVER/STORM_DRIVER_12.0.0.zip",
@@ -50,6 +50,14 @@ object VulkanDriverRepository {
             category = DriverRepoCategory.TURNIP,
             useTagName = true,
             sortByPublishTime = true,
+        ),
+        VulkanDriverRepoSpec(
+            id = "balemuni",
+            displayName = "Balemuni Turnip (Apex)",
+            repoPath = "Balemuni/Balemunis-Aurora",
+            category = DriverRepoCategory.TURNIP,
+            useTagName = false,
+            sortByPublishTime = false,
         ),
         VulkanDriverRepoSpec(
             id = "mrpurple",
@@ -79,9 +87,33 @@ object VulkanDriverRepository {
             id = "crueter_8elite",
             displayName = "GameHub Adreno 8xx",
             repoPath = "crueter/GameHub-8Elite-Drivers",
-            category = DriverRepoCategory.ADRENO,
+            category = DriverRepoCategory.QUALCOMM_8XX,
             useTagName = false,
             sortByPublishTime = false,
+        ),
+        VulkanDriverRepoSpec(
+            id = "amaral",
+            displayName = "Amaral Adreno Tools",
+            repoPath = "rickamaral94/Amaral-Adreno-Tools",
+            category = DriverRepoCategory.TURNIP,
+            useTagName = true,
+            sortByPublishTime = true,
+        ),
+        VulkanDriverRepoSpec(
+            id = "winnative",
+            displayName = "WinNative Drivers",
+            repoPath = "WinNative-Emu/Drivers",
+            category = DriverRepoCategory.TURNIP,
+            useTagName = true,
+            sortByPublishTime = true,
+        ),
+        VulkanDriverRepoSpec(
+            id = "ak_turnip",
+            displayName = "AK-Turnip (Mesa Unified)",
+            repoPath = "aydar-kamaltdinov/mesa-unified",
+            category = DriverRepoCategory.TURNIP,
+            useTagName = true,
+            sortByPublishTime = true,
         ),
         VulkanDriverRepoSpec(
             id = "stevenmx_ci",
@@ -100,10 +132,18 @@ object VulkanDriverRepository {
             sortByPublishTime = true,
         ),
         VulkanDriverRepoSpec(
+            id = "vauzi_710",
+            displayName = "Vauzi-17 Adreno 710 / 720 / 722 Turnip",
+            repoPath = "Vauzi-17/710",
+            category = DriverRepoCategory.ADRENO_710,
+            useTagName = true,
+            sortByPublishTime = true,
+        ),
+        VulkanDriverRepoSpec(
             id = "stevenmx_tools",
             displayName = "StevenMXZ Adreno Tools",
             repoPath = "StevenMXZ/Adreno-Tools-Drivers",
-            category = DriverRepoCategory.ADRENO,
+            category = DriverRepoCategory.TURNIP,
             useTagName = true,
             sortByPublishTime = true,
         ),
@@ -111,7 +151,7 @@ object VulkanDriverRepository {
             id = "malisx2",
             displayName = "malisx2 (Arm Mali PanVK)",
             repoPath = "bmdhacks/malisx2",
-            category = DriverRepoCategory.MALI,
+            category = DriverRepoCategory.ALL,
             useTagName = true,
             sortByPublishTime = true,
         ),
@@ -182,6 +222,15 @@ object VulkanDriverRepository {
 
     private fun hasMaliKbaseKernel(): Boolean =
         File("/dev/mali0").exists() || File("/sys/class/misc/mali0").exists()
+
+    private fun detectPanfrostKernel(): Boolean = runCatching {
+        val dri = File("/sys/class/drm")
+        if (!dri.isDirectory) return@runCatching false
+        dri.listFiles().orEmpty().any { card ->
+            val drv = File(card, "device/driver").canonicalPath.lowercase(Locale.ROOT)
+            drv.contains("panfrost") || drv.contains("panthor")
+        }
+    }.getOrDefault(false)
 
     private fun is64BitArmProcess(): Boolean {
         val is64 = runCatching { Process.is64Bit() }.getOrDefault(false)
@@ -400,6 +449,16 @@ object VulkanDriverRepository {
             else -> "${vendorFamily.displayName} (${soc.ifBlank { hardware }})"
         }
 
+        val hasPanfrost = detectPanfrostKernel()
+        val recommendedTitle = getRecommendedDriverDisplayTitle(adrenoSub, malisx2Supported)
+        val drvInfo = buildString {
+            if (telemetry.vulkanDeviceApi.isNotBlank()) append("Device API ").append(telemetry.vulkanDeviceApi)
+            if (telemetry.vulkanInstanceApi.isNotBlank()) {
+                if (isNotEmpty()) append(" | ")
+                append("Instance API ").append(telemetry.vulkanInstanceApi)
+            }
+        }
+
         return GpuDeviceProfile(
             telemetry = telemetry,
             gpuDescription = desc,
@@ -408,9 +467,32 @@ object VulkanDriverRepository {
             maliArchFamily = maliArch,
             isAdrenoTurnipCapable = turnipCapable,
             isMalisx2Supported = malisx2Supported,
+            hasPanfrostKernel = hasPanfrost,
+            driverInfo = drvInfo,
+            recommendedDriverTitle = recommendedTitle,
             supportsCustomDrivers = supportsCustom,
             blockReason = blockReason,
         )
+    }
+
+    fun getRecommendedDriverDisplayTitle(
+        subFamily: AdrenoSubFamily,
+        malisx2Supported: Boolean = false,
+    ): String? {
+        if (subFamily == AdrenoSubFamily.NON_ADRENO && malisx2Supported) {
+            return "malisx2 (Arm Mali PanVK)"
+        }
+        return when (subFamily) {
+            AdrenoSubFamily.ADRENO_840_PLUS -> "STORM DRIVER 12.0.0 / GameHub 8xx"
+            AdrenoSubFamily.ADRENO_8XX_ELITE -> "STORM DRIVER 12.0.0 / GameHub 8xx"
+            AdrenoSubFamily.ADRENO_710_720 -> "STORM DRIVER 12.0.0 / Vauzi-17 Turnip"
+            AdrenoSubFamily.ADRENO_7XX_MODERN,
+            AdrenoSubFamily.ADRENO_6XX,
+            -> "STORM DRIVER 12.0.0 / KIMCHI Turnip"
+            AdrenoSubFamily.ADRENO_LEGACY_OR_UNKNOWN,
+            AdrenoSubFamily.NON_ADRENO,
+            -> null
+        }
     }
 
     fun getRecommendedRepoIds(profile: GpuDeviceProfile): List<String> {
@@ -418,10 +500,10 @@ object VulkanDriverRepository {
             return listOf("malisx2")
         }
         return when (profile.adrenoSubFamily) {
-            AdrenoSubFamily.ADRENO_840_PLUS -> listOf("storm_driver", "crueter_8elite")
-            AdrenoSubFamily.ADRENO_8XX_ELITE -> listOf("storm_driver", "crueter_8elite", "kimchi")
-            AdrenoSubFamily.ADRENO_710_720 -> listOf("storm_driver", "kimchi", "mrpurple")
-            AdrenoSubFamily.ADRENO_7XX_MODERN -> listOf("storm_driver", "kimchi", "mrpurple", "weabchan", "whitebelyash")
+            AdrenoSubFamily.ADRENO_840_PLUS -> listOf("storm_driver", "crueter_8elite", "balemuni")
+            AdrenoSubFamily.ADRENO_8XX_ELITE -> listOf("storm_driver", "crueter_8elite", "balemuni", "kimchi")
+            AdrenoSubFamily.ADRENO_710_720 -> listOf("storm_driver", "vauzi_710", "kimchi", "mrpurple")
+            AdrenoSubFamily.ADRENO_7XX_MODERN -> listOf("storm_driver", "kimchi", "mrpurple", "ak_turnip", "weabchan", "whitebelyash")
             AdrenoSubFamily.ADRENO_6XX -> listOf("storm_driver", "kimchi", "mrpurple", "stevenmx_tools", "weabchan")
             AdrenoSubFamily.ADRENO_LEGACY_OR_UNKNOWN, AdrenoSubFamily.NON_ADRENO -> emptyList()
         }
@@ -437,11 +519,11 @@ object VulkanDriverRepository {
             -> false
             AdrenoSubFamily.ADRENO_840_PLUS,
             AdrenoSubFamily.ADRENO_8XX_ELITE,
-            -> true
-            AdrenoSubFamily.ADRENO_710_720,
+            -> repoId != "vauzi_710"
+            AdrenoSubFamily.ADRENO_710_720 -> repoId != "crueter_8elite"
             AdrenoSubFamily.ADRENO_7XX_MODERN,
             AdrenoSubFamily.ADRENO_6XX,
-            -> repoId != "crueter_8elite"
+            -> repoId != "crueter_8elite" && repoId != "vauzi_710"
         }
     }
 

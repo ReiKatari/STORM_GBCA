@@ -19,9 +19,13 @@ inline uint64_t pp_get_frame_seq() {
 struct PostProcessParams {
     int   fsr_mode = 0;           // 0=off, 1=FSR1, 2=FSR3
     float rcas_sharpness = 0.50f; // 0.0..1.0
-    int   fsr_quality = 0;        // 0=Quality, 1=Balanced, 2=Performance, 3=Ultra Performance
+    int   fsr_quality = 0;        // 0=Ultra Quality 3.0x, 1=Quality 2.5x, 2=Balanced 2.0x, 3=Performance 1.5x
     bool  frame_gen_enabled = false;
     float frame_gen_alpha = 0.0f; // 0.0=real frame, 0.5=midpoint interpolated frame
+    int   depth_3d_mode = 0;      // 0=off, 1=gyro parallax, 2=anaglyph, 3=sbs xr
+    float depth_3d_strength = 0.50f; // 0.25..1.0
+    float depth_tilt_x = 0.0f;    // -1.0..1.0
+    float depth_tilt_y = 0.0f;    // -1.0..1.0
 };
 
 struct PostProcessState {
@@ -30,6 +34,10 @@ struct PostProcessState {
     std::atomic<int>   fsr_quality{0};
     std::atomic<bool>  frame_gen_enabled{false};
     std::atomic<float> frame_gen_alpha{0.0f};
+    std::atomic<int>   depth_3d_mode{0};
+    std::atomic<float> depth_3d_strength{0.50f};
+    std::atomic<float> depth_tilt_x{0.0f};
+    std::atomic<float> depth_tilt_y{0.0f};
 };
 
 inline PostProcessState& post_process_state() {
@@ -45,6 +53,10 @@ inline PostProcessParams get_post_process_params() {
     p.fsr_quality = std::clamp(s.fsr_quality.load(std::memory_order_relaxed), 0, 3);
     p.frame_gen_enabled = s.frame_gen_enabled.load(std::memory_order_relaxed);
     p.frame_gen_alpha = std::clamp(s.frame_gen_alpha.load(std::memory_order_relaxed), 0.0f, 1.0f);
+    p.depth_3d_mode = std::clamp(s.depth_3d_mode.load(std::memory_order_relaxed), 0, 3);
+    p.depth_3d_strength = std::clamp(s.depth_3d_strength.load(std::memory_order_relaxed), 0.0f, 1.0f);
+    p.depth_tilt_x = std::clamp(s.depth_tilt_x.load(std::memory_order_relaxed), -1.0f, 1.0f);
+    p.depth_tilt_y = std::clamp(s.depth_tilt_y.load(std::memory_order_relaxed), -1.0f, 1.0f);
     return p;
 }
 
@@ -58,20 +70,20 @@ inline bool pp_get_frame_gen() {
 
 inline float fsr_quality_scale(int quality) {
     switch (quality) {
-        case 0: return 0.67f; // Quality: 67% - 1.5x
-        case 1: return 0.59f; // Balanced: 59% - 1.7x
-        case 2: return 0.50f; // Performance: 50% - 2.0x
-        case 3: return 0.33f; // Ultra Performance: 33% - 3.0x
-        default: return 0.67f;
+        case 0: return 0.85f; // Ultra Quality (3.0x)
+        case 1: return 0.72f; // Quality (2.5x)
+        case 2: return 0.58f; // Balanced (2.0x)
+        case 3: return 0.45f; // Performance (1.5x)
+        default: return 0.85f;
     }
 }
 
 inline float fsr_quality_sharpness_bias(int quality) {
     switch (quality) {
         case 0: return 0.00f;
-        case 1: return 0.08f;
-        case 2: return 0.16f;
-        case 3: return 0.24f;
+        case 1: return 0.06f;
+        case 2: return 0.12f;
+        case 3: return 0.20f;
         default: return 0.00f;
     }
 }
