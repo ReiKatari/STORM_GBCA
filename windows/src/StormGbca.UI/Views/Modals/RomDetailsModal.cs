@@ -77,8 +77,8 @@ public class RomDetailsModal : AuroraGlassCard
         _tabBar = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
         AddTabHeader(0, AuroraIconKind.InfoCrystal, GbcaLoc.T("RomDetailsTabInfo"));
         AddTabHeader(1, AuroraIconKind.CheatMatrix, GbcaLoc.T("InspectorBtnCheats"));
-        AddTabHeader(2, AuroraIconKind.SaveSlotRibbon, GbcaLoc.T("RomDetailsTabSaves"));
-        AddTabHeader(3, AuroraIconKind.TrophyCrown, GbcaLoc.T("RomDetailsTabAchievements"));
+        AddTabHeader(2, AuroraIconKind.TrophyCrown, GbcaLoc.T("RomDetailsTabAchievements"));
+        AddTabHeader(3, AuroraIconKind.SaveSlotRibbon, GbcaLoc.T("RomDetailsTabSaves"));
         mainGrid.Children.Add(_tabBar);
         Grid.SetRow(_tabBar, 1);
 
@@ -94,8 +94,8 @@ public class RomDetailsModal : AuroraGlassCard
             {
                 _tabLabels[0].Text = GbcaLoc.T("RomDetailsTabInfo");
                 _tabLabels[1].Text = GbcaLoc.T("InspectorBtnCheats");
-                _tabLabels[2].Text = GbcaLoc.T("RomDetailsTabSaves");
-                _tabLabels[3].Text = GbcaLoc.T("RomDetailsTabAchievements");
+                _tabLabels[2].Text = GbcaLoc.T("RomDetailsTabAchievements");
+                _tabLabels[3].Text = GbcaLoc.T("RomDetailsTabSaves");
             }
             LoadTab(_selectedTab);
         });
@@ -158,8 +158,8 @@ public class RomDetailsModal : AuroraGlassCard
         {
             case 0: BuildInfoTab(stack); break;
             case 1: BuildCheatsTab(stack); break;
-            case 2: BuildSavesTab(stack); break;
-            case 3: BuildAchievementsTab(stack); break;
+            case 2: BuildAchievementsTab(stack); break;
+            case 3: BuildSavesTab(stack); break;
         }
         scroll.Content = stack;
         _tabContent.Content = scroll;
@@ -420,7 +420,7 @@ public class RomDetailsModal : AuroraGlassCard
                 if (fetched != null)
                 {
                     _raModalSession = fetched;
-                    LoadTab(3);
+                    LoadTab(2);
                 }
                 else
                 {
@@ -467,6 +467,31 @@ public class RomDetailsModal : AuroraGlassCard
             Foreground = StormThemeBrushes.Accent,
             TextWrapping = TextWrapping.Wrap
         });
+
+        int softUnlocked = session.Achievements.Count(a => a.Unlocked || a.UnlockedHardcore);
+        int softPoints = session.Achievements.Where(a => a.Unlocked || a.UnlockedHardcore).Sum(a => a.Points);
+        int hardUnlocked = session.Achievements.Count(a => a.UnlockedHardcore);
+        int hardPoints2x = session.Achievements.Where(a => a.UnlockedHardcore).Sum(a => a.Points) * 2;
+        int totalPoints2x = session.TotalPoints * 2;
+
+        var metricsGrid = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("*,*"),
+            ColumnSpacing = 10,
+            Margin = new Thickness(0, 2, 0, 2)
+        };
+        metricsGrid.Children.Add(CreateDualMetricCard(
+            GbcaLoc.T("RaMetricSoftcore"),
+            $"{softUnlocked}/{session.TotalCount} | {softPoints}/{session.TotalPoints} {GbcaLoc.T("UnitPts")}",
+            Color.Parse("#38BDF8")));
+        var hardCard = CreateDualMetricCard(
+            GbcaLoc.T("RaMetricHardcore2x"),
+            $"{hardUnlocked}/{session.TotalCount} | {hardPoints2x}/{totalPoints2x} {GbcaLoc.T("UnitPts")}",
+            Color.Parse("#FBBF24"));
+        Grid.SetColumn(hardCard, 1);
+        metricsGrid.Children.Add(hardCard);
+        stack.Children.Add(metricsGrid);
+
         stack.Children.Add(new ProgressBar
         {
             Minimum = 0,
@@ -568,7 +593,7 @@ public class RomDetailsModal : AuroraGlassCard
                 {
                     try { File.Delete(slotPath); } catch { }
                     try { if (File.Exists(thumbPath)) File.Delete(thumbPath); } catch { }
-                    LoadTab(2);
+                    LoadTab(3);
                 };
                 g.Children.Add(delBtn);
                 Grid.SetColumn(delBtn, 3);
@@ -576,6 +601,35 @@ public class RomDetailsModal : AuroraGlassCard
             row.Child = g;
             stack.Children.Add(row);
         }
+    }
+
+    private static Border CreateDualMetricCard(string label, string value, Color accent)
+    {
+        var sp = new StackPanel { Spacing = 2 };
+        sp.Children.Add(new TextBlock
+        {
+            Text = label,
+            FontSize = 10,
+            FontWeight = FontWeight.Bold,
+            Foreground = new SolidColorBrush(accent)
+        });
+        sp.Children.Add(new TextBlock
+        {
+            Text = value,
+            FontSize = 11.5,
+            FontWeight = FontWeight.Bold,
+            Foreground = StormThemeBrushes.PrimaryText,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        });
+        return new Border
+        {
+            Padding = new Thickness(10, 7),
+            CornerRadius = new CornerRadius(8),
+            Background = StormThemeBrushes.BadgeFill(accent),
+            BorderBrush = StormThemeBrushes.BadgeBorder(accent),
+            BorderThickness = new Thickness(1),
+            Child = sp
+        };
     }
 
     private static Grid CreateMetaRow(string label, string val)

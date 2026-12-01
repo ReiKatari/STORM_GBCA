@@ -28,11 +28,11 @@ public class BentoHardwareCard : AuroraGlassCard
 
     public BentoHardwareCard()
     {
-        MinHeight = 168;
+        Height = 175;
         Margin = new Thickness(0, 0, 0, 8);
         SpotlightEnabled = true;
 
-        var stack = new StackPanel { Margin = new Thickness(14), Spacing = 7 };
+        var stack = new StackPanel { Margin = new Thickness(14), Spacing = 8 };
 
         var headerRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         headerRow.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.ShaderPrism, Size = 18, VerticalAlignment = VerticalAlignment.Center });

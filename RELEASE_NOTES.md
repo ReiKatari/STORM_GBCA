@@ -1,3 +1,79 @@
+# STORM GBCA 2.1.0
+
+## Русский
+- **1:1 редизайн главного экрана, панели настроек и диалогов под эталон STORM DS (Android):** изменён порядок кнопок верхней панели (`Мультиплеер -> STORM GAMES WORLD`), `StormBottomBackBar` очищен от лишнего разделителя (`showDivider = false`), настройки переведены на единые карточки `StormDsPreferenceCard`, переключатели `StormDsSwitch` / `SwitchCompat` и диалоги `StormDsDialogScaffold`, добавлены живой поиск по настройкам и обновлённый раздел «О приложении и авторы».
+- **RetroAchievements 1:1 STORM DS (Android и Windows):** добавлены двойные карточки прогресса `Обычный (Softcore)` и `Хардкор (2x очки)`, обновлённая карточка профиля и детализации достижения (`RetroAchievementsProfileCard`, `WatermelonAchievementCard`, `AchievementDetailOverlay`), диалоги входа и диагностики подключения.
+- **Мультиплеер 1:1 и единая сетка сохранений 4:3:** добавлен оверлей `MultiplayerHubOverlay` на Android, раздел `NetplayView` и четвёртая пилюля состояния связи в заголовке окна `CustomTitleBar` на Windows, единый порядок вкладок `Achievements -> Netplay -> Catalog -> SkinsAndOverlays -> Settings`, сетка выбора 11 языков `4x11`, сетка сохранений `4:3`, а также обновлённый экран деталей ROM (`RomDetails`: центрированная обложка, фильтры категорий конфигурации и читы в фирменной палитре Pink-Magenta).
+- **Синхронизация 11-язычной локализации:** добавлены все недостающие строки на Android (`values*` для 11 локалей) и Windows (`GbcaLoc.cs`) с полным паритетом ключей во всех 11 языках.
+
+## English
+- **1:1 STORM DS Redesign of TopBar, Settings & Dialogs (Android):** aligned TopBar icon order (`Multiplayer -> STORM GAMES WORLD`) without `SystemUpdate` clutter, defaulted `StormBottomBackBar` to `showDivider = false`, unified Settings with `StormDsPreferenceCard`, `StormDsSwitch` / `SwitchCompat`, `StormDsDialogScaffold`, live settings search, and refreshed About & Credits.
+- **RetroAchievements 1:1 STORM DS Parity (Android & Windows):** added dual `Softcore` and `Hardcore (2x pts)` metric cards, `RetroAchievementsProfileCard`, `WatermelonAchievementCard`, `AchievementDetailOverlay`, and streamlined login & connection diagnostics dialogs.
+- **Multiplayer 1:1, 4:3 SaveStates & Windows Parity:** introduced `MultiplayerHubOverlay` on Android, `NetplayView` plus the 4th link-status pill in `CustomTitleBar` on Windows, canonical DS navigation tab order (`Achievements -> Netplay -> Catalog -> SkinsAndOverlays -> Settings`), `4x11` language picker grid, `4:3` save state grid, and refreshed `RomDetails` (centered hero box art, config category filter chips, Pink-Magenta cheats).
+- **11-Language Localization Sync:** added all new Android (`values*`) and Windows (`GbcaLoc.cs`) keys across all 11 languages (`en`, `ru`, `de`, `fr`, `es`, `it`, `pt-BR`, `ja`, `zh-Hans`, `ko`, `hi`) with 100% key parity.
+
+## Deutsch
+- **1:1 STORM DS Redesign für TopBar, Einstellungen & Dialoge (Android):** TopBar-Reihenfolge (`Multiplayer -> STORM GAMES WORLD`) ohne `SystemUpdate`-Ballast, `StormBottomBackBar` mit `showDivider = false`, `StormDsPreferenceCard`, `StormDsSwitch` / `SwitchCompat`, `StormDsDialogScaffold`, Live-Suche und überarbeitete Über- & Credits-Ansicht.
+- **RetroAchievements 1:1 STORM DS (Android & Windows):** Dual-Metrikkarten für `Softcore` und `Hardcore (2x Pkt.)`, `RetroAchievementsProfileCard`, `WatermelonAchievementCard`, `AchievementDetailOverlay` sowie Login- und Verbindungsdiagnose-Dialoge.
+- **Multiplayer 1:1, 4:3 SaveStates & Windows-Parität:** `MultiplayerHubOverlay` auf Android, `NetplayView` + 4. Link-Status-Pill in `CustomTitleBar` auf Windows, DS-Tab-Reihenfolge (`Achievements -> Netplay -> Catalog -> SkinsAndOverlays -> Settings`), `4x11`-Sprachgitter, `4:3`-Spielstände und aktualisiertes `RomDetails` mit Kategoriefiltern und Pink-Magenta-Cheats.
+- **11-Sprachen-Synchronisierung:** vollständige Parität aller neuen Schlüssel in Android (`values*`) und Windows (`GbcaLoc.cs`) für alle 11 Sprachen.
+
+## Español
+- **Rediseño 1:1 STORM DS de barra superior, ajustes y diálogos (Android):** orden `Multijugador -> STORM GAMES WORLD`, `StormBottomBackBar` con `showDivider = false`, tarjetas `StormDsPreferenceCard`, interruptores `StormDsSwitch` / `SwitchCompat`, `StormDsDialogScaffold`, búsqueda en ajustes y sección Acerca de renovada.
+- **RetroAchievements 1:1 STORM DS (Android y Windows):** tarjetas duales `Softcore` y `Hardcore (2x pts)`, `RetroAchievementsProfileCard`, `WatermelonAchievementCard`, `AchievementDetailOverlay` y diálogos de inicio de sesión y diagnóstico.
+- **Multijugador 1:1, estados 4:3 y paridad en Windows:** `MultiplayerHubOverlay` en Android, `NetplayView` y cuarta píldora de enlace en `CustomTitleBar` en Windows, orden de pestañas `Achievements -> Netplay -> Catalog -> SkinsAndOverlays -> Settings`, cuadrícula de idiomas `4x11`, estados `4:3` y `RomDetails` renovado con filtros y trucos Pink-Magenta.
+- **Sincronización de 11 idiomas:** paridad total de claves nuevas en Android (`values*`) y Windows (`GbcaLoc.cs`) en los 11 idiomas.
+
+## Français
+- **Refonte 1:1 STORM DS de la barre supérieure, des paramètres et des dialogues (Android) :** ordre `Multijoueur -> STORM GAMES WORLD`, `StormBottomBackBar` avec `showDivider = false`, `StormDsPreferenceCard`, `StormDsSwitch` / `SwitchCompat`, `StormDsDialogScaffold`, recherche en direct dans les paramètres et section À propos / Crédits.
+- **RetroAchievements 1:1 STORM DS (Android et Windows) :** doubles cartes `Softcore` et `Hardcore (2x pts)`, `RetroAchievementsProfileCard`, `WatermelonAchievementCard`, `AchievementDetailOverlay` et dialogues de connexion et diagnostic.
+- **Multijoueur 1:1, sauvegardes d'état 4:3 et parité Windows :** `MultiplayerHubOverlay` sur Android, `NetplayView` et 4e pilule d'état dans `CustomTitleBar` sur Windows, ordre d'onglets `Achievements -> Netplay -> Catalog -> SkinsAndOverlays -> Settings`, grille de langues `4x11`, grille d'états `4:3` et `RomDetails` repensé.
+- **Synchronisation des 11 langues :** parité complète de toutes les nouvelles clés sur Android (`values*`) et Windows (`GbcaLoc.cs`).
+
+## Bahasa Indonesia
+- **Desain Ulang 1:1 STORM DS untuk TopBar, Pengaturan & Dialog (Android):** urutan `Multiplayer -> STORM GAMES WORLD`, `StormBottomBackBar` default `showDivider = false`, `StormDsPreferenceCard`, `StormDsSwitch` / `SwitchCompat`, `StormDsDialogScaffold`, pencarian pengaturan, serta Tentang & Kredit yang diperbarui.
+- **RetroAchievements 1:1 STORM DS (Android & Windows):** kartu metrik ganda `Softcore` dan `Hardcore (2x pts)`, `RetroAchievementsProfileCard`, `WatermelonAchievementCard`, `AchievementDetailOverlay`, serta dialog login dan diagnostik koneksi.
+- **Multiplayer 1:1, SaveState 4:3 & Paritas Windows:** `MultiplayerHubOverlay` di Android, `NetplayView` + pil status ke-4 di `CustomTitleBar` Windows, urutan tab DS (`Achievements -> Netplay -> Catalog -> SkinsAndOverlays -> Settings`), grid bahasa `4x11`, grid save `4:3`, dan `RomDetails` baru.
+- **Sinkronisasi 11 Bahasa:** paritas penuh untuk seluruh kunci baru di Android (`values*`) dan Windows (`GbcaLoc.cs`) pada 11 bahasa.
+
+## Italiano
+- **Redesign 1:1 STORM DS di TopBar, Impostazioni e Dialoghi (Android):** ordine `Multiplayer -> STORM GAMES WORLD`, `StormBottomBackBar` con `showDivider = false`, `StormDsPreferenceCard`, `StormDsSwitch` / `SwitchCompat`, `StormDsDialogScaffold`, ricerca impostazioni e sezione Informazioni / Crediti rinnovata.
+- **RetroAchievements 1:1 STORM DS (Android e Windows):** doppie schede `Softcore` e `Hardcore (2x pt)`, `RetroAchievementsProfileCard`, `WatermelonAchievementCard`, `AchievementDetailOverlay` e dialoghi di accesso e diagnostica.
+- **Multiplayer 1:1, SaveState 4:3 e parità Windows:** `MultiplayerHubOverlay` su Android, `NetplayView` e 4a pillola di collegamento in `CustomTitleBar` su Windows, ordine schede `Achievements -> Netplay -> Catalog -> SkinsAndOverlays -> Settings`, griglia lingue `4x11`, griglia salvataggi `4:3` e `RomDetails` rinnovato.
+- **Sincronizzazione 11 lingue:** parità completa delle nuove chiavi su Android (`values*`) e Windows (`GbcaLoc.cs`) in tutte le 11 lingue.
+
+## 日本語
+- **STORM DS 1:1 リデザイン (Android TopBar・設定・ダイアログ):** 上部バーのアイコン順を `マルチプレイ -> STORM GAMES WORLD` に統一し、`StormBottomBackBar` は `showDivider = false` を既定化、`StormDsPreferenceCard`・`StormDsSwitch` / `SwitchCompat`・`StormDsDialogScaffold`・設定検索・クレジット画面を刷新しました。
+- **RetroAchievements 1:1 STORM DS 対応 (Android・Windows):** `ソフトコア` と `ハードコア (2倍ポイント)` のデュアルカード、`RetroAchievementsProfileCard`、`WatermelonAchievementCard`、`AchievementDetailOverlay`、ログイン・接続診断ダイアログを実装しました。
+- **マルチプレイ 1:1・4:3 ステート・Windows パリティ:** Android の `MultiplayerHubOverlay`、Windows の `NetplayView` と `CustomTitleBar` 第4通信ステータスバッジ、DS タブ順 (`Achievements -> Netplay -> Catalog -> SkinsAndOverlays -> Settings`)、`4x11` 言語グリッド、`4:3` ステート一覧、刷新された `RomDetails` を追加しました。
+- **11言語ローカライズ同期:** Android (`values*`) と Windows (`GbcaLoc.cs`) の全11言語で不足キーを 100% 補完しました。
+
+## Português
+- **Redesign 1:1 STORM DS de TopBar, Configurações e Diálogos (Android):** ordem `Multiplayer -> STORM GAMES WORLD`, `StormBottomBackBar` com `showDivider = false`, `StormDsPreferenceCard`, `StormDsSwitch` / `SwitchCompat`, `StormDsDialogScaffold`, busca nas configurações e tela Sobre / Créditos renovada.
+- **RetroAchievements 1:1 STORM DS (Android e Windows):** cartões duplos `Softcore` e `Hardcore (2x pts)`, `RetroAchievementsProfileCard`, `WatermelonAchievementCard`, `AchievementDetailOverlay` e diálogos de login e diagnóstico.
+- **Multiplayer 1:1, SaveStates 4:3 e paridade Windows:** `MultiplayerHubOverlay` no Android, `NetplayView` e 4a pílula de conexão na `CustomTitleBar` no Windows, ordem de abas `Achievements -> Netplay -> Catalog -> SkinsAndOverlays -> Settings`, grade de idiomas `4x11`, grade `4:3` de saves e `RomDetails` atualizado.
+- **Sincronização em 11 idiomas:** paridade total de todas as novas chaves no Android (`values*`) e Windows (`GbcaLoc.cs`).
+
+## 简体中文
+- **1:1 对齐 STORM DS 的顶栏、设置与弹窗重设计（Android）：** 将顶栏调整为 `联机 -> STORM GAMES WORLD`，`StormBottomBackBar` 默认 `showDivider = false`，统一采用 `StormDsPreferenceCard`、`StormDsSwitch` / `SwitchCompat`、`StormDsDialogScaffold`，并完善设置搜索与关于/致谢页面。
+- **RetroAchievements 1:1 STORM DS 对齐（Android 与 Windows）：** 新增 `软核 (Softcore)` 与 `硬核 (2倍积分)` 双指标卡片、`RetroAchievementsProfileCard`、`WatermelonAchievementCard`、`AchievementDetailOverlay` 以及登录和连接诊断弹窗。
+- **联机 1:1、4:3 即时存档与 Windows 对齐：** 新增 Android `MultiplayerHubOverlay`、Windows `NetplayView` 与 `CustomTitleBar` 第 4 枚联机状态胶囊、DS 导航顺序（`Achievements -> Netplay -> Catalog -> SkinsAndOverlays -> Settings`）、`4x11` 语言选择网格、`4:3` 即时存档网格以及重构的 `RomDetails`（居中封面、分类筛选与粉紫配色金手指）。
+- **11 种语言本地化同步：** 在 Android（`values*`）与 Windows（`GbcaLoc.cs`）中补齐所有 11 种语言的新增键值。
+
+## 한국어
+- **STORM DS 1:1 상단 바, 설정 및 대화상자 리디자인 (Android):** 상단 바 아이콘 순서를 `멀티플레이 -> STORM GAMES WORLD`로 정렬하고 `StormBottomBackBar` 기본값을 `showDivider = false`로 변경했으며, `StormDsPreferenceCard`, `StormDsSwitch` / `SwitchCompat`, `StormDsDialogScaffold`, 설정 검색 및 정보/크레딧 화면을 통합했습니다.
+- **RetroAchievements 1:1 STORM DS 패리티 (Android 및 Windows):** `소프트코어` / `하드코어 (2배 점수)` 듀얼 카드, `RetroAchievementsProfileCard`, `WatermelonAchievementCard`, `AchievementDetailOverlay`, 로그인 및 연결 진단 대화상자를 추가했습니다.
+- **멀티플레이 1:1, 4:3 상태 저장 및 Windows 패리티:** Android `MultiplayerHubOverlay`, Windows `NetplayView` 및 `CustomTitleBar` 4번째 연결 상태 알약, DS 탭 순서(`Achievements -> Netplay -> Catalog -> SkinsAndOverlays -> Settings`), `4x11` 언어 그리드, `4:3` 상태 저장 그리드 및 개편된 `RomDetails`를 적용했습니다.
+- **11개 언어 현지화 동기화:** Android(`values*`)와 Windows(`GbcaLoc.cs`) 전 11개 언어의 신규 키를 100% 동기화했습니다.
+
+## हिन्दी
+- **STORM DS 1:1 टॉपबार, सेटिंग्स और डायलॉग रीडिज़ाइन (Android):** टॉपबार क्रम (`मल्टीप्लेयर -> STORM GAMES WORLD`) को एकीकृत किया गया, `StormBottomBackBar` डिफ़ॉल्ट `showDivider = false` हुआ, तथा `StormDsPreferenceCard`, `StormDsSwitch` / `SwitchCompat`, `StormDsDialogScaffold`, सेटिंग्स खोज और अबाउट/क्रेडिट्स अपडेट किए गए।
+- **RetroAchievements 1:1 STORM DS पैरिटी (Android और Windows):** डुअल `सॉफ्टकोर` और `हार्डकोर (2x अंक)` कार्ड, `RetroAchievementsProfileCard`, `WatermelonAchievementCard`, `AchievementDetailOverlay`, तथा लॉगिन व कनेक्शन निदान डायलॉग जोड़े गए।
+- **मल्टीप्लेयर 1:1, 4:3 सेव स्टेट और Windows पैरिटी:** Android पर `MultiplayerHubOverlay`, Windows पर `NetplayView` और `CustomTitleBar` में चौथा लिंक स्टेटस पिल, DS टैब क्रम (`Achievements -> Netplay -> Catalog -> SkinsAndOverlays -> Settings`), `4x11` भाषा ग्रिड, `4:3` सेव स्टेट ग्रिड और नया `RomDetails` जोड़ा गया।
+- **11 भाषाओं का पूर्ण सिंक:** Android (`values*`) और Windows (`GbcaLoc.cs`) में सभी 11 भाषाओं के नए कीज़ 100% जोड़े गए।
+
+---
+
 # STORM GBCA 2.0.0
 
 ## Русский

@@ -6,12 +6,12 @@
 
 <p align="center">
   <strong>Флагманский кроссплатформенный эмулятор Nintendo Game Boy, Game Boy Color, Game Boy Advance, Pokemon Mini, Analogue Pocket (.pocket) и GB Studio для Android и Windows x64 (mGBA + SameBoy + PokeMini + Vulkan 1.1 + RetroArch librashader + 54 аутентичных 3D-скина + 19 стилей кнопок + Link Cable / Wireless RFU / Dolphin JoyBus / GB Printer + интерфейс STORM DS Watermelon / AuroraFluid)</strong><br />
-  Версия <code>2.0.0</code> | Платформы: <code>Android (arm64-v8a, armeabi-v7a, x86_64)</code> и <code>Windows x64</code>
+  Версия <code>2.1.0</code> | Платформы: <code>Android (arm64-v8a, armeabi-v7a, x86_64)</code> и <code>Windows x64</code>
 </p>
 
 <p align="center">
   <a href="https://github.com/ReiKatari/STORM_GBCA">GitHub Repository</a> -
-  <a href="https://github.com/ReiKatari/STORM_GBCA/releases/tag/2.0.0">Релиз STORM GBCA 2.0.0</a> -
+  <a href="https://github.com/ReiKatari/STORM_GBCA/releases/tag/2.1.0">Релиз STORM GBCA 2.1.0</a> -
   <a href="https://stormgamesworld.ru/programs?repo=STORM_GBCA">Страница на STORM GAMES WORLD</a> -
   <a href="PRIVACY_POLICY.md">Политика конфиденциальности (Privacy Policy)</a> -
   <a href="THIRD_PARTY_LICENSES.md">Лицензии и компоненты (Third-Party Licenses)</a>
@@ -24,6 +24,14 @@
 **STORM GBCA** - это современный 100% бесплатный эмулятор с открытым исходным кодом (MPL-2.0, без рекламы, без платных подписок и без телеметрии) для семейства портативных консолей **Nintendo Game Boy (DMG / Pocket / Light / Super Game Boy)**, **Nintendo Game Boy Color (GBC)**, **Nintendo Game Boy Advance (GBA / GBA SP / Game Boy Micro)**, **Nintendo Pokemon Mini (`.min`)**, **Analogue Pocket (`.pocket`)** и проектов **GB Studio** для **Android 8.0+ (API 26+)** и **Windows 10/11 (x64)**.
 
 Проект выполнен в фирменном визуальном стиле экосистемы **STORM** (единая дизайн-система **Watermelon** на Android и **AuroraFluid** на Windows, полностью повторяющая эргономику **STORM DS** и **STORM 3DS**), открывается мгновенно в истинно полноэкранном режиме без системных панелей и стартовой заставки, полностью очищен от элементов Nintendo DS / 3DS и объединяет мощь ядер **mGBA**, **SameBoy** и **PokeMini** с поддержкой **Vulkan 1.1**, **шейдеров RetroArch (`.slangp` via `librashader`)**, внутреннего **апскейлинга `1x..4x`**, **54 аутентичных 3D-корпусов консолей**, **19 стилей кнопок**, **раздельных кнопок A/B/C и быстрых действий с полной настройкой расположения**, **полного сетевого и локального мультиплеера (Link Cable / Wireless RFU / IR / Dolphin JoyBus / GB Printer)** и **живого сканера читов в RAM**.
+
+---
+
+## Что нового в версии 2.1.0
+
+- **1:1 редизайн интерфейса и настроек под STORM DS (Android):** выровнен порядок верхней панели (`Мультиплеер -> STORM GAMES WORLD`) без лишних иконок обновлений, `StormBottomBackBar` по умолчанию без разделителя (`showDivider = false`), все настройки переведены на карточки `StormDsPreferenceCard`, переключатели `StormDsSwitch` / `SwitchCompat` и диалоги `StormDsDialogScaffold`, добавлен живой поиск по настройкам и обновлённый раздел «О приложении и авторы».
+- **RetroAchievements 1:1 STORM DS (Android и Windows):** двойные метрики прогресса (`Обычный (Softcore)` и `Хардкор (2x очки)`), карточки `RetroAchievementsProfileCard` и `WatermelonAchievementCard`, оверлей деталей `AchievementDetailOverlay`, диалоги входа и диагностики подключения.
+- **Мультиплеер 1:1, сетка сохранений 4:3 и паритет Windows:** добавлены `MultiplayerHubOverlay` на Android, раздел `NetplayView` и четвёртая пилюля состояния связи в `CustomTitleBar` на Windows, единый порядок вкладок `Achievements -> Netplay -> Catalog -> SkinsAndOverlays -> Settings`, сетка выбора языка `4x11`, сетка сохранений `4:3`, обновлённый экран `RomDetails` (центрированная обложка, фильтры категорий и читы Pink-Magenta) и 100% синхронизация 11 языков.
 
 ---
 
@@ -104,13 +112,13 @@
 
 ---
 
-## Релиз 2.0.0
+## Релиз 2.1.0
 
 | Файл релиза | Назначение | Ключевые возможности |
 | --- | --- | --- |
-| `STORM_GBCA_2.0.0.apk` | Подписанная универсальная сборка для Android 8.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | Нативная поддержка **Pokemon Mini (`.min`)**, **Analogue Pocket (`.pocket`)** и **GB Studio**, **54 3D-скина** и **19 стилей кнопок**, полный 1:1 паритет UI/настроек со STORM DS, каталог **STORM GAMES WORLD**, шейдеры **AMD FSR 1/3** и 100% локализация на 11 языков |
-| `STORM_GBCA_2.0.0_Windows.zip` | Портативная сборка для Windows 10/11 (x64) | Автономный `STORM GBCA.exe` + нативное ядро `storm_gbca_core.dll` (`mGBA + SameBoy + PokeMini`), поддержка `.gb/.gbc/.gba/.sgb/.min/.pocket`, инспектор, системный трей, 54 3D-скина, каталог **STORM GAMES WORLD** и живое переключение 11 языков |
-| `STORM_GBCA_2.0.0_Setup.exe` | Установщик для Windows 10/11 (x64) | Эталонный `STORM INSTALLER` (`840x580`, 11 языков, 9 тем, 13 акцентов, Standard/Portable, Drag-and-Drop, подпись `STORM TEAM`), распаковка в `C:\Program Files\STORM GBCA`, создание ярлыков, регистрация в Windows и чистое удаление |
+| `STORM_GBCA_2.1.0.apk` | Подписанная универсальная сборка для Android 8.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | 1:1 редизайн **STORM DS** (`StormDsPreferenceCard`, `StormDsSwitch`, `MultiplayerHubOverlay`, `RetroAchievements` Softcore/Hardcore 2x, сетка сохранений `4:3`), нативная поддержка **Pokemon Mini (`.min`)**, **Analogue Pocket (`.pocket`)** и **GB Studio**, **55 3D-скинов**, **19 стилей кнопок**, **STORM GAMES WORLD** и 100% локализация на 11 языков |
+| `STORM_GBCA_2.1.0_Windows.zip` | Портативная сборка для Windows 10/11 (x64) | Автономный `STORM GBCA.exe` + `storm_gbca_core.dll` (`mGBA + SameBoy + PokeMini`), раздел **Netplay**, 4-я пилюля состояния связи в заголовке, вкладки в порядке **STORM DS**, дуальные карточки **Softcore / Hardcore 2x**, сетка языков `4x11`, каталог **STORM GAMES WORLD** и живое переключение 11 языков |
+| `STORM_GBCA_2.1.0_Setup.exe` | Установщик для Windows 10/11 (x64) | Эталонный `STORM INSTALLER` (`840x580`, 11 языков, 9 тем, 13 акцентов, Standard/Portable, Drag-and-Drop, подпись `STORM TEAM`), распаковка в `C:\Program Files\STORM GBCA`, создание ярлыков, регистрация в Windows и чистое удаление |
 
 ---
 
@@ -164,9 +172,9 @@ dotnet publish windows/src/StormGbca.Desktop/StormGbca.Desktop.csproj -c Release
 ./gradlew :app:assembleRelease --max-workers=3 -Dorg.gradle.priority=low
 ```
 Готовые артефакты релиза сохраняются в папку `releases/`:
-- `releases/STORM_GBCA_2.0.0.apk`
-- `releases/STORM_GBCA_2.0.0_Windows.zip`
-- `releases/STORM_GBCA_2.0.0_Setup.exe`
+- `releases/STORM_GBCA_2.1.0.apk`
+- `releases/STORM_GBCA_2.1.0_Windows.zip`
+- `releases/STORM_GBCA_2.1.0_Setup.exe`
 
 ---
 

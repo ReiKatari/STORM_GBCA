@@ -41,6 +41,7 @@ public class StormGbcaMainView : Grid
     private readonly CatalogView _catalogView;
     private readonly GbcaSkinAndOverlayViews _skinsView;
     private readonly AchievementsView _achievementsView;
+    private readonly NetplayView _netplayView;
     private readonly SettingsView _settingsView;
     private readonly RomInspectorPane _inspectorPane;
     private readonly SingleScreenSessionView _emulationView;
@@ -92,6 +93,7 @@ public class StormGbcaMainView : Grid
         _catalogView = new CatalogView { IsVisible = false };
         _skinsView = new GbcaSkinAndOverlayViews { IsVisible = false };
         _achievementsView = new AchievementsView { IsVisible = false };
+        _netplayView = new NetplayView { IsVisible = false };
         _settingsView = new SettingsView { IsVisible = false };
         _emulationView = new SingleScreenSessionView { IsVisible = false };
 
@@ -99,6 +101,7 @@ public class StormGbcaMainView : Grid
         _centerGrid.Children.Add(_catalogView);
         _centerGrid.Children.Add(_skinsView);
         _centerGrid.Children.Add(_achievementsView);
+        _centerGrid.Children.Add(_netplayView);
         _centerGrid.Children.Add(_settingsView);
         _centerGrid.Children.Add(_emulationView);
         workspaceGrid.Children.Add(_centerGrid);
@@ -354,9 +357,10 @@ public class StormGbcaMainView : Grid
     private void ShowToolsMenu(Button anchor)
     {
         var flyout = new MenuFlyout();
+        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("NavAchievements"), () => StormGbcaUiState.Instance.SetNavSection(NavSectionKind.Achievements)));
+        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("NavNetplay"), () => StormGbcaUiState.Instance.SetNavSection(NavSectionKind.Netplay)));
         flyout.Items.Add(CreateMenuItem(GbcaLoc.T("NavCatalog"), () => StormGbcaUiState.Instance.SetNavSection(NavSectionKind.Catalog)));
         flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuSkins"), () => StormGbcaUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays)));
-        flyout.Items.Add(CreateMenuItem(GbcaLoc.T("NavAchievements"), () => StormGbcaUiState.Instance.SetNavSection(NavSectionKind.Achievements)));
         flyout.Items.Add(new Separator());
         flyout.Items.Add(CreateMenuItem(GbcaLoc.T("MenuCommandPalette"), ShowCommandPalette));
         flyout.ShowAt(anchor, true);
@@ -543,10 +547,12 @@ public class StormGbcaMainView : Grid
         _catalogView.IsVisible = section == NavSectionKind.Catalog;
         _skinsView.IsVisible = section == NavSectionKind.SkinsAndOverlays;
         _achievementsView.IsVisible = section == NavSectionKind.Achievements;
+        _netplayView.IsVisible = section == NavSectionKind.Netplay;
         _settingsView.IsVisible = section == NavSectionKind.Settings;
         if (_catalogView.IsVisible) _ = _catalogView.EnsureLoadedAsync();
         if (_skinsView.IsVisible) _skinsView.RefreshBody();
         if (_achievementsView.IsVisible) _achievementsView.RefreshData();
+        if (_netplayView.IsVisible) _netplayView.RefreshData();
         UpdateResponsiveChrome();
     }
 
@@ -559,6 +565,7 @@ public class StormGbcaMainView : Grid
         _catalogView.IsVisible = !active && sec == NavSectionKind.Catalog;
         _skinsView.IsVisible = !active && sec == NavSectionKind.SkinsAndOverlays;
         _achievementsView.IsVisible = !active && sec == NavSectionKind.Achievements;
+        _netplayView.IsVisible = !active && sec == NavSectionKind.Netplay;
         _settingsView.IsVisible = !active && sec == NavSectionKind.Settings;
         UpdateResponsiveChrome();
         if (active) _emulationView.Focus();

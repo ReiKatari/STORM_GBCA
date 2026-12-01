@@ -99,6 +99,7 @@ import com.stormgbca.emulator.ui.common.StormBottomBackBar
 import com.stormgbca.emulator.ui.common.StormBoxArtAspectRatio
 import com.stormgbca.emulator.ui.common.StormColorPill
 import com.stormgbca.emulator.ui.common.StormCoverPlatformPill
+import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
 import com.stormgbca.emulator.ui.common.StormModalDialog
 import com.stormgbca.emulator.ui.common.StormPillPalette
 import com.stormgbca.emulator.ui.common.WatermelonRowSeparator
@@ -107,6 +108,7 @@ import com.stormgbca.emulator.ui.common.rememberStormPillPalette
 import com.stormgbca.emulator.ui.common.stormHorizontalSafePadding
 import com.stormgbca.emulator.ui.common.stormTopSystemBarPadding
 import com.stormgbca.emulator.ui.theme.Manrope
+import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.WatermelonMono
 import com.stormgbca.emulator.ui.theme.watermelon
 import kotlinx.coroutines.delay
@@ -899,74 +901,63 @@ fun StormGamesWorldScreen(
 
             StormBottomBackBar(
                 onBack = onBack,
-                backgroundColor = colors.bg,
-                showDivider = true,
+                backgroundColor = Color.Transparent,
+                showDivider = false,
                 applyNavigationBarPadding = true,
             )
         }
     }
 
     if (showSortDialog) {
-        StormModalDialog(
-            onDismissRequest = { showSortDialog = false },
+        StormDsDialogScaffold(
+            onDismiss = { showSortDialog = false },
+            title = stringResource(R.string.sgw_sort_title),
+            icon = Icons.Filled.FilterList,
+            iconTint = colors.green,
+            maxWidth = 420.dp,
+            maxHeightFraction = 0.72f,
             showBottomBackButton = true,
-            maxWidth = 380.dp,
         ) {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = colors.surface,
-                elevation = 20.dp,
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, colors.line, RoundedCornerShape(18.dp)),
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.sgw_sort_title),
-                        color = colors.text,
-                        fontFamily = Manrope,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    SgwSortMode.entries.forEach { mode ->
-                        val selected = mode == sortMode
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (selected) colors.greenDim else colors.surface2)
-                                .border(
-                                    1.dp,
-                                    if (selected) colors.green else colors.line,
-                                    RoundedCornerShape(10.dp),
-                                )
-                                .clickable {
-                                    sortMode = mode
-                                    showSortDialog = false
-                                }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = stringResource(mode.labelRes),
-                                color = if (selected) colors.green else colors.text,
-                                fontFamily = Manrope,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                fontSize = 13.sp,
-                                modifier = Modifier.weight(1f),
+                SgwSortMode.entries.forEach { mode ->
+                    val selected = mode == sortMode
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (selected) colors.greenDim else colors.surface2)
+                            .border(
+                                1.dp,
+                                if (selected) colors.green else colors.line,
+                                RoundedCornerShape(12.dp),
                             )
-                            if (selected) {
-                                Icon(
-                                    imageVector = Icons.Filled.Check,
-                                    contentDescription = null,
-                                    tint = colors.green,
-                                    modifier = Modifier.size(16.dp),
-                                )
+                            .clickable {
+                                sortMode = mode
+                                showSortDialog = false
                             }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(mode.labelRes),
+                            color = if (selected) colors.green else colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            fontSize = 13.5.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (selected) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null,
+                                tint = colors.green,
+                                modifier = Modifier.size(16.dp),
+                            )
                         }
                     }
                 }

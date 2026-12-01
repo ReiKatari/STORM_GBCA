@@ -212,7 +212,7 @@ public class RomInspectorPane : Border
         var tabsRow = new UniformGrid { Columns = 3, Margin = new Thickness(0, 6, 0, 0) };
         tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.InfoCrystal, GbcaLoc.T("InspectorBtnProps"), 0));
         tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.CheatMatrix, GbcaLoc.T("InspectorBtnCheats"), 1));
-        tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.SaveSlotRibbon, GbcaLoc.T("InspectorBtnSaves"), 2));
+        tabsRow.Children.Add(CreateTabBtn(AuroraIconKind.TrophyCrown, GbcaLoc.T("RomDetailsTabAchievements"), 2));
         stack.Children.Add(tabsRow);
 
         scroll.Content = stack;
@@ -327,7 +327,7 @@ public class RomInspectorPane : Border
         {
             _tabButtons[0].Label.Text = GbcaLoc.T("InspectorBtnProps");
             _tabButtons[1].Label.Text = GbcaLoc.T("InspectorBtnCheats");
-            _tabButtons[2].Label.Text = GbcaLoc.T("InspectorBtnSaves");
+            _tabButtons[2].Label.Text = GbcaLoc.T("RomDetailsTabAchievements");
         }
         UpdatePane(_currentRom);
     }

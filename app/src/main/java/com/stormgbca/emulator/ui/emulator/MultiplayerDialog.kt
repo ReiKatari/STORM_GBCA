@@ -1,5 +1,6 @@
 package com.stormgbca.emulator.ui.emulator
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,30 +9,28 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Icon
-import androidx.compose.material.IconButton
-import androidx.compose.material.OutlinedTextField
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
-import androidx.compose.material.TextFieldDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cable
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Radar
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.SportsEsports
@@ -47,26 +46,40 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.stormgbca.emulator.R
-import com.stormgbca.emulator.ui.common.StormModalDialog
 import com.stormgbca.emulator.data.GbcaPrefs
-import com.stormgbca.emulator.ui.common.WatermelonCard
-import com.stormgbca.emulator.ui.common.WatermelonSectionLabel
+import com.stormgbca.emulator.ui.common.StormBottomBackBar
+import com.stormgbca.emulator.ui.common.StormDialogImmersiveEffect
+import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
+import com.stormgbca.emulator.ui.common.StormDsPreferenceCategory
+import com.stormgbca.emulator.ui.common.bouncingClickable
+import com.stormgbca.emulator.ui.common.stormHorizontalSafePadding
+import com.stormgbca.emulator.ui.common.stormTopSystemBarPadding
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.WatermelonMono
 import com.stormgbca.emulator.ui.theme.watermelon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.stormgames.gbca.NativeCore
+import java.net.Inet4Address
+import java.net.NetworkInterface
 
 data class LinkStatusInfo(
     val mode: Int = NativeCore.LINK_NONE,
@@ -125,14 +138,146 @@ fun parseDiscoveredRooms(raw: String): List<DiscoveredLanRoom> {
     }.toList()
 }
 
+private fun resolveLocalIpv4Address(context: Context): String {
+    return runCatching {
+        val interfaces = NetworkInterface.getNetworkInterfaces() ?: return@runCatching "127.0.0.1"
+        for (intf in interfaces) {
+            if (!intf.isUp || intf.isLoopback) continue
+            for (addr in intf.inetAddresses) {
+                if (!addr.isLoopbackAddress && addr is Inet4Address) {
+                    val ip = addr.hostAddress ?: continue
+                    if (ip.startsWith("192.168.") || ip.startsWith("10.") || ip.startsWith("172.")) {
+                        return@runCatching ip
+                    }
+                }
+            }
+        }
+        "127.0.0.1"
+    }.getOrDefault(context.getString(R.string.mp_status_disconnected))
+}
+
+@Composable
+fun MultiplayerHubOverlay(
+    onDismiss: () -> Unit,
+) {
+    val colors = watermelon
+    val context = LocalContext.current
+    var localIp by remember { mutableStateOf("...") }
+
+    LaunchedEffect(Unit) {
+        localIp = withContext(Dispatchers.IO) { resolveLocalIpv4Address(context) }
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        StormDialogImmersiveEffect()
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = colors.bg,
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Header matching STORM DS MultiplayerScreen
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colors.bg)
+                        .stormTopSystemBarPadding()
+                        .stormHorizontalSafePadding(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(colors.greenDim)
+                                .border(1.dp, colors.green.copy(alpha = 0.5f), RoundedCornerShape(11.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Groups,
+                                contentDescription = null,
+                                tint = colors.green,
+                                modifier = Modifier.size(21.dp),
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.mp_title),
+                                color = colors.text,
+                                fontFamily = SpaceGrotesk,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = stringResource(R.string.set_multiplayer_summary),
+                                color = colors.text3,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(colors.surface2)
+                                .border(1.dp, colors.line, RoundedCornerShape(8.dp))
+                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                        ) {
+                            Text(
+                                text = localIp,
+                                color = colors.green,
+                                fontFamily = WatermelonMono,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .stormHorizontalSafePadding()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                ) {
+                    MultiplayerPanelContent(nativeHandle = 0L)
+                }
+
+                StormBottomBackBar(
+                    onBack = onDismiss,
+                    backgroundColor = Color.Transparent,
+                    showDivider = false,
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun MultiplayerPanelContent(
     nativeHandle: Long,
+    romTitle: String? = null,
     onStartLink: ((mode: Int, ip: String, port: Int, clockPort: Int, roomName: String) -> Int)? = null,
     onStopLink: (() -> Unit)? = null,
     onStatusRefresh: (() -> LinkStatusInfo)? = null,
 ) {
     val colors = watermelon
+    val accent = colors.green
+    val onAccent = if (accent.luminance() > 0.45f) Color(0xFF0B0F14) else Color.White
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val cfg = GbcaPrefs.coreConfigState.value
@@ -146,86 +291,102 @@ fun MultiplayerPanelContent(
     var dolphinDataPort by remember { mutableStateOf(cfg.mpDolphinDataPort.toString()) }
     var dolphinClockPort by remember { mutableStateOf(cfg.mpDolphinClockPort.toString()) }
 
+    var localIpAddress by remember { mutableStateOf("...") }
+    LaunchedEffect(Unit) {
+        localIpAddress = withContext(Dispatchers.IO) { resolveLocalIpv4Address(context) }
+    }
+
     var status by remember { mutableStateOf(onStatusRefresh?.invoke() ?: LinkStatusInfo()) }
     var scanning by remember { mutableStateOf(false) }
     var rooms by remember { mutableStateOf<List<DiscoveredLanRoom>>(emptyList()) }
     var feedback by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(nativeHandle) {
-        while (onStatusRefresh != null) {
+        while (onStatusRefresh != null && isActive) {
             status = onStatusRefresh()
             delay(1000L)
         }
     }
 
-    val fieldColors = TextFieldDefaults.outlinedTextFieldColors(
-        textColor = colors.text,
-        cursorColor = colors.green,
-        focusedBorderColor = colors.green,
-        unfocusedBorderColor = colors.line,
-        focusedLabelColor = colors.green,
-        unfocusedLabelColor = colors.text2,
-        backgroundColor = colors.surface2,
-    )
+    // Auto-poll LAN rooms when on LAN/Wireless/IR modes
+    LaunchedEffect(selectedCategory) {
+        if (selectedCategory in 0..2) {
+            while (isActive) {
+                val raw = withContext(Dispatchers.IO) {
+                    runCatching { NativeCore.nativeLanDiscover(500) }.getOrDefault("")
+                }
+                rooms = parseDiscoveredRooms(raw)
+                delay(2000L)
+            }
+        }
+    }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // Live Status Card
-        WatermelonCard {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(14.dp),
-            ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(colors.surface2)
+                .border(1.dp, colors.line, RoundedCornerShape(14.dp))
+                .padding(14.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(11.dp)
+                    .clip(CircleShape)
+                    .background(if (status.mode != NativeCore.LINK_NONE && status.connected) Color(0xFF22C55E) else colors.red),
+            )
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (status.mode == NativeCore.LINK_NONE) {
+                        stringResource(R.string.mp_status_disconnected)
+                    } else {
+                        status.statusText.ifBlank { stringResource(R.string.mp_status_active_fmt, status.playerId + 1, status.playerCount) }
+                    },
+                    color = colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.5.sp,
+                )
+                Text(
+                    text = if (status.mode != NativeCore.LINK_NONE) {
+                        "P${status.playerId + 1} | ${status.playerCount}P | ${status.pingMs} ms | ${status.peerInfo}"
+                    } else {
+                        "IP: $localIpAddress" + if (!romTitle.isNullOrBlank()) " - $romTitle" else ""
+                    },
+                    color = accent,
+                    fontFamily = WatermelonMono,
+                    fontSize = 10.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (status.mode != NativeCore.LINK_NONE && onStopLink != null) {
                 Box(
                     modifier = Modifier
-                        .size(12.dp)
-                        .clip(CircleShape)
-                        .background(if (status.mode != NativeCore.LINK_NONE && status.connected) Color(0xFF22C55E) else colors.red),
-                )
-                Spacer(Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (status.mode == NativeCore.LINK_NONE) {
-                            stringResource(R.string.mp_status_disconnected)
-                        } else {
-                            status.statusText.ifBlank { stringResource(R.string.mp_status_active_fmt, status.playerId + 1, status.playerCount) }
-                        },
-                        color = colors.text,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.5.sp,
-                    )
-                    if (status.mode != NativeCore.LINK_NONE) {
-                        Text(
-                            text = "P${status.playerId + 1} | ${status.playerCount}P | ${status.pingMs} ms | ${status.peerInfo}",
-                            color = colors.green,
-                            fontFamily = WatermelonMono,
-                            fontSize = 11.sp,
-                        )
-                    }
-                }
-                if (status.mode != NativeCore.LINK_NONE && onStopLink != null) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(colors.red.copy(alpha = 0.2f))
-                            .border(1.dp, colors.red, RoundedCornerShape(9.dp))
-                            .clickable {
-                                onStopLink()
-                                status = onStatusRefresh?.invoke() ?: LinkStatusInfo()
-                            }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.LinkOff, contentDescription = null, tint = colors.red, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(R.string.mp_disconnect), color = colors.red, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(colors.red.copy(alpha = 0.2f))
+                        .border(1.dp, colors.red, RoundedCornerShape(9.dp))
+                        .clickable {
+                            onStopLink()
+                            status = onStatusRefresh?.invoke() ?: LinkStatusInfo()
                         }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.LinkOff, contentDescription = null, tint = colors.red, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(stringResource(R.string.mp_disconnect), color = colors.red, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
 
-        // Mode Selection (Clean vertical cards, ZERO horizontal scrolling)
-        val modes: List<Triple<Int, ImageVector, Int>> = listOf(
+        // Quick Action Hub Cards (2-column grid matching STORM DS HubActionCard)
+        val modes = listOf(
             Triple(0, Icons.Filled.Cable, R.string.mp_mode_lan_link),
             Triple(1, Icons.Filled.Wifi, R.string.mp_mode_wireless),
             Triple(2, Icons.Filled.Sensors, R.string.mp_mode_ir),
@@ -233,329 +394,559 @@ fun MultiplayerPanelContent(
             Triple(4, Icons.Filled.Print, R.string.mp_mode_printer),
             Triple(5, Icons.Filled.Router, R.string.mp_mode_loopback),
         )
-        WatermelonCard {
-            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                modes.forEach { (idx, icon, titleRes) ->
-                    val sel = selectedCategory == idx
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (sel) colors.greenDim else colors.surface2)
-                            .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(10.dp))
-                            .clickable { selectedCategory = idx; feedback = null }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                    ) {
-                        Icon(icon, contentDescription = null, tint = if (sel) colors.green else colors.text, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Text(stringResource(titleRes), color = if (sel) colors.green else colors.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            modes.chunked(2).forEach { pair ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    pair.forEach { (idx, icon, titleRes) ->
+                        HubActionCard(
+                            title = stringResource(titleRes),
+                            icon = icon,
+                            selected = selectedCategory == idx,
+                            onClick = { selectedCategory = idx; feedback = null },
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
             }
         }
 
-        // Mode-Specific Controls
-        WatermelonCard {
-            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                when (selectedCategory) {
-                    0, 1, 2 -> {
-                        val hostMode = when (selectedCategory) {
-                            1 -> NativeCore.LINK_WIRELESS_HOST
-                            2 -> NativeCore.LINK_IR_HOST
-                            else -> NativeCore.LINK_LAN_HOST
-                        }
-                        val clientMode = when (selectedCategory) {
-                            1 -> NativeCore.LINK_WIRELESS_CLIENT
-                            2 -> NativeCore.LINK_IR_CLIENT
-                            else -> NativeCore.LINK_LAN_CLIENT
-                        }
+        // Mode-Specific Controls (DS NetplayLobbyDialog style with BasicTextField boxes)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(15.dp))
+                .background(colors.surface2)
+                .border(1.dp, colors.line, RoundedCornerShape(15.dp))
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            when (selectedCategory) {
+                0, 1, 2 -> {
+                    val hostMode = when (selectedCategory) {
+                        1 -> NativeCore.LINK_WIRELESS_HOST
+                        2 -> NativeCore.LINK_IR_HOST
+                        else -> NativeCore.LINK_LAN_HOST
+                    }
+                    val clientMode = when (selectedCategory) {
+                        1 -> NativeCore.LINK_WIRELESS_CLIENT
+                        2 -> NativeCore.LINK_IR_CLIENT
+                        else -> NativeCore.LINK_LAN_CLIENT
+                    }
 
-                        OutlinedTextField(
-                            value = roomName,
-                            onValueChange = { roomName = it },
-                            label = { Text(stringResource(R.string.mp_room_name)) },
-                            singleLine = true,
-                            colors = fieldColors,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.fillMaxWidth(),
+                    DsLobbyInputBox(
+                        value = roomName,
+                        onValueChange = { roomName = it },
+                        placeholder = stringResource(R.string.mp_room_name),
+                        accent = accent,
+                    )
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DsLobbyInputBox(
+                            value = hostIp,
+                            onValueChange = { hostIp = it.trim() },
+                            placeholder = stringResource(R.string.mp_host_ip),
+                            accent = accent,
+                            modifier = Modifier.weight(1.7f),
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
-                                value = hostIp,
-                                onValueChange = { hostIp = it },
-                                label = { Text(stringResource(R.string.mp_host_ip)) },
-                                singleLine = true,
-                                colors = fieldColors,
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.weight(1.7f),
-                            )
-                            OutlinedTextField(
-                                value = portStr,
-                                onValueChange = { portStr = it.filter { ch -> ch.isDigit() } },
-                                label = { Text(stringResource(R.string.mp_port)) },
-                                singleLine = true,
-                                colors = fieldColors,
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
+                        DsLobbyInputBox(
+                            value = portStr,
+                            onValueChange = { portStr = it.filter { ch -> ch.isDigit() } },
+                            placeholder = stringResource(R.string.mp_port),
+                            accent = accent,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(colors.green)
-                                    .clickable {
-                                        val p = portStr.toIntOrNull() ?: 54320
-                                        GbcaPrefs.updateCoreConfig { it.copy(mpRoomName = roomName, mpPort = p) }
-                                        if (onStartLink != null) {
-                                            val rc = onStartLink(hostMode, "", p, 49420, roomName)
-                                            status = onStatusRefresh?.invoke() ?: status
-                                            feedback = when (rc) {
-                                                0 -> context.getString(R.string.mp_hosted_fmt, p)
-                                                NativeCore.STORM_ERR_HARDCORE_BLOCKED -> blockedLinkMsg
-                                                else -> context.getString(R.string.mp_host_failed_fmt, p)
-                                            }
-                                        } else {
-                                            feedback = context.getString(R.string.mp_saved_launch_host)
-                                        }
-                                    }
-                                    .padding(vertical = 11.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(stringResource(R.string.mp_host_room), color = Color(0xFF05060A), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(colors.surface2)
-                                    .border(1.dp, colors.green, RoundedCornerShape(10.dp))
-                                    .clickable {
-                                        val p = portStr.toIntOrNull() ?: 54320
-                                        GbcaPrefs.updateCoreConfig { it.copy(mpLastHostIp = hostIp, mpPort = p) }
-                                        if (onStartLink != null) {
-                                            scope.launch {
-                                                val rc = withContext(Dispatchers.IO) { onStartLink(clientMode, hostIp.trim(), p, 49420, "") }
-                                                status = onStatusRefresh?.invoke() ?: status
-                                                feedback = when (rc) {
-                                                    0 -> context.getString(R.string.mp_connected_fmt, hostIp, p)
-                                                    NativeCore.STORM_ERR_HARDCORE_BLOCKED -> blockedLinkMsg
-                                                    else -> context.getString(R.string.mp_connect_failed_fmt, hostIp, p)
-                                                }
-                                            }
-                                        } else {
-                                            feedback = context.getString(R.string.mp_saved_launch_join)
-                                        }
-                                    }
-                                    .padding(vertical = 11.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(stringResource(R.string.mp_join_room), color = colors.green, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            }
-                        }
-
-                        // UDP LAN Auto-Discovery Button
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(colors.surface2)
-                                .border(1.dp, colors.line, RoundedCornerShape(10.dp))
-                                .clickable(enabled = !scanning) {
+                                .weight(1f)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.88f), accent)))
+                                .bouncingClickable {
+                                    val p = portStr.toIntOrNull() ?: 54320
+                                    GbcaPrefs.updateCoreConfig { it.copy(mpRoomName = roomName, mpPort = p) }
+                                    if (onStartLink != null) {
+                                        val rc = onStartLink(hostMode, "", p, 49420, roomName)
+                                        status = onStatusRefresh?.invoke() ?: status
+                                        feedback = when (rc) {
+                                            0 -> context.getString(R.string.mp_hosted_fmt, p)
+                                            NativeCore.STORM_ERR_HARDCORE_BLOCKED -> blockedLinkMsg
+                                            else -> context.getString(R.string.mp_host_failed_fmt, p)
+                                        }
+                                    } else {
+                                        feedback = context.getString(R.string.mp_saved_launch_host)
+                                    }
+                                }
+                                .padding(vertical = 11.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.mp_host_room),
+                                color = onAccent,
+                                fontFamily = SpaceGrotesk,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.5.sp,
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(colors.bg)
+                                .border(1.dp, accent, RoundedCornerShape(11.dp))
+                                .bouncingClickable {
+                                    val p = portStr.toIntOrNull() ?: 54320
+                                    GbcaPrefs.updateCoreConfig { it.copy(mpLastHostIp = hostIp, mpPort = p) }
+                                    if (onStartLink != null) {
+                                        scope.launch {
+                                            val rc = withContext(Dispatchers.IO) { onStartLink(clientMode, hostIp.trim(), p, 49420, "") }
+                                            status = onStatusRefresh?.invoke() ?: status
+                                            feedback = when (rc) {
+                                                0 -> context.getString(R.string.mp_connected_fmt, hostIp, p)
+                                                NativeCore.STORM_ERR_HARDCORE_BLOCKED -> blockedLinkMsg
+                                                else -> context.getString(R.string.mp_connect_failed_fmt, hostIp, p)
+                                            }
+                                        }
+                                    } else {
+                                        feedback = context.getString(R.string.mp_saved_launch_join)
+                                    }
+                                }
+                                .padding(vertical = 11.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.mp_join_room),
+                                color = accent,
+                                fontFamily = SpaceGrotesk,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.5.sp,
+                            )
+                        }
+                    }
+
+                    // Discovered Rooms Header + Manual Scan Trigger
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "${stringResource(R.string.mp_scan_lan)} (${rooms.size})",
+                            color = colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(colors.bg)
+                                .border(1.dp, colors.line, RoundedCornerShape(9.dp))
+                                .bouncingClickable(enabled = !scanning) {
                                     scope.launch {
                                         scanning = true
                                         feedback = null
-                                        val raw = withContext(Dispatchers.IO) { NativeCore.nativeLanDiscover(800) }
+                                        val raw = withContext(Dispatchers.IO) {
+                                            runCatching { NativeCore.nativeLanDiscover(800) }.getOrDefault("")
+                                        }
                                         rooms = parseDiscoveredRooms(raw)
                                         scanning = false
                                     }
                                 }
-                                .padding(vertical = 10.dp),
-                            contentAlignment = Alignment.Center,
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (scanning) {
-                                    CircularProgressIndicator(color = colors.green, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
-                                } else {
-                                    Icon(Icons.Filled.Radar, contentDescription = null, tint = colors.green, modifier = Modifier.size(17.dp))
-                                }
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.mp_scan_lan), color = colors.text, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp)
+                            if (scanning) {
+                                CircularProgressIndicator(color = accent, strokeWidth = 2.dp, modifier = Modifier.size(13.dp))
+                            } else {
+                                Icon(Icons.Filled.Refresh, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
                             }
-                        }
-
-                        if (!scanning && rooms.isEmpty()) {
-                            Text(stringResource(R.string.mp_no_rooms), color = colors.text2, fontSize = 11.5.sp)
-                        } else {
-                            rooms.forEach { r ->
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(colors.surface2)
-                                        .border(1.dp, colors.green.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
-                                        .clickable {
-                                            hostIp = r.hostIp
-                                            portStr = r.port.toString()
-                                            if (onStartLink != null) {
-                                                scope.launch {
-                                                    val joinMode = when (r.mode) {
-                                                        NativeCore.LINK_WIRELESS_HOST -> NativeCore.LINK_WIRELESS_CLIENT
-                                                        NativeCore.LINK_IR_HOST -> NativeCore.LINK_IR_CLIENT
-                                                        else -> NativeCore.LINK_LAN_CLIENT
-                                                    }
-                                                    val rc = withContext(Dispatchers.IO) { onStartLink(joinMode, r.hostIp, r.port, 49420, "") }
-                                                    status = onStatusRefresh?.invoke() ?: status
-                                                    feedback = when (rc) {
-                                                        0 -> context.getString(R.string.mp_joined_fmt, r.roomName)
-                                                        NativeCore.STORM_ERR_HARDCORE_BLOCKED -> blockedLinkMsg
-                                                        else -> context.getString(R.string.mp_conn_failed)
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        .padding(10.dp),
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text("${r.roomName} (${r.gameTitle})", color = colors.text, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
-                                        Text("${r.hostIp}:${r.port} | ${r.playerCount}/${r.maxPlayers}P", color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp)
-                                    }
-                                    Text(stringResource(R.string.mp_join_room), color = colors.green, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                }
-                            }
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                text = stringResource(R.string.refresh),
+                                color = colors.text,
+                                fontFamily = SpaceGrotesk,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                            )
                         }
                     }
 
-                    3 -> {
-                        // Dolphin GameCube JoyBus
-                        OutlinedTextField(
-                            value = dolphinIp,
-                            onValueChange = { dolphinIp = it },
-                            label = { Text(stringResource(R.string.mp_dolphin_ip)) },
-                            singleLine = true,
-                            colors = fieldColors,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
-                                value = dolphinDataPort,
-                                onValueChange = { dolphinDataPort = it.filter { c -> c.isDigit() } },
-                                label = { Text(stringResource(R.string.mp_dolphin_data_port)) },
-                                singleLine = true,
-                                colors = fieldColors,
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.weight(1f),
-                            )
-                            OutlinedTextField(
-                                value = dolphinClockPort,
-                                onValueChange = { dolphinClockPort = it.filter { c -> c.isDigit() } },
-                                label = { Text(stringResource(R.string.mp_dolphin_clock_port)) },
-                                singleLine = true,
-                                colors = fieldColors,
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
+                    if (rooms.isEmpty()) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(colors.green)
-                                .clickable {
-                                    val dp = dolphinDataPort.toIntOrNull() ?: 54970
-                                    val cp = dolphinClockPort.toIntOrNull() ?: 49420
-                                    GbcaPrefs.updateCoreConfig { it.copy(mpDolphinIp = dolphinIp, mpDolphinDataPort = dp, mpDolphinClockPort = cp) }
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(colors.bg.copy(alpha = 0.6f))
+                                .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                                .padding(14.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.mp_no_rooms),
+                                color = colors.text2,
+                                fontFamily = WatermelonMono,
+                                fontSize = 10.5.sp,
+                            )
+                        }
+                    } else {
+                        rooms.forEach { r ->
+                            LanRoomCard(
+                                room = r,
+                                accent = accent,
+                                onAccent = onAccent,
+                                onJoin = {
+                                    hostIp = r.hostIp
+                                    portStr = r.port.toString()
+                                    GbcaPrefs.updateCoreConfig { it.copy(mpLastHostIp = r.hostIp, mpPort = r.port) }
                                     if (onStartLink != null) {
                                         scope.launch {
-                                            val rc = withContext(Dispatchers.IO) { onStartLink(NativeCore.LINK_DOLPHIN_JOYBUS, dolphinIp.trim(), dp, cp, "") }
+                                            val joinMode = when (r.mode) {
+                                                NativeCore.LINK_WIRELESS_HOST -> NativeCore.LINK_WIRELESS_CLIENT
+                                                NativeCore.LINK_IR_HOST -> NativeCore.LINK_IR_CLIENT
+                                                else -> NativeCore.LINK_LAN_CLIENT
+                                            }
+                                            val rc = withContext(Dispatchers.IO) { onStartLink(joinMode, r.hostIp, r.port, 49420, "") }
                                             status = onStatusRefresh?.invoke() ?: status
                                             feedback = when (rc) {
-                                                0 -> context.getString(R.string.mp_dolphin_connected)
+                                                0 -> context.getString(R.string.mp_joined_fmt, r.roomName)
                                                 NativeCore.STORM_ERR_HARDCORE_BLOCKED -> blockedLinkMsg
-                                                else -> context.getString(R.string.mp_dolphin_refused)
+                                                else -> context.getString(R.string.mp_conn_failed)
                                             }
                                         }
                                     } else {
-                                        feedback = context.getString(R.string.mp_dolphin_saved)
+                                        feedback = context.getString(R.string.mp_saved_launch_join)
                                     }
-                                }
-                                .padding(vertical = 11.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(stringResource(R.string.mp_join_room), color = Color(0xFF05060A), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                },
+                            )
                         }
                     }
+                }
 
-                    4 -> {
-                        // Game Boy Printer
-                        Text(
-                            stringResource(R.string.mp_printer_desc),
-                            color = colors.text2,
-                            fontSize = 12.sp,
+                3 -> {
+                    DsLobbyInputBox(
+                        value = dolphinIp,
+                        onValueChange = { dolphinIp = it.trim() },
+                        placeholder = stringResource(R.string.mp_dolphin_ip),
+                        accent = accent,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DsLobbyInputBox(
+                            value = dolphinDataPort,
+                            onValueChange = { dolphinDataPort = it.filter { c -> c.isDigit() } },
+                            placeholder = stringResource(R.string.mp_dolphin_data_port),
+                            accent = accent,
+                            modifier = Modifier.weight(1f),
                         )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(colors.green)
-                                .clickable {
-                                    if (onStartLink != null) {
-                                        val rc = onStartLink(NativeCore.LINK_GB_PRINTER, "", 0, 0, "")
-                                        status = onStatusRefresh?.invoke() ?: status
-                                        feedback = if (rc == 0) context.getString(R.string.mp_printer_attached) else context.getString(R.string.mp_printer_failed)
-                                    } else {
-                                        feedback = context.getString(R.string.mp_printer_saved)
-                                    }
-                                }
-                                .padding(vertical = 11.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(stringResource(R.string.mp_mode_printer), color = Color(0xFF05060A), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        }
+                        DsLobbyInputBox(
+                            value = dolphinClockPort,
+                            onValueChange = { dolphinClockPort = it.filter { c -> c.isDigit() } },
+                            placeholder = stringResource(R.string.mp_dolphin_clock_port),
+                            accent = accent,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
-
-                    5 -> {
-                        // Local Loopback
-                        Text(
-                            stringResource(R.string.mp_loopback_desc),
-                            color = colors.text2,
-                            fontSize = 12.sp,
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(colors.green)
-                                .clickable {
-                                    if (onStartLink != null) {
-                                        val rc = onStartLink(NativeCore.LINK_LOCAL_LOOPBACK, "127.0.0.1", 0, 0, context.getString(R.string.mp_local_room))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(accent)
+                            .bouncingClickable {
+                                val dp = dolphinDataPort.toIntOrNull() ?: 54970
+                                val cp = dolphinClockPort.toIntOrNull() ?: 49420
+                                GbcaPrefs.updateCoreConfig { it.copy(mpDolphinIp = dolphinIp, mpDolphinDataPort = dp, mpDolphinClockPort = cp) }
+                                if (onStartLink != null) {
+                                    scope.launch {
+                                        val rc = withContext(Dispatchers.IO) { onStartLink(NativeCore.LINK_DOLPHIN_JOYBUS, dolphinIp.trim(), dp, cp, "") }
                                         status = onStatusRefresh?.invoke() ?: status
                                         feedback = when (rc) {
-                                            0 -> context.getString(R.string.mp_loopback_active)
+                                            0 -> context.getString(R.string.mp_dolphin_connected)
                                             NativeCore.STORM_ERR_HARDCORE_BLOCKED -> blockedLinkMsg
-                                            else -> context.getString(R.string.mp_loopback_failed)
+                                            else -> context.getString(R.string.mp_dolphin_refused)
                                         }
-                                    } else {
-                                        feedback = context.getString(R.string.mp_loopback_saved)
                                     }
+                                } else {
+                                    feedback = context.getString(R.string.mp_dolphin_saved)
                                 }
-                                .padding(vertical = 11.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(stringResource(R.string.mp_mode_loopback), color = Color(0xFF05060A), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        }
+                            }
+                            .padding(vertical = 11.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.mp_join_room),
+                            color = onAccent,
+                            fontFamily = SpaceGrotesk,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                        )
                     }
                 }
 
-                feedback?.let { msg ->
-                    Text(msg, color = colors.green, fontFamily = WatermelonMono, fontSize = 11.5.sp)
+                4 -> {
+                    Text(
+                        text = stringResource(R.string.mp_printer_desc),
+                        color = colors.text2,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(accent)
+                            .bouncingClickable {
+                                if (onStartLink != null) {
+                                    val rc = onStartLink(NativeCore.LINK_GB_PRINTER, "", 0, 0, "")
+                                    status = onStatusRefresh?.invoke() ?: status
+                                    feedback = if (rc == 0) context.getString(R.string.mp_printer_attached) else context.getString(R.string.mp_printer_failed)
+                                } else {
+                                    feedback = context.getString(R.string.mp_printer_saved)
+                                }
+                            }
+                            .padding(vertical = 11.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.mp_mode_printer),
+                            color = onAccent,
+                            fontFamily = SpaceGrotesk,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                        )
+                    }
+                }
+
+                5 -> {
+                    Text(
+                        text = stringResource(R.string.mp_loopback_desc),
+                        color = colors.text2,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(accent)
+                            .bouncingClickable {
+                                if (onStartLink != null) {
+                                    val rc = onStartLink(NativeCore.LINK_LOCAL_LOOPBACK, "127.0.0.1", 0, 0, context.getString(R.string.mp_local_room))
+                                    status = onStatusRefresh?.invoke() ?: status
+                                    feedback = when (rc) {
+                                        0 -> context.getString(R.string.mp_loopback_active)
+                                        NativeCore.STORM_ERR_HARDCORE_BLOCKED -> blockedLinkMsg
+                                        else -> context.getString(R.string.mp_loopback_failed)
+                                    }
+                                } else {
+                                    feedback = context.getString(R.string.mp_loopback_saved)
+                                }
+                            }
+                            .padding(vertical = 11.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.mp_mode_loopback),
+                            color = onAccent,
+                            fontFamily = SpaceGrotesk,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                        )
+                    }
                 }
             }
+
+            feedback?.let { msg ->
+                Text(
+                    text = msg,
+                    color = accent,
+                    fontFamily = WatermelonMono,
+                    fontSize = 11.5.sp,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HubActionCard(
+    title: String,
+    icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = watermelon
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .clip(shape)
+            .background(if (selected) colors.green.copy(alpha = 0.16f) else colors.surface2)
+            .border(
+                width = if (selected) 1.5.dp else 1.dp,
+                color = if (selected) colors.green else colors.line,
+                shape = shape,
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 11.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(if (selected) colors.green.copy(alpha = 0.22f) else colors.bg),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (selected) colors.green else colors.text2,
+                modifier = Modifier.size(17.dp),
+            )
+        }
+        Spacer(Modifier.width(9.dp))
+        Text(
+            text = title,
+            color = if (selected) colors.green else colors.text,
+            fontFamily = SpaceGrotesk,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2,
+            lineHeight = 14.sp,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun DsLobbyInputBox(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    accent: Color,
+    modifier: Modifier = Modifier,
+) {
+    val colors = watermelon
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(colors.bg)
+            .border(
+                width = 1.dp,
+                color = if (value.isNotEmpty()) accent.copy(alpha = 0.55f) else colors.line,
+                shape = RoundedCornerShape(10.dp),
+            )
+            .padding(horizontal = 11.dp, vertical = 10.dp),
+    ) {
+        if (value.isEmpty()) {
+            Text(
+                text = placeholder,
+                color = colors.text3,
+                fontFamily = WatermelonMono,
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = TextStyle(
+                color = colors.text,
+                fontFamily = WatermelonMono,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Medium,
+            ),
+            cursorBrush = SolidColor(accent),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun LanRoomCard(
+    room: DiscoveredLanRoom,
+    accent: Color,
+    onAccent: Color,
+    onJoin: () -> Unit,
+) {
+    val colors = watermelon
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(15.dp))
+            .background(colors.bg)
+            .border(1.dp, colors.line, RoundedCornerShape(15.dp))
+            .clickable(onClick = onJoin)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(accent.copy(alpha = 0.18f))
+                .border(1.dp, accent.copy(alpha = 0.45f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Wifi,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = room.roomName.ifBlank { room.hostIp },
+                color = colors.text,
+                fontFamily = SpaceGrotesk,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "${room.gameTitle} - ${room.hostIp}:${room.port}",
+                color = colors.text2,
+                fontFamily = WatermelonMono,
+                fontSize = 9.5.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "${room.playerCount}/${room.maxPlayers}P",
+                color = accent,
+                fontFamily = WatermelonMono,
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(9.dp))
+                .background(accent)
+                .bouncingClickable(onClick = onJoin)
+                .padding(horizontal = 12.dp, vertical = 7.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.mp_join_room),
+                color = onAccent,
+                fontFamily = SpaceGrotesk,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+            )
         }
     }
 }
@@ -563,52 +954,35 @@ fun MultiplayerPanelContent(
 @Composable
 fun MultiplayerDialog(
     nativeHandle: Long,
-    onStartLink: (mode: Int, ip: String, port: Int, clockPort: Int, roomName: String) -> Int,
-    onStopLink: () -> Unit,
-    onStatusRefresh: () -> LinkStatusInfo,
+    romTitle: String? = null,
+    onStartLink: ((mode: Int, ip: String, port: Int, clockPort: Int, roomName: String) -> Int)? = null,
+    onStopLink: (() -> Unit)? = null,
+    onStatusRefresh: (() -> LinkStatusInfo)? = null,
     onDismiss: () -> Unit,
 ) {
-    val colors = watermelon
-    StormModalDialog(
-        onDismissRequest = onDismiss,
+    StormDsDialogScaffold(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.mp_title),
+        subtitle = romTitle ?: stringResource(R.string.set_multiplayer_summary),
+        icon = Icons.Filled.Wifi,
+        maxWidth = 760.dp,
+        maxHeightFraction = 0.86f,
         showBottomBackButton = true,
-        maxWidth = 540.dp,
     ) {
-        Surface(
-            color = colors.bg,
-            shape = RoundedCornerShape(22.dp),
+        Column(
             modifier = Modifier
+                .weight(1f, fill = false)
                 .fillMaxWidth()
-                .heightIn(max = 760.dp)
-                .border(1.dp, colors.line, RoundedCornerShape(22.dp)),
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                ) {
-                    Icon(Icons.Filled.Cable, contentDescription = null, tint = colors.green, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.mp_title), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f))
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = colors.text)
-                    }
-                }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
-                Column(
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState())
-                        .padding(16.dp),
-                ) {
-                    MultiplayerPanelContent(
-                        nativeHandle = nativeHandle,
-                        onStartLink = onStartLink,
-                        onStopLink = onStopLink,
-                        onStatusRefresh = onStatusRefresh,
-                    )
-                }
-            }
+            MultiplayerPanelContent(
+                nativeHandle = nativeHandle,
+                romTitle = romTitle,
+                onStartLink = onStartLink,
+                onStopLink = onStopLink,
+                onStatusRefresh = onStatusRefresh,
+            )
         }
     }
 }

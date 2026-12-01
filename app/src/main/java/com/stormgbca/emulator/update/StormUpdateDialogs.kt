@@ -23,14 +23,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.LinearProgressIndicator
-import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Public
@@ -59,7 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormgbca.emulator.BuildConfig
 import com.stormgbca.emulator.R
-import com.stormgbca.emulator.ui.common.StormModalDialog
+import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.WatermelonColors
 import com.stormgbca.emulator.ui.theme.WatermelonMono
@@ -380,86 +378,24 @@ fun StormUpdateDialog(
         parseReleaseNotes(localized)
     }
 
-    StormModalDialog(
-        onDismissRequest = onDismiss,
-        showBottomBackButton = true,
+    StormDsDialogScaffold(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.update_dialog_title),
+        subtitle = "STORM GBCA",
+        icon = Icons.Filled.SystemUpdate,
+        iconTint = colors.green,
         maxWidth = 560.dp,
+        maxHeightFraction = 0.85f,
+        showBottomBackButton = true,
     ) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = colors.surface,
-            elevation = 20.dp,
+        Column(
             modifier = Modifier
+                .weight(1f, fill = false)
                 .fillMaxWidth()
-                .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                // Header
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 14.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.green.copy(alpha = 0.14f))
-                            .border(1.dp, colors.green.copy(alpha = 0.45f), RoundedCornerShape(12.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.SystemUpdate,
-                            contentDescription = null,
-                            tint = colors.green,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.update_dialog_title),
-                            color = colors.text,
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = "STORM GBCA",
-                            color = colors.text2,
-                            fontFamily = WatermelonMono,
-                            fontSize = 11.sp,
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(colors.surface2)
-                            .border(1.dp, colors.line, RoundedCornerShape(9.dp))
-                            .clickable(onClick = onDismiss),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = stringResource(R.string.close),
-                            tint = colors.text2,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                }
-
-                Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
-
-                Column(
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 18.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
                     // 1. Version Transition Card: Current -> New (zero 'v' prefix)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -777,8 +713,6 @@ fun StormUpdateDialog(
                         }
                     }
                 }
-            }
-        }
     }
 }
 
@@ -804,58 +738,22 @@ fun StormUpdateProgressDialog(
         }
     }
 
-    StormModalDialog(
-        onDismissRequest = onMoveToBackground,
-        showBottomBackButton = true,
+    StormDsDialogScaffold(
+        onDismiss = onMoveToBackground,
+        title = stringResource(R.string.update_progress_title),
+        subtitle = "STORM GBCA $cleanVer",
+        icon = Icons.Filled.SystemUpdate,
+        iconTint = colors.green,
         maxWidth = 520.dp,
+        maxHeightFraction = 0.85f,
+        showBottomBackButton = true,
     ) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = colors.surface,
-            elevation = 20.dp,
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.green.copy(alpha = 0.14f))
-                            .border(1.dp, colors.green.copy(alpha = 0.45f), RoundedCornerShape(12.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.SystemUpdate,
-                            contentDescription = null,
-                            tint = colors.green,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.update_progress_title),
-                            color = colors.text,
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 16.5.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = "STORM GBCA $cleanVer",
-                            color = colors.text2,
-                            fontFamily = WatermelonMono,
-                            fontSize = 11.sp,
-                        )
-                    }
-                }
 
                 when (downloadState) {
                     is UpdateDownloadState.Downloading -> {
@@ -988,7 +886,6 @@ fun StormUpdateProgressDialog(
                 }
             }
         }
-    }
 }
 
 @Composable
@@ -1003,52 +900,23 @@ fun StormUpdateInfoDialog(
     val isError = mode == StormUpdateInfoMode.ERROR
     val accent = if (isError) colors.red else colors.green
 
-    StormModalDialog(
-        onDismissRequest = onDismiss,
-        showBottomBackButton = true,
+    StormDsDialogScaffold(
+        onDismiss = onDismiss,
+        title = stringResource(if (isError) R.string.update_error_title else R.string.update_up_to_date_title),
+        subtitle = if (!isError) "STORM GBCA $cleanVer" else null,
+        icon = if (isError) Icons.Filled.ErrorOutline else Icons.Filled.CheckCircle,
+        iconTint = accent,
         maxWidth = 460.dp,
+        maxHeightFraction = 0.85f,
+        showBottomBackButton = true,
     ) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = colors.surface,
-            elevation = 20.dp,
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(accent.copy(alpha = 0.14f))
-                            .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(12.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = if (isError) Icons.Filled.ErrorOutline else Icons.Filled.CheckCircle,
-                            contentDescription = null,
-                            tint = accent,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = stringResource(if (isError) R.string.update_error_title else R.string.update_up_to_date_title),
-                        color = colors.text,
-                        fontFamily = SpaceGrotesk,
-                        fontSize = 16.5.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-
-                if (!isError) {
+            if (!isError) {
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(9.dp))
@@ -1114,7 +982,6 @@ fun StormUpdateInfoDialog(
                 }
             }
         }
-    }
 }
 
 @Composable

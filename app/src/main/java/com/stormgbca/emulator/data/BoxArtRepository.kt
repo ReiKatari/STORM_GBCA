@@ -35,7 +35,7 @@ import java.util.concurrent.TimeUnit
  */
 object BoxArtRepository {
     private const val TAG = "BoxArtRepository"
-    private const val USER_AGENT = "STORM-GBCA/2.0.0 (Android)"
+    private const val USER_AGENT = "STORM-GBCA/2.1.0 (Android)"
     private const val FUZZY_MATCH_THRESHOLD = 0.58
 
     private const val REPO_GB = "Nintendo_-_Game_Boy"

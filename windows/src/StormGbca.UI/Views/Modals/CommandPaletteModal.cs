@@ -71,6 +71,11 @@ public class CommandPaletteModal : AuroraGlassCard
             CloseRequested?.Invoke();
             StormGbcaUiState.Instance.StartEmulation();
         }));
+        _actions.Add((AuroraIconKind.WifiGlobe, GbcaLoc.T("NavNetplay"), GbcaLoc.T("MpTabSubtitle"), () =>
+        {
+            CloseRequested?.Invoke();
+            StormGbcaUiState.Instance.SetNavSection(NavSectionKind.Netplay);
+        }));
         _actions.Add((AuroraIconKind.ShaderPrism, GbcaLoc.T("CmdSkinsTitle"), GbcaLoc.T("CmdSkinsSub"), () =>
         {
             CloseRequested?.Invoke();
@@ -115,7 +120,7 @@ public class CommandPaletteModal : AuroraGlassCard
         int idx = Array.IndexOf(themes, AuroraThemeManager.Instance.CurrentTheme.Id);
         string next = themes[(idx + 1) % themes.Length];
         AuroraThemeManager.Instance.ApplyTheme(next);
-        StormGbcaUiState.Instance.Settings.Theme = "STORM " + next;
+        StormGbcaUiState.Instance.Settings.Theme = next;
         StormGbcaUiState.Instance.SaveSettings();
     }
 

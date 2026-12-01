@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +54,7 @@ import com.stormgbca.emulator.sgw.SgwInstalledMeta
 import com.stormgbca.emulator.sgw.SgwVersionMatcher
 import com.stormgbca.emulator.ui.common.StormModalDialog
 import com.stormgbca.emulator.ui.emulator.EmulatorActivity
+import com.stormgbca.emulator.ui.emulator.MultiplayerHubOverlay
 import com.stormgbca.emulator.ui.ra.GameAchievementsDialog
 import com.stormgbca.emulator.ui.ra.RetroAchievementsAccountDialog
 import com.stormgbca.emulator.ui.romdetails.RomDetailsActivity
@@ -194,6 +196,13 @@ class MainActivity : AppCompatActivity() {
         setContent {
             StormWatermelonTheme {
                 val coreCfg = GbcaPrefs.coreConfigState.value
+                var showMultiplayerHub by remember { mutableStateOf(false) }
+                var hasNearbyRooms by remember { mutableStateOf(false) }
+                LaunchedEffect(showMultiplayerHub) {
+                    hasNearbyRooms = withContext(Dispatchers.IO) {
+                        runCatching { NativeCore.nativeLanDiscover(250).isNotBlank() }.getOrDefault(false)
+                    }
+                }
                 val sgwSnapshot by SgwCatalogRepository.snapshot.collectAsState()
                 val sgwUpdatesMap = remember(sgwSnapshot.updates, coreCfg.autoCheckGameUpdates) {
                     if (coreCfg.autoCheckGameUpdates) {
@@ -424,10 +433,13 @@ class MainActivity : AppCompatActivity() {
                         }
                     },
                     hasCustomCover = { rom -> BoxArtRepository.hasCustomCover(this@MainActivity, rom) },
-                    onOpenMultiplayer = {
-                        startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
-                    },
+                    onOpenMultiplayer = { showMultiplayerHub = true },
+                    hasNearbyRooms = hasNearbyRooms,
                 )
+
+                if (showMultiplayerHub) {
+                    MultiplayerHubOverlay(onDismiss = { showMultiplayerHub = false })
+                }
 
                 pendingImportSaveConfirmState.value?.let { (targetRom, importUri) ->
                     val colors = watermelon

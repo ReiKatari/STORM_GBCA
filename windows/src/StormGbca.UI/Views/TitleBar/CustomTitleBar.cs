@@ -15,6 +15,7 @@ using StormGbca.Core.Engine;
 using StormGbca.Core.Library;
 using StormGbca.Core.Localization;
 using StormGbca.Core.Configuration;
+using StormGbca.Core.Native;
 using StormGbca.UI.Common;
 
 namespace StormGbca.UI.Views.TitleBar;
@@ -24,11 +25,13 @@ public class CustomTitleBar : Grid
     private readonly Window? _hostWindow;
     private readonly Border _corePill;
     private readonly Border _fpsPill;
+    private readonly Border _linkPill;
     private readonly Border _themePill;
     private readonly TextBlock _titleBrand;
     private readonly TextBlock _versionLabel;
     private readonly TextBlock _coreText;
     private readonly TextBlock _fpsText;
+    private readonly TextBlock _linkText;
     private readonly TextBlock _themeLabelText;
     private readonly Button _minBtn;
     private readonly Button _maxBtn;
@@ -114,6 +117,24 @@ public class CustomTitleBar : Grid
         _fpsPill = CreateCustomPill(AuroraIconKind.SpeedGauge, _fpsText, Color.Parse("#06B6D4"));
         badgesStack.Children.Add(_fpsPill);
 
+        _linkText = new TextBlock
+        {
+            Text = FormatLinkStatus(),
+            FontSize = 10.5,
+            FontWeight = FontWeight.Medium,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _linkPill = CreateCustomPill(AuroraIconKind.WifiGlobe, _linkText, Color.Parse("#818CF8"));
+        _linkPill.Tag = "Interactive";
+        _linkPill.Cursor = new Cursor(StandardCursorType.Hand);
+        _linkPill.PointerPressed += (_, e) =>
+        {
+            e.Handled = true;
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            StormGbcaUiState.Instance.SetNavSection(NavSectionKind.Netplay);
+        };
+        badgesStack.Children.Add(_linkPill);
+
         _themeLabelText = new TextBlock
         {
             Text = AuroraThemeManager.Instance.CurrentTheme.DisplayName,
@@ -194,6 +215,10 @@ public class CustomTitleBar : Grid
             StormGbcaUiState.Instance.EmulationStarted += OnEmulationStarted;
             StormGbcaUiState.Instance.EmulationStopped -= OnEmulationStopped;
             StormGbcaUiState.Instance.EmulationStopped += OnEmulationStopped;
+            StormGbcaUiState.Instance.SettingsSaved -= OnLiveStatusChanged;
+            StormGbcaUiState.Instance.SettingsSaved += OnLiveStatusChanged;
+            StormGbcaUiState.Instance.StateChanged -= OnLiveStatusChanged;
+            StormGbcaUiState.Instance.StateChanged += OnLiveStatusChanged;
             ApplyTheme(AuroraThemeManager.Instance.CurrentTheme);
             RefreshEmulationStatus();
         };
@@ -205,6 +230,8 @@ public class CustomTitleBar : Grid
             StormGbcaUiState.Instance.Emulator.FrameCompleted -= OnFrameCompleted;
             StormGbcaUiState.Instance.EmulationStarted -= OnEmulationStarted;
             StormGbcaUiState.Instance.EmulationStopped -= OnEmulationStopped;
+            StormGbcaUiState.Instance.SettingsSaved -= OnLiveStatusChanged;
+            StormGbcaUiState.Instance.StateChanged -= OnLiveStatusChanged;
         };
 
         ApplyTheme(AuroraThemeManager.Instance.CurrentTheme);
@@ -248,7 +275,8 @@ public class CustomTitleBar : Grid
             if (cur is Border b && Equals(b.Tag, "Interactive")) return true;
             cur = cur.GetVisualParent();
         }
-        return IsDescendantOrSelf(source, _themePill)
+        return IsDescendantOrSelf(source, _linkPill)
+            || IsDescendantOrSelf(source, _themePill)
             || IsDescendantOrSelf(source, _minBtn)
             || IsDescendantOrSelf(source, _maxBtn)
             || IsDescendantOrSelf(source, _closeBtn);
@@ -286,11 +314,13 @@ public class CustomTitleBar : Grid
         _themeLabelText.Foreground = StormThemeBrushes.PrimaryText;
         _coreText.Foreground = StormThemeBrushes.PrimaryText;
         _fpsText.Foreground = StormThemeBrushes.PrimaryText;
+        _linkText.Foreground = StormThemeBrushes.PrimaryText;
         _titleBrand.Foreground = StormThemeBrushes.Accent;
         _versionLabel.Foreground = StormThemeBrushes.SecondaryText;
 
         UpdatePillChrome(_corePill, Color.Parse("#10B981"));
         UpdatePillChrome(_fpsPill, Color.Parse("#06B6D4"));
+        UpdatePillChrome(_linkPill, Color.Parse("#818CF8"));
         UpdatePillChrome(_themePill, Color.Parse("#A855F7"));
 
         var captionHover = new SolidColorBrush(theme.IsDark ? Color.Parse("#22FFFFFF") : Color.Parse("#16000000"));
@@ -344,8 +374,37 @@ public class CustomTitleBar : Grid
         });
     }
 
+    private void OnLiveStatusChanged()
+    {
+        Dispatcher.UIThread.Post(() => _linkText.Text = FormatLinkStatus());
+    }
+
+    private static string FormatLinkStatus()
+    {
+        var st = StormGbcaUiState.Instance.Emulator.GetLinkStatus();
+        if (st.Mode == StormLinkMode.None && !st.Connected)
+        {
+            return GbcaLoc.T("TitleLinkIdle");
+        }
+        string shortMode = st.Mode switch
+        {
+            StormLinkMode.LanHost => "LAN Host",
+            StormLinkMode.LanClient => "LAN",
+            StormLinkMode.WirelessHost => "RFU Host",
+            StormLinkMode.WirelessClient => "RFU",
+            StormLinkMode.IrHost => "IR Host",
+            StormLinkMode.IrClient => "IR",
+            StormLinkMode.DolphinJoyBus => "JoyBus",
+            StormLinkMode.GbPrinter => "Printer",
+            StormLinkMode.LocalLoopback => "Loopback",
+            _ => st.Mode.ToString(),
+        };
+        return st.PlayerCount > 0 ? $"{shortMode} ({st.PlayerCount}P)" : shortMode;
+    }
+
     private void RefreshEmulationStatus()
     {
+        _linkText.Text = FormatLinkStatus();
         if (StormGbcaUiState.Instance.IsEmulationActive)
         {
             _isIdleReady = false;
@@ -367,6 +426,7 @@ public class CustomTitleBar : Grid
         if (change.Property == BoundsProperty && Bounds.Width > 0)
         {
             _corePill.IsVisible = Bounds.Width >= 780;
+            _linkPill.IsVisible = Bounds.Width >= 680;
         }
     }
 
@@ -392,9 +452,9 @@ public class CustomTitleBar : Grid
             AuroraThemeManager.ThemeStorm
         ];
         int idx = Array.IndexOf(themes, AuroraThemeManager.Instance.CurrentTheme.Id);
-        string next = themes[(idx + 1) % themes.Length];
+        string next = themes[(idx + 1 + themes.Length) % themes.Length];
         AuroraThemeManager.Instance.ApplyTheme(next);
-        StormGbcaUiState.Instance.Settings.Theme = "STORM " + next;
+        StormGbcaUiState.Instance.Settings.Theme = next;
         StormGbcaUiState.Instance.SaveSettings();
     }
 

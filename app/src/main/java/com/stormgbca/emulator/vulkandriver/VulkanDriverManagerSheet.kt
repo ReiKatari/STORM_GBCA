@@ -527,8 +527,8 @@ fun VulkanDriverManagerSheet(
                 // Fixed bottom-centered STORM DS Back Button (16.dp)
                 StormBottomBackBar(
                     onBack = onDismiss,
-                    backgroundColor = colors.surface,
-                    showDivider = true,
+                    backgroundColor = Color.Transparent,
+                    showDivider = false,
                     applyNavigationBarPadding = true,
                 )
             }

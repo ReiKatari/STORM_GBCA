@@ -148,4 +148,87 @@ class StormDsParityAndUpdaterTest {
         assertTrue(ru.stormgames.gbca.NativeCore.KEY_POWER != 0)
         assertTrue(ru.stormgames.gbca.NativeCore.KEY_SHAKE != 0)
     }
+
+    @Test
+    fun androidTopBarFollowsStormDsOrderWithoutSystemUpdate() {
+        val repoRoot = resolveRepoRoot()
+        val browserFile = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/library/RomBrowserScreen.kt")
+        val content = browserFile.readText(Charsets.UTF_8)
+        val headerStart = content.indexOf("fun WatermelonLibraryHeader(")
+        assertTrue("WatermelonLibraryHeader not found in RomBrowserScreen.kt", headerStart >= 0)
+        val headerEnd = content.indexOf("private fun WatermelonChip(", startIndex = headerStart)
+        assertTrue("End of WatermelonLibraryHeader not found", headerEnd > headerStart)
+        val headerBody = content.substring(headerStart, headerEnd)
+
+        val groupsIdx = headerBody.indexOf("Icons.Filled.Groups")
+        val sgwIdx = headerBody.indexOf("Icons.Filled.CloudDownload")
+        assertTrue("Icons.Filled.Groups missing in WatermelonLibraryHeader", groupsIdx >= 0)
+        assertTrue("Icons.Filled.CloudDownload missing in WatermelonLibraryHeader", sgwIdx >= 0)
+        assertTrue("Groups must precede CloudDownload in WatermelonLibraryHeader", groupsIdx < sgwIdx)
+        assertFalse("SystemUpdate must not be in WatermelonLibraryHeader TopAppBar", headerBody.contains("SystemUpdate"))
+    }
+
+    @Test
+    fun stormDsUiComponentsAndBottomBackBarDefaultExist() {
+        val repoRoot = resolveRepoRoot()
+        val components = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/common/WatermelonComponents.kt")
+            .readText(Charsets.UTF_8)
+        val backBarStart = components.indexOf("fun StormBottomBackBar(")
+        assertTrue("StormBottomBackBar not found", backBarStart >= 0)
+        val backBarSig = components.substring(backBarStart, (backBarStart + 350).coerceAtMost(components.length))
+        assertTrue("StormBottomBackBar must default to showDivider = false", backBarSig.contains("showDivider: Boolean = false"))
+
+        listOf(
+            "fun StormDsSwitch(",
+            "fun StormDsPreferenceCard(",
+            "fun StormDsDialogScaffold(",
+        ).forEach { sig ->
+            assertTrue("Missing $sig in WatermelonComponents.kt", components.contains(sig))
+        }
+
+        val raUi = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/ra/RetroAchievementsUi.kt")
+            .readText(Charsets.UTF_8)
+        listOf(
+            "fun RetroAchievementsProfileCard(",
+            "fun WatermelonAchievementCard(",
+            "fun AchievementDetailOverlay(",
+        ).forEach { sig ->
+            assertTrue("Missing $sig in RetroAchievementsUi.kt", raUi.contains(sig))
+        }
+
+        val mpUi = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/emulator/MultiplayerDialog.kt")
+            .readText(Charsets.UTF_8)
+        assertTrue("Missing fun MultiplayerHubOverlay( in MultiplayerDialog.kt", mpUi.contains("fun MultiplayerHubOverlay("))
+    }
+
+    @Test
+    fun windowsNavRailMatchesStormDsTabOrder() {
+        val repoRoot = resolveRepoRoot()
+        val navRail = File(repoRoot, "windows/src/StormGbca.UI/Views/Navigation/NavRailView.cs")
+            .readText(Charsets.UTF_8)
+
+        val expectedKinds = listOf(
+            "NavSectionKind.Achievements",
+            "NavSectionKind.Netplay",
+            "NavSectionKind.Catalog",
+            "NavSectionKind.SkinsAndOverlays",
+            "NavSectionKind.Settings",
+        )
+
+        val addItemIndices = expectedKinds.map { kind ->
+            navRail.indexOf("AddItem(").let {
+                val pattern = Regex("""AddItem\([^,]+,\s*${Regex.escape(kind)}\b""")
+                pattern.find(navRail)?.range?.first ?: -1
+            }
+        }
+        assertTrue("Missing NavSectionKind in NavRailView AddItem calls: $addItemIndices", addItemIndices.all { it >= 0 })
+        assertEquals("NavRailView AddItem order must match STORM DS", addItemIndices.sorted(), addItemIndices)
+
+        val dockIndices = expectedKinds.map { kind ->
+            val pattern = Regex("""AddDockBtn\([^,]+,\s*${Regex.escape(kind)}\b""")
+            pattern.find(navRail)?.range?.first ?: -1
+        }
+        assertTrue("Missing NavSectionKind in NavRailView AddDockBtn calls: $dockIndices", dockIndices.all { it >= 0 })
+        assertEquals("NavRailView AddDockBtn order must match STORM DS", dockIndices.sorted(), dockIndices)
+    }
 }

@@ -20,6 +20,7 @@ public enum NavSectionKind
     Achievements = 4,
     Settings = 5,
     Catalog = 6,
+    Netplay = 7,
 }
 
 public enum GbcaViewMode

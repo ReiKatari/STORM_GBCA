@@ -316,23 +316,21 @@ public class SettingsView : Grid
 
         _tabsRail = new StackPanel { Spacing = 4, Orientation = Orientation.Vertical };
 
-        AddTabHeader(0, AuroraIconKind.SettingsCore, "TabCoreOpt");
+        AddTabHeader(0, AuroraIconKind.VulkanFlame, "TabVideo");
 
-        AddTabHeader(1, AuroraIconKind.ShaderPrism, "TabVideo");
+        AddTabHeader(1, AuroraIconKind.AudioWaveDsp, "TabAudio");
 
-        AddTabHeader(2, AuroraIconKind.RomCartridge, "TabCoversBadges");
+        AddTabHeader(2, AuroraIconKind.GamepadController, "TabInput");
 
-        AddTabHeader(3, AuroraIconKind.SyncDevices, "TabMultiplayer");
+        AddTabHeader(3, AuroraIconKind.DualScreenLayout, "TabSkins");
 
-        AddTabHeader(4, AuroraIconKind.AudioWaveDsp, "TabAudio");
+        AddTabHeader(4, AuroraIconKind.SettingsCore, "TabCoreOpt");
 
-        AddTabHeader(5, AuroraIconKind.DualScreenLayout, "TabSkins");
+        AddTabHeader(5, AuroraIconKind.LanMesh, "TabMultiplayer");
 
-        AddTabHeader(6, AuroraIconKind.GamepadController, "TabInput");
+        AddTabHeader(6, AuroraIconKind.TrophyCrown, "TabRA");
 
-        AddTabHeader(7, AuroraIconKind.TrophyCrown, "TabRA");
-
-        AddTabHeader(8, AuroraIconKind.ThemePalette, "TabThemes");
+        AddTabHeader(7, AuroraIconKind.ThemePalette, "TabThemes");
 
         _tabsScroll.Content = _tabsRail;
 
@@ -614,7 +612,7 @@ public class SettingsView : Grid
 
     {
 
-        if (index is < 0 or > 8) return;
+        if (index is < 0 or > 7) return;
 
         _fsr3BlockedNotice = false;
 
@@ -746,19 +744,19 @@ public class SettingsView : Grid
 
             var all = new StackPanel { Spacing = 12 };
 
-            BuildCoreTab(all);
-
             BuildVideoTab(all);
+
+            BuildAudioTab(all);
+
+            BuildInputTab(all);
+
+            BuildSkinsSummaryTab(all);
+
+            BuildCoreTab(all);
 
             BuildCoversBadgesTab(all);
 
             BuildMultiplayerTab(all);
-
-            BuildAudioTab(all);
-
-            BuildSkinsSummaryTab(all);
-
-            BuildInputTab(all);
 
             BuildRaTab(all);
 
@@ -798,23 +796,27 @@ public class SettingsView : Grid
 
             {
 
-                case 0: BuildCoreTab(container); break;
+                case 0: BuildVideoTab(container); break;
 
-                case 1: BuildVideoTab(container); break;
+                case 1: BuildAudioTab(container); break;
 
-                case 2: BuildCoversBadgesTab(container); break;
+                case 2: BuildInputTab(container); break;
 
-                case 3: BuildMultiplayerTab(container); break;
+                case 3: BuildSkinsSummaryTab(container); break;
 
-                case 4: BuildAudioTab(container); break;
+                case 4:
 
-                case 5: BuildSkinsSummaryTab(container); break;
+                    BuildCoreTab(container);
 
-                case 6: BuildInputTab(container); break;
+                    BuildCoversBadgesTab(container);
 
-                case 7: BuildRaTab(container); break;
+                    break;
 
-                case 8: BuildThemesTab(container); break;
+                case 5: BuildMultiplayerTab(container); break;
+
+                case 6: BuildRaTab(container); break;
+
+                case 7: BuildThemesTab(container); break;
 
             }
 
@@ -3570,7 +3572,7 @@ public class SettingsView : Grid
 
                 AuroraTactileFeedbackService.Instance.PlayClick();
 
-                s.Theme = "STORM " + t.Id;
+                s.Theme = t.Id;
 
                 CommitSave();
 
@@ -3706,27 +3708,111 @@ public class SettingsView : Grid
 
         p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecLangUpdater")));
 
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetLangLabel"), GbcaLoc.SupportedLanguages.Select(l => l.NativeName).ToArray(),
+        var langGrid = new UniformGrid { Columns = 4 };
 
-            Math.Max(0, GbcaLoc.SupportedLanguages.ToList().FindIndex(l => string.Equals(l.Code, s.Language, StringComparison.OrdinalIgnoreCase))),
+        foreach (var l in GbcaLoc.SupportedLanguages)
 
-            idx =>
+        {
+
+            bool activeLang = string.Equals(GbcaLoc.CurrentLanguage, l.Code, StringComparison.OrdinalIgnoreCase);
+
+            var lBtn = new Button
 
             {
 
-                string code = GbcaLoc.SupportedLanguages[idx].Code;
+                Margin = new Thickness(3),
 
-                GbcaLoc.CurrentLanguage = code;
+                Padding = new Thickness(6, 5),
 
-                s.Language = code;
+                Background = activeLang ? StormThemeBrushes.HoverSurface : StormThemeBrushes.CardSurface,
+
+                BorderBrush = activeLang ? StormThemeBrushes.Accent : StormThemeBrushes.SubtleBorder,
+
+                BorderThickness = new Thickness(1),
+
+                CornerRadius = new CornerRadius(6),
+
+                Cursor = new Cursor(StandardCursorType.Hand),
+
+                HorizontalContentAlignment = HorizontalAlignment.Center
+
+            };
+
+            lBtn.Content = new TextBlock
+
+            {
+
+                Text = l.NativeName,
+
+                FontSize = 11,
+
+                FontWeight = activeLang ? FontWeight.Bold : FontWeight.Medium,
+
+                HorizontalAlignment = HorizontalAlignment.Center,
+
+                Foreground = StormThemeBrushes.PrimaryText
+
+            };
+
+            lBtn.Click += (_, _) =>
+
+            {
+
+                AuroraTactileFeedbackService.Instance.PlayClick();
+
+                GbcaLoc.CurrentLanguage = l.Code;
+
+                s.Language = l.Code;
 
                 CommitSave();
 
-            }));
+                LoadTab(_activeTabIndex);
 
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetAutoCheckUpdatesChk"), s.AutoCheckUpdates, v => s.AutoCheckUpdates = v));
+            };
 
-        p.Children.Add(CreateCombo(
+            langGrid.Children.Add(lBtn);
+
+        }
+
+        p.Children.Add(langGrid);
+
+
+
+        var updateCard = new Border
+
+        {
+
+            Padding = new Thickness(14, 12),
+
+            CornerRadius = new CornerRadius(10),
+
+            Background = StormThemeBrushes.RowSurface,
+
+            BorderBrush = StormThemeBrushes.SubtleBorder,
+
+            BorderThickness = new Thickness(1)
+
+        };
+
+        var uStack = new StackPanel { Spacing = 8 };
+
+        uStack.Children.Add(new TextBlock
+
+        {
+
+            Text = GbcaLoc.Format("SetUpdateMirrorStatusFmt", GbcaLoc.AppVersion),
+
+            FontSize = 11.5,
+
+            Foreground = StormThemeBrushes.BodyText,
+
+            TextWrapping = TextWrapping.Wrap
+
+        });
+
+        uStack.Children.Add(CreateCheck(GbcaLoc.T("SetAutoCheckUpdatesChk"), s.AutoCheckUpdates, v => s.AutoCheckUpdates = v));
+
+        uStack.Children.Add(CreateCombo(
 
             GbcaLoc.T("DefaultUpdateSourceSetting"),
 
@@ -3736,7 +3822,7 @@ public class SettingsView : Grid
 
             idx => s.DefaultUpdateSourceSetting = Math.Clamp(idx, 0, 2)));
 
-        p.Children.Add(CreateCheck(GbcaLoc.T("AutoCheckGameUpdatesSetting"), s.AutoCheckGameUpdates, v =>
+        uStack.Children.Add(CreateCheck(GbcaLoc.T("AutoCheckGameUpdatesSetting"), s.AutoCheckGameUpdates, v =>
 
         {
 
@@ -3746,23 +3832,27 @@ public class SettingsView : Grid
 
         }));
 
-        p.Children.Add(CreateCheck(GbcaLoc.T("SetCloseToTrayChk"), s.MinimizeToTrayOnClose, v => s.MinimizeToTrayOnClose = v));
+        uStack.Children.Add(CreateCheck(GbcaLoc.T("SetCloseToTrayChk"), s.MinimizeToTrayOnClose, v => s.MinimizeToTrayOnClose = v));
 
 
 
-        var updBtn = new AuroraVolumetricButton { Height = 34, Padding = new Thickness(16, 0), HorizontalAlignment = HorizontalAlignment.Left };
+        var updBtn = new AuroraVolumetricButton { Height = 32, Padding = new Thickness(16, 0), HorizontalAlignment = HorizontalAlignment.Left };
 
         var updStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
 
         updStack.Children.Add(new AuroraVectorIcon { Kind = AuroraIconKind.UpdateRocket, Size = 14, VerticalAlignment = VerticalAlignment.Center });
 
-        updStack.Children.Add(new TextBlock { Text = GbcaLoc.T("SetBtnCheckUpdatesNow"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center });
+        updStack.Children.Add(new TextBlock { Text = GbcaLoc.T("SetBtnCheckUpdatesNow"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center });
 
         updBtn.Content = updStack;
 
         updBtn.Click += (_, _) => StormGbcaUiState.Instance.RequestUpdateCheck(true);
 
-        p.Children.Add(updBtn);
+        uStack.Children.Add(updBtn);
+
+        updateCard.Child = uStack;
+
+        p.Children.Add(updateCard);
 
 
 

@@ -2021,7 +2021,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         raUnlockToastJob?.cancel()
         raUnlockToastJob = activityScope.launch(Dispatchers.Main) {
             raUnlockToastState.value = RaUnlockToastData(ach, hardcore)
-            delay(3600L)
+            delay(5000L)
             raUnlockToastState.value = null
         }
     }

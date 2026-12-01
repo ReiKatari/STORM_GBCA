@@ -29,11 +29,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Slider
 import androidx.compose.material.SliderDefaults
-import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,7 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import com.stormgbca.emulator.R
-import com.stormgbca.emulator.ui.common.StormModalDialog
+import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,175 +88,140 @@ fun ConsoleSkinPickerDialog(
     }
     val skins = remember(activeTab) { GbcaSkinId.forSystem(activeTab) }
 
-    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = colors.surface,
-            elevation = 20.dp,
+    StormDsDialogScaffold(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.skin_title),
+        subtitle = stringResource(R.string.skin_subtitle),
+        icon = Icons.Filled.Devices,
+        iconTint = colors.green,
+        maxWidth = 760.dp,
+        maxHeightFraction = 0.85f,
+        showBottomBackButton = true,
+    ) {
+        Spacer(Modifier.height(10.dp))
+
+        // Scrollable [GB] [GBC] [GBA] [MINI] [POCKET] [GB STUDIO] Tabs
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.dp, colors.line, RoundedCornerShape(18.dp)),
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp),
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                // Header
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+            ConsoleSystem.entries.forEach { sys ->
+                val selected = sys == activeTab
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (selected) colors.green else colors.surface2)
+                        .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
+                        .clickable { activeTab = sys }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.greenDim)
-                            .border(1.dp, colors.green.copy(alpha = 0.5f), RoundedCornerShape(10.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Filled.Devices, contentDescription = null, tint = colors.green, modifier = Modifier.size(19.dp))
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.skin_title), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Text(stringResource(R.string.skin_subtitle), color = colors.text2, fontSize = 11.sp)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(30.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(colors.surface2)
-                            .clickable(onClick = onDismiss),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text2, modifier = Modifier.size(16.dp))
-                    }
-                }
-
-                // Scrollable [GB] [GBC] [GBA] [MINI] [POCKET] [GB STUDIO] Tabs
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 14.dp),
-                ) {
-                    ConsoleSystem.entries.forEach { sys ->
-                        val selected = sys == activeTab
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (selected) colors.green else colors.surface2)
-                                .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
-                                .clickable { activeTab = sys }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = sys.label,
-                                color = if (selected) Color(0xFF05060A) else colors.text,
-                                fontFamily = WatermelonMono,
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                }
-
-                // Night dimming slider
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(stringResource(R.string.skin_brightness_fmt, activeTab.label), color = colors.text2, fontSize = 12.sp)
-                        Text("$dimming%", color = colors.green, fontFamily = WatermelonMono, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Slider(
-                        value = dimming.toFloat(),
-                        onValueChange = { GbcaPrefs.setSkinDimming(activeTab, it.toInt()) },
-                        valueRange = 30f..100f,
-                        colors = SliderDefaults.colors(
-                            thumbColor = colors.green,
-                            activeTrackColor = colors.green,
-                            inactiveTrackColor = colors.surface3,
-                        ),
+                    Text(
+                        text = sys.label,
+                        color = if (selected) Color(0xFF05060A) else colors.text,
+                        fontFamily = WatermelonMono,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
                     )
                 }
+            }
+        }
 
-                // 2-Column Live Canvas Preview Grid
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
+        // Night dimming slider
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(stringResource(R.string.skin_brightness_fmt, activeTab.label), color = colors.text2, fontSize = 12.sp)
+                Text("$dimming%", color = colors.green, fontFamily = WatermelonMono, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            Slider(
+                value = dimming.toFloat(),
+                onValueChange = { GbcaPrefs.setSkinDimming(activeTab, it.toInt()) },
+                valueRange = 30f..100f,
+                colors = SliderDefaults.colors(
+                    thumbColor = colors.green,
+                    activeTrackColor = colors.green,
+                    inactiveTrackColor = colors.surface3,
+                ),
+            )
+        }
+
+        // 2-Column Live Canvas Preview Grid
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false),
+            contentPadding = PaddingValues(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            items(skins, key = { "${activeTab.name}_${it.key}" }) { skin ->
+                val isSelected = skin.key.equals(selectedKey, ignoreCase = true)
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f, fill = false)
-                        .heightIn(max = 420.dp),
-                    contentPadding = PaddingValues(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (isSelected) colors.green.copy(alpha = 0.14f) else colors.surface2)
+                        .border(
+                            width = if (isSelected) 2.dp else 1.dp,
+                            color = if (isSelected) colors.green else colors.line,
+                            shape = RoundedCornerShape(14.dp),
+                        )
+                        .clickable {
+                            GbcaPrefs.setSkinKey(activeTab, skin.key)
+                        }
+                        .padding(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    items(skins, key = { "${activeTab.name}_${it.key}" }) { skin ->
-                        val isSelected = skin.key.equals(selectedKey, ignoreCase = true)
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(if (isSelected) colors.green.copy(alpha = 0.14f) else colors.surface2)
-                                .border(
-                                    width = if (isSelected) 2.dp else 1.dp,
-                                    color = if (isSelected) colors.green else colors.line,
-                                    shape = RoundedCornerShape(14.dp),
-                                )
-                                .clickable {
-                                    GbcaPrefs.setSkinKey(activeTab, skin.key)
-                                }
-                                .padding(8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(0.85f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFF0A0E17))
+                            .border(0.8.dp, colors.line, RoundedCornerShape(10.dp)),
+                    ) {
+                        SkinMiniPreview(
+                            system = activeTab,
+                            skinId = skin,
+                            dimming = dimming,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        if (isSelected) {
                             Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(0.85f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0xFF0A0E17))
-                                    .border(0.8.dp, colors.line, RoundedCornerShape(10.dp)),
+                                    .align(Alignment.TopEnd)
+                                    .padding(6.dp)
+                                    .size(22.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.green),
+                                contentAlignment = Alignment.Center,
                             ) {
-                                SkinMiniPreview(
-                                    system = activeTab,
-                                    skinId = skin,
-                                    dimming = dimming,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                                if (isSelected) {
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.TopEnd)
-                                            .padding(6.dp)
-                                            .size(22.dp)
-                                            .clip(CircleShape)
-                                            .background(colors.green),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(Icons.Filled.Check, contentDescription = null, tint = Color.Black, modifier = Modifier.size(14.dp))
-                                    }
-                                }
+                                Icon(Icons.Filled.Check, contentDescription = null, tint = Color.Black, modifier = Modifier.size(14.dp))
                             }
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                text = skin.localizedLabel(context),
-                                color = if (isSelected) colors.green else colors.text,
-                                fontFamily = SpaceGrotesk,
-                                fontSize = 11.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                                minLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                lineHeight = 14.sp,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
                         }
                     }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = skin.localizedLabel(context),
+                        color = if (isSelected) colors.green else colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 11.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        minLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        lineHeight = 14.sp,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }
