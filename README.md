@@ -6,12 +6,12 @@
 
 <p align="center">
   <strong>Флагманский кроссплатформенный эмулятор Nintendo Game Boy, Game Boy Color, Game Boy Advance, Pokemon Mini, Analogue Pocket (.pocket) и GB Studio для Android и Windows x64 (mGBA + SameBoy + PokeMini + Vulkan 1.1 + RetroArch librashader + 54 аутентичных 3D-скина + 19 стилей кнопок + Link Cable / Wireless RFU / Dolphin JoyBus / GB Printer + интерфейс STORM DS Watermelon / AuroraFluid)</strong><br />
-  Версия <code>2.1.0</code> | Платформы: <code>Android (arm64-v8a, armeabi-v7a, x86_64)</code> и <code>Windows x64</code>
+  Версия <code>2.2.0</code> | Платформы: <code>Android (arm64-v8a, armeabi-v7a, x86_64)</code> и <code>Windows x64</code>
 </p>
 
 <p align="center">
   <a href="https://github.com/ReiKatari/STORM_GBCA">GitHub Repository</a> -
-  <a href="https://github.com/ReiKatari/STORM_GBCA/releases/tag/2.1.0">Релиз STORM GBCA 2.1.0</a> -
+  <a href="https://github.com/ReiKatari/STORM_GBCA/releases/tag/2.2.0">Релиз STORM GBCA 2.2.0</a> -
   <a href="https://stormgamesworld.ru/programs?repo=STORM_GBCA">Страница на STORM GAMES WORLD</a> -
   <a href="PRIVACY_POLICY.md">Политика конфиденциальности (Privacy Policy)</a> -
   <a href="THIRD_PARTY_LICENSES.md">Лицензии и компоненты (Third-Party Licenses)</a>
@@ -24,6 +24,13 @@
 **STORM GBCA** - это современный 100% бесплатный эмулятор с открытым исходным кодом (MPL-2.0, без рекламы, без платных подписок и без телеметрии) для семейства портативных консолей **Nintendo Game Boy (DMG / Pocket / Light / Super Game Boy)**, **Nintendo Game Boy Color (GBC)**, **Nintendo Game Boy Advance (GBA / GBA SP / Game Boy Micro)**, **Nintendo Pokemon Mini (`.min`)**, **Analogue Pocket (`.pocket`)** и проектов **GB Studio** для **Android 8.0+ (API 26+)** и **Windows 10/11 (x64)**.
 
 Проект выполнен в фирменном визуальном стиле экосистемы **STORM** (единая дизайн-система **Watermelon** на Android и **AuroraFluid** на Windows, полностью повторяющая эргономику **STORM DS** и **STORM 3DS**), открывается мгновенно в истинно полноэкранном режиме без системных панелей и стартовой заставки, полностью очищен от элементов Nintendo DS / 3DS и объединяет мощь ядер **mGBA**, **SameBoy** и **PokeMini** с поддержкой **Vulkan 1.1**, **шейдеров RetroArch (`.slangp` via `librashader`)**, внутреннего **апскейлинга `1x..4x`**, **54 аутентичных 3D-корпусов консолей**, **19 стилей кнопок**, **раздельных кнопок A/B/C и быстрых действий с полной настройкой расположения**, **полного сетевого и локального мультиплеера (Link Cable / Wireless RFU / IR / Dolphin JoyBus / GB Printer)** и **живого сканера читов в RAM**.
+
+---
+
+## Что нового в версии 2.2.0
+
+- **1:1 диалоги и ползунки настроек как в STORM DS (Android):** `StormDsDialogScaffold` выровнен до полной 85% высоты (`fillMaxHeight(0.85f)`) с правильным затемнением фона (`0.82f` / `0.65f`), все окна выбора (`Внутреннее разрешение`, рендерер, фильтры, FSR, звук, язык, темы, акценты с цветовыми точками и активным значением в подзаголовке) отображаются как полноценные 85% панели без схлопывания вниз экрана, `StormDsSeekBarPreferenceCard` получил встроенный ползунок, а все 13 оставшихся системных/паузных/чит/RAM/Vulkan-диалогов переведены на `StormDsDialogScaffold` (`StormUpdateDialogCardShell` для обновлений).
+- **100% единая терминология STORM DS во всех 11 языках (Android и Windows):** выровнены названия всех разделов, категорий, настроек, полных названий 9 тем оформления, вариантов масштаба (`%dx Нативное`) и переключателя звука (`Включить звук`) в `strings.xml` (все 11 локалей) и `GbcaLoc.cs` на Windows.
 
 ---
 

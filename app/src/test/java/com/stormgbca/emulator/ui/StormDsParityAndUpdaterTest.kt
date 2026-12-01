@@ -231,4 +231,91 @@ class StormDsParityAndUpdaterTest {
         assertTrue("Missing NavSectionKind in NavRailView AddDockBtn calls: $dockIndices", dockIndices.all { it >= 0 })
         assertEquals("NavRailView AddDockBtn order must match STORM DS", dockIndices.sorted(), dockIndices)
     }
+
+    @Test
+    fun stormDs220DialogScaffoldsAndCanonicalNamesMatch() {
+        val repoRoot = resolveRepoRoot()
+
+        val components = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/common/WatermelonComponents.kt")
+            .readText(Charsets.UTF_8)
+        assertTrue(components.contains(".fillMaxHeight(maxHeightFraction)"))
+        assertTrue(components.contains("0.82f"))
+        assertTrue(components.contains("Slider("))
+
+        val updateDialogs = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/update/StormUpdateDialogs.kt")
+            .readText(Charsets.UTF_8)
+        assertTrue(updateDialogs.contains("fun StormUpdateDialogCardShell("))
+
+        listOf(
+            "app/src/main/java/com/stormgbca/emulator/ui/emulator/PauseMenuOverlay.kt",
+            "app/src/main/java/com/stormgbca/emulator/ui/emulator/RamCheatFinderDialog.kt",
+            "app/src/main/java/com/stormgbca/emulator/ui/emulator/overlay/LayoutEditorActivity.kt",
+            "app/src/main/java/com/stormgbca/emulator/ui/library/MainActivity.kt",
+            "app/src/main/java/com/stormgbca/emulator/ui/romdetails/RomDetailsActivity.kt",
+            "app/src/main/java/com/stormgbca/emulator/vulkandriver/VulkanDriverManagerSheet.kt",
+            "app/src/main/java/com/stormgbca/emulator/ui/settings/SettingsActivity.kt",
+        ).forEach { rel ->
+            val src = File(repoRoot, rel).readText(Charsets.UTF_8)
+            assertFalse("Legacy StormModalDialog found in $rel", src.contains("StormModalDialog("))
+        }
+
+        val ruXml = File(repoRoot, "app/src/main/res/values-b+ru/strings.xml").readText(Charsets.UTF_8)
+        listOf(
+            "Система и BIOS",
+            "Видео и графика",
+            "Звуковые настройки",
+            "Управление и геймпады",
+            "Папки и список игр",
+            "Сохранения",
+            "Основные",
+            "О программе и благодарности",
+            "Внутреннее разрешение",
+            "%dx Нативное",
+            "Графический рендерер",
+            "Фильтрация текстур",
+            "Резкость FSR RCAS",
+            "Включить звук",
+            "Громкость",
+            "Задержка звука",
+            "Стиль карточек игр",
+            "Тема оформления",
+            "Акцентный цвет темы",
+            "Язык приложения",
+            "Источник загрузки обновлений по умолчанию",
+        ).forEach { expected ->
+            assertTrue("Missing RU canonical STORM DS label '$expected'", ruXml.contains(expected))
+        }
+
+        val enXml = File(repoRoot, "app/src/main/res/values/strings.xml").readText(Charsets.UTF_8)
+        listOf(
+            "Internal resolution",
+            "%dx Native",
+            "Enable sound",
+            "Appearance and themes",
+            "Library card style",
+            "Accent color",
+        ).forEach { expected ->
+            assertTrue("Missing EN canonical STORM DS label '$expected'", enXml.contains(expected))
+        }
+
+        val gbcaLoc = File(repoRoot, "windows/src/StormGbca.Core/Localization/GbcaLoc.cs").readText(Charsets.UTF_8)
+        listOf(
+            "Система и BIOS",
+            "Видео и графика",
+            "Звуковые настройки",
+            "Управление и геймпады",
+            "Основные",
+            "О программе и благодарности",
+            "Внутреннее разрешение:",
+            "1x Нативное",
+            "Графический рендерер:",
+            "Фильтрация текстур:",
+            "Резкость FSR RCAS:",
+            "Тема оформления",
+            "Акцентный цвет темы",
+            "Язык приложения:",
+        ).forEach { expected ->
+            assertTrue("Missing Windows GbcaLoc RU label '$expected'", gbcaLoc.contains(expected))
+        }
+    }
 }

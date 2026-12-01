@@ -116,9 +116,9 @@ import com.stormgbca.emulator.ui.common.POKEMINI_PALETTE_RES_IDS
 import com.stormgbca.emulator.ui.common.StormBackButtonBottomPadding
 import com.stormgbca.emulator.ui.common.StormChoiceOption
 import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
+import com.stormgbca.emulator.ui.common.StormDsPreferenceCard
+import com.stormgbca.emulator.ui.common.StormDsSwitch
 import com.stormgbca.emulator.ui.common.StormModalBackBarReservedHeight
-import com.stormgbca.emulator.ui.common.StormModalDialog
-import com.stormgbca.emulator.ui.common.StormPreferenceCardRow
 import com.stormgbca.emulator.ui.common.StormSettingsChoiceDialog
 import com.stormgbca.emulator.ui.common.stormHorizontalSafePadding
 import com.stormgbca.emulator.ui.common.stormTopSystemBarPadding
@@ -809,64 +809,50 @@ fun PauseMenuOverlay(
     // Confirmation Dialog for Reset / Exit
     if (confirmAction != ConfirmAction.NONE) {
         val isReset = confirmAction == ConfirmAction.RESET
-        StormModalDialog(onDismissRequest = { confirmAction = ConfirmAction.NONE }, showBottomBackButton = true, maxWidth = 360.dp) {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = colors.surface,
-                modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(18.dp)),
+        StormDsDialogScaffold(
+            onDismiss = { confirmAction = ConfirmAction.NONE },
+            title = stringResource(if (isReset) R.string.pause_reset else R.string.pause_exit),
+            icon = if (isReset) Icons.Filled.RestartAlt else Icons.AutoMirrored.Filled.Logout,
+            iconTint = colors.red,
+            maxWidth = 520.dp,
+        ) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Icon(
-                        imageVector = if (isReset) Icons.Filled.RestartAlt else Icons.AutoMirrored.Filled.Logout,
-                        contentDescription = null,
-                        tint = colors.red,
-                        modifier = Modifier.size(34.dp),
-                    )
-                    Text(
-                        text = stringResource(if (isReset) R.string.pause_reset else R.string.pause_exit),
-                        color = colors.text,
-                        fontFamily = Manrope,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                    )
-                    Text(
-                        text = stringResource(if (isReset) R.string.pause_confirm_reset else R.string.pause_confirm_exit),
-                        color = colors.text3,
-                        fontSize = 13.sp,
-                        textAlign = TextAlign.Center,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(42.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(colors.surface2)
-                                .clickable { confirmAction = ConfirmAction.NONE },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(stringResource(R.string.cancel), color = colors.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(42.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(colors.red)
-                                .clickable {
-                                    val act = confirmAction
-                                    confirmAction = ConfirmAction.NONE
-                                    if (act == ConfirmAction.RESET) onReset() else onExit()
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(stringResource(R.string.confirm), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        }
+                Text(
+                    text = stringResource(if (isReset) R.string.pause_confirm_reset else R.string.pause_confirm_exit),
+                    color = colors.text3,
+                    fontSize = 13.sp,
+                    textAlign = TextAlign.Center,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(42.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.surface2)
+                            .clickable { confirmAction = ConfirmAction.NONE },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(stringResource(R.string.cancel), color = colors.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(42.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.red)
+                            .clickable {
+                                val act = confirmAction
+                                confirmAction = ConfirmAction.NONE
+                                if (act == ConfirmAction.RESET) onReset() else onExit()
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(stringResource(R.string.confirm), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
             }
@@ -1043,105 +1029,99 @@ private fun PauseCustomizerDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = watermelon
-    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = colors.surface,
-            modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(18.dp)),
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.pause_customize), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                    Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
-                }
-                Spacer(Modifier.height(10.dp))
-                Column(
-                    modifier = Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    allTiles.forEachIndexed { idx, tile ->
-                        val isLockedSettings = tile.key == "settings"
-                        val visible = isLockedSettings || !hiddenKeys.contains(tile.key)
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(colors.surface2)
-                                .clickable(enabled = !isLockedSettings) { onToggleHidden(tile.key) }
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(colors.surface)
-                                    .border(1.dp, colors.line, RoundedCornerShape(6.dp))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text("#${idx + 1}", color = colors.text2, fontFamily = WatermelonMono, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                            }
-                            Spacer(Modifier.width(8.dp))
-                            Icon(tile.icon, contentDescription = null, tint = if (tile.destructive) colors.red else colors.green, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(tile.label, color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            Icon(
-                                imageVector = Icons.Filled.KeyboardArrowUp,
-                                contentDescription = null,
-                                tint = if (idx > 0) colors.text else colors.text2.copy(alpha = 0.35f),
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .clickable(enabled = idx > 0) { onMoveTile(idx, -1) }
-                                    .padding(2.dp),
-                            )
-                            Icon(
-                                imageVector = Icons.Filled.KeyboardArrowDown,
-                                contentDescription = null,
-                                tint = if (idx < allTiles.lastIndex) colors.text else colors.text2.copy(alpha = 0.35f),
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .clickable(enabled = idx < allTiles.lastIndex) { onMoveTile(idx, 1) }
-                                    .padding(2.dp),
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            if (isLockedSettings) {
-                                Icon(Icons.Filled.Lock, contentDescription = null, tint = colors.text2, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                            }
-                            WatermelonSwitch(
-                                checked = visible,
-                                enabled = !isLockedSettings,
-                                onCheckedChange = { if (!isLockedSettings) onToggleHidden(tile.key) },
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    Box(
+    StormDsDialogScaffold(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.pause_customize),
+        icon = Icons.Filled.DashboardCustomize,
+        maxWidth = 760.dp,
+    ) {
+        Column(modifier = Modifier.weight(1f, fill = false).padding(16.dp)) {
+            Column(
+                modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                allTiles.forEachIndexed { idx, tile ->
+                    val isLockedSettings = tile.key == "settings"
+                    val visible = isLockedSettings || !hiddenKeys.contains(tile.key)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
-                            .weight(1f)
+                            .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
                             .background(colors.surface2)
-                            .clickable(onClick = onResetAll)
-                            .padding(vertical = 10.dp),
-                        contentAlignment = Alignment.Center,
+                            .clickable(enabled = !isLockedSettings) { onToggleHidden(tile.key) }
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
                     ) {
-                        Text(stringResource(R.string.reset), color = colors.text, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(colors.surface)
+                                .border(1.dp, colors.line, RoundedCornerShape(6.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("#${idx + 1}", color = colors.text2, fontFamily = WatermelonMono, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Icon(tile.icon, contentDescription = null, tint = if (tile.destructive) colors.red else colors.green, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(tile.label, color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Icon(
+                            imageVector = Icons.Filled.KeyboardArrowUp,
+                            contentDescription = null,
+                            tint = if (idx > 0) colors.text else colors.text2.copy(alpha = 0.35f),
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable(enabled = idx > 0) { onMoveTile(idx, -1) }
+                                .padding(2.dp),
+                        )
+                        Icon(
+                            imageVector = Icons.Filled.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = if (idx < allTiles.lastIndex) colors.text else colors.text2.copy(alpha = 0.35f),
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable(enabled = idx < allTiles.lastIndex) { onMoveTile(idx, 1) }
+                                .padding(2.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        if (isLockedSettings) {
+                            Icon(Icons.Filled.Lock, contentDescription = null, tint = colors.text2, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                        }
+                        StormDsSwitch(
+                            checked = visible,
+                            enabled = !isLockedSettings,
+                            onCheckedChange = { if (!isLockedSettings) onToggleHidden(tile.key) },
+                        )
                     }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.green)
-                            .clickable(onClick = onDismiss)
-                            .padding(vertical = 10.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(stringResource(R.string.confirm), color = Color(0xFF05060A), fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
-                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.surface2)
+                        .clickable(onClick = onResetAll)
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(stringResource(R.string.reset), color = colors.text, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.green)
+                        .clickable(onClick = onDismiss)
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(stringResource(R.string.confirm), color = Color(0xFF05060A), fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                 }
             }
         }
@@ -1559,20 +1539,16 @@ private fun VideoSettingsDialog(
     var showDepth3dStrengthChoice by remember { mutableStateOf(false) }
     var showPokeMiniPaletteChoice by remember { mutableStateOf(false) }
 
-    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = colors.surface,
-            modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(18.dp)),
+    StormDsDialogScaffold(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.set_video_title),
+        icon = Icons.Filled.Tune,
+        maxWidth = 760.dp,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f, fill = false).padding(16.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp).heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.set_video_title), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
-                }
 
                 VideoInterlockBanner(
                     state = interlock,
@@ -1762,11 +1738,11 @@ private fun VideoSettingsDialog(
                 val activeFsrPill = stringResource(
                     fsrQualities.getOrElse(cfg.fsrQualityMode.coerceIn(0, 3)) { fsrQualities.first() }.second,
                 )
-                StormPreferenceCardRow(
+                StormDsPreferenceCard(
                     title = stringResource(R.string.vid_fsr_quality),
-                    valuePill = activeFsrPill,
-                    leadingIcon = Icons.Filled.Tune,
+                    summary = activeFsrPill,
                     enabled = !interlock.fsrParamsLocked,
+                    horizontalPadding = 0.dp,
                     onClick = { showFsrQualityChoice = true },
                 )
 
@@ -1815,7 +1791,7 @@ private fun VideoSettingsDialog(
                             fontSize = 10.5.sp,
                         )
                     }
-                    WatermelonSwitch(
+                    StormDsSwitch(
                         checked = cfg.frameGenerationEnabled && frameGenEnabled,
                         enabled = frameGenEnabled,
                         onCheckedChange = { c ->
@@ -1839,33 +1815,32 @@ private fun VideoSettingsDialog(
                     R.string.vid_depth3d_mode_sbs,
                 )
                 Text(stringResource(R.string.vid_depth3d_section), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp)
-                StormPreferenceCardRow(
+                StormDsPreferenceCard(
                     title = stringResource(R.string.vid_depth3d_mode_title),
                     summary = stringResource(depthModeResList[cfg.depth3dMode.coerceIn(0, 3)]),
-                    leadingIcon = Icons.Filled.Tune,
+                    horizontalPadding = 0.dp,
                     onClick = { showDepth3dModeChoice = true },
                 )
                 if (cfg.depth3dMode != 0) {
-                    StormPreferenceCardRow(
+                    StormDsPreferenceCard(
                         title = stringResource(R.string.vid_depth3d_strength_title),
-                        valuePill = "${cfg.depth3dStrength}%",
-                        leadingIcon = Icons.Filled.Tune,
+                        summary = "${cfg.depth3dStrength}%",
+                        horizontalPadding = 0.dp,
                         onClick = { showDepth3dStrengthChoice = true },
                     )
                 }
 
                 if (system == ConsoleSystem.POKEMON_MINI) {
                     val pmPalIdx = cfg.pokeminiPaletteIndex.coerceIn(0, POKEMINI_PALETTE_RES_IDS.lastIndex)
-                    StormPreferenceCardRow(
+                    StormDsPreferenceCard(
                         title = stringResource(R.string.pokemini_lcd_palette),
-                        valuePill = stringResource(POKEMINI_PALETTE_RES_IDS[pmPalIdx]),
-                        leadingIcon = Icons.Filled.Palette,
+                        summary = stringResource(POKEMINI_PALETTE_RES_IDS[pmPalIdx]),
+                        horizontalPadding = 0.dp,
                         onClick = { showPokeMiniPaletteChoice = true },
                     )
                 }
             }
         }
-    }
 
     if (showPokeMiniPaletteChoice) {
         StormSettingsChoiceDialog(
@@ -1950,71 +1925,66 @@ private fun AudioMixerDialog(
         R.string.audio_ch_dma_b,
     )
 
-    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = colors.surface,
-            modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(18.dp)),
+    StormDsDialogScaffold(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.set_audio_title),
+        icon = Icons.Filled.GraphicEq,
+        maxWidth = 760.dp,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f, fill = false).padding(16.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp).heightIn(max = 490.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.set_audio_title), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
-                }
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.aud_enable), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                StormDsSwitch(
+                    checked = !cfg.audioMuted,
+                    onCheckedChange = { enabled ->
+                        val muted = !enabled
+                        GbcaPrefs.updateCoreConfig { it.copy(audioMuted = muted) }
+                        NativeCore.nativeAudioPause(muted)
+                    },
+                )
+            }
 
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.aud_mute), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    WatermelonSwitch(
-                        checked = cfg.audioMuted,
-                        onCheckedChange = { m ->
-                            GbcaPrefs.updateCoreConfig { it.copy(audioMuted = m) }
-                            NativeCore.nativeAudioPause(m)
-                        },
-                    )
-                }
+            var masterVolSlider by remember(cfg.masterVolume) {
+                mutableFloatStateOf(cfg.masterVolume)
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.aud_master), color = colors.text, fontSize = 12.5.sp)
+                Text("${(masterVolSlider * 100).roundToInt()}%", color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp)
+            }
+            Slider(
+                value = masterVolSlider,
+                onValueChange = { v -> masterVolSlider = v },
+                onValueChangeFinished = {
+                    GbcaPrefs.updateCoreConfig { it.copy(masterVolume = masterVolSlider) }
+                    onConfigApplied()
+                },
+                valueRange = 0f..1.5f,
+                colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
+            )
 
-                var masterVolSlider by remember(cfg.masterVolume) {
-                    mutableFloatStateOf(cfg.masterVolume)
-                }
+            chNameResIds.forEachIndexed { idx, nameRes ->
+                val vol = cfg.channelVolumes.getOrElse(idx) { 1f }
+                var chVolSlider by remember(vol) { mutableFloatStateOf(vol) }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(R.string.aud_master), color = colors.text, fontSize = 12.5.sp)
-                    Text("${(masterVolSlider * 100).roundToInt()}%", color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp)
+                    Text(stringResource(nameRes), color = colors.text2, fontSize = 12.sp)
+                    Text("${(chVolSlider * 100).roundToInt()}%", color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp)
                 }
                 Slider(
-                    value = masterVolSlider,
-                    onValueChange = { v -> masterVolSlider = v },
+                    value = chVolSlider,
+                    onValueChange = { v -> chVolSlider = v },
                     onValueChangeFinished = {
-                        GbcaPrefs.updateCoreConfig { it.copy(masterVolume = masterVolSlider) }
+                        val next = GbcaPrefs.coreConfigState.value.channelVolumes.toMutableList()
+                        while (next.size < 6) next.add(1f)
+                        next[idx] = chVolSlider
+                        GbcaPrefs.updateCoreConfig { it.copy(channelVolumes = next) }
                         onConfigApplied()
                     },
                     valueRange = 0f..1.5f,
                     colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
                 )
-
-                chNameResIds.forEachIndexed { idx, nameRes ->
-                    val vol = cfg.channelVolumes.getOrElse(idx) { 1f }
-                    var chVolSlider by remember(vol) { mutableFloatStateOf(vol) }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(stringResource(nameRes), color = colors.text2, fontSize = 12.sp)
-                        Text("${(chVolSlider * 100).roundToInt()}%", color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp)
-                    }
-                    Slider(
-                        value = chVolSlider,
-                        onValueChange = { v -> chVolSlider = v },
-                        onValueChangeFinished = {
-                            val next = GbcaPrefs.coreConfigState.value.channelVolumes.toMutableList()
-                            while (next.size < 6) next.add(1f)
-                            next[idx] = chVolSlider
-                            GbcaPrefs.updateCoreConfig { it.copy(channelVolumes = next) }
-                            onConfigApplied()
-                        },
-                        valueRange = 0f..1.5f,
-                        colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
-                    )
-                }
             }
         }
     }
@@ -2033,71 +2003,66 @@ private fun CheatsDialog(
     var newName by remember { mutableStateOf("") }
     var newCode by remember { mutableStateOf("") }
 
-    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = colors.surface,
-            modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(18.dp)),
+    StormDsDialogScaffold(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.pause_cheats),
+        icon = Icons.Filled.Build,
+        maxWidth = 760.dp,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f, fill = false).padding(16.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp).heightIn(max = 490.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+            val tfColors = TextFieldDefaults.outlinedTextFieldColors(
+                textColor = colors.text,
+                focusedBorderColor = colors.green,
+                unfocusedBorderColor = colors.line,
+                focusedLabelColor = colors.green,
+                unfocusedLabelColor = colors.text2,
+            )
+            OutlinedTextField(value = newName, onValueChange = { newName = it }, label = { Text(stringResource(R.string.cheat_name_hint)) }, singleLine = true, colors = tfColors, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = newCode, onValueChange = { newCode = it }, label = { Text(stringResource(R.string.cheat_code_hint)) }, colors = tfColors, modifier = Modifier.fillMaxWidth())
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(colors.green)
+                    .clickable {
+                        if (newCode.isNotBlank()) {
+                            val next = cheats + CheatItem(UUID.randomUUID().toString(), newName.ifBlank { context.getString(R.string.cheat_default_name_fmt, cheats.size + 1) }, newCode.trim(), true)
+                            cheats = next
+                            GbcaPrefs.saveCheatsForRom(key, next)
+                            onCheatsUpdated(next)
+                            newName = ""; newCode = ""
+                        }
+                    }
+                    .padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.pause_cheats), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Add, contentDescription = null, tint = Color(0xFF05060A), modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.action_add), color = Color(0xFF05060A), fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                 }
-                val tfColors = TextFieldDefaults.outlinedTextFieldColors(
-                    textColor = colors.text,
-                    focusedBorderColor = colors.green,
-                    unfocusedBorderColor = colors.line,
-                    focusedLabelColor = colors.green,
-                    unfocusedLabelColor = colors.text2,
-                )
-                OutlinedTextField(value = newName, onValueChange = { newName = it }, label = { Text(stringResource(R.string.cheat_name_hint)) }, singleLine = true, colors = tfColors, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = newCode, onValueChange = { newCode = it }, label = { Text(stringResource(R.string.cheat_code_hint)) }, colors = tfColors, modifier = Modifier.fillMaxWidth())
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(colors.green)
-                        .clickable {
-                            if (newCode.isNotBlank()) {
-                                val next = cheats + CheatItem(UUID.randomUUID().toString(), newName.ifBlank { context.getString(R.string.cheat_default_name_fmt, cheats.size + 1) }, newCode.trim(), true)
-                                cheats = next
-                                GbcaPrefs.saveCheatsForRom(key, next)
-                                onCheatsUpdated(next)
-                                newName = ""; newCode = ""
-                            }
-                        }
-                        .padding(vertical = 10.dp),
-                    contentAlignment = Alignment.Center,
+            }
+            cheats.forEach { item ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(colors.surface2).padding(10.dp),
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Add, contentDescription = null, tint = Color(0xFF05060A), modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.action_add), color = Color(0xFF05060A), fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(item.name, color = colors.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text(item.code, color = colors.text2, fontFamily = WatermelonMono, fontSize = 10.5.sp)
                     }
-                }
-                cheats.forEach { item ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(colors.surface2).padding(10.dp),
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(item.name, color = colors.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                            Text(item.code, color = colors.text2, fontFamily = WatermelonMono, fontSize = 10.5.sp)
-                        }
-                        WatermelonSwitch(checked = item.enabled, onCheckedChange = { c ->
-                            val next = cheats.map { if (it.id == item.id) it.copy(enabled = c) else it }
-                            cheats = next; GbcaPrefs.saveCheatsForRom(key, next); onCheatsUpdated(next)
-                        })
-                        Spacer(Modifier.width(8.dp))
-                        Icon(Icons.Filled.Delete, contentDescription = null, tint = colors.red, modifier = Modifier.size(20.dp).clickable {
-                            val next = cheats.filterNot { it.id == item.id }
-                            cheats = next; GbcaPrefs.saveCheatsForRom(key, next); onCheatsUpdated(next)
-                        })
-                    }
+                    StormDsSwitch(checked = item.enabled, onCheckedChange = { c ->
+                        val next = cheats.map { if (it.id == item.id) it.copy(enabled = c) else it }
+                        cheats = next; GbcaPrefs.saveCheatsForRom(key, next); onCheatsUpdated(next)
+                    })
+                    Spacer(Modifier.width(8.dp))
+                    Icon(Icons.Filled.Delete, contentDescription = null, tint = colors.red, modifier = Modifier.size(20.dp).clickable {
+                        val next = cheats.filterNot { it.id == item.id }
+                        cheats = next; GbcaPrefs.saveCheatsForRom(key, next); onCheatsUpdated(next)
+                    })
                 }
             }
         }
@@ -2113,60 +2078,55 @@ private fun SensorsDialog(
 ) {
     val colors = watermelon
     val cfg = GbcaPrefs.coreConfigState.value
-    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = colors.surface,
-            modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(18.dp)),
-        ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.pause_sensors), color = colors.text, fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
-                }
-                if (system == ConsoleSystem.POKEMON_MINI && onTriggerShake != null) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.greenDim)
-                            .border(1.dp, colors.greenLine, RoundedCornerShape(10.dp))
-                            .clickable {
-                                onTriggerShake()
-                                onDismiss()
-                            }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
-                            Icon(Icons.Filled.Vibration, contentDescription = null, tint = colors.green, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.pause_shake), color = colors.green, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+    StormDsDialogScaffold(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.pause_sensors),
+        icon = Icons.Filled.Sensors,
+        maxWidth = 760.dp,
+    ) {
+        Column(modifier = Modifier.weight(1f, fill = false).padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (system == ConsoleSystem.POKEMON_MINI && onTriggerShake != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.greenDim)
+                        .border(1.dp, colors.greenLine, RoundedCornerShape(10.dp))
+                        .clickable {
+                            onTriggerShake()
+                            onDismiss()
                         }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Filled.Vibration, contentDescription = null, tint = colors.green, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.pause_shake), color = colors.green, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(R.string.sensor_solar), color = colors.text, fontSize = 13.sp)
-                    Text("${cfg.solarLux}/10", color = colors.green, fontFamily = WatermelonMono, fontSize = 12.sp)
-                }
-                Slider(
-                    value = cfg.solarLux.toFloat(),
-                    onValueChange = { v -> GbcaPrefs.updateCoreConfig { it.copy(solarLux = v.toInt().coerceIn(0, 10)) }; onConfigApplied() },
-                    valueRange = 0f..10f,
-                    steps = 9,
-                    colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
-                )
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.sensor_tilt), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    WatermelonSwitch(checked = cfg.sensorTiltEnabled, onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(sensorTiltEnabled = c) } })
-                }
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.sensor_gyro), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    WatermelonSwitch(checked = cfg.sensorGyroEnabled, onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(sensorGyroEnabled = c) } })
-                }
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.sensor_rumble), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    WatermelonSwitch(checked = cfg.rumbleEnabled, onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(rumbleEnabled = c) } })
-                }
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.sensor_solar), color = colors.text, fontSize = 13.sp)
+                Text("${cfg.solarLux}/10", color = colors.green, fontFamily = WatermelonMono, fontSize = 12.sp)
+            }
+            Slider(
+                value = cfg.solarLux.toFloat(),
+                onValueChange = { v -> GbcaPrefs.updateCoreConfig { it.copy(solarLux = v.toInt().coerceIn(0, 10)) }; onConfigApplied() },
+                valueRange = 0f..10f,
+                steps = 9,
+                colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
+            )
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.sensor_tilt), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                StormDsSwitch(checked = cfg.sensorTiltEnabled, onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(sensorTiltEnabled = c) } })
+            }
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.sensor_gyro), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                StormDsSwitch(checked = cfg.sensorGyroEnabled, onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(sensorGyroEnabled = c) } })
+            }
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.sensor_rumble), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                StormDsSwitch(checked = cfg.rumbleEnabled, onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(rumbleEnabled = c) } })
             }
         }
     }
@@ -2194,44 +2154,39 @@ private fun CoreEngineDialog(
             NativeCore.CORE_SAMEBOY to R.string.core_sameboy_desc,
         )
     }
-    StormModalDialog(onDismissRequest = onDismiss, showBottomBackButton = true, maxWidth = 520.dp) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = colors.surface,
-            modifier = Modifier.fillMaxWidth().border(1.dp, colors.line, RoundedCornerShape(18.dp)),
-        ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text("${stringResource(R.string.pause_core)} (${system.label})", color = colors.text, fontFamily = SpaceGrotesk, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Icon(Icons.Filled.Close, contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp).clickable(onClick = onDismiss))
+    StormDsDialogScaffold(
+        onDismiss = onDismiss,
+        title = "${stringResource(R.string.pause_core)} (${system.label})",
+        icon = Icons.Filled.Memory,
+        maxWidth = 760.dp,
+    ) {
+        Column(modifier = Modifier.weight(1f, fill = false).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            coreOptions.forEach { (id, titleRes) ->
+                val enabled = when (system) {
+                    ConsoleSystem.GBA -> id == NativeCore.CORE_MGBA
+                    ConsoleSystem.POKEMON_MINI -> id == NativeCore.CORE_POKEMINI
+                    ConsoleSystem.GB, ConsoleSystem.GBC, ConsoleSystem.POCKET, ConsoleSystem.GB_STUDIO -> true
                 }
-                coreOptions.forEach { (id, titleRes) ->
-                    val enabled = when (system) {
-                        ConsoleSystem.GBA -> id == NativeCore.CORE_MGBA
-                        ConsoleSystem.POKEMON_MINI -> id == NativeCore.CORE_POKEMINI
-                        ConsoleSystem.GB, ConsoleSystem.GBC, ConsoleSystem.POCKET, ConsoleSystem.GB_STUDIO -> true
-                    }
-                    val sel = active == id
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (sel) colors.greenDim else colors.surface2)
-                            .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(10.dp))
-                            .clickable(enabled = enabled) {
-                                GbcaPrefs.updateCoreConfig {
-                                    when (system) {
-                                        ConsoleSystem.GB, ConsoleSystem.POCKET, ConsoleSystem.GB_STUDIO -> it.copy(preferredCoreGb = id)
-                                        ConsoleSystem.GBC -> it.copy(preferredCoreGbc = id)
-                                        ConsoleSystem.GBA, ConsoleSystem.POKEMON_MINI -> it
-                                    }
+                val sel = active == id
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (sel) colors.greenDim else colors.surface2)
+                        .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(10.dp))
+                        .clickable(enabled = enabled) {
+                            GbcaPrefs.updateCoreConfig {
+                                when (system) {
+                                    ConsoleSystem.GB, ConsoleSystem.POCKET, ConsoleSystem.GB_STUDIO -> it.copy(preferredCoreGb = id)
+                                    ConsoleSystem.GBC -> it.copy(preferredCoreGbc = id)
+                                    ConsoleSystem.GBA, ConsoleSystem.POKEMON_MINI -> it
                                 }
-                                onConfigApplied()
                             }
-                            .padding(12.dp),
-                    ) {
-                        Text(stringResource(titleRes), color = if (!enabled) colors.text2.copy(alpha = 0.45f) else if (sel) colors.green else colors.text, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-                    }
+                            onConfigApplied()
+                        }
+                        .padding(12.dp),
+                ) {
+                    Text(stringResource(titleRes), color = if (!enabled) colors.text2.copy(alpha = 0.45f) else if (sel) colors.green else colors.text, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

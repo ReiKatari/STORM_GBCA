@@ -15,11 +15,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.OutlinedTextField
-import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.TextFieldDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Memory
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -36,7 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormgbca.emulator.R
-import com.stormgbca.emulator.ui.common.StormModalDialog
+import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
 import com.stormgbca.emulator.model.ConsoleSystem
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.WatermelonMono
@@ -83,24 +86,22 @@ fun RamCheatFinderDialog(
     var hits by remember { mutableStateOf<List<RamSearchHit>>(emptyList()) }
     var statusText by remember { mutableStateOf(context.getString(R.string.ram_hint_initial)) }
 
-    StormModalDialog(
-        onDismissRequest = onDismiss,
+    StormDsDialogScaffold(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.ram_title),
+        subtitle = statusText,
+        icon = Icons.Filled.Memory,
+        maxWidth = 760.dp,
+        maxHeightFraction = 0.85f,
         showBottomBackButton = true,
-        maxWidth = 540.dp,
     ) {
-        Surface(
-            color = colors.bg,
-            shape = RoundedCornerShape(22.dp),
+        Column(
             modifier = Modifier
+                .weight(1f, fill = false)
                 .fillMaxWidth()
-                .heightIn(max = 700.dp)
-                .border(1.dp, colors.line, RoundedCornerShape(22.dp)),
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.ram_title), color = colors.text, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Text(statusText, color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp)
-                }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                     regions.forEach { (reg, lblRes) ->
@@ -270,7 +271,6 @@ fun RamCheatFinderDialog(
             }
         }
     }
-}
 
 @Composable
 private fun RamBtn(label: String, bg: Color, fg: Color, modifier: Modifier, onClick: () -> Unit) {

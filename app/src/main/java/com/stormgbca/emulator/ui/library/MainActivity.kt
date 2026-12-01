@@ -17,8 +17,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.Surface
 import androidx.compose.material.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -52,7 +53,7 @@ import com.stormgbca.emulator.model.RomViewMode
 import com.stormgbca.emulator.sgw.SgwCatalogRepository
 import com.stormgbca.emulator.sgw.SgwInstalledMeta
 import com.stormgbca.emulator.sgw.SgwVersionMatcher
-import com.stormgbca.emulator.ui.common.StormModalDialog
+import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
 import com.stormgbca.emulator.ui.emulator.EmulatorActivity
 import com.stormgbca.emulator.ui.emulator.MultiplayerHubOverlay
 import com.stormgbca.emulator.ui.ra.GameAchievementsDialog
@@ -444,69 +445,58 @@ class MainActivity : AppCompatActivity() {
                 pendingImportSaveConfirmState.value?.let { (targetRom, importUri) ->
                     val colors = watermelon
                     val title = targetRom.formattedTitle(coreCfg.romDisplayNameMode == 1)
-                    StormModalDialog(
-                        onDismissRequest = { pendingImportSaveConfirmState.value = null },
+                    StormDsDialogScaffold(
+                        onDismiss = { pendingImportSaveConfirmState.value = null },
+                        title = stringResource(R.string.rom_save_file_import_title),
+                        subtitle = title,
+                        icon = Icons.Filled.Save,
+                        maxWidth = 520.dp,
+                        maxHeightFraction = 0.85f,
                         showBottomBackButton = true,
-                        maxWidth = 390.dp,
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = colors.surface,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, colors.line, RoundedCornerShape(16.dp)),
-                        ) {
-                            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text(
-                                    text = stringResource(R.string.rom_save_file_import_title),
-                                    color = colors.text,
-                                    fontFamily = SpaceGrotesk,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                                Text(
-                                    text = stringResource(R.string.rom_save_file_import_message, title),
-                                    color = colors.text2,
-                                    fontFamily = Manrope,
-                                    fontSize = 13.sp,
-                                )
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(colors.surface2)
-                                            .clickable { pendingImportSaveConfirmState.value = null }
-                                            .padding(vertical = 10.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(stringResource(R.string.cancel), color = colors.text2, fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold)
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(colors.red)
-                                            .clickable {
-                                                pendingImportSaveConfirmState.value = null
-                                                lifecycleScope.launch {
-                                                    val res = RomSaveFileManager.validateAndImportSaveFile(this@MainActivity, targetRom, importUri)
-                                                    val msgRes = when (res) {
-                                                        RomSaveFileManager.ImportResult.SUCCESS -> {
-                                                            romsWithSavesState.value = romsWithSavesState.value + targetRom.uriString
-                                                            R.string.rom_save_file_import_success
-                                                        }
-                                                        RomSaveFileManager.ImportResult.INVALID_FILE -> R.string.rom_save_file_import_invalid
-                                                        RomSaveFileManager.ImportResult.FAILED -> R.string.rom_save_file_import_failed
+                        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(
+                                text = stringResource(R.string.rom_save_file_import_message, title),
+                                color = colors.text2,
+                                fontFamily = Manrope,
+                                fontSize = 13.sp,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(colors.surface2)
+                                        .clickable { pendingImportSaveConfirmState.value = null }
+                                        .padding(vertical = 10.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(stringResource(R.string.cancel), color = colors.text2, fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold)
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(colors.red)
+                                        .clickable {
+                                            pendingImportSaveConfirmState.value = null
+                                            lifecycleScope.launch {
+                                                val res = RomSaveFileManager.validateAndImportSaveFile(this@MainActivity, targetRom, importUri)
+                                                val msgRes = when (res) {
+                                                    RomSaveFileManager.ImportResult.SUCCESS -> {
+                                                        romsWithSavesState.value = romsWithSavesState.value + targetRom.uriString
+                                                        R.string.rom_save_file_import_success
                                                     }
-                                                    Toast.makeText(this@MainActivity, getString(msgRes), Toast.LENGTH_SHORT).show()
+                                                    RomSaveFileManager.ImportResult.INVALID_FILE -> R.string.rom_save_file_import_invalid
+                                                    RomSaveFileManager.ImportResult.FAILED -> R.string.rom_save_file_import_failed
                                                 }
+                                                Toast.makeText(this@MainActivity, getString(msgRes), Toast.LENGTH_SHORT).show()
                                             }
-                                            .padding(vertical = 10.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(stringResource(R.string.ok), color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold)
-                                    }
+                                        }
+                                        .padding(vertical = 10.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(stringResource(R.string.ok), color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }

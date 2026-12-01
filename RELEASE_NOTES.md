@@ -1,3 +1,55 @@
+# STORM GBCA 2.2.0
+
+## Русский
+- **1:1 диалоги настроек и встроенные ползунки как в STORM DS (Android):** `StormDsDialogScaffold` переведён на полную 85% панель (`fillMaxHeight(0.85f)`) с корректным фоном (`0.82f` / `0.65f`), исключено схлопывание коротких списков (например `1x..4x Нативное`) к нижнему краю, все диалоги выбора отображают текущее значение в подзаголовке, добавлен диалог выбора акцента с цветными маркерами, встроенные ползунки `Slider` в карточках `StormDsSeekBarPreferenceCard`, центрированная оболочка `StormUpdateDialogCardShell` для обновлений и перевод всех 13 оставшихся диалогов паузы, RAM Finder, редактора раскладки, импорта сохранений, Vulkan-драйверов и поиска на `StormDsDialogScaffold`.
+- **100% единые названия настроек как в STORM DS во всех 11 языках (Android и Windows):** унифицированы названия всех разделов, категорий и опций (`Система и BIOS`, `Видео и графика`, `Звуковые настройки`, `Управление и геймпады`, `Папки и список игр`, `Сохранения`, `Основные`, `О программе и благодарности`, `Внутреннее разрешение`, `%dx Нативное`, `Графический рендерер`, `Фильтрация текстур`, `Резкость FSR RCAS`, `Включить звук`, `Громкость`, `Задержка звука`, `Тема оформления`, `Акцентный цвет темы`, `Стиль карточек игр`, `Язык приложения`) на Android и Windows (`GbcaLoc.cs`).
+
+## English
+- **1:1 STORM DS Dialog Scaffolds & Inline SeekBars (Android):** `StormDsDialogScaffold` now fills the canonical 85% sheet height (`fillMaxHeight(0.85f)`) with matching backdrop scrim (`0.82f` / `0.65f`) so compact lists like `1x..4x Native` never collapse to the bottom edge; every choice dialog shows its active selection in the header subtitle, `Accents` uses a color-swatch choice dialog, `StormDsSeekBarPreferenceCard` renders an inline `Slider`, updates use centered `StormUpdateDialogCardShell`, and all 13 remaining pause, RAM Finder, layout editor, save import, Vulkan driver, and settings search dialogs run inside `StormDsDialogScaffold`.
+- **100% Unified STORM DS Naming Across All 11 Languages (Android & Windows):** aligned every section, category, option, full theme label, internal resolution (`%dx Native`), and `Enable sound` switch across all 11 Android `strings.xml` locales and Windows `GbcaLoc.cs`.
+
+## Deutsch
+- **1:1 STORM DS Dialog-Panels & Inline-Schieberegler (Android):** `StormDsDialogScaffold` nutzt nun die volle 85%-Höhe (`fillMaxHeight(0.85f)`), sodass kurze Auswahldialoge wie `1x..4x Nativ` nicht mehr an den unteren Rand schrumpfen; alle Auswahldialoge zeigen den aktiven Wert im Untertitel, `StormDsSeekBarPreferenceCard` bietet einen direkten `Slider`, Updates nutzen `StormUpdateDialogCardShell` und alle 13 weiteren Pause-, RAM-Finder-, Layout-Editor-, Vulkan- und Suchdialoge verwenden `StormDsDialogScaffold`.
+- **100% einheitliche STORM DS Bezeichnungen in allen 11 Sprachen (Android & Windows):** alle Kategorien, Einstellungen, Themennamen, `Interne Auflösung` (`%dx Nativ`) und `Ton aktivieren` wurden in Android (`values*`) und Windows (`GbcaLoc.cs`) vereinheitlicht.
+
+## Español
+- **Diálogos y controles deslizantes 1:1 STORM DS (Android):** `StormDsDialogScaffold` ahora ocupa el 85% de altura (`fillMaxHeight(0.85f)`), evitando que selectores cortos como `1x..4x Nativo` se colapsen en la parte inferior; cada diálogo de selección muestra el valor activo en el subtítulo, `StormDsSeekBarPreferenceCard` incluye `Slider` integrado, las actualizaciones usan `StormUpdateDialogCardShell` y los 13 diálogos restantes de pausa, buscador RAM, editor de diseño, Vulkan y búsqueda usan `StormDsDialogScaffold`.
+- **Nomenclatura STORM DS 100% unificada en los 11 idiomas (Android y Windows):** unificados todos los títulos de secciones, categorías, resolución interna (`%dx Nativo`), `Activar sonido`, temas y acentos en Android (`values*`) y Windows (`GbcaLoc.cs`).
+
+## Français
+- **Boîtes de dialogue 85% et curseurs intégrés 1:1 STORM DS (Android) :** `StormDsDialogScaffold` occupe désormais la hauteur canonique de 85% (`fillMaxHeight(0.85f)`), empêchant les listes courtes comme `1x..4x Natif` de s'écraser en bas de l'écran ; chaque sélecteur affiche la valeur active en sous-titre, `StormDsSeekBarPreferenceCard` intègre un `Slider`, les mises à jour utilisent `StormUpdateDialogCardShell` et les 13 autres dialogues (pause, RAM Finder, éditeur de disposition, Vulkan, recherche) utilisent `StormDsDialogScaffold`.
+- **Dénominations STORM DS 100% unifiées dans les 11 langues (Android et Windows) :** harmonisation complète des sections, catégories, options, noms de thèmes, `Résolution interne` (`%dx Natif`) et `Activer le son` sur Android (`values*`) et Windows (`GbcaLoc.cs`).
+
+## Bahasa Indonesia
+- **Dialog 85% & Slider Inline 1:1 STORM DS (Android):** `StormDsDialogScaffold` kini memakai tinggi penuh 85% (`fillMaxHeight(0.85f)`) sehingga daftar singkat seperti `1x..4x Native` tidak menyusut ke bagian bawah layar; setiap dialog pilihan menampilkan nilai aktif pada subjudul, `StormDsSeekBarPreferenceCard` memiliki `Slider` langsung, pembaruan memakai `StormUpdateDialogCardShell`, serta seluruh 13 dialog jeda, RAM Finder, editor tata letak, Vulkan, dan pencarian beralih ke `StormDsDialogScaffold`.
+- **Penamaan STORM DS 100% Seragam di 11 Bahasa (Android & Windows):** seluruh judul bagian, kategori, resolusi internal (`%dx Native`), tema, aksen, dan tombol `Enable sound` diselaraskan di Android (`values*`) dan Windows (`GbcaLoc.cs`).
+
+## Italiano
+- **Finestre di dialogo 85% e cursori inline 1:1 STORM DS (Android):** `StormDsDialogScaffold` utilizza ora l'altezza canonica dell'85% (`fillMaxHeight(0.85f)`), evitando che elenchi brevi come `Nativa 1x..4x` si schiaccino in basso; ogni selettore mostra il valore attivo nel sottotitolo, `StormDsSeekBarPreferenceCard` integra uno `Slider`, gli aggiornamenti usano `StormUpdateDialogCardShell` e tutti i 13 dialoghi rimanenti (pausa, RAM Finder, editor layout, Vulkan, ricerca) usano `StormDsDialogScaffold`.
+- **Nomenclatura STORM DS 100% unificata in tutte le 11 lingue (Android e Windows):** allineati titoli di sezioni, categorie, risoluzioni (`Nativa %dx`), `Attiva audio`, temi e colori accento in Android (`values*`) e Windows (`GbcaLoc.cs`).
+
+## 日本語
+- **STORM DS 1:1 の 85% ダイアログ＆インラインスライダー (Android):** `StormDsDialogScaffold` が正規の `fillMaxHeight(0.85f)` で表示されるようになり、`1x..4x ネイティブ` などの短い選択肢が画面下部に縮む問題を解消しました。すべての選択ダイアログに現在値のサブタイトルを表示し、`StormDsSeekBarPreferenceCard` にインライン `Slider` を実装し、更新画面は `StormUpdateDialogCardShell`、その他 13 個の一時停止・RAM 検索・レイアウト編集・Vulkan・設定検索ダイアログを `StormDsDialogScaffold` に統一しました。
+- **全 11 言語で STORM DS 準拠の名称を 100% 統一 (Android・Windows):** Android (`values*`) と Windows (`GbcaLoc.cs`) の全カテゴリ、解像度 (`%dx ネイティブ`)、`サウンドを有効化`、テーマ、アクセント表記を完全統一しました。
+
+## Português
+- **Diálogos 85% e controles deslizantes integrados 1:1 STORM DS (Android):** `StormDsDialogScaffold` agora utiliza altura canônica de 85% (`fillMaxHeight(0.85f)`), impedindo que listas curtas como `1x..4x Nativo` encolham para a parte inferior; cada diálogo de escolha exibe o valor atual no subtítulo, `StormDsSeekBarPreferenceCard` inclui `Slider` inline, as atualizações usam `StormUpdateDialogCardShell` e todos os 13 diálogos restantes (pausa, RAM Finder, editor de layout, Vulkan, busca) usam `StormDsDialogScaffold`.
+- **Nomenclatura STORM DS 100% unificada nos 11 idiomas (Android e Windows):** alinhados todos os títulos de seções, categorias, `Resolução interna` (`%dx Nativo`), `Ativar som`, temas e cores de destaque no Android (`values*`) e Windows (`GbcaLoc.cs`).
+
+## 简体中文
+- **1:1 STORM DS 的 85% 高度弹窗与内联滑块（Android）：** `StormDsDialogScaffold` 现已采用标准 85% 高度（`fillMaxHeight(0.85f)`），彻底解决 `1x..4x 原生` 等短列表收缩到屏幕底部的问题；所有选择弹窗均在副标题显示当前选中项，`StormDsSeekBarPreferenceCard` 内嵌即时 `Slider`，更新界面采用居中 `StormUpdateDialogCardShell`，其余 13 个暂停、内存修改、布局编辑、Vulkan 与设置搜索弹窗全部统一至 `StormDsDialogScaffold`。
+- **11 种语言全面统一 STORM DS 命名（Android 与 Windows）：** 在 Android（`values*`）与 Windows（`GbcaLoc.cs`）中 100% 对齐所有分组、设置项、`内部分辨率`（`%dx 原生`）、`启用声音`、主题与强调色名称。
+
+## 한국어
+- **STORM DS 1:1 85% 대화상자 및 인라인 슬라이더 (Android):** `StormDsDialogScaffold`에 표준 `fillMaxHeight(0.85f)` 높이를 적용하여 `1x..4x 네이티브` 같은 짧은 목록이 화면 하단으로 찌그러지는 현상을 해결했습니다. 모든 선택 대화상자 부제목에 현재 값을 표시하고, `StormDsSeekBarPreferenceCard`에 인라인 `Slider`를 추가했으며, 업데이트는 `StormUpdateDialogCardShell`로, 나머지 13개 일시정지/RAM 검색/레이아웃 편집/Vulkan/설정 검색 대화상자는 모두 `StormDsDialogScaffold`로 통합했습니다.
+- **11개 언어 전체 STORM DS 명칭 100% 통일 (Android 및 Windows):** Android(`values*`)와 Windows(`GbcaLoc.cs`) 전반의 모든 섹션, 카테고리, `내부 해상도` (`%dx 네이티브`), `사운드 활성화`, 테마 및 강조 색상 명칭을 완전히 통일했습니다.
+
+## हिन्दी
+- **1:1 STORM DS 85% डायलॉग और इनलाइन स्लाइडर (Android):** `StormDsDialogScaffold` अब मानक `fillMaxHeight(0.85f)` ऊंचाई का उपयोग करता है, जिससे `1x..4x नेटिव` जैसी छोटी सूचियां नीचे नहीं सिकुड़तीं; हर चयन डायलॉग उपशीर्षक में सक्रिय मान दिखाता है, `StormDsSeekBarPreferenceCard` में इनलाइन `Slider` जोड़ा गया है, अपडेट `StormUpdateDialogCardShell` का उपयोग करते हैं और शेष सभी 13 पॉज़, RAM खोज, लेआउट संपादक, Vulkan और खोज डायलॉग `StormDsDialogScaffold` पर एकीकृत किए गए हैं।
+- **सभी 11 भाषाओं में 100% एकीकृत STORM DS नामकरण (Android और Windows):** Android (`values*`) और Windows (`GbcaLoc.cs`) में सभी अनुभाग, श्रेणियां, `आंतरिक रिज़ॉल्यूशन` (`%dx नेटिव`), `ध्वनि सक्षम करें`, थीम और एक्सेंट रंग नाम पूरी तरह एकसमान किए गए।
+
+---
+
 # STORM GBCA 2.1.0
 
 ## Русский

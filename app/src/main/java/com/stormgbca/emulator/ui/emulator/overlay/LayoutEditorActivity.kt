@@ -81,7 +81,7 @@ import com.stormgbca.emulator.model.OrientationControlsLayout
 import com.stormgbca.emulator.model.OverlayLayoutPreset
 import com.stormgbca.emulator.model.ScreenRectConfig
 import com.stormgbca.emulator.ui.common.StormBackButtonBottomPadding
-import com.stormgbca.emulator.ui.common.StormModalDialog
+import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
 import com.stormgbca.emulator.ui.common.UnifiedBackButton
 import com.stormgbca.emulator.ui.common.WatermelonSwitch
 import com.stormgbca.emulator.ui.common.stormBottomSystemBarPadding
@@ -1041,101 +1041,88 @@ private fun LayoutEditorScreen(
         }
 
         if (showExitConfirm) {
-            StormModalDialog(
-                onDismissRequest = { showExitConfirm = false },
+            StormDsDialogScaffold(
+                onDismiss = { showExitConfirm = false },
+                title = stringResource(R.string.layout_unsaved_title),
+                icon = Icons.Filled.Save,
+                maxWidth = 520.dp,
+                maxHeightFraction = 0.85f,
                 showBottomBackButton = true,
-                maxWidth = 420.dp,
             ) {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = colors.surface,
-                    elevation = 20.dp,
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(1.dp, colors.line, RoundedCornerShape(18.dp)),
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.layout_unsaved_title),
-                            color = colors.text,
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = stringResource(R.string.layout_unsaved_msg),
-                            color = colors.text2,
-                            fontSize = 13.sp,
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.layout_unsaved_msg),
+                        color = colors.text2,
+                        fontSize = 13.sp,
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(colors.green)
+                                .clickable {
+                                    showExitConfirm = false
+                                    saveAllAndExit()
+                                }
+                                .padding(vertical = 11.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.layout_save_exit),
+                                color = Color(0xFF05060A),
+                                fontFamily = SpaceGrotesk,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
                             Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
+                                    .weight(1f)
                                     .clip(RoundedCornerShape(11.dp))
-                                    .background(colors.green)
+                                    .background(colors.red.copy(alpha = 0.16f))
+                                    .border(1.dp, colors.red.copy(alpha = 0.6f), RoundedCornerShape(11.dp))
                                     .clickable {
                                         showExitConfirm = false
-                                        saveAllAndExit()
+                                        onDone()
                                     }
-                                    .padding(vertical = 11.dp),
+                                    .padding(vertical = 10.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
-                                    text = stringResource(R.string.layout_save_exit),
-                                    color = Color(0xFF05060A),
+                                    text = stringResource(R.string.layout_discard_exit),
+                                    color = colors.red,
                                     fontFamily = SpaceGrotesk,
-                                    fontSize = 13.sp,
+                                    fontSize = 12.5.sp,
                                     fontWeight = FontWeight.Bold,
                                 )
                             }
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.fillMaxWidth(),
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(colors.surface2)
+                                    .border(1.dp, colors.line, RoundedCornerShape(11.dp))
+                                    .clickable { showExitConfirm = false }
+                                    .padding(vertical = 10.dp),
+                                contentAlignment = Alignment.Center,
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(11.dp))
-                                        .background(colors.red.copy(alpha = 0.16f))
-                                        .border(1.dp, colors.red.copy(alpha = 0.6f), RoundedCornerShape(11.dp))
-                                        .clickable {
-                                            showExitConfirm = false
-                                            onDone()
-                                        }
-                                        .padding(vertical = 10.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.layout_discard_exit),
-                                        color = colors.red,
-                                        fontFamily = SpaceGrotesk,
-                                        fontSize = 12.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(11.dp))
-                                        .background(colors.surface2)
-                                        .border(1.dp, colors.line, RoundedCornerShape(11.dp))
-                                        .clickable { showExitConfirm = false }
-                                        .padding(vertical = 10.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.cancel),
-                                        color = colors.text,
-                                        fontFamily = SpaceGrotesk,
-                                        fontSize = 12.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                }
+                                Text(
+                                    text = stringResource(R.string.cancel),
+                                    color = colors.text,
+                                    fontFamily = SpaceGrotesk,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
                             }
                         }
                     }

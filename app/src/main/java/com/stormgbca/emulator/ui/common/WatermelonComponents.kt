@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -535,6 +536,7 @@ data class StormChoiceOption(
     val title: String,
     val subtitle: String? = null,
     val enabled: Boolean = true,
+    val swatchColor: Color? = null,
 )
 
 @Composable
@@ -678,6 +680,16 @@ fun StormSettingsChoiceDialog(
                         }
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
+                    if (opt.swatchColor != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(18.dp)
+                                .clip(CircleShape)
+                                .background(opt.swatchColor)
+                                .border(1.dp, colors.line, CircleShape),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                    }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = opt.title,
@@ -912,18 +924,99 @@ fun StormDsSeekBarPreferenceCard(
     icon: ImageVector? = null,
     enabled: Boolean = true,
     horizontalPadding: Dp = 16.dp,
+    summary: String? = null,
 ) {
     val colors = watermelon
     var showDialog by remember { mutableStateOf(false) }
+    var inlineSliderValue by remember(value) {
+        mutableFloatStateOf(value.coerceIn(valueRange.start, valueRange.endInclusive))
+    }
+    val shape = RoundedCornerShape(13.dp)
+    val contentAlpha = if (enabled) 1f else 0.38f
 
-    StormDsPreferenceCard(
-        title = title,
-        summary = valueText,
-        icon = icon,
-        enabled = enabled,
-        horizontalPadding = horizontalPadding,
-        onClick = { showDialog = true },
-    )
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = horizontalPadding, vertical = 4.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(colors.surface2)
+                .border(1.dp, colors.line, shape)
+                .padding(start = 15.dp, end = 12.dp, top = 11.dp, bottom = 9.dp)
+                .alpha(contentAlpha),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = enabled) { showDialog = true },
+            ) {
+                if (icon != null) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = colors.green,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Spacer(Modifier.width(12.dp))
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    if (!summary.isNullOrBlank()) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = summary,
+                            color = colors.text2,
+                            fontFamily = Manrope,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp),
+            ) {
+                Slider(
+                    value = inlineSliderValue,
+                    onValueChange = { inlineSliderValue = it },
+                    onValueChangeFinished = {
+                        if (enabled) onValueChangeFinished(inlineSliderValue)
+                    },
+                    valueRange = valueRange,
+                    steps = steps,
+                    enabled = enabled,
+                    colors = SliderDefaults.colors(
+                        thumbColor = colors.green,
+                        activeTrackColor = colors.green,
+                        inactiveTrackColor = colors.switchOff,
+                    ),
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = formatValue(inlineSliderValue),
+                    color = colors.text2,
+                    fontFamily = WatermelonMono,
+                    fontSize = 11.5.sp,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
 
     if (showDialog) {
         var sliderValue by remember(value) {
@@ -933,6 +1026,7 @@ fun StormDsSeekBarPreferenceCard(
         StormDsDialogScaffold(
             onDismiss = { showDialog = false },
             title = title,
+            subtitle = valueText,
             icon = icon ?: Icons.Filled.Tune,
         ) {
             Column(
@@ -969,6 +1063,7 @@ fun StormDsSeekBarPreferenceCard(
                         .clip(RoundedCornerShape(12.dp))
                         .background(colors.green)
                         .clickable {
+                            inlineSliderValue = sliderValue
                             onValueChangeFinished(sliderValue)
                             showDialog = false
                         }
@@ -1002,7 +1097,6 @@ fun StormDsDialogScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = watermelon
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -1014,107 +1108,102 @@ fun StormDsDialogScaffold(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0x99020408))
+                .background(Color.Black.copy(alpha = if (colors.isDark) 0.82f else 0.65f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = onDismiss,
                 ),
+            contentAlignment = Alignment.BottomCenter,
         ) {
-            Box(
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .fillMaxSize()
+                    .widthIn(max = maxWidth)
+                    .fillMaxWidth()
                     .stormTopSystemBarPadding()
                     .stormHorizontalSafePadding()
-                    .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp),
-                contentAlignment = Alignment.BottomCenter,
+                    .padding(bottom = 16.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                    ),
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                Box(
                     modifier = Modifier
-                        .widthIn(max = maxWidth)
                         .fillMaxWidth()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {},
-                        ),
+                        .weight(1f, fill = false)
+                        .fillMaxHeight(maxHeightFraction)
+                        .padding(start = 14.dp, end = 14.dp, top = 20.dp, bottom = 12.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(colors.surface)
+                        .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = colors.surface,
-                        elevation = 20.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = screenHeight * maxHeightFraction)
-                            .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Row(
-                                verticalAlignment = Alignment.Top,
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            verticalAlignment = Alignment.Top,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
+                        ) {
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
+                                    .size(36.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.surface2)
+                                    .border(1.dp, colors.line, RoundedCornerShape(10.dp)),
+                                contentAlignment = Alignment.Center,
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(colors.surface2)
-                                        .border(1.dp, colors.line, RoundedCornerShape(10.dp)),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = icon ?: Icons.Filled.Tune,
-                                        contentDescription = null,
-                                        tint = iconTint ?: colors.green,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                }
-                                Spacer(Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
+                                Icon(
+                                    imageVector = icon ?: Icons.Filled.Tune,
+                                    contentDescription = null,
+                                    tint = iconTint ?: colors.green,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = title,
+                                    color = colors.text,
+                                    fontFamily = SpaceGrotesk,
+                                    fontSize = 16.sp,
+                                    lineHeight = 20.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    softWrap = true,
+                                )
+                                if (!subtitle.isNullOrBlank()) {
+                                    Spacer(Modifier.height(4.dp))
                                     Text(
-                                        text = title,
-                                        color = colors.text,
+                                        text = subtitle,
+                                        color = colors.text2,
                                         fontFamily = SpaceGrotesk,
-                                        fontSize = 16.sp,
-                                        lineHeight = 20.sp,
-                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         softWrap = true,
                                     )
-                                    if (!subtitle.isNullOrBlank()) {
-                                        Spacer(Modifier.height(4.dp))
-                                        Text(
-                                            text = subtitle,
-                                            color = colors.text2,
-                                            fontFamily = SpaceGrotesk,
-                                            fontSize = 12.sp,
-                                            lineHeight = 16.sp,
-                                            softWrap = true,
-                                        )
-                                    }
-                                }
-                                if (headerAction != null) {
-                                    Spacer(Modifier.width(8.dp))
-                                    headerAction()
                                 }
                             }
-
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(1.dp)
-                                    .background(colors.line),
-                            )
-
-                            content()
+                            if (headerAction != null) {
+                                Spacer(Modifier.width(8.dp))
+                                headerAction()
+                            }
                         }
-                    }
 
-                    if (showBottomBackButton) {
-                        Spacer(Modifier.height(12.dp))
-                        UnifiedBackButton(onClick = onDismiss)
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(colors.line),
+                        )
+
+                        content()
                     }
+                }
+
+                if (showBottomBackButton) {
+                    UnifiedBackButton(onClick = onDismiss)
                 }
             }
         }

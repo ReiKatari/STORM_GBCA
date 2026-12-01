@@ -55,9 +55,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.ui.unit.Dp
 import com.stormgbca.emulator.BuildConfig
 import com.stormgbca.emulator.R
-import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
+import com.stormgbca.emulator.ui.common.StormModalDialog
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.WatermelonColors
 import com.stormgbca.emulator.ui.theme.WatermelonMono
@@ -378,15 +381,14 @@ fun StormUpdateDialog(
         parseReleaseNotes(localized)
     }
 
-    StormDsDialogScaffold(
+    StormUpdateDialogCardShell(
         onDismiss = onDismiss,
         title = stringResource(R.string.update_dialog_title),
         subtitle = "STORM GBCA",
         icon = Icons.Filled.SystemUpdate,
         iconTint = colors.green,
         maxWidth = 560.dp,
-        maxHeightFraction = 0.85f,
-        showBottomBackButton = true,
+        colors = colors,
     ) {
         Column(
             modifier = Modifier
@@ -738,15 +740,14 @@ fun StormUpdateProgressDialog(
         }
     }
 
-    StormDsDialogScaffold(
+    StormUpdateDialogCardShell(
         onDismiss = onMoveToBackground,
         title = stringResource(R.string.update_progress_title),
         subtitle = "STORM GBCA $cleanVer",
         icon = Icons.Filled.SystemUpdate,
         iconTint = colors.green,
         maxWidth = 520.dp,
-        maxHeightFraction = 0.85f,
-        showBottomBackButton = true,
+        colors = colors,
     ) {
         Column(
             modifier = Modifier
@@ -900,15 +901,14 @@ fun StormUpdateInfoDialog(
     val isError = mode == StormUpdateInfoMode.ERROR
     val accent = if (isError) colors.red else colors.green
 
-    StormDsDialogScaffold(
+    StormUpdateDialogCardShell(
         onDismiss = onDismiss,
         title = stringResource(if (isError) R.string.update_error_title else R.string.update_up_to_date_title),
         subtitle = if (!isError) "STORM GBCA $cleanVer" else null,
         icon = if (isError) Icons.Filled.ErrorOutline else Icons.Filled.CheckCircle,
         iconTint = accent,
         maxWidth = 460.dp,
-        maxHeightFraction = 0.85f,
-        showBottomBackButton = true,
+        colors = colors,
     ) {
         Column(
             modifier = Modifier
@@ -982,6 +982,96 @@ fun StormUpdateInfoDialog(
                 }
             }
         }
+}
+
+@Composable
+private fun StormUpdateDialogCardShell(
+    onDismiss: () -> Unit,
+    title: String,
+    subtitle: String? = null,
+    icon: ImageVector,
+    iconTint: Color,
+    maxWidth: Dp,
+    colors: WatermelonColors,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    StormModalDialog(
+        onDismissRequest = onDismiss,
+        showBottomBackButton = true,
+        maxWidth = maxWidth,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(colors.surface)
+                .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(iconTint.copy(alpha = 0.14f))
+                        .border(1.dp, iconTint.copy(alpha = 0.45f), RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            color = colors.text2,
+                            fontFamily = WatermelonMono,
+                            fontSize = 11.sp,
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, colors.line, RoundedCornerShape(9.dp))
+                        .clickable(onClick = onDismiss),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = null,
+                        tint = colors.text2,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(colors.line),
+            )
+            content()
+        }
+    }
 }
 
 @Composable
