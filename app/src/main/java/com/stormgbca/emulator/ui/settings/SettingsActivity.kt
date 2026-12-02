@@ -45,12 +45,12 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
@@ -174,6 +174,7 @@ private enum class SettingsPage {
 
 private data class SettingsSearchEntry(
     val title: String,
+    val summary: String,
     val categoryTitle: String,
     val page: SettingsPage,
     val icon: ImageVector,
@@ -320,6 +321,11 @@ class SettingsActivity : AppCompatActivity() {
 }
 
 private enum class SettingsChoiceKind {
+    STORM_COMPILER_MODE,
+    OPTIMIZATION_PROFILE,
+    SHADER_SYSTEM,
+    SHADER_PRESET,
+    CONTROLS_SYSTEM,
     COLOR_CORRECTION,
     DMG_PALETTE,
     FRAME_SKIP,
@@ -500,21 +506,31 @@ private fun SettingsScreen(
     val pageIcon = when (currentPage) {
         SettingsPage.HOME -> Icons.Filled.Settings
         SettingsPage.SYSTEM -> Icons.Filled.Memory
-        SettingsPage.VIDEO -> Icons.Filled.Tune
+        SettingsPage.VIDEO -> Icons.Filled.Videocam
         SettingsPage.AUDIO -> Icons.Filled.GraphicEq
         SettingsPage.CONTROLS, SettingsPage.GAMEPAD -> Icons.Filled.Gamepad
-        SettingsPage.SAVE_FILES -> Icons.Filled.Save
+        SettingsPage.SAVE_FILES -> Icons.Filled.Description
         SettingsPage.MULTIPLAYER -> Icons.Filled.Cable
         SettingsPage.RETROACHIEVEMENTS -> Icons.Filled.EmojiEvents
         SettingsPage.LIBRARY -> Icons.Filled.Folder
-        SettingsPage.GENERAL -> Icons.Filled.Palette
+        SettingsPage.GENERAL -> Icons.Filled.Settings
         SettingsPage.ABOUT -> Icons.Filled.Info
     }
 
     // Dynamic live summaries for Home cards (P0 #2)
-    val systemLiveSub = "STORM GBCA \u2022 ${cfg.cpuOverclockPct}%"
-    val rendererShort = if (cfg.graphicsBackend == 1 && vkSupported) "Vulkan" else "OpenGL ES"
-    val videoLiveSub = "$rendererShort \u2022 ${stringResource(R.string.vid_scale_native_fmt, cfg.resolutionScale)}"
+    val compilerModeLabel = stringResource(
+        when (if (cfg.enableStormCompiler) cfg.stormCompilerMode.coerceIn(1, 3) else 0) {
+            NativeCore.COMPILER_BALANCED -> R.string.storm_compiler_mode_balanced
+            NativeCore.COMPILER_PERFORMANCE -> R.string.storm_compiler_mode_performance
+            NativeCore.COMPILER_MAXIMUM -> R.string.storm_compiler_mode_maximum
+            else -> R.string.off_label
+        },
+    )
+    val systemLiveSub = "STORM CORE \u2022 ${if (cfg.enableStormCompiler) "STORM COMPILER" else "${cfg.cpuOverclockPct}%"}"
+    val rendererShort = if (cfg.graphicsBackend == 1 && vkSupported) "Vulkan" else "OpenGL"
+    val resDimsMap = mapOf(1 to "240x160", 2 to "480x320", 3 to "720x480", 4 to "960x640")
+    val activeResDim = resDimsMap[cfg.resolutionScale.coerceIn(1, 4)] ?: "240x160"
+    val videoLiveSub = "$rendererShort \u2022 ${stringResource(R.string.vid_scale_native_res_fmt, cfg.resolutionScale, activeResDim)}"
     val audioInterpShort = stringResource(
         when (cfg.audioInterpMode) {
             NativeCore.INTERP_NEAREST -> R.string.aud_interp_nearest
@@ -554,54 +570,55 @@ private fun SettingsScreen(
     }
 
     val searchIndex = listOf(
-        SettingsSearchEntry(stringResource(R.string.opt_profile_title), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
-        SettingsSearchEntry(stringResource(R.string.sys_overclock), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Speed),
-        SettingsSearchEntry(stringResource(R.string.sys_frame_skip), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
-        SettingsSearchEntry(stringResource(R.string.sys_run_ahead), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
-        SettingsSearchEntry(stringResource(R.string.sys_rewind), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
-        SettingsSearchEntry(stringResource(R.string.sys_skip_bios), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
-        SettingsSearchEntry(stringResource(R.string.bios_min_label), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
-        SettingsSearchEntry(stringResource(R.string.vid_renderer_title), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tv),
-        SettingsSearchEntry(stringResource(R.string.vk_mgr_title), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tv),
-        SettingsSearchEntry(stringResource(R.string.vid_scale), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.AspectRatio),
-        SettingsSearchEntry(stringResource(R.string.vid_upscaler), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tune),
-        SettingsSearchEntry(stringResource(R.string.vid_aspect), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.AspectRatio),
-        SettingsSearchEntry(stringResource(R.string.vid_builtin_filter), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tune),
-        SettingsSearchEntry(stringResource(R.string.vid_color_correction_title), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Palette),
-        SettingsSearchEntry(stringResource(R.string.vid_dmg_palette_title), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Palette),
-        SettingsSearchEntry(stringResource(R.string.pause_lcd_ghosting), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tune),
-        SettingsSearchEntry(stringResource(R.string.pause_sgb_borders), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.AspectRatio),
-        SettingsSearchEntry(stringResource(R.string.pokemini_lcd_palette), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Palette),
-        SettingsSearchEntry(stringResource(R.string.vid_shaders), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tune),
-        SettingsSearchEntry(stringResource(R.string.vid_depth3d_mode_title), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tune),
-        SettingsSearchEntry(stringResource(R.string.skin_title), stringResource(R.string.set_controls_title), SettingsPage.CONTROLS, Icons.Filled.Devices),
-        SettingsSearchEntry(stringResource(R.string.aud_enable), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
-        SettingsSearchEntry(stringResource(R.string.aud_mute_ff), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
-        SettingsSearchEntry(stringResource(R.string.aud_master), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
-        SettingsSearchEntry(stringResource(R.string.aud_latency_title), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
-        SettingsSearchEntry(stringResource(R.string.aud_interp_title), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
-        SettingsSearchEntry(stringResource(R.string.aud_highpass), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
-        SettingsSearchEntry(stringResource(R.string.ctrl_gamepad), stringResource(R.string.set_controls_title), SettingsPage.GAMEPAD, Icons.Filled.Gamepad),
-        SettingsSearchEntry(stringResource(R.string.save_auto_exit_title), stringResource(R.string.set_save_files), SettingsPage.SAVE_FILES, Icons.Filled.Save),
-        SettingsSearchEntry(stringResource(R.string.save_auto_load_title), stringResource(R.string.set_save_files), SettingsPage.SAVE_FILES, Icons.Filled.Save),
-        SettingsSearchEntry(stringResource(R.string.save_periodic_title), stringResource(R.string.set_save_files), SettingsPage.SAVE_FILES, Icons.Filled.Save),
-        SettingsSearchEntry(stringResource(R.string.set_multiplayer_title), stringResource(R.string.cat_features_tools), SettingsPage.MULTIPLAYER, Icons.Filled.Cable),
-        SettingsSearchEntry(stringResource(R.string.mp_show_topbar_title), stringResource(R.string.set_multiplayer_title), SettingsPage.MULTIPLAYER, Icons.Filled.Cable),
-        SettingsSearchEntry(stringResource(R.string.set_ra_title), stringResource(R.string.cat_features_tools), SettingsPage.RETROACHIEVEMENTS, Icons.Filled.EmojiEvents),
-        SettingsSearchEntry(stringResource(R.string.rom_folders_section), stringResource(R.string.set_library_title), SettingsPage.LIBRARY, Icons.Filled.Folder),
-        SettingsSearchEntry(stringResource(R.string.card_style_title), stringResource(R.string.set_library_title), SettingsPage.LIBRARY, Icons.Filled.Folder),
-        SettingsSearchEntry(stringResource(R.string.display_name_mode), stringResource(R.string.set_library_title), SettingsPage.LIBRARY, Icons.Filled.Folder),
-        SettingsSearchEntry(stringResource(R.string.themes_title), stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.Palette),
-        SettingsSearchEntry(stringResource(R.string.accents_title), stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.Palette),
-        SettingsSearchEntry(stringResource(R.string.language_title), stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.Language),
-        SettingsSearchEntry(stringResource(R.string.app_orientation_title), stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.Palette),
-        SettingsSearchEntry(stringResource(R.string.pause_extended_menu), stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.Palette),
-        SettingsSearchEntry(stringResource(R.string.fps_counter_title), stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.Speed),
-        SettingsSearchEntry(stringResource(R.string.export_backup), stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.Restore),
-        SettingsSearchEntry(stringResource(R.string.reset_all_settings), stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.RestartAlt),
-        SettingsSearchEntry(stringResource(R.string.check_updates), stringResource(R.string.set_about_title), SettingsPage.ABOUT, Icons.Filled.SystemUpdate),
-        SettingsSearchEntry(stringResource(R.string.about_copy_diagnostics), stringResource(R.string.set_about_title), SettingsPage.ABOUT, Icons.Filled.ContentCopy),
-        SettingsSearchEntry(stringResource(R.string.about_credits_title), stringResource(R.string.set_about_title), SettingsPage.ABOUT, Icons.Filled.Info),
+        SettingsSearchEntry(stringResource(R.string.enable_storm_compiler), stringResource(R.string.enable_storm_compiler_summary), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Speed),
+        SettingsSearchEntry(stringResource(R.string.storm_compiler_mode_title), compilerModeLabel, stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Speed),
+        SettingsSearchEntry(stringResource(R.string.opt_profile_title), systemLiveSub, stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
+        SettingsSearchEntry(stringResource(R.string.sys_overclock), "${cfg.cpuOverclockPct}%", stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Speed),
+        SettingsSearchEntry(stringResource(R.string.sys_frame_skip), if (cfg.frameSkip == 0) stringResource(R.string.off_label) else "${cfg.frameSkip}", stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
+        SettingsSearchEntry(stringResource(R.string.sys_run_ahead), if (cfg.runAheadFrames == 0) stringResource(R.string.off_label) else stringResource(R.string.unit_frames_short, cfg.runAheadFrames), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
+        SettingsSearchEntry(stringResource(R.string.sys_rewind), stringResource(R.string.sys_cat_cpu), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
+        SettingsSearchEntry(stringResource(R.string.sys_skip_bios), stringResource(R.string.sys_cat_bios), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
+        SettingsSearchEntry(stringResource(R.string.bios_min_label), stringResource(R.string.bios_min_optional), stringResource(R.string.set_system_title), SettingsPage.SYSTEM, Icons.Filled.Memory),
+        SettingsSearchEntry(stringResource(R.string.vid_renderer_title), rendererShort, stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tv),
+        SettingsSearchEntry(stringResource(R.string.vk_mgr_title), stringResource(R.string.vid_vulkan_driver_cat), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tv),
+        SettingsSearchEntry(stringResource(R.string.vid_scale), stringResource(R.string.vid_scale_native_res_fmt, cfg.resolutionScale, activeResDim), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.AspectRatio),
+        SettingsSearchEntry(stringResource(R.string.vid_upscaler), stringResource(R.string.vid_renderer_section), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tune),
+        SettingsSearchEntry(stringResource(R.string.vid_aspect), stringResource(R.string.vid_renderer_section), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.AspectRatio),
+        SettingsSearchEntry(stringResource(R.string.vid_builtin_filter), stringResource(R.string.vid_fsr_section), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tune),
+        SettingsSearchEntry(stringResource(R.string.vid_color_correction_title), stringResource(R.string.vid_cat_color_effects), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Palette),
+        SettingsSearchEntry(stringResource(R.string.vid_dmg_palette_title), stringResource(R.string.vid_cat_color_effects), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Palette),
+        SettingsSearchEntry(stringResource(R.string.pause_lcd_ghosting), "${cfg.lcdGhosting.coerceIn(0, 100)}%", stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tune),
+        SettingsSearchEntry(stringResource(R.string.pause_sgb_borders), stringResource(R.string.vid_sgb_borders_sub), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.AspectRatio),
+        SettingsSearchEntry(stringResource(R.string.pokemini_lcd_palette), stringResource(R.string.vid_cat_color_effects), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Palette),
+        SettingsSearchEntry(stringResource(R.string.vid_shaders), stringResource(R.string.vid_shader_preset), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tune),
+        SettingsSearchEntry(stringResource(R.string.vid_depth3d_mode_title), stringResource(R.string.vid_depth3d_section), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tune),
+        SettingsSearchEntry(stringResource(R.string.skin_title), controlsLiveSub, stringResource(R.string.set_controls_title), SettingsPage.CONTROLS, Icons.Filled.Devices),
+        SettingsSearchEntry(stringResource(R.string.aud_enable), audioLiveSub, stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
+        SettingsSearchEntry(stringResource(R.string.aud_mute_ff), stringResource(R.string.aud_cat_output), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
+        SettingsSearchEntry(stringResource(R.string.aud_master), "${(cfg.masterVolume * 100).roundToInt()}%", stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
+        SettingsSearchEntry(stringResource(R.string.aud_latency_title), stringResource(R.string.aud_latency_ms_fmt, cfg.audioLatencyMs), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
+        SettingsSearchEntry(stringResource(R.string.aud_interp_title), audioInterpShort, stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
+        SettingsSearchEntry(stringResource(R.string.aud_highpass), stringResource(R.string.aud_cat_output), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
+        SettingsSearchEntry(stringResource(R.string.ctrl_gamepad), stringResource(R.string.ctrl_gamepad_sub), stringResource(R.string.set_controls_title), SettingsPage.GAMEPAD, Icons.Filled.Gamepad),
+        SettingsSearchEntry(stringResource(R.string.save_auto_exit_title), stringResource(R.string.save_auto_exit_sub), stringResource(R.string.set_save_files), SettingsPage.SAVE_FILES, Icons.Filled.Save),
+        SettingsSearchEntry(stringResource(R.string.save_auto_load_title), stringResource(R.string.save_auto_load_sub), stringResource(R.string.set_save_files), SettingsPage.SAVE_FILES, Icons.Filled.Save),
+        SettingsSearchEntry(stringResource(R.string.save_periodic_title), periodicSub, stringResource(R.string.set_save_files), SettingsPage.SAVE_FILES, Icons.Filled.Save),
+        SettingsSearchEntry(stringResource(R.string.set_multiplayer_title), stringResource(R.string.set_multiplayer_summary), stringResource(R.string.cat_features_tools), SettingsPage.MULTIPLAYER, Icons.Filled.Cable),
+        SettingsSearchEntry(stringResource(R.string.set_ra_title), raLiveSub, stringResource(R.string.cat_features_tools), SettingsPage.RETROACHIEVEMENTS, Icons.Filled.EmojiEvents),
+        SettingsSearchEntry(stringResource(R.string.rom_folders_section), libraryLiveSub, stringResource(R.string.set_library_title), SettingsPage.LIBRARY, Icons.Filled.Folder),
+        SettingsSearchEntry(stringResource(R.string.card_style_title), cardStyleLabel, stringResource(R.string.set_library_title), SettingsPage.LIBRARY, Icons.Filled.Folder),
+        SettingsSearchEntry(stringResource(R.string.display_name_mode), stringResource(R.string.set_library_title), stringResource(R.string.set_library_title), SettingsPage.LIBRARY, Icons.Filled.Folder),
+        SettingsSearchEntry(stringResource(R.string.themes_title), activeThemeName, stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.Palette),
+        SettingsSearchEntry(stringResource(R.string.accents_title), stringResource(R.string.gen_cat_appearance), stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.Palette),
+        SettingsSearchEntry(stringResource(R.string.language_title), langTagLabel, stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.Language),
+        SettingsSearchEntry(stringResource(R.string.app_orientation_title), stringResource(R.string.gen_cat_appearance), stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.Palette),
+        SettingsSearchEntry(stringResource(R.string.pause_extended_menu), stringResource(R.string.general_extended_pause_sub), stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.Palette),
+        SettingsSearchEntry(stringResource(R.string.fps_counter_title), stringResource(R.string.fps_counter_sub), stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.Speed),
+        SettingsSearchEntry(stringResource(R.string.export_backup), stringResource(R.string.export_backup_sub), stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.Restore),
+        SettingsSearchEntry(stringResource(R.string.reset_all_settings), stringResource(R.string.reset_all_settings_sub), stringResource(R.string.set_general_title), SettingsPage.GENERAL, Icons.Filled.RestartAlt),
+        SettingsSearchEntry(stringResource(R.string.check_updates), stringResource(R.string.check_updates_summary), stringResource(R.string.set_about_title), SettingsPage.ABOUT, Icons.Filled.SystemUpdate),
+        SettingsSearchEntry(stringResource(R.string.about_copy_diagnostics), stringResource(R.string.about_copy_diagnostics_sub), stringResource(R.string.set_about_title), SettingsPage.ABOUT, Icons.Filled.ContentCopy),
+        SettingsSearchEntry(stringResource(R.string.about_credits_title), stringResource(R.string.set_about_title), stringResource(R.string.set_about_title), SettingsPage.ABOUT, Icons.Filled.Info),
     )
 
     Column(
@@ -645,8 +662,6 @@ private fun SettingsScreen(
                         text = pageSubtitle,
                         color = colors.text2,
                         fontSize = 11.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 if (launchedInGame) {
@@ -756,90 +771,80 @@ private fun SettingsScreen(
                     renderCategory(
                         stringResource(R.string.cat_features_tools),
                         listOf(
-                            Triple(Icons.Filled.Cable, stringResource(R.string.set_multiplayer_title), stringResource(R.string.set_multiplayer_summary) to { currentPageName = SettingsPage.MULTIPLAYER.name }),
                             Triple(Icons.Filled.EmojiEvents, stringResource(R.string.set_ra_title), raLiveSub to { currentPageName = SettingsPage.RETROACHIEVEMENTS.name }),
+                            Triple(Icons.Filled.Cable, stringResource(R.string.set_multiplayer_title), stringResource(R.string.set_multiplayer_summary) to { currentPageName = SettingsPage.MULTIPLAYER.name }),
                         ),
                     )
                     renderCategory(
                         stringResource(R.string.cat_library_saves),
                         listOf(
                             Triple(Icons.Filled.Folder, stringResource(R.string.set_library_title), libraryLiveSub to { currentPageName = SettingsPage.LIBRARY.name }),
-                            Triple(Icons.Filled.Save, stringResource(R.string.set_save_files), saveFilesLiveSub to { currentPageName = SettingsPage.SAVE_FILES.name }),
+                            Triple(Icons.Filled.Description, stringResource(R.string.set_save_files), saveFilesLiveSub to { currentPageName = SettingsPage.SAVE_FILES.name }),
                         ),
                     )
                     renderCategory(
                         stringResource(R.string.cat_interface_info),
                         listOf(
-                            Triple(Icons.Filled.Palette, stringResource(R.string.set_general_title), generalLiveSub to { currentPageName = SettingsPage.GENERAL.name }),
+                            Triple(Icons.Filled.Settings, stringResource(R.string.set_general_title), generalLiveSub to { currentPageName = SettingsPage.GENERAL.name }),
                             Triple(Icons.Filled.Info, stringResource(R.string.set_about_title), aboutLiveSub to { currentPageName = SettingsPage.ABOUT.name }),
                         ),
                     )
                 }
 
                 SettingsPage.SYSTEM -> {
-                    StormDsPreferenceCategory(stringResource(R.string.opt_profile_title))
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
-                            .clip(RoundedCornerShape(13.dp))
-                            .background(colors.surface2)
-                            .border(1.dp, colors.line, RoundedCornerShape(13.dp))
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        val recLabel = if (GbcaPrefs.isLowEndDevice) stringResource(R.string.opt_lite) else stringResource(R.string.opt_balanced)
-                        Text(
-                            text = stringResource(R.string.opt_device_info_fmt, GbcaPrefs.detectedPrimaryAbi, GbcaPrefs.detectedTotalRamMb, recLabel),
-                            color = colors.green,
-                            fontFamily = WatermelonMono,
-                            fontSize = 11.sp,
+                    val compilerCaps = remember {
+                        val parts = runCatching { NativeCore.nativeGetCompilerStats(0L) }.getOrNull()?.split('|').orEmpty()
+                        Triple(
+                            parts.getOrNull(10).orEmpty().ifBlank { NativeCore.CORE_BRAND_NAME },
+                            parts.getOrNull(11).orEmpty().ifBlank { NativeCore.COMPILER_BRAND_NAME },
+                            parts.getOrNull(9).orEmpty().ifBlank { GbcaPrefs.detectedPrimaryAbi },
                         )
-                        val activeOpt = GbcaPrefs.getEffectiveOptimizationProfile()
-                        val optChoices = listOf(
-                            NativeCore.OPT_LITE to stringResource(R.string.opt_lite),
-                            NativeCore.OPT_BALANCED to stringResource(R.string.opt_balanced),
-                            NativeCore.OPT_PERFORMANCE to stringResource(R.string.opt_performance),
-                            NativeCore.OPT_HIGH_ACCURACY to stringResource(R.string.opt_accuracy),
-                        )
-                        optChoices.chunked(2).forEach { pair ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                pair.forEach { (id, label) ->
-                                    GridSelectChip(label, activeOpt == id, Modifier.weight(1f)) {
-                                        if (id == NativeCore.OPT_PERFORMANCE) {
-                                            applyMaxPerformanceProfile()
-                                        } else {
-                                            GbcaPrefs.updateCoreConfig { c ->
-                                                when (id) {
-                                                    NativeCore.OPT_LITE -> c.copy(
-                                                        optimizationProfile = id,
-                                                        rewindBufferMb = 4,
-                                                        rewindInterval = 2,
-                                                        runAheadFrames = 0,
-                                                        audioInterpMode = NativeCore.INTERP_NEAREST,
-                                                        lcdGhosting = 0,
-                                                        resolutionScale = 1,
-                                                    )
-                                                    NativeCore.OPT_BALANCED -> c.copy(
-                                                        optimizationProfile = id,
-                                                        rewindBufferMb = 16,
-                                                        rewindInterval = 1,
-                                                        audioInterpMode = NativeCore.INTERP_LINEAR,
-                                                    )
-                                                    else -> c.copy(
-                                                        optimizationProfile = id,
-                                                        rewindBufferMb = 24,
-                                                        rewindInterval = 1,
-                                                        audioInterpMode = NativeCore.INTERP_HERMITE,
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
                     }
+
+                    StormDsPreferenceCategory(stringResource(R.string.pref_cat_core_compiler))
+                    StormDsPreferenceCard(
+                        title = "${compilerCaps.first} \u2022 ${compilerCaps.second}",
+                        summary = stringResource(R.string.storm_core_status_fmt, compilerCaps.third, GbcaPrefs.detectedTotalRamMb),
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.enable_storm_compiler),
+                        summary = stringResource(R.string.enable_storm_compiler_summary),
+                        checked = cfg.enableStormCompiler,
+                        onCheckedChange = { enabled ->
+                            GbcaPrefs.updateCoreConfig { cur ->
+                                val nextMode = if (enabled && cur.stormCompilerMode <= NativeCore.COMPILER_OFF) {
+                                    NativeCore.COMPILER_MAXIMUM
+                                } else {
+                                    cur.stormCompilerMode
+                                }
+                                cur.copy(enableStormCompiler = enabled, stormCompilerMode = nextMode)
+                            }
+                        },
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.storm_compiler_mode_title),
+                        summary = compilerModeLabel,
+                        enabled = cfg.enableStormCompiler,
+                        onClick = { activeChoiceDialog = SettingsChoiceKind.STORM_COMPILER_MODE },
+                    )
+
+                    val activeOpt = GbcaPrefs.getEffectiveOptimizationProfile()
+                    val activeOptLabel = stringResource(
+                        when (activeOpt) {
+                            NativeCore.OPT_LITE -> R.string.opt_lite
+                            NativeCore.OPT_PERFORMANCE -> R.string.opt_performance
+                            NativeCore.OPT_HIGH_ACCURACY -> R.string.opt_accuracy
+                            else -> R.string.opt_balanced
+                        },
+                    )
+                    val recLabel = if (GbcaPrefs.isLowEndDevice) stringResource(R.string.opt_lite) else stringResource(R.string.opt_balanced)
+                    val deviceInfo = stringResource(R.string.opt_device_info_fmt, GbcaPrefs.detectedPrimaryAbi, GbcaPrefs.detectedTotalRamMb, recLabel)
+                    StormDsPreferenceCategory(stringResource(R.string.opt_profile_title))
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.opt_profile_title),
+                        summary = "$activeOptLabel \u2022 $deviceInfo",
+                        onClick = { activeChoiceDialog = SettingsChoiceKind.OPTIMIZATION_PROFILE },
+                    )
 
                     StormDsPreferenceCategory(stringResource(R.string.sys_cat_cpu))
 
@@ -848,7 +853,6 @@ private fun SettingsScreen(
                         StormDsPreferenceCard(
                             title = stringResource(R.string.sys_overclock),
                             summary = "${stringResource(R.string.set_overclock_hardcore)} - ${stringResource(R.string.ra_hardcore_blocked_overclock)}",
-                            icon = Icons.Filled.Speed,
                             enabled = false,
                         )
                     } else {
@@ -859,7 +863,6 @@ private fun SettingsScreen(
                             valueRange = 50f..400f,
                             steps = 13,
                             formatValue = { v -> "${((v / 25f).roundToInt() * 25).coerceIn(50, 400)}%" },
-                            icon = Icons.Filled.Speed,
                             onValueChangeFinished = { v ->
                                 val snapped = ((v / 25f).roundToInt() * 25).coerceIn(50, 400)
                                 GbcaPrefs.updateCoreConfig { it.copy(cpuOverclockPct = snapped) }
@@ -870,139 +873,96 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.sys_frame_skip),
                         summary = if (cfg.frameSkip == 0) stringResource(R.string.off_label) else "${cfg.frameSkip}",
-                        icon = Icons.Filled.Speed,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.FRAME_SKIP },
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.sys_run_ahead),
                         summary = if (cfg.runAheadFrames == 0) stringResource(R.string.off_label) else stringResource(R.string.unit_frames_short, cfg.runAheadFrames),
-                        icon = Icons.Filled.Speed,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.RUN_AHEAD },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.sys_rewind),
                         checked = cfg.rewindEnabled,
-                        icon = Icons.Filled.Restore,
                         onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(rewindEnabled = c) } },
                     )
+
                     StormDsPreferenceCategory(stringResource(R.string.sys_cat_bios))
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.sys_skip_bios),
                         checked = cfg.skipBiosIntro,
-                        icon = Icons.Filled.Memory,
                         onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(skipBiosIntro = c) } },
                     )
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
-                            .clip(RoundedCornerShape(13.dp))
-                            .background(colors.surface2)
-                            .border(1.dp, colors.line, RoundedCornerShape(13.dp))
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            BiosChip("BIOS GB", cfg.biosGbPath.isNotBlank(), Modifier.weight(1f)) { onPickBios("gb") }
-                            BiosChip("BIOS GBC", cfg.biosGbcPath.isNotBlank(), Modifier.weight(1f)) { onPickBios("gbc") }
-                            BiosChip("BIOS GBA", cfg.biosGbaPath.isNotBlank(), Modifier.weight(1f)) { onPickBios("gba") }
+                    val notConfiguredLabel = stringResource(R.string.bios_not_configured)
+                    listOf(
+                        Triple("BIOS GB", cfg.biosGbPath, "gb"),
+                        Triple("BIOS GBC", cfg.biosGbcPath, "gbc"),
+                        Triple("BIOS GBA", cfg.biosGbaPath, "gba"),
+                    ).forEach { (biosTitle, biosPath, target) ->
+                        val summary = if (biosPath.isNotBlank()) {
+                            java.io.File(biosPath).name
+                        } else {
+                            notConfiguredLabel
                         }
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            BiosChip(stringResource(R.string.bios_min_label), cfg.biosMinPath.isNotBlank(), Modifier.weight(1f)) {
-                                onPickBios("min")
-                            }
-                            if (cfg.biosMinPath.isNotBlank()) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(9.dp))
-                                        .background(colors.red.copy(alpha = 0.16f))
-                                        .clickable { GbcaPrefs.updateCoreConfig { it.copy(biosMinPath = "") } }
-                                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                                ) {
-                                    Text(stringResource(R.string.reset), color = colors.red, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                        Text(
-                            text = stringResource(R.string.bios_min_optional),
-                            color = colors.text2,
-                            fontSize = 11.sp,
+                        StormDsPreferenceCard(
+                            title = biosTitle,
+                            summary = summary,
+                            onClick = { onPickBios(target) },
                         )
                     }
-
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.bios_min_label),
+                        summary = if (cfg.biosMinPath.isNotBlank()) {
+                            java.io.File(cfg.biosMinPath).name
+                        } else {
+                            stringResource(R.string.bios_min_optional)
+                        },
+                        onClick = { onPickBios("min") },
+                        trailing = if (cfg.biosMinPath.isNotBlank()) {
+                            {
+                                IconButton(onClick = { GbcaPrefs.updateCoreConfig { it.copy(biosMinPath = "") } }) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Close,
+                                        contentDescription = stringResource(R.string.reset),
+                                        tint = colors.red,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                        } else null,
+                    )
                 }
 
                 SettingsPage.VIDEO -> {
                     val rendererOptions = listOf(
-                        StormChoiceOption(title = "OpenGL ES 3.2", enabled = true),
-                        StormChoiceOption(title = "Vulkan 1.1+", enabled = vkSupported),
+                        StormChoiceOption(title = "OpenGL", enabled = true),
+                        StormChoiceOption(title = "Vulkan", enabled = vkSupported),
                     )
-                    val activeRendererSummary = rendererOptions[cfg.graphicsBackend.coerceIn(0, 1)].title
+                    val effectiveRendererIdx = if (cfg.graphicsBackend == 1 && vkSupported) 1 else 0
+                    val activeRendererSummary = rendererOptions[effectiveRendererIdx].title
 
                     StormDsPreferenceCategory(stringResource(R.string.vid_renderer_section))
                     StormDsPreferenceCard(
                         title = stringResource(R.string.vid_renderer_title),
                         summary = activeRendererSummary,
-                        icon = Icons.Filled.Tv,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.RENDERER },
                     )
 
                     val vkVer = gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.1" }
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
-                            .clip(RoundedCornerShape(13.dp))
-                            .background(colors.surface2)
-                            .border(1.dp, colors.line, RoundedCornerShape(13.dp))
-                            .padding(horizontal = 15.dp, vertical = 11.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.vid_gpu_info_title),
-                            color = colors.text2,
-                            fontFamily = WatermelonMono,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        if (vkGpuName.isNotBlank()) {
-                            Text(
-                                text = vkGpuName,
-                                color = colors.text,
-                                fontFamily = SpaceGrotesk,
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
-                        Text(
-                            text = stringResource(R.string.vid_min_gles_fmt, gfxTelemetry.glesVersion),
-                            color = colors.green,
-                            fontFamily = WatermelonMono,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            text = if (vkSupported) {
-                                stringResource(R.string.vid_min_vk_fmt, vkVer)
-                            } else {
-                                stringResource(R.string.vid_vk_not_supported)
-                            },
-                            color = if (vkSupported) Color(0xFF22C55E) else colors.text2,
-                            fontFamily = WatermelonMono,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
+                    val glesSummary = stringResource(R.string.vid_min_gles_fmt, gfxTelemetry.glesVersion)
+                    val vkSummary = if (vkSupported) {
+                        stringResource(R.string.vid_min_vk_fmt, vkVer)
+                    } else {
+                        stringResource(R.string.vid_vk_not_supported)
                     }
+                    StormDsPreferenceCard(
+                        title = vkGpuName.ifBlank { stringResource(R.string.vid_gpu_info_title) },
+                        summary = "$glesSummary \u2022 $vkSummary",
+                    )
 
                     StormDsPreferenceCard(
                         title = stringResource(R.string.vid_scale),
-                        summary = stringResource(R.string.vid_scale_native_fmt, cfg.resolutionScale),
-                        icon = Icons.Filled.AspectRatio,
+                        summary = stringResource(R.string.vid_scale_native_res_fmt, cfg.resolutionScale, activeResDim),
                         onClick = { activeChoiceDialog = SettingsChoiceKind.RESOLUTION_SCALE },
                     )
 
@@ -1021,7 +981,6 @@ private fun SettingsScreen(
                         StormDsPreferenceCard(
                             title = stringResource(R.string.vk_mgr_title),
                             summary = activeDriverSub,
-                            icon = Icons.Filled.Tv,
                             onClick = { showVulkanDriverSheet = true },
                             trailing = if (cfg.customVulkanDriverPath.isNotBlank()) {
                                 {
@@ -1054,7 +1013,6 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.vid_upscaler),
                         summary = activeUpscalerLabel,
-                        icon = Icons.Filled.Tune,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.UPSCALER },
                     )
 
@@ -1068,7 +1026,6 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.vid_aspect),
                         summary = aspectLabel,
-                        icon = Icons.Filled.AspectRatio,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.ASPECT_MODE },
                     )
 
@@ -1097,24 +1054,26 @@ private fun SettingsScreen(
                     )
 
                     StormDsPreferenceCategory(stringResource(R.string.vid_fsr_section))
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        VideoInterlockBanner(
-                            state = interlock,
-                            onClearSlangp = clearAllSlangp,
-                            onSwitchToBalanced = { applyBalancedProfile() },
-                        )
-                        if (interlock.builtinFiltersLocked) {
-                            InterlockInlineHint(
-                                message = stringResource(R.string.video_interlock_locked_by_slangp),
-                                actionLabel = stringResource(R.string.video_interlock_clear_slangp),
-                                isWarning = true,
-                                onAction = clearAllSlangp,
+                    if (interlock.hasActiveSlangp || interlock.isMaxPerformance || (interlock.isFsrFilter && interlock.isVulkan) || interlock.builtinFiltersLocked) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            VideoInterlockBanner(
+                                state = interlock,
+                                onClearSlangp = clearAllSlangp,
+                                onSwitchToBalanced = { applyBalancedProfile() },
                             )
+                            if (interlock.builtinFiltersLocked) {
+                                InterlockInlineHint(
+                                    message = stringResource(R.string.video_interlock_locked_by_slangp),
+                                    actionLabel = stringResource(R.string.video_interlock_clear_slangp),
+                                    isWarning = true,
+                                    onAction = clearAllSlangp,
+                                )
+                            }
                         }
                     }
 
@@ -1134,7 +1093,6 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.vid_builtin_filter),
                         summary = stringResource(activeFilterRes),
-                        icon = Icons.Filled.Tune,
                         enabled = !interlock.builtinFiltersLocked,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.VIDEO_FILTER },
                     )
@@ -1155,7 +1113,6 @@ private fun SettingsScreen(
                         } else {
                             activeFsrQualityLabel
                         },
-                        icon = Icons.Filled.GridView,
                         enabled = !interlock.fsrParamsLocked,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.FSR_QUALITY },
                     )
@@ -1166,7 +1123,6 @@ private fun SettingsScreen(
                         value = cfg.fsrSharpness.toFloat(),
                         valueRange = 0f..100f,
                         formatValue = { "${it.roundToInt().coerceIn(0, 100)}%" },
-                        icon = Icons.Filled.Tune,
                         enabled = !interlock.fsrParamsLocked,
                         onValueChangeFinished = { v ->
                             GbcaPrefs.updateCoreConfig { it.copy(fsrSharpness = v.roundToInt().coerceIn(0, 100)) }
@@ -1181,7 +1137,6 @@ private fun SettingsScreen(
                             else R.string.vid_frame_gen_sub,
                         ),
                         checked = cfg.frameGenerationEnabled && frameGenEnabled,
-                        icon = Icons.Filled.Speed,
                         enabled = frameGenEnabled,
                         onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(frameGenerationEnabled = c) } },
                     )
@@ -1205,18 +1160,17 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.vid_depth3d_mode_title),
                         summary = stringResource(depthModeResList[cfg.depth3dMode.coerceIn(0, 3)]),
-                        icon = Icons.Filled.GridView,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.DEPTH3D_MODE },
                     )
                     if (cfg.depth3dMode != 0) {
                         StormDsPreferenceCard(
                             title = stringResource(R.string.vid_depth3d_strength_title),
                             summary = "${cfg.depth3dStrength}%",
-                            icon = Icons.Filled.GridView,
                             onClick = { activeChoiceDialog = SettingsChoiceKind.DEPTH3D_STRENGTH },
                         )
                     }
 
+                    StormDsPreferenceCategory(stringResource(R.string.vid_cat_color_effects))
                     val ccModes = listOf(
                         NativeCore.CC_DISABLED to R.string.cc_off,
                         NativeCore.CC_CORRECT_CURVES to R.string.cc_curves,
@@ -1232,7 +1186,6 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.vid_color_correction_title),
                         summary = stringResource(activeCcRes),
-                        icon = Icons.Filled.Palette,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.COLOR_CORRECTION },
                     )
 
@@ -1244,7 +1197,6 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.vid_dmg_palette_title),
                         summary = "${dmgPalIdx + 1}/$dmgPalCount - $dmgPalName",
-                        icon = Icons.Filled.Palette,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.DMG_PALETTE },
                     )
 
@@ -1254,7 +1206,6 @@ private fun SettingsScreen(
                         value = cfg.lcdGhosting.toFloat(),
                         valueRange = 0f..100f,
                         formatValue = { "${it.roundToInt().coerceIn(0, 100)}%" },
-                        icon = Icons.Filled.Tune,
                         onValueChangeFinished = { v ->
                             GbcaPrefs.updateCoreConfig { it.copy(lcdGhosting = v.roundToInt().coerceIn(0, 100)) }
                         },
@@ -1264,7 +1215,6 @@ private fun SettingsScreen(
                         title = stringResource(R.string.pause_sgb_borders),
                         summary = stringResource(R.string.vid_sgb_borders_sub),
                         checked = cfg.sgbBorders,
-                        icon = Icons.Filled.AspectRatio,
                         onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(sgbBorders = c) } },
                     )
 
@@ -1272,85 +1222,38 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.pokemini_lcd_palette),
                         summary = "$pmPalIdx - ${stringResource(POKEMINI_PALETTE_RES_IDS[pmPalIdx])}",
-                        icon = Icons.Filled.Palette,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.POKEMINI_PALETTE },
                     )
 
-                    // RetroArch Shaders
+                    // RetroArch Shaders (clean STORM DS list cards)
                     StormDsPreferenceCategory(stringResource(R.string.vid_shaders))
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
-                            .clip(RoundedCornerShape(13.dp))
-                            .background(colors.surface2)
-                            .border(1.dp, colors.line, RoundedCornerShape(13.dp))
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                text = stringResource(if (librashaderReady) R.string.set_librashader_active else R.string.set_librashader_fallback),
-                                color = if (librashaderReady) Color(0xFF22C55E) else colors.text2,
-                                fontFamily = WatermelonMono,
-                                fontSize = 11.sp,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(colors.greenDim)
-                                    .border(1.dp, colors.green, RoundedCornerShape(8.dp))
-                                    .clickable { onImportShader(shaderTabSystem) }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                            ) {
-                                Text(stringResource(R.string.vid_import_shader), color = colors.green, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-
-                        ConsoleSystem.entries.chunked(3).forEach { rowSystems ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                rowSystems.forEach { sys ->
-                                    GridSelectChip(sys.label, sys == shaderTabSystem, Modifier.weight(1f)) {
-                                        shaderTabSystem = sys
-                                    }
-                                }
-                                repeat(3 - rowSystems.size) { Spacer(Modifier.weight(1f)) }
-                            }
-                        }
-
-                        val activeShaderPath = GbcaPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
-                        val shaderTabInterlock = computeVideoInterlockState(
-                            cfg = cfg,
-                            activeSlangpPath = activeShaderPath,
-                            effectiveFilter = cfg.videoFilter,
-                            isVulkan = cfg.graphicsBackend == 1,
-                            displayRefreshHz = displayRefreshHz,
-                            fsrQualityMode = cfg.fsrQualityMode,
-                            fsrSharpness = cfg.fsrSharpness,
-                        )
-                        VideoInterlockBanner(
-                            state = shaderTabInterlock,
-                            compact = true,
-                            onClearSlangp = {
-                                GbcaPrefs.updateOverlayProfile(shaderTabSystem) { it.copy(retroArchShaderPath = "") }
-                                runCatching { NativeCore.nativeSetRetroArchShader("") }
-                            },
-                            onSwitchToBalanced = { applyBalancedProfile() },
-                        )
-                        shaderPresets.chunked(2).forEach { pair ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                pair.forEach { preset ->
-                                    val presetLabel = if (preset.displayNameRes != 0) stringResource(preset.displayNameRes) else preset.displayName
-                                    GridSelectChip(presetLabel, activeShaderPath == preset.path, Modifier.weight(1f)) {
-                                        GbcaPrefs.updateOverlayProfile(shaderTabSystem) { it.copy(retroArchShaderPath = preset.path) }
-                                        runCatching { NativeCore.nativeSetRetroArchShader(preset.path) }
-                                    }
-                                }
-                                if (pair.size == 1) Spacer(Modifier.weight(1f))
-                            }
-                        }
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.vid_shaders),
+                        summary = stringResource(if (librashaderReady) R.string.set_librashader_active else R.string.set_librashader_fallback),
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.vid_shader_system),
+                        summary = shaderTabSystem.label,
+                        onClick = { activeChoiceDialog = SettingsChoiceKind.SHADER_SYSTEM },
+                    )
+                    val activeShaderPath = GbcaPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
+                    val matchedPreset = shaderPresets.firstOrNull { it.path == activeShaderPath }
+                    val activeShaderPresetLabel = when {
+                        matchedPreset != null && matchedPreset.displayNameRes != 0 -> stringResource(matchedPreset.displayNameRes)
+                        matchedPreset != null -> matchedPreset.displayName
+                        activeShaderPath.isNotBlank() -> java.io.File(activeShaderPath).nameWithoutExtension
+                        else -> stringResource(R.string.off_label)
                     }
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.vid_shader_preset),
+                        summary = activeShaderPresetLabel,
+                        onClick = { activeChoiceDialog = SettingsChoiceKind.SHADER_PRESET },
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.vid_import_shader),
+                        summary = if (activeShaderPath.isNotBlank()) java.io.File(activeShaderPath).name else ".slangp",
+                        onClick = { onImportShader(shaderTabSystem) },
+                    )
                 }
 
                 SettingsPage.AUDIO -> {
@@ -1358,13 +1261,11 @@ private fun SettingsScreen(
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.aud_enable),
                         checked = !cfg.audioMuted,
-                        icon = Icons.Filled.GraphicEq,
                         onCheckedChange = { enabled -> GbcaPrefs.updateCoreConfig { it.copy(audioMuted = !enabled) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.aud_mute_ff),
                         checked = cfg.muteAudioOnFastForward,
-                        icon = Icons.Filled.Speed,
                         onCheckedChange = { m -> GbcaPrefs.updateCoreConfig { it.copy(muteAudioOnFastForward = m) } },
                     )
                     StormDsSeekBarPreferenceCard(
@@ -1373,7 +1274,6 @@ private fun SettingsScreen(
                         value = cfg.masterVolume * 100f,
                         valueRange = 0f..150f,
                         formatValue = { "${it.roundToInt()}%" },
-                        icon = Icons.Filled.GraphicEq,
                         onValueChangeFinished = { v ->
                             GbcaPrefs.updateCoreConfig { it.copy(masterVolume = (v / 100f).coerceIn(0f, 1.5f)) }
                         },
@@ -1381,7 +1281,6 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.aud_latency_title),
                         summary = stringResource(R.string.aud_latency_ms_fmt, cfg.audioLatencyMs),
-                        icon = Icons.Filled.GraphicEq,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.AUDIO_LATENCY },
                     )
                     val interpLabel = stringResource(
@@ -1394,7 +1293,6 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.aud_interp_title),
                         summary = interpLabel,
-                        icon = Icons.Filled.Tune,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.AUDIO_INTERP },
                     )
                     val hpLabel = stringResource(
@@ -1407,13 +1305,11 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.aud_highpass),
                         summary = hpLabel,
-                        icon = Icons.Filled.GraphicEq,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.AUDIO_HIGHPASS },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.aud_drc),
                         checked = cfg.dynamicRateControl,
-                        icon = Icons.Filled.Tune,
                         onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(dynamicRateControl = c) } },
                     )
                 }
@@ -1430,52 +1326,32 @@ private fun SettingsScreen(
                         ConsoleSystem.GB_STUDIO -> R.string.ctrl_section_gb_studio
                     }
                     StormDsPreferenceCategory(stringResource(R.string.ctrl_select_console))
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
-                            .clip(RoundedCornerShape(13.dp))
-                            .background(colors.surface2)
-                            .border(1.dp, colors.line, RoundedCornerShape(13.dp))
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        ConsoleSystem.entries.chunked(3).forEach { rowSystems ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                rowSystems.forEach { sys ->
-                                    GridSelectChip(sys.label, sys == selectedSys, Modifier.weight(1f)) {
-                                        controlsTabSystemName = sys.name
-                                    }
-                                }
-                                repeat(3 - rowSystems.size) { Spacer(Modifier.weight(1f)) }
-                            }
-                        }
-                    }
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.ctrl_select_console),
+                        summary = selectedSys.label,
+                        onClick = { activeChoiceDialog = SettingsChoiceKind.CONTROLS_SYSTEM },
+                    )
 
                     StormDsPreferenceCategory(stringResource(sectionTitleRes))
                     StormDsPreferenceCard(
                         title = stringResource(R.string.ctrl_screen_fmt, selectedSys.label),
                         summary = if (ov.portraitScreen.useCustom || ov.landscapeScreen.useCustom) stringResource(R.string.screen_preset_custom) else stringResource(R.string.auto),
-                        icon = Icons.Filled.AspectRatio,
                         onClick = { onOpenLayoutEditor(selectedSys) },
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.ctrl_skin_fmt, selectedSys.label),
                         summary = "${GbcaSkinId.fromKey(GbcaPrefs.getSkinKey(selectedSys), selectedSys).localizedLabel()} (${GbcaPrefs.getSkinDimming(selectedSys)}%)",
-                        icon = Icons.Filled.Devices,
                         onClick = { skinDialogSystem = selectedSys },
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.ctrl_overlay_fmt, selectedSys.label),
                         summary = ButtonThemeManager.resolve(ov.buttonStyle).localizedLabel(),
-                        icon = Icons.Filled.Gamepad,
                         onClick = { overlayDialogSystem = selectedSys },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.overlay_use_analog_stick),
                         summary = stringResource(R.string.overlay_use_analog_stick_sub),
                         checked = ov.useAnalogStick,
-                        icon = Icons.Filled.Gamepad,
                         onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(selectedSys) { it.copy(useAnalogStick = c) } },
                     )
 
@@ -1483,7 +1359,6 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.ctrl_gamepad),
                         summary = stringResource(R.string.ctrl_gamepad_sub),
-                        icon = Icons.Filled.Gamepad,
                         onClick = { currentPageName = SettingsPage.GAMEPAD.name },
                     )
                 }
@@ -1504,20 +1379,17 @@ private fun SettingsScreen(
                         title = stringResource(R.string.save_auto_exit_title),
                         summary = stringResource(R.string.save_auto_exit_sub),
                         checked = cfg.autoSaveOnExit,
-                        icon = Icons.Filled.Save,
                         onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(autoSaveOnExit = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.save_auto_load_title),
                         summary = stringResource(R.string.save_auto_load_sub),
                         checked = cfg.autoLoadOnStart,
-                        icon = Icons.Filled.Save,
                         onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(autoLoadOnStart = c) } },
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.save_periodic_title),
                         summary = periodicSub,
-                        icon = Icons.Filled.Save,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.PERIODIC_SAVE },
                     )
 
@@ -1525,28 +1397,17 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.save_sram_info_title),
                         summary = stringResource(R.string.save_sram_info_sub),
-                        icon = Icons.Filled.Info,
                     )
                 }
 
                 SettingsPage.MULTIPLAYER -> {
-                    StormDsPreferenceCategory(stringResource(R.string.mp_cat_interface))
-                    StormDsSwitchPreferenceCard(
-                        title = stringResource(R.string.mp_show_topbar_title),
-                        summary = stringResource(R.string.mp_show_topbar_sub),
-                        checked = cfg.showMultiplayerInTopBar,
-                        icon = Icons.Filled.Cable,
-                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(showMultiplayerInTopBar = c) } },
-                    )
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         MultiplayerPanelContent(nativeHandle = 0L)
                     }
                 }
 
                 SettingsPage.RETROACHIEVEMENTS -> {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        RetroAchievementsSettingsContent()
-                    }
+                    RetroAchievementsSettingsContent()
                 }
 
                 SettingsPage.LIBRARY -> {
@@ -1562,7 +1423,6 @@ private fun SettingsScreen(
                             StormDsPreferenceCard(
                                 title = folderTitle,
                                 summary = folderSubtitle,
-                                icon = Icons.Filled.Folder,
                                 trailing = {
                                     IconButton(
                                         onClick = {
@@ -1589,7 +1449,6 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.add_rom_folder),
                         summary = if (romFolders.isEmpty()) stringResource(R.string.rom_folders_empty) else stringResource(R.string.rom_folders_count_fmt, romFolders.size),
-                        icon = Icons.Filled.CreateNewFolder,
                         onClick = { onAddRomFolder() },
                     )
 
@@ -1598,20 +1457,17 @@ private fun SettingsScreen(
                         title = stringResource(R.string.toggle_libretro_covers),
                         summary = stringResource(R.string.toggle_libretro_covers_sub),
                         checked = cfg.showLibretroCovers,
-                        icon = Icons.Filled.Folder,
                         onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(showLibretroCovers = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.toggle_ra_covers),
                         summary = stringResource(R.string.toggle_ra_covers_sub),
                         checked = cfg.showRaCovers,
-                        icon = Icons.Filled.EmojiEvents,
                         onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(showRaCovers = c) } },
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.clear_cover_cache),
                         summary = "Libretro + RetroAchievements",
-                        icon = Icons.Filled.DeleteSweep,
                         onClick = {
                             val removed = BoxArtRepository.clearAllCachedCovers(context)
                             GbcaPrefs.coverCacheGenState.value++
@@ -1645,13 +1501,11 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.card_style_title),
                         summary = cardStyleLabel,
-                        icon = Icons.Filled.Palette,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.CARD_STYLE },
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.display_name_mode),
                         summary = stringResource(if (cfg.romDisplayNameMode == 1) R.string.display_name_header else R.string.display_name_file),
-                        icon = Icons.Filled.Folder,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.DISPLAY_NAME },
                     )
                 }
@@ -1694,25 +1548,21 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.themes_title),
                         summary = themeOptionLabel(AppThemeManager.themeState.value),
-                        icon = Icons.Filled.Palette,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.THEME },
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.accents_title),
                         summary = activeAccent.localizedLabel(),
-                        icon = Icons.Filled.Palette,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.ACCENT },
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.app_orientation_title),
                         summary = orientationLabel,
-                        icon = Icons.Filled.AspectRatio,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.ORIENTATION },
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.language_title),
                         summary = "${activeLangTriple.second} ${activeLangTriple.third}",
-                        icon = Icons.Filled.Language,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.LANGUAGE },
                     )
 
@@ -1721,21 +1571,18 @@ private fun SettingsScreen(
                         title = stringResource(R.string.pause_extended_menu),
                         summary = stringResource(R.string.general_extended_pause_sub),
                         checked = cfg.extendedPauseMenu,
-                        icon = Icons.Filled.Tune,
                         onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(extendedPauseMenu = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.fps_counter_title),
                         summary = stringResource(R.string.fps_counter_sub),
                         checked = cfg.showFpsCounter,
-                        icon = Icons.Filled.Speed,
                         onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(showFpsCounter = c) } },
                     )
                     if (cfg.showFpsCounter) {
                         StormDsPreferenceCard(
                             title = stringResource(R.string.fps_position_title),
                             summary = stringResource(fpsPositionResList[cfg.fpsCounterPosition.coerceIn(0, 3)]),
-                            icon = Icons.Filled.Speed,
                             onClick = { activeChoiceDialog = SettingsChoiceKind.FPS_POSITION },
                         )
                     }
@@ -1744,14 +1591,11 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.export_backup),
                         summary = stringResource(R.string.export_backup_sub),
-                        icon = Icons.Filled.Restore,
                         onClick = { onExportBackup() },
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.reset_all_settings),
                         summary = stringResource(R.string.reset_all_settings_sub),
-                        icon = Icons.Filled.RestartAlt,
-                        iconTint = colors.red,
                         onClick = { showResetAllConfirm = true },
                     )
                 }
@@ -1768,22 +1612,23 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = "STORM GBCA",
                         summary = stringResource(R.string.about_app_desc),
-                        icon = Icons.Filled.SportsEsports,
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.about_version_title),
                         summary = "$cleanAppVer (${BuildConfig.VERSION_CODE}) | Core $cleanCoreVer",
-                        icon = Icons.Filled.Info,
                     )
+                    val vkApiDiag = if (vkSupported) {
+                        "${gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.1" }} (min 1.1)"
+                    } else {
+                        "Not supported (min 1.1)"
+                    }
                     StormDsPreferenceCard(
                         title = stringResource(R.string.about_device_info_title),
-                        summary = "Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) | ${GbcaPrefs.detectedPrimaryAbi} | ${GbcaPrefs.detectedTotalRamMb} MB",
-                        icon = Icons.Filled.Memory,
+                        summary = "Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) | ${GbcaPrefs.detectedPrimaryAbi} | ${GbcaPrefs.detectedTotalRamMb} MB | OpenGL: ${gfxTelemetry.glesVersion} (min 3.0) | Vulkan: $vkApiDiag",
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.about_copy_diagnostics),
                         summary = stringResource(R.string.about_copy_diagnostics_sub),
-                        icon = Icons.Filled.ContentCopy,
                         onClick = {
                             val diag = buildString {
                                 appendLine("App: STORM GBCA $cleanAppVer (${BuildConfig.VERSION_CODE})")
@@ -1791,8 +1636,8 @@ private fun SettingsScreen(
                                 appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE}, API ${Build.VERSION.SDK_INT})")
                                 appendLine("ABI: ${GbcaPrefs.detectedPrimaryAbi}, RAM: ${GbcaPrefs.detectedTotalRamMb} MB")
                                 appendLine("GPU: ${vkGpuName.ifBlank { "Unknown" }}")
-                                appendLine("GLES: ${gfxTelemetry.glesVersion}, Vulkan: ${if (vkSupported) gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi } else "N/A"}")
-                                appendLine("Renderer: ${if (cfg.graphicsBackend == 1) "Vulkan" else "OpenGL ES"}, Librashader: $librashaderReady")
+                                appendLine("OpenGL: ${gfxTelemetry.glesVersion} (min 3.0), Vulkan: $vkApiDiag")
+                                appendLine("Renderer: ${if (cfg.graphicsBackend == 1 && vkSupported) "Vulkan" else "OpenGL"}, Librashader: $librashaderReady")
                             }.trim()
                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                             cm?.setPrimaryClip(ClipData.newPlainText("STORM GBCA Diagnostics", diag))
@@ -1802,7 +1647,6 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.about_github_title),
                         summary = "github.com/ReiKatari/STORM_GBCA",
-                        icon = Icons.AutoMirrored.Filled.OpenInNew,
                         onClick = {
                             runCatching {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ReiKatari/STORM_GBCA")))
@@ -1812,7 +1656,6 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.about_sgw_title),
                         summary = stringResource(R.string.about_sgw_sub),
-                        icon = Icons.AutoMirrored.Filled.OpenInNew,
                         onClick = {
                             runCatching {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://stormgamesworld.ru")))
@@ -1822,7 +1665,6 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.about_privacy_policy),
                         summary = stringResource(R.string.about_privacy_policy_sub),
-                        icon = Icons.Filled.Lock,
                         onClick = {
                             runCatching {
                                 context.startActivity(
@@ -1852,28 +1694,24 @@ private fun SettingsScreen(
                         title = stringResource(R.string.auto_check_updates),
                         summary = stringResource(R.string.auto_check_updates_summary),
                         checked = cfg.autoCheckUpdates,
-                        icon = Icons.Filled.SystemUpdate,
                         onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(autoCheckUpdates = c) } },
                     )
                     if (cfg.autoCheckUpdates) {
                         StormDsPreferenceCard(
                             title = stringResource(R.string.update_channel_title),
                             summary = stringResource(if (cfg.updateChannel == "beta") R.string.update_channel_beta else R.string.update_channel_stable),
-                            icon = Icons.Filled.SystemUpdate,
                             onClick = { activeChoiceDialog = SettingsChoiceKind.UPDATE_CHANNEL },
                         )
                     }
                     StormDsPreferenceCard(
                         title = stringResource(R.string.update_source_default),
                         summary = updateSourceLabel,
-                        icon = Icons.Filled.CloudDownload,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.UPDATE_SOURCE },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.auto_check_game_updates),
                         summary = stringResource(R.string.auto_check_game_updates_sub),
                         checked = cfg.autoCheckGameUpdates,
-                        icon = Icons.Filled.CloudDownload,
                         onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(autoCheckGameUpdates = c) } },
                     )
 
@@ -1898,7 +1736,6 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.about_third_party_licenses),
                         summary = stringResource(R.string.about_third_party_licenses_sub),
-                        icon = Icons.AutoMirrored.Filled.OpenInNew,
                         onClick = {
                             runCatching {
                                 context.startActivity(
@@ -1957,6 +1794,11 @@ private fun SettingsScreen(
             kind = kind,
             cfg = cfg,
             vkSupported = vkSupported,
+            shaderTabSystem = shaderTabSystem,
+            shaderPresets = shaderPresets,
+            controlsTabSystem = controlsTabSystem,
+            onShaderSystemChange = { shaderTabSystem = it },
+            onControlsSystemChange = { controlsTabSystemName = it.name },
             onDismiss = { activeChoiceDialog = null },
         )
     }
@@ -1967,7 +1809,8 @@ private fun SettingsScreen(
             title = stringResource(R.string.reset_all_settings),
             icon = Icons.Filled.RestartAlt,
             iconTint = colors.red,
-            maxWidth = 420.dp,
+            maxWidth = 760.dp,
+            maxHeightFraction = 0.85f,
         ) {
             Column(
                 modifier = Modifier.padding(18.dp),
@@ -2079,9 +1922,150 @@ private fun SettingsChoiceDialogHost(
     kind: SettingsChoiceKind,
     cfg: com.stormgbca.emulator.model.GbcaCoreConfig,
     vkSupported: Boolean,
+    shaderTabSystem: ConsoleSystem,
+    shaderPresets: List<RetroArchShaderPreset>,
+    controlsTabSystem: ConsoleSystem,
+    onShaderSystemChange: (ConsoleSystem) -> Unit,
+    onControlsSystemChange: (ConsoleSystem) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    if (kind == SettingsChoiceKind.OPTIMIZATION_PROFILE) {
+        val activeOpt = GbcaPrefs.getEffectiveOptimizationProfile()
+        val optChoices = listOf(
+            Triple(NativeCore.OPT_LITE, R.string.opt_lite, R.string.opt_lite_desc),
+            Triple(NativeCore.OPT_BALANCED, R.string.opt_balanced, R.string.opt_balanced_desc),
+            Triple(NativeCore.OPT_PERFORMANCE, R.string.opt_performance, R.string.opt_performance_desc),
+            Triple(NativeCore.OPT_HIGH_ACCURACY, R.string.opt_accuracy, R.string.opt_accuracy_desc),
+        )
+        val selIdx = optChoices.indexOfFirst { it.first == activeOpt }.coerceAtLeast(1)
+        val opts = optChoices.map { (_, labelRes, descRes) ->
+            StormChoiceOption(
+                title = stringResource(labelRes),
+                subtitle = stringResource(descRes),
+            )
+        }
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.opt_profile_title),
+            subtitle = opts[selIdx].title,
+            icon = Icons.Filled.Memory,
+            options = opts,
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosen = optChoices.getOrElse(idx) { optChoices[1] }.first
+                if (chosen == NativeCore.OPT_PERFORMANCE) {
+                    applyMaxPerformanceProfile()
+                } else {
+                    GbcaPrefs.updateCoreConfig { c ->
+                        when (chosen) {
+                            NativeCore.OPT_LITE -> c.copy(
+                                optimizationProfile = chosen,
+                                rewindBufferMb = 4,
+                                rewindInterval = 2,
+                                runAheadFrames = 0,
+                                audioInterpMode = NativeCore.INTERP_NEAREST,
+                                lcdGhosting = 0,
+                                resolutionScale = 1,
+                            )
+                            NativeCore.OPT_BALANCED -> c.copy(
+                                optimizationProfile = chosen,
+                                rewindBufferMb = 16,
+                                rewindInterval = 1,
+                                audioInterpMode = NativeCore.INTERP_LINEAR,
+                            )
+                            else -> c.copy(
+                                optimizationProfile = chosen,
+                                rewindBufferMb = 24,
+                                rewindInterval = 1,
+                                audioInterpMode = NativeCore.INTERP_HERMITE,
+                            )
+                        }
+                    }
+                }
+            },
+            onDismiss = onDismiss,
+        )
+    }
+
+    if (kind == SettingsChoiceKind.SHADER_SYSTEM) {
+        val systems = ConsoleSystem.entries
+        val selIdx = systems.indexOf(shaderTabSystem).coerceAtLeast(0)
+        val opts = systems.map { sys -> StormChoiceOption(title = sys.label) }
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.vid_shader_system),
+            subtitle = opts[selIdx].title,
+            icon = Icons.Filled.Tune,
+            options = opts,
+            selectedIndex = selIdx,
+            onSelect = { idx -> systems.getOrNull(idx)?.let(onShaderSystemChange) },
+            onDismiss = onDismiss,
+        )
+    }
+
+    if (kind == SettingsChoiceKind.SHADER_PRESET) {
+        val activeShaderPath = GbcaPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
+        val selIdx = shaderPresets.indexOfFirst { it.path == activeShaderPath }.coerceAtLeast(0)
+        val opts = shaderPresets.map { preset ->
+            val label = if (preset.displayNameRes != 0) stringResource(preset.displayNameRes) else preset.displayName
+            StormChoiceOption(title = label)
+        }
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.vid_shader_preset),
+            subtitle = opts.getOrNull(selIdx)?.title,
+            icon = Icons.Filled.Tune,
+            options = opts,
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosen = shaderPresets.getOrNull(idx) ?: return@StormSettingsChoiceDialog
+                GbcaPrefs.updateOverlayProfile(shaderTabSystem) { it.copy(retroArchShaderPath = chosen.path) }
+                runCatching { NativeCore.nativeSetRetroArchShader(chosen.path) }
+            },
+            onDismiss = onDismiss,
+        )
+    }
+
+    if (kind == SettingsChoiceKind.CONTROLS_SYSTEM) {
+        val systems = ConsoleSystem.entries
+        val selIdx = systems.indexOf(controlsTabSystem).coerceAtLeast(0)
+        val opts = systems.map { sys -> StormChoiceOption(title = sys.label) }
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.ctrl_select_console),
+            subtitle = opts[selIdx].title,
+            icon = Icons.Filled.Gamepad,
+            options = opts,
+            selectedIndex = selIdx,
+            onSelect = { idx -> systems.getOrNull(idx)?.let(onControlsSystemChange) },
+            onDismiss = onDismiss,
+        )
+    }
+
+    if (kind == SettingsChoiceKind.STORM_COMPILER_MODE) {
+        val modes = listOf(
+            Triple(NativeCore.COMPILER_BALANCED, R.string.storm_compiler_mode_balanced, R.string.storm_compiler_mode_balanced_desc),
+            Triple(NativeCore.COMPILER_PERFORMANCE, R.string.storm_compiler_mode_performance, R.string.storm_compiler_mode_performance_desc),
+            Triple(NativeCore.COMPILER_MAXIMUM, R.string.storm_compiler_mode_maximum, R.string.storm_compiler_mode_maximum_desc),
+        )
+        val selIdx = modes.indexOfFirst { it.first == cfg.stormCompilerMode }.coerceAtLeast(2)
+        val opts = modes.map { (_, resId, descRes) ->
+            StormChoiceOption(
+                title = stringResource(resId),
+                subtitle = stringResource(descRes),
+            )
+        }
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.storm_compiler_mode_title),
+            subtitle = opts[selIdx].title,
+            icon = Icons.Filled.Speed,
+            options = opts,
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosen = modes.getOrElse(idx) { modes[2] }.first
+                GbcaPrefs.updateCoreConfig { it.copy(enableStormCompiler = true, stormCompilerMode = chosen) }
+            },
+            onDismiss = onDismiss,
+        )
+    }
+
     if (kind == SettingsChoiceKind.COLOR_CORRECTION) {
         val ccModes = listOf(
             NativeCore.CC_DISABLED to R.string.cc_off,
@@ -2172,10 +2156,15 @@ private fun SettingsChoiceDialogHost(
     }
 
     if (kind == SettingsChoiceKind.RESOLUTION_SCALE) {
-        val scales = listOf(1, 2, 3, 4)
+        val scales = listOf(
+            1 to "240x160",
+            2 to "480x320",
+            3 to "720x480",
+            4 to "960x640",
+        )
         val selIdx = (cfg.resolutionScale - 1).coerceIn(0, 3)
-        val opts = scales.map { s ->
-            StormChoiceOption(title = stringResource(R.string.vid_scale_native_fmt, s))
+        val opts = scales.map { (s, dims) ->
+            StormChoiceOption(title = stringResource(R.string.vid_scale_native_res_fmt, s, dims))
         }
         StormSettingsChoiceDialog(
             title = stringResource(R.string.vid_scale),
@@ -2184,7 +2173,7 @@ private fun SettingsChoiceDialogHost(
             options = opts,
             selectedIndex = selIdx,
             onSelect = { idx ->
-                GbcaPrefs.updateCoreConfig { it.copy(resolutionScale = scales.getOrElse(idx) { 1 }) }
+                GbcaPrefs.updateCoreConfig { it.copy(resolutionScale = scales.getOrElse(idx) { 1 to "240x160" }.first) }
             },
             onDismiss = onDismiss,
         )
@@ -2193,9 +2182,18 @@ private fun SettingsChoiceDialogHost(
     if (kind == SettingsChoiceKind.ASPECT_MODE) {
         val selIdx = cfg.aspectMode.coerceIn(0, 2)
         val opts = listOf(
-            StormChoiceOption(title = stringResource(R.string.vid_aspect_orig)),
-            StormChoiceOption(title = stringResource(R.string.vid_aspect_int)),
-            StormChoiceOption(title = stringResource(R.string.vid_aspect_full)),
+            StormChoiceOption(
+                title = stringResource(R.string.vid_aspect_orig),
+                subtitle = stringResource(R.string.vid_aspect_orig_desc),
+            ),
+            StormChoiceOption(
+                title = stringResource(R.string.vid_aspect_int),
+                subtitle = stringResource(R.string.vid_aspect_int_desc),
+            ),
+            StormChoiceOption(
+                title = stringResource(R.string.vid_aspect_full),
+                subtitle = stringResource(R.string.vid_aspect_full_desc),
+            ),
         )
         StormSettingsChoiceDialog(
             title = stringResource(R.string.vid_aspect),
@@ -2233,10 +2231,18 @@ private fun SettingsChoiceDialogHost(
     }
 
     if (kind == SettingsChoiceKind.RENDERER) {
-        val selIdx = cfg.graphicsBackend.coerceIn(0, 1)
+        val selIdx = if (cfg.graphicsBackend == 1 && vkSupported) 1 else 0
         val opts = listOf(
-            StormChoiceOption(title = "OpenGL ES 3.2", enabled = true),
-            StormChoiceOption(title = "Vulkan 1.1+", enabled = vkSupported),
+            StormChoiceOption(
+                title = "OpenGL",
+                subtitle = stringResource(R.string.renderer_opengl_desc),
+                enabled = true,
+            ),
+            StormChoiceOption(
+                title = "Vulkan",
+                subtitle = stringResource(R.string.renderer_vulkan_desc),
+                enabled = vkSupported,
+            ),
         )
         StormSettingsChoiceDialog(
             title = stringResource(R.string.vid_renderer_title),
@@ -2252,15 +2258,27 @@ private fun SettingsChoiceDialogHost(
     if (kind == SettingsChoiceKind.FSR_QUALITY) {
         val selIdx = cfg.fsrQualityMode.coerceIn(0, 3)
         val opts = listOf(
-            StormChoiceOption(title = stringResource(R.string.vid_fsr_q_quality)),
-            StormChoiceOption(title = stringResource(R.string.vid_fsr_q_balanced)),
-            StormChoiceOption(title = stringResource(R.string.vid_fsr_q_performance)),
-            StormChoiceOption(title = stringResource(R.string.vid_fsr_q_ultra)),
+            StormChoiceOption(
+                title = stringResource(R.string.vid_fsr_q_quality),
+                subtitle = stringResource(R.string.vid_fsr_q_ultra_desc),
+            ),
+            StormChoiceOption(
+                title = stringResource(R.string.vid_fsr_q_balanced),
+                subtitle = stringResource(R.string.vid_fsr_q_quality_desc),
+            ),
+            StormChoiceOption(
+                title = stringResource(R.string.vid_fsr_q_performance),
+                subtitle = stringResource(R.string.vid_fsr_q_balanced_desc),
+            ),
+            StormChoiceOption(
+                title = stringResource(R.string.vid_fsr_q_ultra),
+                subtitle = stringResource(R.string.vid_fsr_q_performance_desc),
+            ),
         )
         StormSettingsChoiceDialog(
             title = stringResource(R.string.vid_fsr_quality),
             subtitle = opts[selIdx].title,
-            icon = Icons.Filled.GridView,
+            icon = Icons.Filled.Tune,
             options = opts,
             selectedIndex = selIdx,
             onSelect = { idx -> GbcaPrefs.updateCoreConfig { it.copy(fsrQualityMode = idx) } },
@@ -2271,15 +2289,27 @@ private fun SettingsChoiceDialogHost(
     if (kind == SettingsChoiceKind.DEPTH3D_MODE) {
         val selIdx = cfg.depth3dMode.coerceIn(0, 3)
         val opts = listOf(
-            StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_off)),
-            StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_gyro)),
-            StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_anaglyph)),
-            StormChoiceOption(title = stringResource(R.string.vid_depth3d_mode_sbs)),
+            StormChoiceOption(
+                title = stringResource(R.string.vid_depth3d_mode_off),
+                subtitle = stringResource(R.string.vid_depth3d_mode_off_desc),
+            ),
+            StormChoiceOption(
+                title = stringResource(R.string.vid_depth3d_mode_gyro),
+                subtitle = stringResource(R.string.vid_depth3d_mode_gyro_desc),
+            ),
+            StormChoiceOption(
+                title = stringResource(R.string.vid_depth3d_mode_anaglyph),
+                subtitle = stringResource(R.string.vid_depth3d_mode_anaglyph_desc),
+            ),
+            StormChoiceOption(
+                title = stringResource(R.string.vid_depth3d_mode_sbs),
+                subtitle = stringResource(R.string.vid_depth3d_mode_sbs_desc),
+            ),
         )
         StormSettingsChoiceDialog(
             title = stringResource(R.string.vid_depth3d_mode_title),
             subtitle = opts[selIdx].title,
-            icon = Icons.Filled.GridView,
+            icon = Icons.Filled.Tune,
             options = opts,
             selectedIndex = selIdx,
             onSelect = { idx -> GbcaPrefs.updateCoreConfig { it.copy(depth3dMode = idx) } },
@@ -2294,7 +2324,7 @@ private fun SettingsChoiceDialogHost(
         StormSettingsChoiceDialog(
             title = stringResource(R.string.vid_depth3d_strength_title),
             subtitle = opts[selIdx].title,
-            icon = Icons.Filled.GridView,
+            icon = Icons.Filled.Tune,
             options = opts,
             selectedIndex = selIdx,
             onSelect = { idx ->
@@ -2323,23 +2353,23 @@ private fun SettingsChoiceDialogHost(
 
     if (kind == SettingsChoiceKind.VIDEO_FILTER) {
         val builtinFilters = listOf(
-            NativeCore.FILTER_RGB_SUBPIXEL to R.string.filter_rgb_subpixel,
-            NativeCore.FILTER_LCD_GRID to R.string.filter_lcd_grid,
-            NativeCore.FILTER_SHARP_BILINEAR to R.string.filter_sharp_bilinear,
-            NativeCore.FILTER_CRT_SCANLINES to R.string.filter_crt_scanlines,
-            NativeCore.FILTER_XBRZ_LITE to R.string.filter_xbrz_lite,
-            NativeCore.FILTER_NEAREST to R.string.filter_nearest,
-            NativeCore.FILTER_BILINEAR to R.string.filter_bilinear,
-            NativeCore.FILTER_FSR1 to R.string.filter_fsr1,
-            NativeCore.FILTER_FSR3 to R.string.filter_fsr3,
+            Triple(NativeCore.FILTER_RGB_SUBPIXEL, R.string.filter_rgb_subpixel, R.string.filter_rgb_subpixel_desc),
+            Triple(NativeCore.FILTER_LCD_GRID, R.string.filter_lcd_grid, R.string.filter_lcd_grid_desc),
+            Triple(NativeCore.FILTER_SHARP_BILINEAR, R.string.filter_sharp_bilinear, R.string.filter_sharp_bilinear_desc),
+            Triple(NativeCore.FILTER_CRT_SCANLINES, R.string.filter_crt_scanlines, R.string.filter_crt_scanlines_desc),
+            Triple(NativeCore.FILTER_XBRZ_LITE, R.string.filter_xbrz_lite, R.string.filter_xbrz_lite_desc),
+            Triple(NativeCore.FILTER_NEAREST, R.string.filter_nearest, R.string.filter_nearest_desc),
+            Triple(NativeCore.FILTER_BILINEAR, R.string.filter_bilinear, R.string.filter_bilinear_desc),
+            Triple(NativeCore.FILTER_FSR1, R.string.filter_fsr1, R.string.filter_fsr1_desc),
+            Triple(NativeCore.FILTER_FSR3, R.string.filter_fsr3, R.string.filter_fsr3_desc),
         )
         val isMaxPerf = GbcaPrefs.getEffectiveOptimizationProfile() == NativeCore.OPT_PERFORMANCE
         val selIdx = builtinFilters.indexOfFirst { it.first == cfg.videoFilter }.coerceAtLeast(0)
-        val opts = builtinFilters.map { (id, titleRes) ->
+        val opts = builtinFilters.map { (id, titleRes, descRes) ->
             val disabled = id == NativeCore.FILTER_FSR3 && isMaxPerf
             StormChoiceOption(
                 title = stringResource(titleRes),
-                subtitle = if (disabled) stringResource(R.string.video_interlock_locked_by_max_perf_tag) else null,
+                subtitle = if (disabled) stringResource(R.string.video_interlock_locked_by_max_perf_tag) else stringResource(descRes),
                 enabled = !disabled,
             )
         }
@@ -2644,37 +2674,6 @@ private fun SettingsChoiceDialogHost(
 }
 
 @Composable
-private fun GridSelectChip(
-    label: String,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-) {
-    val colors = watermelon
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) colors.green else colors.surface2)
-            .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 9.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            color = if (!enabled) colors.text2.copy(alpha = 0.45f) else if (selected) Color(0xFF05060A) else colors.text,
-            fontFamily = SpaceGrotesk,
-            fontSize = 11.5.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-@Composable
 private fun themeOptionLabel(theme: Theme): String = stringResource(
     when (theme) {
         Theme.STORM_NIGHT -> R.string.theme_opt_night
@@ -2706,6 +2705,7 @@ private fun SettingsSearchModalDialog(
         } else {
             entries.filter {
                 it.title.contains(trimmed, ignoreCase = true) ||
+                    it.summary.contains(trimmed, ignoreCase = true) ||
                     it.categoryTitle.contains(trimmed, ignoreCase = true)
             }
         }
@@ -2819,7 +2819,7 @@ private fun SettingsSearchModalDialog(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = entry.categoryTitle,
+                                text = if (entry.summary.isNotBlank()) "${entry.categoryTitle} \u2022 ${entry.summary}" else entry.categoryTitle,
                                 color = colors.text2,
                                 fontSize = 11.5.sp,
                                 maxLines = 1,
@@ -2830,28 +2830,6 @@ private fun SettingsSearchModalDialog(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun BiosChip(label: String, loaded: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val colors = watermelon
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(9.dp))
-            .background(if (loaded) colors.greenDim else colors.surface2)
-            .border(1.dp, if (loaded) colors.green else colors.line, RoundedCornerShape(9.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = if (loaded) stringResource(R.string.bios_ok_fmt, label) else label,
-            color = if (loaded) colors.green else colors.text,
-            fontFamily = WatermelonMono,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-        )
     }
 }
 

@@ -166,6 +166,16 @@ class StormDsParityAndUpdaterTest {
         assertTrue("Icons.Filled.CloudDownload missing in WatermelonLibraryHeader", sgwIdx >= 0)
         assertTrue("Groups must precede CloudDownload in WatermelonLibraryHeader", groupsIdx < sgwIdx)
         assertFalse("SystemUpdate must not be in WatermelonLibraryHeader TopAppBar", headerBody.contains("SystemUpdate"))
+        assertFalse("TopAppBar must not duplicate ViewList toggle", headerBody.contains("Icons.Filled.ViewList") || headerBody.contains("Icons.AutoMirrored.Filled.ViewList"))
+        assertFalse("TopAppBar must not duplicate GridView toggle", headerBody.contains("Icons.Filled.GridView"))
+        assertFalse("WatermelonLibraryHeader must not accept onToggleViewMode", headerBody.contains("onToggleViewMode"))
+
+        val secStart = content.indexOf("private fun LibrarySectionHeader(")
+        val secEnd = content.indexOf("private fun ContinuePlayingShelf(", startIndex = secStart)
+        assertTrue("LibrarySectionHeader not found", secStart >= 0 && secEnd > secStart)
+        val secBody = content.substring(secStart, secEnd)
+        assertTrue("LibrarySectionHeader must host onToggleViewMode", secBody.contains("onToggleViewMode"))
+        assertTrue("LibrarySectionHeader must render ViewList/GridView icon", secBody.contains("ViewList") && secBody.contains("Icons.Filled.GridView"))
     }
 
     @Test
@@ -324,26 +334,53 @@ class StormDsParityAndUpdaterTest {
         val repoRoot = resolveRepoRoot()
 
         val defaultCfg = com.stormgbca.emulator.model.GbcaCoreConfig()
-        assertFalse(
-            "Multiplayer icon should be hidden from TopAppBar by default for clean small-screen fit",
-            defaultCfg.showMultiplayerInTopBar,
+        assertEquals(
+            "Vulkan (1) must be the default graphics backend with safe OpenGL fallback",
+            1,
+            defaultCfg.graphicsBackend,
         )
 
         val browserSrc = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/library/RomBrowserScreen.kt")
             .readText(Charsets.UTF_8)
-        assertTrue(browserSrc.contains("showMultiplayerInTopBar"))
+        assertFalse("showMultiplayerInTopBar hiding must be removed", browserSrc.contains("showMultiplayerInTopBar"))
         assertTrue(browserSrc.contains(".weight(1f)"))
         assertTrue(browserSrc.contains("TextOverflow.Ellipsis"))
-        assertTrue(browserSrc.contains("menu_multiplayer"))
+        assertFalse("menu_multiplayer must not be in RomBrowserScreen", browserSrc.contains("menu_multiplayer"))
+        assertTrue("LibrarySectionHeader must support inFolder", browserSrc.contains("inFolder: Boolean"))
+        assertTrue("LibrarySectionHeader must use R.string.rom_games_count", browserSrc.contains("R.string.rom_games_count"))
+
+        val overflowStart = browserSrc.indexOf("DropdownMenu(expanded = overflowOpen")
+        val overflowEnd = browserSrc.indexOf("// 5. Settings", startIndex = overflowStart)
+        assertTrue(overflowStart > 0 && overflowEnd > overflowStart)
+        val overflowBody = browserSrc.substring(overflowStart, overflowEnd)
+        assertFalse("add_rom_folder must not be in overflow menu", overflowBody.contains("R.string.add_rom_folder"))
+        assertFalse("menu_multiplayer must not be in overflow menu", overflowBody.contains("R.string.menu_multiplayer"))
+        val expectedOverflowOrder = listOf(
+            "R.string.open_rom_file",
+            "R.string.menu_random_rom",
+            "R.string.refresh_library",
+            "R.string.check_updates",
+            "R.string.sgw_store_title",
+            "R.string.menu_player_stats",
+            "R.string.menu_report_problem",
+        )
+        val overflowIndices = expectedOverflowOrder.map { overflowBody.indexOf(it) }
+        assertTrue("Missing overflow menu items: $overflowIndices", overflowIndices.all { it >= 0 })
+        assertEquals("Overflow menu order must match STORM DS", overflowIndices.sorted(), overflowIndices)
 
         val settingsSrc = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/settings/SettingsActivity.kt")
             .readText(Charsets.UTF_8)
         assertTrue(settingsSrc.contains("controlsTabSystem"))
         assertTrue(settingsSrc.contains("vid_color_correction_title"))
         assertTrue(settingsSrc.contains("vid_dmg_palette_title"))
-        assertTrue(settingsSrc.contains("mp_show_topbar_title"))
+        assertFalse(settingsSrc.contains("mp_show_topbar_title"))
         assertFalse(settingsSrc.contains("showGbCoreChoice"))
         assertFalse(settingsSrc.contains("showGbcCoreChoice"))
+        assertFalse("Renderer choice must not contain OpenGL ES 3.2", settingsSrc.contains("\"OpenGL ES 3.2\""))
+        assertFalse("Renderer choice must not contain Vulkan 1.1+", settingsSrc.contains("\"Vulkan 1.1+\""))
+        assertTrue(settingsSrc.contains("\"OpenGL\"") && settingsSrc.contains("\"Vulkan\""))
+        assertTrue(settingsSrc.contains("R.string.opt_lite_desc"))
+        assertTrue(settingsSrc.contains("R.string.storm_compiler_mode_maximum_desc"))
 
         val pauseSrc = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/emulator/PauseMenuOverlay.kt")
             .readText(Charsets.UTF_8)
@@ -383,5 +420,288 @@ class StormDsParityAndUpdaterTest {
         assertTrue("Missing RGB555 Color LUT optimization in storm_internal.hpp", internalHpp.contains("rgb555_lut"))
         assertTrue("Missing O(1) Rewind tail_idx_ optimization in storm_internal.hpp", internalHpp.contains("tail_idx_"))
         assertTrue("Missing lock-free std::atomic ring cursors in storm_internal.hpp", internalHpp.contains("std::atomic"))
+    }
+
+    @Test
+    fun homeScreenFiltersBadgesAndWindowsParityMatchStormDs() {
+        val repoRoot = resolveRepoRoot()
+
+        val browserSrc = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/library/RomBrowserScreen.kt")
+            .readText(Charsets.UTF_8)
+        val fcStart = browserSrc.indexOf("private fun FilterChipsRow(")
+        val fcEnd = browserSrc.indexOf("private fun ModFilterChipsRow(", startIndex = fcStart)
+        assertTrue("FilterChipsRow not found", fcStart >= 0 && fcEnd > fcStart)
+        val listBlockStart = browserSrc.indexOf("listOf(", startIndex = fcStart)
+        val listBlockEnd = browserSrc.indexOf("val accentColor", startIndex = listBlockStart)
+        val filterListBlock = browserSrc.substring(listBlockStart, listBlockEnd)
+        assertTrue("RUS_TRANSLATIONS must be wired in primary FilterChipsRow", filterListBlock.contains("RomFilter.RUS_TRANSLATIONS"))
+
+        val romCardSrc = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/library/RomGridCard.kt")
+            .readText(Charsets.UTF_8)
+        assertTrue("RomGridCard must use WW canonical fallback", romCardSrc.contains("\"WW\""))
+        assertFalse("RomGridCard must not return WLD badge", romCardSrc.contains("to \"WLD\""))
+
+        val sgwSrc = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/sgw/StormGamesWorldScreen.kt")
+            .readText(Charsets.UTF_8)
+        assertTrue(
+            "SGW coverage pill must join type and % with space, not middle dot",
+            sgwSrc.contains("listOfNotNull(typePart, progPart).joinToString(\" \")"),
+        )
+
+        val fcBody = browserSrc.substring(fcStart, fcEnd)
+        listOf("rom_filter_all", "rom_filter_favorites", "library_filter_recent", "library_filter_unplayed", "library_filter_has_saves", "🏆 RA").forEach { token ->
+            assertTrue("FilterChipsRow missing $token", fcBody.contains(token))
+        }
+
+        val ruXml = File(repoRoot, "app/src/main/res/values-b+ru/strings.xml").readText(Charsets.UTF_8)
+        listOf(
+            "Все игры",
+            "Избранные",
+            "Недавно играли",
+            "Не запускались",
+            "С сохранениями",
+            "Analogue Pocket",
+            "Игры с достижениями не найдены",
+            "У вас пока нет избранных игр",
+        ).forEach { expected ->
+            assertTrue("Missing RU STORM DS home string '$expected'", ruXml.contains(expected))
+        }
+
+        val resRoot = File(repoRoot, "app/src/main/res")
+        val xmlKeyRegex = Regex("""<string\s+name="([^"]+)">""")
+        val localeDirs = resRoot.listFiles { f -> f.isDirectory && f.name.startsWith("values") }?.sortedBy { it.name } ?: emptyList()
+        assertEquals(11, localeDirs.size)
+        val keySets = localeDirs.associate { dir ->
+            dir.name to xmlKeyRegex.findAll(File(dir, "strings.xml").readText(Charsets.UTF_8)).map { it.groupValues[1] }.toSet()
+        }
+        val baseKeys = keySets.getValue("values")
+        keySets.forEach { (dir, keys) ->
+            assertEquals("Locale $dir string key mismatch", baseKeys, keys)
+        }
+
+        val bentoSrc = File(repoRoot, "windows/src/StormGbca.UI/Views/Bento/BentoWorkspaceView.cs")
+            .readText(Charsets.UTF_8)
+        assertTrue("Windows BentoWorkspaceView missing WithAchievements filter", bentoSrc.contains("WorkspaceFilterKind.WithAchievements"))
+        assertTrue("Windows BentoWorkspaceView missing FilterWithAchievements loc key", bentoSrc.contains("FilterWithAchievements"))
+
+        val androidExtractor = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/model/RomModTagExtractor.kt").readText(Charsets.UTF_8)
+        val windowsExtractor = File(repoRoot, "windows/src/StormGbca.Core/Library/RomModTagExtractor.cs").readText(Charsets.UTF_8)
+        assertTrue("Android RomModTagExtractor missing min|pocket extensions", androidExtractor.contains("min|pocket"))
+        assertTrue("Windows RomModTagExtractor missing min|pocket extensions", windowsExtractor.contains("min|pocket"))
+    }
+
+    @Test
+    fun stormCoreUnifiedBrandingCompilerAndSettingsDeduplicationPresent() {
+        val repoRoot = resolveRepoRoot()
+
+        val coreH = File(repoRoot, "core/include/storm_gbca_core.h").readText(Charsets.UTF_8)
+        assertTrue(coreH.contains("STORM_CORE_BRAND_NAME"))
+        assertTrue(coreH.contains("\"STORM CORE\""))
+        assertTrue(coreH.contains("\"STORM COMPILER\""))
+        assertTrue(coreH.contains("StormGbcaCompilerStats"))
+        assertTrue(coreH.contains("storm_gbca_set_compiler_config"))
+        assertTrue(coreH.contains("storm_gbca_get_compiler_stats"))
+
+        val coreCpp = File(repoRoot, "core/src/storm_gbca_core.cpp").readText(Charsets.UTF_8)
+        assertTrue(coreCpp.contains("STORM_CORE_BRAND_NAME"))
+        assertTrue(coreCpp.contains("\"idleOptimization\""))
+        assertTrue(coreCpp.contains("fastmem()"))
+
+        val compilerHpp = File(repoRoot, "core/src/storm_compiler.hpp").readText(Charsets.UTF_8)
+        val compilerCpp = File(repoRoot, "core/src/storm_compiler.cpp").readText(Charsets.UTF_8)
+        listOf("FastMemCache", "swizzle_rgba_to_bgra", "blend_ghosting_row", "diff_segment_64", "xor_update_segment_64").forEach { sym ->
+            assertTrue("storm_compiler.hpp missing $sym", compilerHpp.contains(sym))
+        }
+        assertTrue("storm_compiler.cpp must implement NEON and SSE2 SIMD paths", compilerCpp.contains("arm_neon.h") && compilerCpp.contains("emmintrin.h"))
+
+        val gles3Cpp = File(repoRoot, "core/jni/storm_gles3_renderer.cpp").readText(Charsets.UTF_8)
+        assertTrue("storm_gles3_renderer.cpp missing PBO async upload", gles3Cpp.contains("upload_texture_pbo") && gles3Cpp.contains("GL_PIXEL_UNPACK_BUFFER"))
+
+        assertEquals("STORM CORE", ru.stormgames.gbca.NativeCore.CORE_BRAND_NAME)
+        val defaultCfg = com.stormgbca.emulator.model.GbcaCoreConfig()
+        assertTrue("STORM COMPILER must be enabled by default", defaultCfg.enableStormCompiler)
+        assertEquals(ru.stormgames.gbca.NativeCore.COMPILER_MAXIMUM, defaultCfg.stormCompilerMode)
+
+        val settingsKt = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/settings/SettingsActivity.kt").readText(Charsets.UTF_8)
+        assertTrue(settingsKt.contains("enable_storm_compiler"))
+        assertTrue(settingsKt.contains("SettingsChoiceKind.STORM_COMPILER_MODE"))
+        assertTrue(settingsKt.contains("vid_cat_color_effects"))
+
+        val emuKt = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/emulator/EmulatorActivity.kt").readText(Charsets.UTF_8)
+        assertTrue(emuKt.contains("NativeCore.nativeSetCompilerConfig"))
+        assertTrue(emuKt.contains("NativeCore.CORE_BRAND_NAME"))
+
+        val winBindings = File(repoRoot, "windows/src/StormGbca.Core/Native/NativeCoreBindings.cs").readText(Charsets.UTF_8)
+        assertTrue(winBindings.contains("StormGbcaCompilerStats"))
+        assertTrue(winBindings.contains("storm_gbca_set_compiler_config"))
+
+        val winSession = File(repoRoot, "windows/src/StormGbca.Core/Engine/GbcaEmulatorSession.cs").readText(Charsets.UTF_8)
+        assertTrue(winSession.contains("\"STORM CORE\""))
+        assertTrue(winSession.contains("storm_gbca_set_compiler_config"))
+
+        val bentoHw = File(repoRoot, "windows/src/StormGbca.UI/Views/Bento/BentoHardwareCard.cs").readText(Charsets.UTF_8)
+        assertTrue(bentoHw.contains("STORM CORE"))
+        assertTrue(bentoHw.contains("BentoCompilerPrefix"))
+        assertFalse("BentoHardwareCard must not expose per-system PreferredCoreGb", bentoHw.contains("PreferredCoreGb"))
+
+        val winSettings = File(repoRoot, "windows/src/StormGbca.UI/Views/Settings/SettingsView.cs").readText(Charsets.UTF_8)
+        val coreStart = winSettings.indexOf("private void BuildCoreTab(")
+        val romStart = winSettings.indexOf("private Border BuildRomFoldersCard(")
+        val videoStart = winSettings.indexOf("private void BuildVideoTab(")
+        val coversStart = winSettings.indexOf("private void BuildCoversBadgesTab(")
+        val mpStart = winSettings.indexOf("private void BuildMultiplayerTab(")
+        assertTrue(coreStart in 1 until romStart && romStart < videoStart && videoStart < coversStart && coversStart < mpStart)
+
+        val coreBody = winSettings.substring(coreStart, romStart)
+        val videoBody = winSettings.substring(videoStart, coversStart)
+        val coversBody = winSettings.substring(coversStart, mpStart)
+
+        assertTrue("BuildCoreTab must host STORM COMPILER", coreBody.contains("SetEnableStormCompiler"))
+        assertTrue("BuildCoreTab must host CPU Overclock", coreBody.contains("SetCpuOverclockLabel"))
+        assertTrue("BuildCoreTab must host Frame Skip", coreBody.contains("SetFrameSkipLabel"))
+        assertFalse("BuildCoreTab must not host ROM Folders", coreBody.contains("BuildRomFoldersCard("))
+
+        assertFalse("BuildVideoTab must not duplicate CPU Overclock", videoBody.contains("SetCpuOverclockLabel"))
+        assertFalse("BuildVideoTab must not duplicate Frame Skip", videoBody.contains("SetFrameSkipLabel"))
+        assertTrue("BuildCoversBadgesTab must host ROM Folders", coversBody.contains("BuildRomFoldersCard("))
+
+        val forbiddenDashes = listOf("\u2014", "\u2013", "\u2012", "\u2015")
+        listOf(
+            "app/src/main/res/values/strings.xml",
+            "app/src/main/res/values-b+ru/strings.xml",
+            "windows/src/StormGbca.Core/Localization/GbcaLoc.cs",
+            "core/src/storm_compiler.hpp",
+            "core/src/storm_compiler.cpp",
+        ).forEach { rel ->
+            val txt = File(repoRoot, rel).readText(Charsets.UTF_8)
+            forbiddenDashes.forEach { d ->
+                assertFalse("Forbidden dash $d in $rel", txt.contains(d))
+            }
+        }
+    }
+
+    @Test
+    fun stormDsUiParitySingleViewToggleAndIconlessSettingsAndRaInvariants() {
+        val repoRoot = resolveRepoRoot()
+
+        val romBrowserKt = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/library/RomBrowserScreen.kt")
+            .readText(Charsets.UTF_8).replace("\r\n", "\n")
+        val topHeaderStart = romBrowserKt.indexOf("private fun WatermelonLibraryHeader(")
+        val topHeaderEnd = romBrowserKt.indexOf("@Composable\nprivate fun ", topHeaderStart + 1)
+        assertTrue(topHeaderStart > 0 && topHeaderEnd > topHeaderStart)
+        val topHeaderBody = romBrowserKt.substring(topHeaderStart, topHeaderEnd)
+        assertFalse("Top bar must not contain view mode toggle button", topHeaderBody.contains("onToggleViewMode"))
+        assertFalse("Top bar must not show ViewModule/ViewList icons", topHeaderBody.contains("ViewModule") || topHeaderBody.contains("ViewList"))
+
+        val secHeaderStart = romBrowserKt.indexOf("private fun LibrarySectionHeader(")
+        val secHeaderEnd = romBrowserKt.indexOf("@Composable\nprivate fun ", secHeaderStart + 1)
+        assertTrue(secHeaderStart > 0 && secHeaderEnd > secHeaderStart)
+        val secHeaderBody = romBrowserKt.substring(secHeaderStart, secHeaderEnd)
+        assertTrue("LibrarySectionHeader must keep single view toggle right of Всего игр", secHeaderBody.contains("onToggleViewMode"))
+
+        val settingsKt = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/settings/SettingsActivity.kt")
+            .readText(Charsets.UTF_8).replace("\r\n", "\n")
+        assertFalse("SettingsActivity must not use GridSelectChip", settingsKt.contains("GridSelectChip"))
+        assertFalse("SettingsActivity must not use BiosChip", settingsKt.contains("BiosChip"))
+        assertFalse(
+            "SettingsActivity must not wrap RetroAchievementsSettingsContent in extra padded Box/Column",
+            settingsKt.contains("padding(horizontal = 16.dp)) { RetroAchievementsSettingsContent("),
+        )
+        val subPageStart = settingsKt.indexOf("SettingsPage.SYSTEM -> {")
+        val subPageEnd = settingsKt.indexOf("StormBottomBackBar(", subPageStart)
+        assertTrue(subPageStart > 0 && subPageEnd > subPageStart)
+        val subPagesBody = settingsKt.substring(subPageStart, subPageEnd)
+        val iconMatches = Regex("""icon\s*=\s*Icons\.[^\s,)]+""").findAll(subPagesBody).map { it.value }.toList()
+        assertEquals(
+            "Sub-pages must have no leading icons except Refresh on check_updates",
+            listOf("icon = Icons.Filled.Refresh"),
+            iconMatches,
+        )
+
+        val raKt = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/ra/RetroAchievementsUi.kt")
+            .readText(Charsets.UTF_8).replace("\r\n", "\n")
+        val raSettingsStart = raKt.indexOf("fun RetroAchievementsSettingsContent(")
+        val raSettingsEnd = raKt.indexOf("if (showLoginModal) {", raSettingsStart)
+        assertTrue(raSettingsStart > 0 && raSettingsEnd > raSettingsStart)
+        val raSettingsBody = raKt.substring(raSettingsStart, raSettingsEnd)
+        assertFalse("RetroAchievementsSettingsContent must not pass leading icons", raSettingsBody.contains("icon = Icons."))
+        assertTrue("RA integration must check logged-in state", raSettingsBody.contains("if (profile.connected)"))
+        assertTrue("RA rich presence must hide in hardcore mode", raSettingsBody.contains("if (!hardcore)"))
+
+        val romDetailsKt = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/romdetails/RomDetailsTabsContent.kt")
+            .readText(Charsets.UTF_8)
+        assertTrue(romDetailsKt.contains("ConfigSection("))
+        assertTrue(romDetailsKt.contains("ConfigRow("))
+        assertTrue(romDetailsKt.contains("ConfigToggleRow("))
+
+        listOf(
+            "app/src/main/java/com/stormgbca/emulator/ui/library/RomBrowserScreen.kt",
+            "app/src/main/java/com/stormgbca/emulator/ui/ra/RetroAchievementsUi.kt",
+            "app/src/main/java/com/stormgbca/emulator/ui/settings/SettingsActivity.kt",
+            "app/src/main/java/com/stormgbca/emulator/ui/common/WatermelonComponents.kt",
+            "app/src/main/java/com/stormgbca/emulator/ui/romdetails/RomDetailsTabsContent.kt",
+            "windows/src/StormGbca.UI/Views/Settings/SettingsView.cs",
+            "windows/src/StormGbca.UI/Views/Emulation/EmulationPauseOverlay.cs",
+            "windows/src/StormGbca.UI/Views/Bento/BentoWorkspaceView.cs",
+        ).forEach { rel ->
+            val txt = File(repoRoot, rel).readText(Charsets.UTF_8)
+            forbiddenDashes.forEach { d ->
+                assertFalse("Forbidden dash $d in $rel", txt.contains(d))
+            }
+        }
+    }
+
+    @Test
+    fun stormDs240ParityRegionsUppercaseRendererAndVersionPresent() {
+        val repoRoot = resolveRepoRoot()
+
+        val gradle = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
+        assertTrue(gradle.contains("versionCode = 20400"))
+        assertTrue(gradle.contains("versionName = \"2.4.0\""))
+
+        val installerPs1 = File(repoRoot, "windows/Build_Installer.ps1").readText(Charsets.UTF_8)
+        assertTrue(installerPs1.contains("\$appVersion = \"2.4.0\""))
+
+        val gbcaLoc = File(repoRoot, "windows/src/StormGbca.Core/Localization/GbcaLoc.cs").readText(Charsets.UTF_8)
+        assertTrue(gbcaLoc.contains("public const string AppVersion = \"2.4.0\";"))
+        listOf("USA", "EUR", "JPN", "RUS", "WW").forEach { code ->
+            assertTrue("Missing canonical region $code in GbcaLoc", gbcaLoc.contains("\"$code\""))
+        }
+        assertFalse(gbcaLoc.contains("STORM 3D boot splash"))
+        assertFalse(gbcaLoc.contains("STORM themes"))
+        assertFalse(gbcaLoc.contains("STORM-Designvorlagen"))
+
+        val resRoot = File(repoRoot, "app/src/main/res")
+        val stormLowerRe = Regex("""STORM [A-Za-zА-Яа-яЁё]*[a-zа-яё]""")
+        resRoot.listFiles { f -> f.isDirectory && f.name.startsWith("values") }?.forEach { dir ->
+            val xml = File(dir, "strings.xml").readText(Charsets.UTF_8)
+            assertFalse(
+                "Lowercase after 'STORM ' found in ${dir.name}/strings.xml",
+                stormLowerRe.containsMatchIn(xml),
+            )
+            listOf("region_usa", "region_europe", "region_japan", "region_russia", "region_world").forEach { k ->
+                assertFalse("Localized region name leaked in ${dir.name}/strings.xml for $k", Regex("""name="$k">(США|Европа|Япония|Россия|Europe|Japan|Russia|World)<""").containsMatchIn(xml))
+            }
+        }
+
+        val skinView = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/emulator/skin/ConsoleSkinOverlayView.kt").readText(Charsets.UTF_8)
+        assertFalse(skinView.contains("STORM mini AURORA"))
+        assertTrue(skinView.contains("STORM MINI AURORA"))
+
+        val winSkin = File(repoRoot, "windows/src/StormGbca.UI/Views/Emulation/GbcaConsoleSkinRenderer.cs").readText(Charsets.UTF_8)
+        assertFalse(winSkin.contains("STORM Aurora"))
+        assertTrue(winSkin.contains("STORM AURORA GBA"))
+
+        val winOverlay = File(repoRoot, "windows/src/StormGbca.UI/Views/Emulation/GbcaOverlayRenderer.cs").readText(Charsets.UTF_8)
+        assertFalse(winOverlay.contains("STORM Neon"))
+        assertTrue(winOverlay.contains("STORM NEON"))
+
+        val updDialogs = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/update/StormUpdateDialogs.kt").readText(Charsets.UTF_8)
+        assertTrue(updDialogs.contains("preferredSource: String = \"auto\""))
+
+        val winSettings = File(repoRoot, "windows/src/StormGbca.UI/Views/Settings/SettingsView.cs").readText(Charsets.UTF_8)
+        assertTrue(winSettings.contains("[\"OpenGL\", \"Vulkan\"]"))
+        assertTrue(winSettings.contains("RendererApiInfoFormat"))
+        assertTrue(winSettings.contains("CreateComboWithDesc("))
     }
 }

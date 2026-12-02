@@ -7,9 +7,9 @@ import kotlinx.serialization.Serializable
 import ru.stormgames.gbca.NativeCore
 
 enum class SgwPlatform(val platformId: Int, val label: String) {
-    GB(190, "Game Boy"),
-    GBC(192, "Game Boy Color"),
-    GBA(191, "Game Boy Advance");
+    GB(190, "Nintendo Game Boy"),
+    GBC(192, "Nintendo Game Boy Color"),
+    GBA(191, "Nintendo Game Boy Advance");
 
     fun toConsoleSystem(): ConsoleSystem = when (this) {
         GB -> ConsoleSystem.GB

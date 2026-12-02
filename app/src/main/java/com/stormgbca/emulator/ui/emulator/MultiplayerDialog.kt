@@ -966,7 +966,7 @@ fun MultiplayerDialog(
         subtitle = romTitle ?: stringResource(R.string.set_multiplayer_summary),
         icon = Icons.Filled.Wifi,
         maxWidth = 760.dp,
-        maxHeightFraction = 0.86f,
+        maxHeightFraction = 0.85f,
         showBottomBackButton = true,
     ) {
         Column(

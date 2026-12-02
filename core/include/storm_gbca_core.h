@@ -173,12 +173,23 @@ enum {
     STORM_SEARCH_DECREASED = 7,
 };
 
+#define STORM_CORE_BRAND_NAME     "STORM CORE"
+#define STORM_COMPILER_BRAND_NAME "STORM COMPILER"
+
 /* Device Optimization Profiles (1.2.0: old & new device tuning) */
 enum {
     STORM_OPT_LITE          = 0, /* Old / low-RAM / 32-bit devices */
     STORM_OPT_BALANCED      = 1, /* Balanced default */
     STORM_OPT_PERFORMANCE   = 2, /* High performance modern devices */
     STORM_OPT_HIGH_ACCURACY = 3, /* Maximum cycle accuracy */
+};
+
+/* STORM COMPILER execution modes */
+enum {
+    STORM_COMPILER_OFF         = 0, /* Scalar fallback / idle optimization disabled */
+    STORM_COMPILER_BALANCED    = 1, /* SIMD + idle loop detect + FastMem */
+    STORM_COMPILER_PERFORMANCE = 2, /* SIMD + idle loop removal + FastMem */
+    STORM_COMPILER_MAXIMUM     = 3, /* Full SIMD + idle removal + zero-copy + PBO */
 };
 
 /* Multiplayer & Link Cable Modes (1.2.0) */
@@ -356,8 +367,26 @@ STORM_GBCA_API int storm_gbca_mem_search_reset(StormGbcaContext* ctx, int region
 STORM_GBCA_API int storm_gbca_mem_search_filter(StormGbcaContext* ctx, int cmp_op, uint32_t target_value);
 STORM_GBCA_API int storm_gbca_mem_search_get_results(const StormGbcaContext* ctx, uint32_t* out_addrs, uint32_t* out_vals, int max_count);
 
-/* Device Optimization & Full Multiplayer / Link Cable / Wireless / JoyBus / GB Printer (1.2.0) */
+/* Device Optimization, STORM COMPILER Telemetry & Full Multiplayer (1.2.0 / 2.4.0) */
+typedef struct StormGbcaCompilerStats {
+    int      enabled;
+    int      mode;
+    int      idle_opt_active;
+    int      simd_enabled;
+    uint64_t fastmem_hits;
+    uint64_t fastmem_misses;
+    uint64_t simd_frames_processed;
+    uint64_t simd_rewind_blocks_scanned;
+    uint64_t zero_copy_frames;
+    double   avg_frame_time_us;
+    char     compiler_name[32];
+    char     core_name[32];
+    char     simd_backend[32];
+} StormGbcaCompilerStats;
+
 STORM_GBCA_API void storm_gbca_set_optimization_profile(StormGbcaContext* ctx, int profile);
+STORM_GBCA_API void storm_gbca_set_compiler_config(StormGbcaContext* ctx, int enabled, int mode);
+STORM_GBCA_API int storm_gbca_get_compiler_stats(const StormGbcaContext* ctx, StormGbcaCompilerStats* out_stats);
 STORM_GBCA_API int storm_gbca_link_start(StormGbcaContext* ctx, int mode, const char* host_ip, int port, int clock_port, const char* room_name);
 STORM_GBCA_API void storm_gbca_link_stop(StormGbcaContext* ctx);
 STORM_GBCA_API int storm_gbca_link_get_status(const StormGbcaContext* ctx, StormGbcaLinkStatus* out_status);

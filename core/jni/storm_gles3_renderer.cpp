@@ -709,7 +709,7 @@ public:
                 tex_w_[cur_tex_] = w;
                 tex_h_[cur_tex_] = h;
             } else {
-                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+                upload_texture_pbo(rgba, w, h);
             }
             has_cur_ = true;
             last_uploaded_seq_ = cur_seq;
@@ -880,6 +880,9 @@ public:
         destroy_fbos();
         if (vbo_fbo_) { glDeleteBuffers(1, &vbo_fbo_); vbo_fbo_ = 0; }
         if (vao_fbo_) { glDeleteVertexArrays(1, &vao_fbo_); vao_fbo_ = 0; }
+        if (pbo_[0] || pbo_[1]) { glDeleteBuffers(2, pbo_); pbo_[0] = pbo_[1] = 0; }
+        pbo_bytes_ = 0;
+        pbo_idx_ = 0;
         if (vbo_) { glDeleteBuffers(1, &vbo_); vbo_ = 0; }
         if (vao_) { glDeleteVertexArrays(1, &vao_); vao_ = 0; }
         if (tex_[0] || tex_[1]) { glDeleteTextures(2, tex_); tex_[0] = tex_[1] = 0; }
@@ -901,6 +904,35 @@ public:
     }
 
 private:
+    void upload_texture_pbo(const uint32_t* rgba, int w, int h) {
+        const size_t bytes = static_cast<size_t>(w) * static_cast<size_t>(h) * sizeof(uint32_t);
+        if (!pbo_[0]) {
+            glGenBuffers(2, pbo_);
+        }
+        if (pbo_[0] && pbo_[1] && bytes > 0) {
+            if (pbo_bytes_ != bytes) {
+                for (int i = 0; i < 2; ++i) {
+                    glBindBuffer(GL_PIXEL_UNPACK_BUFFER, pbo_[i]);
+                    glBufferData(GL_PIXEL_UNPACK_BUFFER, static_cast<GLsizeiptr>(bytes), nullptr, GL_STREAM_DRAW);
+                }
+                pbo_bytes_ = bytes;
+            }
+            pbo_idx_ ^= 1;
+            glBindBuffer(GL_PIXEL_UNPACK_BUFFER, pbo_[pbo_idx_]);
+            void* mapped = glMapBufferRange(GL_PIXEL_UNPACK_BUFFER, 0, static_cast<GLsizeiptr>(bytes),
+                                            GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_BUFFER_BIT);
+            if (mapped) {
+                std::memcpy(mapped, rgba, bytes);
+                glUnmapBuffer(GL_PIXEL_UNPACK_BUFFER);
+                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+                glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+                return;
+            }
+            glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+        }
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+    }
+
     void cache_post_uniforms() {
         if (prog_fg_) {
             fg_loc_prev_ = glGetUniformLocation(prog_fg_, "u_prev_tex");
@@ -1066,6 +1098,9 @@ private:
     GLuint prog_depth3d_ = 0;
 
     GLuint tex_[2] = {0, 0};
+    GLuint pbo_[2] = {0, 0};
+    size_t pbo_bytes_ = 0;
+    int pbo_idx_ = 0;
     GLuint vao_ = 0;
     GLuint vbo_ = 0;
     GLuint vao_fbo_ = 0;

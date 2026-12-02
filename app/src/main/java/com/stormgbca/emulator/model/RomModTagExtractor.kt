@@ -3,7 +3,7 @@ package com.stormgbca.emulator.model
 import java.util.Locale
 
 object RomModTagExtractor {
-    private val EXTENSION_REGEX = Regex("""(?i)\.(gb|gbc|gba|sgb|zip|7z|rar)$""")
+    private val EXTENSION_REGEX = Regex("""(?i)\.(gb|gbc|gba|sgb|min|pocket|zip|7z|rar)$""")
     private val BRACKET_GROUP_REGEX = Regex("""\[([^\]]+)]|\(([^)]+)\)""")
     private val UNICODE_DASH_REGEX = Regex("""[\u2010-\u2015\u2212]""")
     private val WHITESPACE_REGEX = Regex("""\s+""")

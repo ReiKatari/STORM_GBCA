@@ -43,6 +43,30 @@ void process_source_specialized(AudioDsp& dsp,
     const uint32_t cap_limit = static_cast<uint32_t>(AudioDsp::kRingFrames - 512);
     int16_t* ring = dsp.out_ring.data();
 
+    // Direct zero-DSP bulk passthrough when rate is 1:1, unity gain, no highpass, nearest interp
+    if constexpr (HighpassMode == STORM_AUDIO_HIGHPASS_OFF && InterpMode == STORM_AUDIO_INTERP_NEAREST) {
+        if (std::fabs(step - 1.0f) < 1e-5f && std::fabs(master - 1.0f) < 1e-5f) {
+            const uint32_t used = static_cast<uint32_t>(w - r);
+            if (used < cap_limit) {
+                const uint32_t can_write = std::min(static_cast<uint32_t>(src_frames), cap_limit - used);
+                const size_t start_idx = static_cast<size_t>(w & AudioDsp::kRingMask);
+                const size_t first = std::min<size_t>(can_write, AudioDsp::kRingFrames - start_idx);
+                std::memcpy(ring + start_idx * 2u, src_interleaved, first * 2u * sizeof(int16_t));
+                const size_t second = can_write - first;
+                if (second > 0) {
+                    std::memcpy(ring, src_interleaved + first * 2u, second * 2u * sizeof(int16_t));
+                }
+                w += can_write;
+            }
+            if (src_frames > 0) {
+                dsp.hist_l[3] = static_cast<float>(src_interleaved[(src_frames - 1) * 2 + 0]);
+                dsp.hist_r[3] = static_cast<float>(src_interleaved[(src_frames - 1) * 2 + 1]);
+            }
+            dsp.write_pos_.store(w, std::memory_order_release);
+            return;
+        }
+    }
+
     float hp_il = dsp.hp_prev_in_l, hp_ir = dsp.hp_prev_in_r;
     float hp_ol = dsp.hp_prev_out_l, hp_or = dsp.hp_prev_out_r;
     float dc_l = dsp.dc_acc_l, dc_r = dsp.dc_acc_r;

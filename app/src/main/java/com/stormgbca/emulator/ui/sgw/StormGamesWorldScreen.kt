@@ -583,8 +583,9 @@ fun StormGamesWorldScreen(
                 }
             }
 
-            // Active Download Progress Card
-            AnimatedVisibility(visible = downloadProgress != null) {
+            // Active Download Progress Card (hidden if selectedItem already displays it, matching STORM DS)
+            val dlAlreadyShownInDetails = downloadProgress != null && selectedItem?.entry?.id == downloadProgress.entryId
+            AnimatedVisibility(visible = downloadProgress != null && !dlAlreadyShownInDetails) {
                 downloadProgress?.let { dl ->
                     SgwGlobalDownloadBar(
                         downloadProgress = dl,
@@ -901,8 +902,8 @@ fun StormGamesWorldScreen(
 
             StormBottomBackBar(
                 onBack = onBack,
-                backgroundColor = Color.Transparent,
-                showDivider = false,
+                backgroundColor = colors.bg,
+                showDivider = true,
                 applyNavigationBarPadding = true,
             )
         }
@@ -914,8 +915,8 @@ fun StormGamesWorldScreen(
             title = stringResource(R.string.sgw_sort_title),
             icon = Icons.Filled.FilterList,
             iconTint = colors.green,
-            maxWidth = 420.dp,
-            maxHeightFraction = 0.72f,
+            maxWidth = 760.dp,
+            maxHeightFraction = 0.85f,
             showBottomBackButton = true,
         ) {
             Column(
@@ -1125,7 +1126,7 @@ private fun SgwGameCard(
                     }
                     val typePart = entry.translationType?.takeIf { it.isNotBlank() }?.let { formatTranslationType(it) }
                     val progPart = entry.translationProgress?.let { "$it%" }
-                    val typeProgText = listOfNotNull(typePart, progPart).joinToString(" · ")
+                    val typeProgText = listOfNotNull(typePart, progPart).joinToString(" ")
                     if (typeProgText.isNotBlank()) {
                         StormColorPill(
                             text = typeProgText,

@@ -410,13 +410,13 @@ public class CustomTitleBar : Grid
             _isIdleReady = false;
             var m = StormGbcaUiState.Instance.LastMetrics;
             _fpsText.Text = m.MeasuredFps > 0.1 ? $"{m.MeasuredFps:0.0} FPS" : "59.7 FPS";
-            _coreText.Text = string.IsNullOrWhiteSpace(m.ActiveCore) ? "STORM GBCA" : $"{m.ActiveCore} | {m.Width}x{m.Height}";
+            _coreText.Text = string.IsNullOrWhiteSpace(m.ActiveCore) ? "STORM CORE" : $"{m.ActiveCore} | {m.Width}x{m.Height}";
         }
         else
         {
             _isIdleReady = true;
             _fpsText.Text = GbcaLoc.T("StatusReady");
-            _coreText.Text = "STORM GBCA";
+            _coreText.Text = "STORM CORE";
         }
     }
 

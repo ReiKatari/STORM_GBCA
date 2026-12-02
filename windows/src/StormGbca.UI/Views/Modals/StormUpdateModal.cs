@@ -329,10 +329,21 @@ public sealed class StormUpdateModal : AuroraGlassCard
             string cleanCur = GetCleanCurrentVersion();
             var prefSource = StormGbcaUiState.Instance.Settings.DefaultUpdateSource;
             bool preferGh = string.Equals(prefSource, "github", StringComparison.OrdinalIgnoreCase);
+            bool preferStorm = string.Equals(prefSource, "storm", StringComparison.OrdinalIgnoreCase);
+            bool autoDetectedGh = result.SourceMirror.Contains("GitHub", StringComparison.OrdinalIgnoreCase);
 
             var stormOpt = result.StormOption;
             var ghOpt = result.GitHubOption;
-            _selectedOption = preferGh ? (ghOpt ?? stormOpt) : (stormOpt ?? ghOpt);
+            _selectedOption = whenSource(preferGh, preferStorm, autoDetectedGh, stormOpt, ghOpt);
+            static AuroraUpdateMirrorOption? whenSource(
+                bool preferGh,
+                bool preferStorm,
+                bool autoDetectedGh,
+                AuroraUpdateMirrorOption? stormOpt,
+                AuroraUpdateMirrorOption? ghOpt) =>
+                preferGh ? (ghOpt ?? stormOpt)
+                : preferStorm ? (stormOpt ?? ghOpt)
+                : (autoDetectedGh ? (ghOpt ?? stormOpt) : (stormOpt ?? ghOpt));
             _selectedOption ??= new AuroraUpdateMirrorOption(
                 SourceKey: result.SourceMirror.Contains("GitHub", StringComparison.OrdinalIgnoreCase) ? "github" : "storm",
                 SourceLabel: string.IsNullOrWhiteSpace(result.SourceMirror) ? "STORM GAMES WORLD" : result.SourceMirror,

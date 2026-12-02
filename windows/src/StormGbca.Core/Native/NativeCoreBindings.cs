@@ -222,6 +222,28 @@ public unsafe struct StormGbcaLinkStatus
 }
 
 [StructLayout(LayoutKind.Sequential)]
+public unsafe struct StormGbcaCompilerStats
+{
+    public int enabled;
+    public int mode;
+    public int idle_opt_active;
+    public int simd_enabled;
+    public ulong fastmem_hits;
+    public ulong fastmem_misses;
+    public ulong simd_frames_processed;
+    public ulong simd_rewind_blocks_scanned;
+    public ulong zero_copy_frames;
+    public double avg_frame_time_us;
+    public fixed byte compiler_name[32];
+    public fixed byte core_name[32];
+    public fixed byte simd_backend[32];
+
+    public readonly string GetCompilerName() { fixed (byte* p = compiler_name) return StormGbcaRomInfo.ReadFixedUtf8(p, 32); }
+    public readonly string GetCoreName() { fixed (byte* p = core_name) return StormGbcaRomInfo.ReadFixedUtf8(p, 32); }
+    public readonly string GetSimdBackend() { fixed (byte* p = simd_backend) return StormGbcaRomInfo.ReadFixedUtf8(p, 32); }
+}
+
+[StructLayout(LayoutKind.Sequential)]
 public unsafe struct StormGbcaLanRoom
 {
     public fixed byte host_ip[64];
@@ -614,9 +636,25 @@ public static unsafe class NativeCoreBindings
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int storm_gbca_mem_search_get_results(nint ctx, uint* out_addrs, uint* out_vals, int max_results);
 
-    // Device Optimization & Full Multiplayer / Link Cable / Wireless / JoyBus / GB Printer
+    // Device Optimization, STORM COMPILER & Full Multiplayer
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern void storm_gbca_set_optimization_profile(nint ctx, int profile);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void storm_gbca_set_compiler_config(nint ctx, int enabled, int mode);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int storm_gbca_get_compiler_stats(nint ctx, StormGbcaCompilerStats* out_stats);
+
+    public static StormGbcaCompilerStats GetCompilerStats(nint ctx)
+    {
+        StormGbcaCompilerStats st = default;
+        if (IsAvailable)
+        {
+            storm_gbca_get_compiler_stats(ctx, &st);
+        }
+        return st;
+    }
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int storm_gbca_link_start(

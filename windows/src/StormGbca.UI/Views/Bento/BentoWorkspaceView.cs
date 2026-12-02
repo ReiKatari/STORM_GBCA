@@ -32,6 +32,8 @@ public class BentoWorkspaceView : Grid
         Pocket = 5,
         GbStudio = 6,
         Favorites = 7,
+        RusTranslations = 8,
+        WithAchievements = 9,
     }
 
     private readonly WrapPanel _chipsPanel;
@@ -57,6 +59,7 @@ public class BentoWorkspaceView : Grid
     private readonly List<(string ModFilter, Border Chip, TextBlock Label)> _modChips = [];
     private WorkspaceFilterKind _activeWorkspaceFilter = WorkspaceFilterKind.All;
     private string _lastModChipsKey = string.Empty;
+    private string _lastRenderKey = string.Empty;
     private DispatcherTimer? _smoothScrollTimer;
     private double _scrollStartY;
     private double _scrollTargetY;
@@ -84,6 +87,8 @@ public class BentoWorkspaceView : Grid
         AddChip(WorkspaceFilterKind.Pocket, AuroraIconKind.DsiWareBadge, GbcaLoc.T("FilterPocket"), Color.Parse("#64748B"));
         AddChip(WorkspaceFilterKind.GbStudio, AuroraIconKind.AiTranslatorSpark, GbcaLoc.T("FilterGbStudio"), Color.Parse("#EC4899"));
         AddChip(WorkspaceFilterKind.Favorites, AuroraIconKind.StarFavorite, GbcaLoc.T("FilterFavorites"), Color.Parse("#EF4444"));
+        AddChip(WorkspaceFilterKind.RusTranslations, AuroraIconKind.AiTranslatorSpark, GbcaLoc.T("FilterRusTranslations"), Color.Parse("#10B981"));
+        AddChip(WorkspaceFilterKind.WithAchievements, AuroraIconKind.SpeedGauge, GbcaLoc.T("FilterWithAchievements"), Color.Parse("#06B6D4"));
         controlsBar.Children.Add(_chipsPanel);
 
         var rightStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
@@ -289,8 +294,7 @@ public class BentoWorkspaceView : Grid
         StormGbcaUiState.Instance.NavSectionChanged += sec =>
         {
             if (sec == NavSectionKind.Favorites) _activeWorkspaceFilter = WorkspaceFilterKind.Favorites;
-            else if (_activeWorkspaceFilter == WorkspaceFilterKind.Favorites && sec is NavSectionKind.Library or NavSectionKind.Recent)
-                _activeWorkspaceFilter = WorkspaceFilterKind.All;
+            else if (sec is NavSectionKind.Library or NavSectionKind.Recent) _activeWorkspaceFilter = WorkspaceFilterKind.All;
         };
         StormGbcaUiState.Instance.Library.LibraryChanged += () => Dispatcher.UIThread.Post(RefreshGrid);
         StormGbcaUiState.Instance.FilterChanged += RefreshGrid;
@@ -322,6 +326,8 @@ public class BentoWorkspaceView : Grid
             WorkspaceFilterKind.Mini => list.Where(r => r.Platform == StormPlatform.PokemonMini).ToList(),
             WorkspaceFilterKind.Pocket => list.Where(r => r.Platform == StormPlatform.Pocket || (r.HardwareFlags & StormHwFlags.AnaloguePocket) != 0).ToList(),
             WorkspaceFilterKind.GbStudio => list.Where(r => r.Platform == StormPlatform.GbStudio || (r.HardwareFlags & StormHwFlags.GbStudio) != 0).ToList(),
+            WorkspaceFilterKind.RusTranslations => list.Where(r => StormGbca.Core.Subsystems.SgwCatalogService.HasRussianTranslationMarker(r)).ToList(),
+            WorkspaceFilterKind.WithAchievements => list.Where(r => !string.IsNullOrWhiteSpace(r.RaHash)).ToList(),
             _ => list,
         };
     }
@@ -337,6 +343,8 @@ public class BentoWorkspaceView : Grid
                 WorkspaceFilterKind.Pocket => GbcaLoc.T("FilterPocket"),
                 WorkspaceFilterKind.GbStudio => GbcaLoc.T("FilterGbStudio"),
                 WorkspaceFilterKind.Favorites => GbcaLoc.T("FilterFavorites"),
+                WorkspaceFilterKind.RusTranslations => GbcaLoc.T("FilterRusTranslations"),
+                WorkspaceFilterKind.WithAchievements => GbcaLoc.T("FilterWithAchievements"),
                 _ => item.Label.Text,
             };
         }
@@ -354,7 +362,7 @@ public class BentoWorkspaceView : Grid
         var chip = new Border
         {
             Height = 32,
-            Padding = new Thickness(12, 4),
+            Padding = new Thickness(10, 4),
             Margin = new Thickness(0, 0, 8, 6),
             CornerRadius = new CornerRadius(16),
             BorderThickness = new Thickness(1),
@@ -362,7 +370,7 @@ public class BentoWorkspaceView : Grid
         };
         var stack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
         stack.Children.Add(new AuroraVectorIcon { Kind = icon, Size = 14, VerticalAlignment = VerticalAlignment.Center });
-        var tb = new TextBlock { Text = label, FontSize = 11.5, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        var tb = new TextBlock { Text = label, FontSize = 11.5, FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center };
         stack.Children.Add(tb);
         chip.Child = stack;
 
@@ -393,16 +401,18 @@ public class BentoWorkspaceView : Grid
         {
             _activeWorkspaceFilter = WorkspaceFilterKind.Favorites;
         }
-        bool isDark = StormThemeBrushes.IsDark;
+        var theme = AuroraThemeManager.Instance.CurrentTheme;
+        var (primary, _) = AuroraThemeManager.ResolveAccentColors(theme, AuroraThemeManager.Instance.CurrentAccentOverride);
+        bool isDark = theme.IsDark;
         foreach (var item in _chips)
         {
             bool sel = item.Filter == _activeWorkspaceFilter && (item.Filter != WorkspaceFilterKind.All || string.IsNullOrEmpty(activeMod));
             item.Chip.Background = sel
-                ? new SolidColorBrush(Color.FromArgb(isDark ? (byte)80 : (byte)42, item.Accent.R, item.Accent.G, item.Accent.B))
+                ? new SolidColorBrush(Color.FromArgb(isDark ? (byte)80 : (byte)42, primary.R, primary.G, primary.B))
                 : StormThemeBrushes.CardSurface;
             item.Chip.BorderBrush = sel
-                ? new SolidColorBrush(item.Accent)
-                : StormThemeBrushes.StrongBorder;
+                ? new SolidColorBrush(primary)
+                : StormThemeBrushes.SubtleBorder;
             item.Label.Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.BodyText;
         }
 
@@ -594,9 +604,16 @@ public class BentoWorkspaceView : Grid
 
         if (!isTable)
         {
+            var roms = GetWorkspaceFilteredRoms();
+            string renderKey = string.Join("|", roms.Select(r => $"{r.FilePath}:{r.IsFavorite}:{r.CoverLocalPath}"));
+            if (renderKey == _lastRenderKey && _romsWrapPanel.Children.Count == roms.Count)
+            {
+                return;
+            }
+            _lastRenderKey = renderKey;
             _romsWrapPanel.Children.Clear();
             var cards = new List<BentoRomCard>();
-            foreach (var rom in GetWorkspaceFilteredRoms())
+            foreach (var rom in roms)
             {
                 var card = new BentoRomCard(rom);
                 cards.Add(card);

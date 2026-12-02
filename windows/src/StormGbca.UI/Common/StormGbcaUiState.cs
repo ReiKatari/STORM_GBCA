@@ -215,7 +215,7 @@ public sealed class StormGbcaUiState
             ActiveFilter = GbcaPlatformFilter.Favorites;
             FilterChanged?.Invoke();
         }
-        else if (section == NavSectionKind.Library && ActiveFilter == GbcaPlatformFilter.Favorites)
+        else if (section is NavSectionKind.Library or NavSectionKind.Recent && ActiveFilter == GbcaPlatformFilter.Favorites)
         {
             ActiveFilter = GbcaPlatformFilter.All;
             FilterChanged?.Invoke();

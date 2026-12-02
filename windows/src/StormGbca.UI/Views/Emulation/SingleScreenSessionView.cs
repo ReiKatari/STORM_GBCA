@@ -518,7 +518,7 @@ public class SingleScreenSessionView : Grid
         InvalidateStageVisuals(force: true);
         if (StormGbcaUiState.Instance.Settings.Show3DBootSplash)
         {
-            _bootSplash.PlayForPlatform(rom.Platform, "STORM GBCA");
+            _bootSplash.PlayForPlatform(rom.Platform, "STORM CORE");
         }
         if (!_uiTimer.IsEnabled) _uiTimer.Start();
         EnsureFrameGenLoop();

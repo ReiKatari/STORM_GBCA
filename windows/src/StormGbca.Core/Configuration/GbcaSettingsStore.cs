@@ -174,7 +174,7 @@ public sealed class GbcaAppSettings
     public bool UiTactileAudioEnabled { get; set; } = true;
     public bool MinimizeToTrayOnClose { get; set; } = true;
     public bool AutoCheckUpdates { get; set; } = true;
-    public string DefaultUpdateSource { get; set; } = "storm";
+    public string DefaultUpdateSource { get; set; } = "ask";
     [JsonIgnore]
     public int DefaultUpdateSourceSetting
     {
@@ -213,7 +213,9 @@ public sealed class GbcaAppSettings
     public int DolphinDataPort { get; set; } = 54970;
     public int DolphinClockPort { get; set; } = 49420;
 
-    // Emulation Cores & Hardware (Unified STORM GBCA pipeline)
+    // Emulation Engine (Unified STORM CORE & STORM COMPILER pipeline)
+    public bool EnableStormCompiler { get; set; } = true;
+    public int StormCompilerMode { get; set; } = 3; // 1=Balanced, 2=Performance, 3=Maximum
     public StormCoreBackend PreferredCoreGb { get; set; } = StormCoreBackend.Mgba;
     public StormCoreBackend PreferredCoreGbc { get; set; } = StormCoreBackend.Mgba;
     public StormCoreBackend PreferredCoreGba { get; set; } = StormCoreBackend.Mgba;
@@ -235,6 +237,7 @@ public sealed class GbcaAppSettings
     public int PokeminiPaletteIndex { get; set; } = 0;
 
     // Video & Color
+    public int GraphicsBackend { get; set; } = 1; // 0=OpenGL, 1=Vulkan (default with safe OpenGL fallback)
     public StormColorCorrectionMode ColorCorrectionMode { get; set; } = StormColorCorrectionMode.ModernBalanced;
     public int DmgPaletteIndex { get; set; } = 0;
     public uint[] CustomDmgPalette { get; set; } = [0x9BBC0F, 0x8BAC0F, 0x306230, 0x0F380F];
@@ -407,7 +410,7 @@ public sealed class GbcaRomRecord
     public string Title { get; set; } = string.Empty;
     public string GameCode { get; set; } = string.Empty;
     public string Maker { get; set; } = string.Empty;
-    public string Region { get; set; } = "World";
+    public string Region { get; set; } = "WW";
     public uint Crc32 { get; set; }
     public string Md5 { get; set; } = string.Empty;
     public uint RomSize { get; set; }
@@ -437,13 +440,21 @@ public sealed class GbcaRomRecord
     };
 
     [JsonIgnore]
-    public string RegionBadgeCode => Region switch
+    public string RegionBadgeCode => (Region ?? string.Empty).Trim().ToUpperInvariant() switch
     {
-        "USA" => "USA",
-        "Europe" => "EUR",
-        "Japan" => "JPN",
-        "Russia" => "RUS",
-        _ => "WLD",
+        "USA" or "US" or "U" => "USA",
+        "EUROPE" or "EUR" or "EU" or "E" => "EUR",
+        "JAPAN" or "JPN" or "JP" or "J" => "JPN",
+        "RUSSIA" or "RUS" or "RU" or "R" => "RUS",
+        "KOREA" or "KOR" or "KR" => "KOR",
+        "CHINA" or "CHN" or "CN" => "CHN",
+        "GERMANY" or "GER" or "DE" => "GER",
+        "FRANCE" or "FRA" or "FR" => "FRA",
+        "ITALY" or "ITA" or "IT" => "ITA",
+        "SPAIN" or "SPA" or "ES" => "SPA",
+        "AUSTRALIA" or "AUS" or "AU" => "AUS",
+        "TAIWAN" or "TWN" or "TW" => "TWN",
+        _ => "WW",
     };
 
     private static readonly Regex s_yearTagRegex = new(@"\s*[\(\[]\s*(?:19|20)\d{2}\b.*", RegexOptions.Compiled);
@@ -585,6 +596,7 @@ public static class GbcaSettingsStore
         s.PokemonMiniOverlayProfile.ScreenRect ??= new ScreenRectSettings();
         s.PocketOverlayProfile.ScreenRect ??= new ScreenRectSettings();
         s.GbStudioOverlayProfile.ScreenRect ??= new ScreenRectSettings();
+        s.GraphicsBackend = Math.Clamp(s.GraphicsBackend, 0, 1);
         s.PokeminiPaletteIndex = Math.Clamp(s.PokeminiPaletteIndex, 0, 13);
         s.ResolutionScale = Math.Clamp(s.ResolutionScale, 1, 4);
         s.FsrSharpness = Math.Clamp(s.FsrSharpness, 0, 100);
@@ -593,6 +605,7 @@ public static class GbcaSettingsStore
         s.Depth3dStrength = s.Depth3dStrength <= 37 ? 25 : s.Depth3dStrength <= 62 ? 50 : s.Depth3dStrength <= 87 ? 75 : 100;
         s.CpuOverclockPct = Math.Clamp(s.CpuOverclockPct, 50, 400);
         s.FrameSkip = Math.Clamp(s.FrameSkip, 0, 4);
+        s.StormCompilerMode = s.EnableStormCompiler ? Math.Clamp(s.StormCompilerMode, 1, 3) : 0;
         s.KeyBindings ??= new Dictionary<string, string>();
         s.KeyBindings.TryAdd("C", "C");
         s.KeyBindings.TryAdd("Power", "Enter");

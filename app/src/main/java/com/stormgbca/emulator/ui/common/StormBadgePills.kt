@@ -122,7 +122,7 @@ fun StormColorPill(
             fontFamily = if (mono) WatermelonMono else Manrope,
             fontWeight = FontWeight.Bold,
             fontSize = fontSize,
-            lineHeight = (fontSize.value + 2.5f).sp,
+            lineHeight = (fontSize.value + 2f).sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

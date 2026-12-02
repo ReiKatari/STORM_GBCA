@@ -193,8 +193,8 @@ static bool test_system(StormGbcaContext* ctx, const char* label,
         std::printf("[FAIL] %s: rom_info invalid (plat=%d)\n", label, info.platform);
         return false;
     }
-    if (std::strcmp(info.active_core, "STORM GBCA") != 0) {
-        std::printf("[FAIL] %s: active_core mismatch ('%s', expected 'STORM GBCA')\n", label, info.active_core);
+    if (std::strcmp(info.active_core, STORM_CORE_BRAND_NAME) != 0) {
+        std::printf("[FAIL] %s: active_core mismatch ('%s', expected '%s')\n", label, info.active_core, STORM_CORE_BRAND_NAME);
         return false;
     }
 
@@ -654,7 +654,7 @@ int main() {
         StormGbcaRomInfo pm_info{};
         pm_ok &= pm_ok && (storm_gbca_get_rom_info(pm_ctx, &pm_info) == 0) &&
                  (pm_info.platform == STORM_PLATFORM_POKEMON_MINI) &&
-                 (std::strcmp(pm_info.active_core, "STORM GBCA") == 0);
+                 (std::strcmp(pm_info.active_core, STORM_CORE_BRAND_NAME) == 0);
         int pw = 0, ph = 0; float pfps = 0.0f;
         pm_ok &= pm_ok && (storm_gbca_get_video_info(pm_ctx, &pw, &ph, &pfps) == 0) &&
                  pw == 96 && ph == 64 && pfps > 70.0f;
@@ -696,7 +696,7 @@ int main() {
         StormGbcaRomInfo ap_info{};
         ap_ok &= ap_ok && (storm_gbca_get_rom_info(ap_ctx, &ap_info) == 0) &&
                  (ap_info.platform == STORM_PLATFORM_POCKET) &&
-                 (std::strcmp(ap_info.active_core, "STORM GBCA") == 0) &&
+                 (std::strcmp(ap_info.active_core, STORM_CORE_BRAND_NAME) == 0) &&
                  ((ap_info.hw_flags & STORM_HW_ANALOGUE_POCKET) != 0);
         for (int f = 0; f < 5 && ap_ok; ++f) {
             ap_ok &= (storm_gbca_run_frame(ap_ctx) == 0);
@@ -725,7 +725,7 @@ int main() {
         StormGbcaRomInfo gbs_info{};
         gbs_ok &= gbs_ok && (storm_gbca_get_rom_info(gbs_ctx, &gbs_info) == 0) &&
                   (gbs_info.platform == STORM_PLATFORM_GB_STUDIO) &&
-                  (std::strcmp(gbs_info.active_core, "STORM GBCA") == 0) &&
+                  (std::strcmp(gbs_info.active_core, STORM_CORE_BRAND_NAME) == 0) &&
                   ((gbs_info.hw_flags & STORM_HW_GB_STUDIO) != 0);
         for (int f = 0; f < 5 && gbs_ok; ++f) {
             gbs_ok &= (storm_gbca_run_frame(gbs_ctx) == 0);
@@ -800,6 +800,86 @@ int main() {
         } else {
             std::printf("[PASS] Unified-Opt   | O(1) Rewind=%d, SPSC audio=%d (reset=%d), LUT+xBRZ 2x=%dx%d OK\n",
                         rw_after_wrap, opt_audio, post_reset_audio, out_uw, out_uh);
+        }
+    }
+
+    // Test 16: STORM CORE branding + STORM COMPILER FastMem, idleOptimization & SIMD-vs-Scalar bit-exactness
+    {
+        StormGbcaCompilerStats caps{};
+        bool comp_ok = (storm_gbca_get_compiler_stats(nullptr, &caps) == 0) &&
+                       (std::strcmp(caps.core_name, "STORM CORE") == 0) &&
+                       (std::strcmp(caps.compiler_name, "STORM COMPILER") == 0) &&
+                       (std::strlen(caps.simd_backend) > 0);
+
+        StormGbcaContext* comp_ctx = storm_gbca_create();
+        StormGbcaConfig comp_cfg{};
+        storm_gbca_get_default_config(&comp_cfg);
+        comp_cfg.color_correction_mode = STORM_COLOR_CORRECTION_DISABLED;
+        comp_cfg.lcd_ghosting = 0;
+        comp_cfg.rewind_enabled = 1;
+        comp_cfg.rewind_buffer_mb = 4;
+        comp_cfg.rewind_interval = 1;
+        comp_ok &= comp_ctx && (storm_gbca_set_config(comp_ctx, &comp_cfg) == 0) &&
+                   (storm_gbca_load_rom_buffer(comp_ctx, gba_rom.data(), gba_rom.size(), "compiler_test.gba") == 0);
+
+        // Toggle OFF -> run 12 frames -> compare SIMD vs Scalar BGRA frame outputs on identical state
+        storm_gbca_set_compiler_config(comp_ctx, 1, STORM_COMPILER_MAXIMUM);
+        for (int f = 0; f < 30 && comp_ok; ++f) {
+            comp_ok &= (storm_gbca_run_frame(comp_ctx) == 0);
+        }
+
+        // Trigger FastMem reads + zero-copy 2x BGRA upscale
+        uint8_t iw_buf[16] = {};
+        comp_ok &= (storm_gbca_read_memory(comp_ctx, STORM_MEM_IWRAM, 0, iw_buf, sizeof(iw_buf)) == sizeof(iw_buf));
+        storm_gbca_set_upscale(comp_ctx, 2, STORM_UPSCALE_NONE);
+        std::vector<uint32_t> simd_bgra(480u * 320u, 0), scalar_bgra(480u * 320u, 0);
+        int cw = 0, ch = 0;
+        comp_ok &= (storm_gbca_copy_upscaled_frame(comp_ctx, simd_bgra.data(), 480, STORM_PIXEL_FORMAT_BGRA8888, &cw, &ch) == 0) &&
+                   cw == 480 && ch == 320;
+
+        // Also test LUT + BGRA parity between SIMD and Scalar on the exact same frozen frame
+        comp_cfg.color_correction_mode = STORM_COLOR_CORRECTION_MODERN_BALANCED;
+        comp_ok &= (storm_gbca_set_config(comp_ctx, &comp_cfg) == 0);
+        std::vector<uint32_t> simd_lut(240u * 160u, 0), scalar_lut(240u * 160u, 0);
+        comp_ok &= (storm_gbca_copy_frame(comp_ctx, simd_lut.data(), 240, STORM_PIXEL_FORMAT_BGRA8888) == 0);
+
+        StormGbcaCompilerStats live_stats{};
+        comp_ok &= (storm_gbca_get_compiler_stats(comp_ctx, &live_stats) == 0) &&
+                   live_stats.enabled == 1 &&
+                   live_stats.mode == STORM_COMPILER_MAXIMUM &&
+                   live_stats.idle_opt_active == 1 &&
+                   live_stats.fastmem_hits > 0 &&
+                   live_stats.simd_frames_processed > 0 &&
+                   live_stats.zero_copy_frames > 0 &&
+                   live_stats.avg_frame_time_us > 0.0;
+
+        // Switch compiler OFF (Scalar fallback) on the same frozen frame and assert bit-exact pixels!
+        storm_gbca_set_compiler_config(comp_ctx, 0, STORM_COMPILER_OFF);
+        comp_cfg.color_correction_mode = STORM_COLOR_CORRECTION_DISABLED;
+        comp_ok &= (storm_gbca_set_config(comp_ctx, &comp_cfg) == 0);
+        comp_ok &= (storm_gbca_copy_upscaled_frame(comp_ctx, scalar_bgra.data(), 480, STORM_PIXEL_FORMAT_BGRA8888, &cw, &ch) == 0);
+        comp_cfg.color_correction_mode = STORM_COLOR_CORRECTION_MODERN_BALANCED;
+        comp_ok &= (storm_gbca_set_config(comp_ctx, &comp_cfg) == 0);
+        comp_ok &= (storm_gbca_copy_frame(comp_ctx, scalar_lut.data(), 240, STORM_PIXEL_FORMAT_BGRA8888) == 0);
+
+        comp_ok &= (simd_bgra == scalar_bgra) && (simd_lut == scalar_lut);
+        comp_ok &= (storm_gbca_rewind_available_frames(comp_ctx) > 0) && (storm_gbca_rewind_step(comp_ctx) == 0);
+
+        if (comp_ctx) storm_gbca_destroy(comp_ctx);
+        if (!comp_ok) {
+            std::printf("[FAIL] STORM COMPILER| core=%s simd=%s idle=%d hits=%llu zc=%llu parity_bgra=%d parity_lut=%d\n",
+                        live_stats.core_name, caps.simd_backend, live_stats.idle_opt_active,
+                        static_cast<unsigned long long>(live_stats.fastmem_hits),
+                        static_cast<unsigned long long>(live_stats.zero_copy_frames),
+                        simd_bgra == scalar_bgra ? 1 : 0,
+                        simd_lut == scalar_lut ? 1 : 0);
+            ok = false;
+        } else {
+            std::printf("[PASS] STORM COMPILER| core=%s | backend=%s | idle_opt=%d | fastmem_hits=%llu | zc=%llu | frame=%.1fus | SIMD==Scalar OK\n",
+                        live_stats.core_name, caps.simd_backend, live_stats.idle_opt_active,
+                        static_cast<unsigned long long>(live_stats.fastmem_hits),
+                        static_cast<unsigned long long>(live_stats.zero_copy_frames),
+                        live_stats.avg_frame_time_us);
         }
     }
 

@@ -89,7 +89,7 @@ public class BentoHeroCard : AuroraGlassCard
 
         _metaText = new TextBlock
         {
-            Text = "GB / GBC / GBA / SGB / Pocket / Mini | STORM GBCA",
+            Text = "GB / GBC / GBA / SGB / Pocket / Mini | STORM CORE",
             FontSize = 11.5,
             Foreground = StormThemeBrushes.SecondaryText,
             TextTrimming = TextTrimming.CharacterEllipsis

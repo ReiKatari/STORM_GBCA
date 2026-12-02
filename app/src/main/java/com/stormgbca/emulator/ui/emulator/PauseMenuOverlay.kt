@@ -465,7 +465,7 @@ fun PauseMenuOverlay(
                 .stormHorizontalSafePadding()
                 .padding(
                     top = if (isLandscape) 4.dp else 8.dp,
-                    bottom = StormModalBackBarReservedHeight,
+                    bottom = if (isLandscape) 8.dp else StormModalBackBarReservedHeight,
                 ),
             contentAlignment = if (isLandscape) Alignment.Center else Alignment.BottomCenter,
         ) {
@@ -716,6 +716,11 @@ fun PauseMenuOverlay(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (isLandscape) {
+                    UnifiedBackButton(
+                        onClick = onResume,
+                        size = 38.dp,
+                        iconSize = 18.dp,
+                    )
                     Row(
                         modifier = Modifier
                             .height(38.dp)
@@ -790,15 +795,16 @@ fun PauseMenuOverlay(
             }
         }
 
-        // Fixed Bottom-Centered Circular Back Button (identical position everywhere)
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .stormHorizontalSafePadding()
-                .padding(bottom = StormBackButtonBottomPadding),
-            contentAlignment = Alignment.Center,
-        ) {
-            UnifiedBackButton(onClick = onResume)
+        if (!isLandscape) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .stormHorizontalSafePadding()
+                    .padding(bottom = StormBackButtonBottomPadding),
+                contentAlignment = Alignment.Center,
+            ) {
+                UnifiedBackButton(onClick = onResume)
+            }
         }
     }
 
@@ -810,7 +816,8 @@ fun PauseMenuOverlay(
             title = stringResource(if (isReset) R.string.pause_reset else R.string.pause_exit),
             icon = if (isReset) Icons.Filled.RestartAlt else Icons.AutoMirrored.Filled.Logout,
             iconTint = colors.red,
-            maxWidth = 520.dp,
+            maxWidth = 760.dp,
+            maxHeightFraction = 0.85f,
         ) {
             Column(
                 modifier = Modifier.padding(18.dp),

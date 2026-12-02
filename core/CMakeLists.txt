@@ -185,6 +185,7 @@ endif()
 # ------------------------------------------------------------------------------
 set(STORM_CORE_SRC
     src/storm_gbca_core.cpp
+    src/storm_compiler.cpp
     src/storm_palettes.cpp
     src/storm_color_lut.cpp
     src/storm_audio_dsp.cpp
@@ -221,9 +222,15 @@ target_include_directories(storm_gbca_core
 )
 target_compile_definitions(storm_gbca_core PRIVATE STORM_GBCA_EXPORTS M_CORE_GB M_CORE_GBA ${MGBA_COMPILE_DEFS})
 if(MSVC)
-    target_compile_options(storm_gbca_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot>)
+    target_compile_options(storm_gbca_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:/O2;/Oi;/Ot;/Oy>)
 else()
-    target_compile_options(storm_gbca_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer>)
+    target_compile_options(storm_gbca_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer;-funroll-loops>)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+        target_compile_options(storm_gbca_core PRIVATE $<$<NOT:$<CONFIG:Debug>>:-fvectorize;-fslp-vectorize>)
+    endif()
+endif()
+if(TARGET mgba AND NOT MSVC)
+    target_compile_options(mgba PRIVATE $<$<NOT:$<CONFIG:Debug>>:-O3;-fno-math-errno;-fno-trapping-math;-fomit-frame-pointer>)
 endif()
 target_link_libraries(storm_gbca_core PRIVATE mgba sameboy_core pokemini_core rcheevos)
 

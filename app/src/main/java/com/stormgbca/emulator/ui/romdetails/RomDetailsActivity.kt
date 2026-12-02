@@ -208,7 +208,7 @@ class RomDetailsActivity : AppCompatActivity() {
                         title = stringResource(R.string.rom_save_file_import_title),
                         subtitle = title,
                         icon = Icons.Filled.Save,
-                        maxWidth = 520.dp,
+                        maxWidth = 760.dp,
                         maxHeightFraction = 0.85f,
                         showBottomBackButton = true,
                     ) {

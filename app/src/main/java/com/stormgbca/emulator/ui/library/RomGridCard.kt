@@ -112,8 +112,8 @@ private fun mapRegionToFlagAndCode(region: String): Pair<String, String> {
         "FR", "FRA", "FRANCE" -> "🇫🇷" to "FRA"
         "IT", "ITA", "ITALY" -> "🇮🇹" to "ITA"
         "ES", "SPA", "SPAIN" -> "🇪🇸" to "SPA"
-        "WORLD", "WLD" -> "🌐" to "WLD"
-        else -> "🌐" to "WLD"
+        "WORLD", "WLD", "WW" -> "🌐" to "WW"
+        else -> "🌐" to "WW"
     }
 }
 
@@ -121,7 +121,7 @@ fun fallbackGradient(title: String): Brush {
     val hash = title.hashCode()
     val h1 = (hash.absoluteValue % 360).toFloat()
     val h2 = ((hash / 360).absoluteValue % 360).toFloat()
-    return Brush.linearGradient(listOf(Color.hsl(h1, 0.65f, 0.44f), Color.hsl(h2, 0.58f, 0.24f)))
+    return Brush.linearGradient(listOf(Color.hsl(h1, 0.68f, 0.47f), Color.hsl(h2, 0.60f, 0.26f)))
 }
 
 fun formatPlayTime(
@@ -162,17 +162,17 @@ fun RegionBadge(
         modifier = modifier
             .clip(RoundedCornerShape(4.dp))
             .background(Color.Black.copy(alpha = 0.40f))
-            .padding(horizontal = 4.dp, vertical = 1.5.dp),
+            .padding(horizontal = 4.5.dp, vertical = 2.dp),
     ) {
         Text(
             text = flag,
             fontSize = 10.5.sp,
-            lineHeight = 11.5.sp,
+            lineHeight = 11.sp,
         )
-        Spacer(Modifier.width(2.dp))
+        Spacer(Modifier.width(3.dp))
         Text(
             text = code,
-            color = Color.White,
+            color = Color(0xFFE2E8F0),
             fontFamily = WatermelonMono,
             fontSize = 8.sp,
             lineHeight = 9.sp,
@@ -217,13 +217,13 @@ fun RaTrophyBadge(
         modifier = modifier
             .clip(RoundedCornerShape(4.dp))
             .background(Color(0xD90F172A))
-            .border(0.7.dp, WatermelonColors.gold.copy(alpha = 0.8f), RoundedCornerShape(4.dp))
+            .border(0.7.dp, WatermelonColors.gold.copy(alpha = 0.70f), RoundedCornerShape(4.dp))
             .padding(horizontal = 4.dp, vertical = 1.5.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 imageVector = Icons.Filled.EmojiEvents,
-                contentDescription = null,
+                contentDescription = "Achievements",
                 tint = WatermelonColors.gold,
                 modifier = Modifier.size(iconSize),
             )
@@ -231,7 +231,6 @@ fun RaTrophyBadge(
             Text(
                 text = "RA",
                 color = WatermelonColors.gold,
-                fontFamily = WatermelonMono,
                 fontSize = fontSize,
                 fontWeight = FontWeight.ExtraBold,
             )
@@ -326,7 +325,7 @@ fun RomGridCard(
     var artLoaded by remember(boxArtPath) { mutableStateOf(false) }
     val bgGradient = remember(title) { fallbackGradient(title) }
     val showUpdateBadge = gameUpdate != null && gameUpdate.updateReason != SgwUpdateReason.RUSSIAN_TRANSLATION_AVAILABLE
-    val topBadgeGap = if (showUpdateBadge) 21.dp else 6.dp
+    val topBadgeGap = if (showUpdateBadge) 21.dp else 7.dp
 
     Box(
         modifier = modifier
@@ -361,14 +360,14 @@ fun RomGridCard(
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
-            val initials = title.split(' ', '-', '_').filter { it.isNotBlank() }.take(2)
+            val initials = title.split(' ', '-', ':', '_').filter { it.isNotBlank() }.take(2)
                 .joinToString("") { it.take(1).uppercase() }.ifBlank { rom.platformLabel }
             Text(
                 text = initials,
-                color = Color.White.copy(alpha = 0.28f),
+                color = Color.White.copy(alpha = 0.18f),
                 fontFamily = SpaceGrotesk,
-                fontSize = 36.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontSize = 44.sp,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier.align(Alignment.Center),
             )
         }
@@ -472,7 +471,7 @@ fun RomGridCard(
             }
         }
 
-        // Top badges row: Left (Platform + Region, then MOD underneath); Right (Star, Version, RA) (1:1 STORM DS)
+        // Top badges row: Left (Platform + Region, then MOD/RUS & HW underneath); Right (Star, Version, RA) (1:1 STORM DS)
         Row(
             modifier = Modifier
                 .align(Alignment.TopStart)
@@ -508,6 +507,30 @@ fun RomGridCard(
                         text = modLabel,
                         compact = false,
                     )
+                } else if (showLegacyRus) {
+                    val rusShape = RoundedCornerShape(5.dp)
+                    Box(
+                        modifier = Modifier
+                            .clip(rusShape)
+                            .background(Color(0xE6047857))
+                            .border(0.7.dp, Color(0xB334D399), rusShape)
+                            .padding(horizontal = 4.5.dp, vertical = 1.5.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.sgw_badge_rus),
+                            color = Color.White,
+                            fontFamily = Manrope,
+                            fontSize = 7.5.sp,
+                            lineHeight = 9.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                        )
+                    }
+                }
+                if (cfg.showHardwareBadges && hwTags.isNotEmpty()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        hwTags.forEach { tag -> CoverHardwareChip(tag) }
+                    }
                 }
             }
 
@@ -549,69 +572,37 @@ fun RomGridCard(
         val hoursUnit = stringResource(R.string.unit_hours_short)
         val minutesUnit = stringResource(R.string.unit_minutes_short)
 
-        // When art is loaded: keep cover unobstructed like STORM DS, showing only subtle RUS / HW pills at BottomStart if applicable.
-        // When art is missing: show STORM DS gradient footer with title + playtime.
+        // When art is loaded: keep cover unobstructed 1:1 with STORM DS.
+        // When art is missing: show STORM DS gradient footer with title (3 lines max) + playtime.
         if (!artLoaded) {
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.88f))))
-                    .padding(start = 8.dp, end = 8.dp, top = 22.dp, bottom = 7.dp),
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f))))
+                    .padding(start = 8.dp, end = 8.dp, top = 20.dp, bottom = 8.dp),
             ) {
-                if (showLegacyRus || (cfg.showHardwareBadges && hwTags.isNotEmpty())) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                        modifier = Modifier.padding(bottom = 3.dp),
-                    ) {
-                        if (showLegacyRus) {
-                            StormCoverPlatformPill(
-                                text = stringResource(R.string.sgw_badge_rus),
-                                accent = Color(0xD9059669),
-                            )
-                        }
-                        if (cfg.showHardwareBadges) {
-                            hwTags.forEach { tag -> CoverHardwareChip(tag) }
-                        }
-                    }
-                }
                 Text(
                     text = title,
                     color = Color.White,
-                    fontFamily = SpaceGrotesk,
-                    fontSize = 11.5.sp,
+                    fontSize = 11.sp,
                     lineHeight = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    maxLines = 2,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
                 val pt = formatPlayTime(rom.totalPlaySeconds, hoursUnit, minutesUnit)
                 if (pt.isNotEmpty()) {
                     Text(
                         text = pt,
-                        color = Color.White.copy(alpha = 0.80f),
+                        color = Color.White.copy(alpha = 0.65f),
                         fontFamily = WatermelonMono,
                         fontSize = 8.5.sp,
+                        lineHeight = 10.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp),
                     )
-                }
-            }
-        } else if (showLegacyRus || (cfg.showHardwareBadges && hwTags.isNotEmpty())) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 6.dp, bottom = 6.dp),
-            ) {
-                if (showLegacyRus) {
-                    StormCoverPlatformPill(
-                        text = stringResource(R.string.sgw_badge_rus),
-                        accent = Color(0xD9059669),
-                    )
-                }
-                if (cfg.showHardwareBadges) {
-                    hwTags.forEach { tag -> CoverHardwareChip(tag) }
                 }
             }
         }
@@ -784,14 +775,21 @@ fun RomListRow(
 
                 ScanlinesOverlay()
 
-                if (cfg.showPlatformBadge) {
-                    StormCoverPlatformPill(
-                        text = rom.platformLabel,
-                        accent = platformCoverPillColor(rom.platform),
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(2.dp),
-                    )
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(3.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    if (cfg.showPlatformBadge) {
+                        StormCoverPlatformPill(
+                            text = rom.platformLabel,
+                            accent = platformCoverPillColor(rom.platform),
+                        )
+                    }
+                    if (cfg.showHardwareBadges && hwTags.isNotEmpty()) {
+                        CoverHardwareChip(hwTags.first())
+                    }
                 }
 
                 if (rom.isFavorite) {
@@ -820,6 +818,27 @@ fun RomListRow(
                             .align(Alignment.BottomStart)
                             .padding(start = 2.dp, end = 2.dp, bottom = 2.dp),
                     )
+                } else if (isTranslated) {
+                    val rusShape = RoundedCornerShape(4.dp)
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(start = 2.dp, end = 2.dp, bottom = 2.dp)
+                            .clip(rusShape)
+                            .background(Color(0xE6047857))
+                            .border(0.6.dp, Color(0xB334D399), rusShape)
+                            .padding(horizontal = 3.dp, vertical = 1.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.sgw_badge_rus),
+                            color = Color.White,
+                            fontFamily = Manrope,
+                            fontSize = 6.5.sp,
+                            lineHeight = 8.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
 
@@ -846,14 +865,14 @@ fun RomListRow(
                         lineHeight = 14.5.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 2.dp),
+                        modifier = Modifier.padding(top = 2.5.dp),
                     )
                 }
             }
 
             Spacer(Modifier.width(8.dp))
 
-            // 3. Right Badges stacked: RA + Cyan Version -> Blue Region + RUS -> Mono Playtime (1:1 STORM DS)
+            // 3. Right Badges stacked: RA + Cyan Version -> Blue Region -> Mono Playtime (1:1 STORM DS)
             Column(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -879,32 +898,15 @@ fun RomListRow(
                         }
                     }
                 }
-                if (cfg.showRegionBadge || (isTranslated && modLabel == null)) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (cfg.showRegionBadge) {
-                            StormColorPill(
-                                text = "$regFlag $regCode",
-                                bg = pills.blueBg,
-                                textColor = pills.blueText,
-                                fontSize = 8.5.sp,
-                                horizontalPadding = 5.dp,
-                                verticalPadding = 1.5.dp,
-                            )
-                        }
-                        if (isTranslated && modLabel == null) {
-                            StormColorPill(
-                                text = stringResource(R.string.sgw_badge_rus),
-                                bg = pills.emeraldBg,
-                                textColor = pills.emeraldText,
-                                fontSize = 8.5.sp,
-                                horizontalPadding = 5.dp,
-                                verticalPadding = 1.5.dp,
-                            )
-                        }
-                    }
+                if (cfg.showRegionBadge) {
+                    StormColorPill(
+                        text = "$regFlag $regCode",
+                        bg = pills.blueBg,
+                        textColor = pills.blueText,
+                        fontSize = 8.5.sp,
+                        horizontalPadding = 5.dp,
+                        verticalPadding = 1.5.dp,
+                    )
                 }
                 if (playTime.isNotBlank()) {
                     Text(
@@ -960,7 +962,7 @@ fun RomListRow(
                     Text(
                         text = stringResource(R.string.sgw_badge_update),
                         color = colors.green,
-                        fontFamily = SpaceGrotesk,
+                        fontFamily = Manrope,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 8.5.sp,
                         lineHeight = 10.sp,

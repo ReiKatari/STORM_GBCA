@@ -236,7 +236,7 @@ fun RomDetailsScreen(
                 }
             }
 
-            StormBottomBackBar(onBack = onNavigateBack, showDivider = false)
+            StormBottomBackBar(onBack = onNavigateBack, showDivider = true)
         }
 
         LaunchedEffect(focusRequester) {

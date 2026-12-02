@@ -11,7 +11,7 @@ public static partial class RomModTagExtractor
 {
     public const string AnyModSentinel = "__ANY_MOD__";
 
-    [GeneratedRegex(@"\.(?:gb|gbc|gba|sgb|zip|7z|rar)$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\.(?:gb|gbc|gba|sgb|min|pocket|zip|7z|rar)$", RegexOptions.IgnoreCase)]
     private static partial Regex ExtensionRegex();
 
     [GeneratedRegex(@"\[([^\]]+)\]|\(([^)]+)\)")]

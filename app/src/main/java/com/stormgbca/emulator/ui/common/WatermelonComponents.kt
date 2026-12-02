@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -967,8 +968,8 @@ fun StormDsSeekBarPreferenceCard(
                     Text(
                         text = title,
                         color = colors.text,
-                        fontFamily = SpaceGrotesk,
-                        fontSize = 14.5.sp,
+                        fontFamily = Manrope,
+                        fontSize = 13.5.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
                     if (!summary.isNullOrBlank()) {
@@ -977,7 +978,7 @@ fun StormDsSeekBarPreferenceCard(
                             text = summary,
                             color = colors.text2,
                             fontFamily = Manrope,
-                            fontSize = 12.sp,
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.Medium,
                         )
                     }
@@ -1011,7 +1012,7 @@ fun StormDsSeekBarPreferenceCard(
                     text = formatValue(inlineSliderValue),
                     color = colors.text2,
                     fontFamily = WatermelonMono,
-                    fontSize = 11.5.sp,
+                    fontSize = 11.sp,
                     maxLines = 1,
                 )
             }
@@ -1121,6 +1122,7 @@ fun StormDsDialogScaffold(
                 modifier = Modifier
                     .widthIn(max = maxWidth)
                     .fillMaxWidth()
+                    .navigationBarsPadding()
                     .stormTopSystemBarPadding()
                     .stormHorizontalSafePadding()
                     .padding(bottom = 16.dp)

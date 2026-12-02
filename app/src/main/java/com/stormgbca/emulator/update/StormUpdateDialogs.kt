@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -58,9 +59,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.stormgbca.emulator.BuildConfig
 import com.stormgbca.emulator.R
-import com.stormgbca.emulator.ui.common.StormModalDialog
+import com.stormgbca.emulator.ui.common.StormDialogImmersiveEffect
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.WatermelonColors
 import com.stormgbca.emulator.ui.theme.WatermelonMono
@@ -334,7 +337,7 @@ fun StormUpdateDialog(
     release: UpdateReleaseInfo,
     stormRelease: UpdateReleaseInfo? = null,
     githubRelease: UpdateReleaseInfo? = null,
-    preferredSource: String = "storm",
+    preferredSource: String = "auto",
     downloadState: UpdateDownloadState,
     onStartDownload: (UpdateReleaseInfo) -> Unit,
     onInstallApk: (File) -> Unit,
@@ -346,13 +349,19 @@ fun StormUpdateDialog(
     val stormAvailable = stormRelease != null || (githubRelease == null && release.sourceLabel != "GitHub")
     val githubAvailable = githubRelease != null || (stormRelease == null && release.sourceLabel == "GitHub")
 
+    val detectedDefault = when {
+        release.sourceLabel.equals("GitHub", ignoreCase = true) && githubAvailable -> "github"
+        stormAvailable -> "storm"
+        githubAvailable -> "github"
+        else -> "storm"
+    }
     var selectedSource by remember(release.version, preferredSource, stormRelease, githubRelease) {
         mutableStateOf(
             when {
                 preferredSource.equals("github", ignoreCase = true) && githubAvailable -> "github"
-                stormAvailable -> "storm"
-                githubAvailable -> "github"
-                else -> "storm"
+                (preferredSource.equals("storm", ignoreCase = true) ||
+                    preferredSource.equals("storm_games_world", ignoreCase = true)) && stormAvailable -> "storm"
+                else -> detectedDefault
             }
         )
     }
@@ -993,20 +1002,28 @@ private fun StormUpdateDialogCardShell(
     iconTint: Color,
     maxWidth: Dp,
     colors: WatermelonColors,
+    showHeaderClose: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    StormModalDialog(
+    Dialog(
         onDismissRequest = onDismiss,
-        showBottomBackButton = true,
-        maxWidth = maxWidth,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Column(
+        StormDialogImmersiveEffect()
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(colors.surface)
-                .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
+                .padding(horizontal = 20.dp, vertical = 20.dp),
+            contentAlignment = Alignment.Center,
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 560.dp.coerceAtLeast(maxWidth))
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(colors.surface)
+                    .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
+            ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -1046,30 +1063,27 @@ private fun StormUpdateDialogCardShell(
                         )
                     }
                 }
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(colors.surface2)
-                        .border(1.dp, colors.line, RoundedCornerShape(9.dp))
-                        .clickable(onClick = onDismiss),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = null,
-                        tint = colors.text2,
-                        modifier = Modifier.size(16.dp),
-                    )
+                if (showHeaderClose) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(colors.surface2)
+                            .border(1.dp, colors.line, RoundedCornerShape(9.dp))
+                            .clickable(onClick = onDismiss),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = null,
+                            tint = colors.text2,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                 }
             }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(colors.line),
-            )
             content()
+            }
         }
     }
 }

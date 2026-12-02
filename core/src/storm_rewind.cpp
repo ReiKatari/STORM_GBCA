@@ -49,7 +49,7 @@ void RewindRingBuffer::evict_oldest_transaction() {
     }
 }
 
-void RewindRingBuffer::push_state(const uint8_t* state, size_t size) {
+void RewindRingBuffer::push_state(const uint8_t* state, size_t size, bool use_simd, uint64_t* out_blocks_scanned) {
     if (!enabled_ || !state || size == 0) return;
     if (capacity_deltas_ == 0) configure(true, 16, interval_);
 
@@ -72,41 +72,50 @@ void RewindRingBuffer::push_state(const uint8_t* state, size_t size) {
         return;
     }
 
-    uint64_t* old_data = reinterpret_cast<uint64_t*>(last_state_.data());
+    uint8_t* old_bytes = last_state_.data();
     size_t total_deltas = 0;
 
-    for (size_t s = 0; s < total_segments; ++s) {
-        uint64_t blk[kSegmentSize / 8] = {};
-        if (s < full_segments) {
-            std::memcpy(blk, state + s * kSegmentSize, kSegmentSize);
-        } else {
-            std::memcpy(blk, state + s * kSegmentSize, tail_bytes);
-        }
-
-        const size_t base_off = s * (kSegmentSize / 8);
-        const uint64_t* old_blk = old_data + base_off;
-        const uint64_t diff_mask =
-            (blk[0] ^ old_blk[0]) | (blk[1] ^ old_blk[1]) |
-            (blk[2] ^ old_blk[2]) | (blk[3] ^ old_blk[3]) |
-            (blk[4] ^ old_blk[4]) | (blk[5] ^ old_blk[5]) |
-            (blk[6] ^ old_blk[6]) | (blk[7] ^ old_blk[7]);
-
-        if (diff_mask != 0) {
+    // Zero-copy 64-byte SIMD diff over full segments without stack copying unchanged blocks
+    for (size_t s = 0; s < full_segments; ++s) {
+        const size_t byte_off = s * kSegmentSize;
+        const uint8_t* cur_blk = state + byte_off;
+        uint8_t* old_blk = old_bytes + byte_off;
+        if (StormCompiler::diff_segment_64(cur_blk, old_blk, use_simd)) {
             if (delta_count_ >= capacity_deltas_ - 1) {
                 evict_oldest_transaction();
             }
             DeltaSegment& seg = deltas_[write_idx_];
             uint32_t off = static_cast<uint32_t>(s);
             if (total_deltas == 0) off |= kLastDeltaFlag;
-            for (size_t k = 0; k < kSegmentSize / 8; ++k) {
-                seg.data[k] = old_blk[k] ^ blk[k];
-                old_data[base_off + k] = blk[k];
-            }
+            StormCompiler::xor_update_segment_64(seg.data, old_blk, cur_blk, use_simd);
             seg.offset_and_flag = off;
             write_idx_ = (write_idx_ + 1) % capacity_deltas_;
             ++delta_count_;
             ++total_deltas;
         }
+    }
+
+    if (tail_bytes > 0) {
+        uint8_t tail_blk[kSegmentSize] = {};
+        std::memcpy(tail_blk, state + full_segments * kSegmentSize, tail_bytes);
+        uint8_t* old_blk = old_bytes + full_segments * kSegmentSize;
+        if (StormCompiler::diff_segment_64(tail_blk, old_blk, use_simd)) {
+            if (delta_count_ >= capacity_deltas_ - 1) {
+                evict_oldest_transaction();
+            }
+            DeltaSegment& seg = deltas_[write_idx_];
+            uint32_t off = static_cast<uint32_t>(full_segments);
+            if (total_deltas == 0) off |= kLastDeltaFlag;
+            StormCompiler::xor_update_segment_64(seg.data, old_blk, tail_blk, use_simd);
+            seg.offset_and_flag = off;
+            write_idx_ = (write_idx_ + 1) % capacity_deltas_;
+            ++delta_count_;
+            ++total_deltas;
+        }
+    }
+
+    if (out_blocks_scanned) {
+        *out_blocks_scanned += static_cast<uint64_t>(total_segments);
     }
 
     // Push one zeroed marker when identical so frame_count stays aligned
@@ -124,10 +133,10 @@ void RewindRingBuffer::push_state(const uint8_t* state, size_t size) {
     ++frame_count_;
 }
 
-bool RewindRingBuffer::pop_state(std::vector<uint8_t>& out_state) {
+bool RewindRingBuffer::pop_state(std::vector<uint8_t>& out_state, bool use_simd) {
     if (!enabled_ || !has_first_ || delta_count_ == 0 || frame_count_ <= 0) return false;
 
-    uint64_t* cur_data = reinterpret_cast<uint64_t*>(last_state_.data());
+    uint8_t* cur_bytes = last_state_.data();
     bool more = true;
     while (delta_count_ > 0 && more) {
         --delta_count_;
@@ -137,11 +146,9 @@ bool RewindRingBuffer::pop_state(std::vector<uint8_t>& out_state) {
             more = false;
             off &= ~kLastDeltaFlag;
         }
-        const size_t base_off = static_cast<size_t>(off) * (kSegmentSize / 8);
-        if (base_off + (kSegmentSize / 8) <= last_state_.size() / 8) {
-            for (size_t k = 0; k < kSegmentSize / 8; ++k) {
-                cur_data[base_off + k] ^= deltas_[write_idx_].data[k];
-            }
+        const size_t byte_off = static_cast<size_t>(off) * kSegmentSize;
+        if (byte_off + kSegmentSize <= last_state_.size()) {
+            StormCompiler::xor_restore_segment_64(cur_bytes + byte_off, deltas_[write_idx_].data, use_simd);
         }
     }
     --frame_count_;

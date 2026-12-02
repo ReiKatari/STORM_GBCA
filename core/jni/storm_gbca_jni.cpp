@@ -801,6 +801,31 @@ Java_ru_stormgames_gbca_NativeCore_nativeSetOptimizationProfile(JNIEnv*, jclass,
     if (ctx) storm_gbca_set_optimization_profile(ctx, profile);
 }
 
+JNIEXPORT void JNICALL
+Java_ru_stormgames_gbca_NativeCore_nativeSetCompilerConfig(JNIEnv*, jclass, jlong handle, jboolean enabled, jint mode) {
+    auto* ctx = reinterpret_cast<StormGbcaContext*>(handle);
+    if (ctx) storm_gbca_set_compiler_config(ctx, enabled == JNI_TRUE ? 1 : 0, mode);
+}
+
+JNIEXPORT jstring JNICALL
+Java_ru_stormgames_gbca_NativeCore_nativeGetCompilerStats(JNIEnv* env, jclass, jlong handle) {
+    auto* ctx = reinterpret_cast<StormGbcaContext*>(handle);
+    StormGbcaCompilerStats st{};
+    storm_gbca_get_compiler_stats(ctx, &st);
+    char buf[512];
+    std::snprintf(buf, sizeof(buf), "%d|%d|%d|%d|%llu|%llu|%llu|%llu|%.2f|%s|%s|%s",
+                  st.enabled, st.mode, st.idle_opt_active, st.simd_enabled,
+                  static_cast<unsigned long long>(st.fastmem_hits),
+                  static_cast<unsigned long long>(st.fastmem_misses),
+                  static_cast<unsigned long long>(st.simd_frames_processed),
+                  static_cast<unsigned long long>(st.zero_copy_frames),
+                  st.avg_frame_time_us,
+                  sanitize_field(st.simd_backend).c_str(),
+                  sanitize_field(st.core_name).c_str(),
+                  sanitize_field(st.compiler_name).c_str());
+    return safe_new_string_utf(env, buf);
+}
+
 JNIEXPORT jint JNICALL
 Java_ru_stormgames_gbca_NativeCore_nativeLinkStart(
     JNIEnv* env, jclass, jlong handle, jint mode, jstring hostIp, jint port, jint clockPort, jstring roomName

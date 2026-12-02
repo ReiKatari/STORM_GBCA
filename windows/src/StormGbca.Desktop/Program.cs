@@ -55,17 +55,26 @@ internal static class Program
 
     public static AppBuilder BuildAvaloniaApp()
     {
+        int backendPref = 1;
+        try { backendPref = GbcaSettingsStore.Load().GraphicsBackend; } catch { }
+        Win32RenderingMode[] modes = backendPref == 0
+            ? [
+                Win32RenderingMode.AngleEgl,
+                Win32RenderingMode.Wgl,
+                Win32RenderingMode.Software
+            ]
+            : [
+                Win32RenderingMode.Vulkan,
+                Win32RenderingMode.AngleEgl,
+                Win32RenderingMode.Wgl,
+                Win32RenderingMode.Software
+            ];
+
         var builder = AppBuilder.Configure<StormGbcaApp>()
             .UsePlatformDetect()
             .With(new Win32PlatformOptions
             {
-                RenderingMode =
-                [
-                    Win32RenderingMode.Vulkan,
-                    Win32RenderingMode.AngleEgl,
-                    Win32RenderingMode.Wgl,
-                    Win32RenderingMode.Software
-                ],
+                RenderingMode = modes,
                 CompositionMode =
                 [
                     Win32CompositionMode.WinUIComposition,

@@ -94,13 +94,42 @@ public sealed class SkiaLcdViewportControl : Control
         string name = backend.Value switch
         {
             GRBackend.Vulkan => "Vulkan",
-            GRBackend.OpenGL => "OpenGL / ANGLE",
+            GRBackend.OpenGL => "OpenGL",
             GRBackend.Direct3D => "Direct3D",
             GRBackend.Dawn => "Dawn WebGPU",
             GRBackend.Metal => "Metal",
             _ => backend.Value.ToString(),
         };
         return GbcaLoc.Format("GpuBackendFmt", name);
+    }
+
+    public static (string VulkanVersion, string OpenGlVersion) ProbeGraphicsApiVersions()
+    {
+        string vkVer = "1.1";
+        string glVer = "3.0+";
+        try
+        {
+            if (OperatingSystem.IsWindows() &&
+                System.Runtime.InteropServices.NativeLibrary.TryLoad("vulkan-1.dll", out var lib))
+            {
+                if (System.Runtime.InteropServices.NativeLibrary.TryGetExport(lib, "vkEnumerateInstanceVersion", out var fnPtr))
+                {
+                    unsafe
+                    {
+                        uint ver = 0;
+                        var fn = (delegate* unmanaged[Stdcall]<uint*, int>)fnPtr;
+                        if (fn(&ver) == 0 && ver > 0)
+                        {
+                            uint maj = (ver >> 22) & 0x3FF;
+                            uint min = (ver >> 12) & 0x3FF;
+                            vkVer = $"{maj}.{min}";
+                        }
+                    }
+                }
+            }
+        }
+        catch { }
+        return (vkVer, glVer);
     }
 
     public static void UpdateRendererInfo(GRContext? grContext)

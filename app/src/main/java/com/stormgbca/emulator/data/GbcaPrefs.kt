@@ -240,6 +240,11 @@ object GbcaPrefs {
             fsrQualityMode = cfg.fsrQualityMode.coerceIn(0, 3),
             depth3dMode = cfg.depth3dMode.coerceIn(0, 3),
             depth3dStrength = allowedStrength,
+            stormCompilerMode = if (cfg.enableStormCompiler) {
+                cfg.stormCompilerMode.coerceIn(NativeCore.COMPILER_BALANCED, NativeCore.COMPILER_MAXIMUM)
+            } else {
+                NativeCore.COMPILER_OFF
+            },
         )
     }
 

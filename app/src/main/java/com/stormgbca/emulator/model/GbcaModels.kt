@@ -313,7 +313,7 @@ data class GbcaCoreConfig(
     val romDisplayNameMode: Int = 0, // 0=File name, 1=Internal ROM header
 
     // Graphics, Vulkan, Upscaling, AMD FSR & Device Optimization (Old + New devices)
-    val graphicsBackend: Int = 0, // 0=OpenGL ES, 1=Vulkan
+    val graphicsBackend: Int = 1, // 0=OpenGL, 1=Vulkan (default with safe OpenGL fallback)
     val customVulkanDriverPath: String = "",
     val resolutionScale: Int = 1, // 1..4x internal upscaling
     val upscaleMode: Int = NativeCore.UPSCALE_NONE,
@@ -325,6 +325,8 @@ data class GbcaCoreConfig(
     val cpuOverclockPct: Int = 100, // 50..400%
     val frameSkip: Int = 0, // 0..4
     val optimizationProfile: Int = -1, // -1=Auto-detect hardware, 0=Lite, 1=Balanced, 2=Performance, 3=High Accuracy
+    val enableStormCompiler: Boolean = true,
+    val stormCompilerMode: Int = NativeCore.COMPILER_MAXIMUM,
 
     // App language, Orientation, Pause Menu, Auto-Update
     val appLanguage: String = "system",
@@ -353,7 +355,6 @@ data class GbcaCoreConfig(
     val autoSaveOnExit: Boolean = true,
     val autoLoadOnStart: Boolean = false,
     val periodicAutoSaveMin: Int = 0,
-    val showMultiplayerInTopBar: Boolean = false,
 )
 
 enum class PhysicalAction(val defaultKeyCode: Int, val coreKeyMask: Int = 0) {

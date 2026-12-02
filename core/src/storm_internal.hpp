@@ -2,6 +2,7 @@
 #define STORM_INTERNAL_HPP
 
 #include "storm_gbca_core.h"
+#include "storm_compiler.hpp"
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -47,7 +48,8 @@ struct VideoPostProcessor {
                        int ghosting_pct,
                        int video_filter,
                        bool is_gba,
-                       uint32_t* dst, int dst_stride_px, int pixel_format);
+                       uint32_t* dst, int dst_stride_px, int pixel_format,
+                       bool use_simd = true);
 };
 
 // Wait-free lock-free SPSC Audio DSP ring buffer (3-mode high-pass + Hermite interp + auto-DRC)
@@ -100,8 +102,8 @@ public:
     void reset();
     bool should_capture_frame();
     bool will_capture_next() const { return enabled_ && (frame_divider_ + 1 >= interval_); }
-    void push_state(const uint8_t* state, size_t size);
-    bool pop_state(std::vector<uint8_t>& out_state);
+    void push_state(const uint8_t* state, size_t size, bool use_simd = true, uint64_t* out_blocks_scanned = nullptr);
+    bool pop_state(std::vector<uint8_t>& out_state, bool use_simd = true);
     int available_frames() const { return frame_count_; }
     bool enabled() const { return enabled_; }
     int interval() const { return interval_; }
@@ -132,6 +134,10 @@ bool apply_soft_patch(const uint8_t* rom, size_t rom_size,
 void upscale_rgba_frame(const uint32_t* src, int sw, int sh,
                         int scale, int mode,
                         std::vector<uint32_t>& out, int& out_w, int& out_h);
+void upscale_rgba_frame_to(const uint32_t* src, int sw, int sh,
+                           int scale, int mode,
+                           uint32_t* dst, int dst_stride_px, int pixel_format,
+                           bool use_simd, std::vector<uint32_t>& scratch);
 
 // Live RAM Cheat Finder session
 class MemSearchSession {

@@ -50,7 +50,7 @@ public class BentoHardwareCard : AuroraGlassCard
         _verLine = new TextBlock
         {
             Text = NativeCoreBindings.IsAvailable
-                ? $"storm_gbca_core {NativeCoreBindings.GetVersionString()}"
+                ? $"STORM CORE {NativeCoreBindings.GetVersionString()}"
                 : GbcaLoc.T("BentoCoreNotLoaded"),
             FontSize = 12.5,
             FontWeight = FontWeight.SemiBold,
@@ -60,7 +60,7 @@ public class BentoHardwareCard : AuroraGlassCard
         stack.Children.Add(_verLine);
 
         var grid = new UniformGrid { Columns = 2, Rows = 2 };
-        grid.Children.Add(CreateStat(GbcaLoc.T("BentoCoresPrefix"), out _coreVal, "#10B981"));
+        grid.Children.Add(CreateStat(GbcaLoc.T("BentoCompilerPrefix"), out _coreVal, "#10B981"));
         grid.Children.Add(CreateStat("GB:", out _gbSkinVal, "#65A30D"));
         grid.Children.Add(CreateStat("GBC:", out _gbcSkinVal, "#7C3AED"));
         grid.Children.Add(CreateStat("GBA:", out _gbaSkinVal, "#4F46E5"));
@@ -108,11 +108,11 @@ public class BentoHardwareCard : AuroraGlassCard
         }
         _headerTitle.Text = GbcaLoc.T("BentoHardwareHeader");
         _verLine.Text = NativeCoreBindings.IsAvailable
-            ? $"storm_gbca_core {NativeCoreBindings.GetVersionString()}"
+            ? $"STORM CORE {NativeCoreBindings.GetVersionString()}"
             : GbcaLoc.T("BentoCoreNotLoaded");
         if (_statLabels.Count > 0)
         {
-            _statLabels[0].Text = GbcaLoc.T("BentoCoresPrefix");
+            _statLabels[0].Text = GbcaLoc.T("BentoCompilerPrefix");
         }
         _skinsBtnText.Text = GbcaLoc.T("BentoConfigureSkinsBtn");
         RefreshStats();
@@ -121,7 +121,14 @@ public class BentoHardwareCard : AuroraGlassCard
     private void RefreshStats()
     {
         var s = StormGbcaUiState.Instance.Settings;
-        _coreVal.Text = $"{s.PreferredCoreGb}/{s.PreferredCoreGbc}";
+        _coreVal.Text = !s.EnableStormCompiler
+            ? GbcaLoc.T("StormCompilerOffLabel")
+            : Math.Clamp(s.StormCompilerMode, 1, 3) switch
+            {
+                1 => GbcaLoc.T("StormCompilerModeBalanced"),
+                2 => GbcaLoc.T("StormCompilerModePerformance"),
+                _ => GbcaLoc.T("StormCompilerModeMaximum"),
+            };
         _gbSkinVal.Text = FormatSkinShortName(s.GbConsoleSkin.ToString());
         _gbcSkinVal.Text = FormatSkinShortName(s.GbcConsoleSkin.ToString());
         _gbaSkinVal.Text = FormatSkinShortName(s.GbaConsoleSkin.ToString());

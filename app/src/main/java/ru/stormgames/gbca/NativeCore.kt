@@ -276,10 +276,18 @@ object NativeCore {
     @JvmStatic external fun nativeVkDestroy()
 
     // 1.2.0 Device Optimization & Full Multiplayer / Link Cable / Wireless / JoyBus / GB Printer
+    const val CORE_BRAND_NAME = "STORM CORE"
+    const val COMPILER_BRAND_NAME = "STORM COMPILER"
+
     const val OPT_LITE = 0
     const val OPT_BALANCED = 1
     const val OPT_PERFORMANCE = 2
     const val OPT_HIGH_ACCURACY = 3
+
+    const val COMPILER_OFF = 0
+    const val COMPILER_BALANCED = 1
+    const val COMPILER_PERFORMANCE = 2
+    const val COMPILER_MAXIMUM = 3
 
     const val LINK_NONE = 0
     const val LINK_LAN_HOST = 1
@@ -293,6 +301,8 @@ object NativeCore {
     const val LINK_LOCAL_LOOPBACK = 9
 
     @JvmStatic external fun nativeSetOptimizationProfile(handle: Long, profile: Int)
+    @JvmStatic external fun nativeSetCompilerConfig(handle: Long, enabled: Boolean, mode: Int)
+    @JvmStatic external fun nativeGetCompilerStats(handle: Long): String
     @JvmStatic external fun nativeLinkStart(handle: Long, mode: Int, hostIp: String, port: Int, clockPort: Int, roomName: String): Int
     @JvmStatic external fun nativeLinkStop(handle: Long)
     @JvmStatic external fun nativeLinkGetStatus(handle: Long): String

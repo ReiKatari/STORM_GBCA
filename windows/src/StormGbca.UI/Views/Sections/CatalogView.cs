@@ -179,12 +179,12 @@ public sealed class CatalogView : Grid
 
         Children.Add(topBar);
 
-        // 2. Platform & Section Tabs Row (Game Boy, Game Boy Color, Game Boy Advance, Translations, Updates (N))
+        // 2. Platform & Section Tabs Row (Nintendo Game Boy, Nintendo Game Boy Color, Nintendo Game Boy Advance, Translations, Updates (N))
         _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
-        AddFilterChip(CatalogFilterKind.Gb, AuroraIconKind.RomCartridge, "Game Boy", Color.Parse("#8BAC0F"));
-        AddFilterChip(CatalogFilterKind.Gbc, AuroraIconKind.ThemePalette, "Game Boy Color", Color.Parse("#7B42F6"));
-        AddFilterChip(CatalogFilterKind.Gba, AuroraIconKind.GamepadController, "Game Boy Advance", Color.Parse("#4F46E5"));
-        AddFilterChip(CatalogFilterKind.PokemonMini, AuroraIconKind.BatteryPower, "Pokemon Mini", Color.Parse("#0EA5E9"));
+        AddFilterChip(CatalogFilterKind.Gb, AuroraIconKind.RomCartridge, "Nintendo Game Boy", Color.Parse("#8BAC0F"));
+        AddFilterChip(CatalogFilterKind.Gbc, AuroraIconKind.ThemePalette, "Nintendo Game Boy Color", Color.Parse("#7B42F6"));
+        AddFilterChip(CatalogFilterKind.Gba, AuroraIconKind.GamepadController, "Nintendo Game Boy Advance", Color.Parse("#4F46E5"));
+        AddFilterChip(CatalogFilterKind.PokemonMini, AuroraIconKind.BatteryPower, "Nintendo Pokemon Mini", Color.Parse("#0EA5E9"));
         AddFilterChip(CatalogFilterKind.Pocket, AuroraIconKind.DsiWareBadge, "Analogue Pocket", Color.Parse("#64748B"));
         AddFilterChip(CatalogFilterKind.GbStudio, AuroraIconKind.AiTranslatorSpark, "GB Studio", Color.Parse("#EC4899"));
         AddFilterChip(CatalogFilterKind.Translations, AuroraIconKind.AiTranslatorSpark, GbcaLoc.T("CatalogFilterTranslations"), Color.Parse("#EC4899"));
@@ -694,13 +694,12 @@ public sealed class CatalogView : Grid
             string translatorDisplay = translatorBase;
             if (game.IsStormTeam || game.HasTranslation)
             {
-                var extras = new List<string>();
                 string transType = game.DisplayTranslationType;
-                if (!string.IsNullOrWhiteSpace(transType)) extras.Add(transType);
-                if (game.TranslationProgress.HasValue) extras.Add($"{game.TranslationProgress.Value}%");
-                if (extras.Count > 0)
+                string? pctPart = game.TranslationProgress.HasValue ? $"{game.TranslationProgress.Value}%" : null;
+                string coverage = string.Join(" ", new[] { transType, pctPart }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                if (!string.IsNullOrWhiteSpace(coverage))
                 {
-                    translatorDisplay = $"{translatorBase} ({string.Join(", ", extras)})";
+                    translatorDisplay = $"{translatorBase} ({coverage})";
                 }
             }
             AddMetaRow(

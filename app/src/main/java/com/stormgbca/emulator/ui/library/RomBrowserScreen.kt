@@ -77,6 +77,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.ButtonDefaults
+import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.ExperimentalMaterialApi
@@ -86,16 +87,25 @@ import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.material.OutlinedButton
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
+import androidx.compose.material.TextButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.ViewList
+import androidx.core.content.FileProvider
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.stormgbca.emulator.ui.common.StormDialogImmersiveEffect
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Image
@@ -111,7 +121,6 @@ import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SystemUpdateAlt
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.pullrefresh.PullRefreshIndicator
 import androidx.compose.material.pullrefresh.pullRefresh
@@ -179,6 +188,7 @@ import com.stormgbca.emulator.model.RomViewMode
 import com.stormgbca.emulator.sgw.SgwInstalledMeta
 import com.stormgbca.emulator.sgw.SgwUpdateCandidate
 import com.stormgbca.emulator.ui.common.StormBoxArtAspectRatio
+import com.stormgbca.emulator.ui.common.StormCoverModPill
 import com.stormgbca.emulator.ui.common.StormCoverPlatformPill
 import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
 import com.stormgbca.emulator.ui.common.StormModalDialog
@@ -248,6 +258,9 @@ fun RomBrowserScreen(
     onOpenMultiplayer: (() -> Unit)? = null,
     hasNearbyRooms: Boolean = false,
     onReportProblem: (() -> Unit)? = null,
+    inFolder: Boolean = false,
+    folderTitle: String? = null,
+    onNavigateUp: () -> Unit = {},
 ) {
     val colors = watermelon
     val context = LocalContext.current
@@ -295,7 +308,6 @@ fun RomBrowserScreen(
             WatermelonLibraryHeader(
                 searchOpen = searchOpen,
                 searchQuery = searchQuery,
-                viewMode = viewMode,
                 sgwUpdateCount = gameUpdatesMap.size,
                 hasAppUpdate = hasUpdateAvailable,
                 hasNearbyRooms = hasNearbyRooms,
@@ -304,9 +316,7 @@ fun RomBrowserScreen(
                     if (!open) onSearchQueryChange("")
                 },
                 onSearchQueryChange = onSearchQueryChange,
-                onToggleViewMode = onToggleViewMode,
                 onOpenSingleRom = onOpenSingleFile,
-                onAddFolder = onAddFolder,
                 onRefresh = onRefresh,
                 onCheckUpdates = onCheckUpdates,
                 onOpenAppUpdateDialog = onOpenUpdateDialog,
@@ -393,7 +403,7 @@ fun RomBrowserScreen(
                         )
                         IconButton(
                             onClick = { bannerDismissed = true },
-                            modifier = Modifier.size(36.dp),
+                            modifier = Modifier.size(40.dp),
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Close,
@@ -403,6 +413,21 @@ fun RomBrowserScreen(
                             )
                         }
                     }
+                }
+            }
+
+            if (!searchOpen && hasNearbyRooms) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    MultiplayerInvitePill(
+                        onJoin = {
+                            if (onOpenMultiplayer != null) onOpenMultiplayer() else showMultiplayerDialog = true
+                        },
+                    )
                 }
             }
 
@@ -480,7 +505,9 @@ fun RomBrowserScreen(
                         }
                         if (!searchOpen) {
                             LibrarySectionHeader(
-                                title = stringResource(R.string.library_all_games),
+                                title = folderTitle?.takeIf { inFolder && it.isNotBlank() } ?: stringResource(R.string.library_all_games),
+                                inFolder = inFolder,
+                                onNavigateUp = onNavigateUp,
                                 sortMode = sortMode,
                                 sortAscending = sortAscending,
                                 gamesCount = roms.size,
@@ -496,6 +523,8 @@ fun RomBrowserScreen(
                             installedMetaByUri = installedMetaByUri,
                             confirmedRaHashes = confirmedRaHashes,
                             gameUpdatesMap = gameUpdatesMap,
+                            filter = filter,
+                            modFilter = modFilter,
                             viewMode = viewMode,
                             gridState = gridState,
                             listState = listState,
@@ -503,7 +532,6 @@ fun RomBrowserScreen(
                             alphabetIndex = alphabetIndex,
                             isScanning = isScanning,
                             hasActiveSearchOrFilter = searchQuery.isNotBlank() || filter != RomFilter.ALL || modFilter != RomModFilter.NONE,
-                            emptyModFilterActive = modFilter != RomModFilter.NONE && filter == RomFilter.ALL && searchQuery.isBlank(),
                             onRefresh = onRefresh,
                             onLaunchRom = onLaunchRom,
                             onLongPressRom = { contextRom = it },
@@ -552,7 +580,9 @@ fun RomBrowserScreen(
                 }
                 if (!searchOpen) {
                     LibrarySectionHeader(
-                        title = stringResource(R.string.library_all_games),
+                        title = folderTitle?.takeIf { inFolder && it.isNotBlank() } ?: stringResource(R.string.library_all_games),
+                        inFolder = inFolder,
+                        onNavigateUp = onNavigateUp,
                         sortMode = sortMode,
                         sortAscending = sortAscending,
                         gamesCount = roms.size,
@@ -567,6 +597,8 @@ fun RomBrowserScreen(
                     installedMetaByUri = installedMetaByUri,
                     confirmedRaHashes = confirmedRaHashes,
                     gameUpdatesMap = gameUpdatesMap,
+                    filter = filter,
+                    modFilter = modFilter,
                     viewMode = viewMode,
                     gridState = gridState,
                     listState = listState,
@@ -574,7 +606,6 @@ fun RomBrowserScreen(
                     alphabetIndex = alphabetIndex,
                     isScanning = isScanning,
                     hasActiveSearchOrFilter = searchQuery.isNotBlank() || filter != RomFilter.ALL || modFilter != RomModFilter.NONE,
-                    emptyModFilterActive = modFilter != RomModFilter.NONE && filter == RomFilter.ALL && searchQuery.isBlank(),
                     onRefresh = onRefresh,
                     onLaunchRom = onLaunchRom,
                     onLongPressRom = { contextRom = it },
@@ -679,6 +710,8 @@ private fun LibraryItemsArea(
     installedMetaByUri: Map<String, SgwInstalledMeta>,
     confirmedRaHashes: Set<String>,
     gameUpdatesMap: Map<String, SgwUpdateCandidate>,
+    filter: RomFilter,
+    modFilter: RomModFilter,
     viewMode: RomViewMode,
     gridState: LazyGridState,
     listState: LazyListState,
@@ -686,7 +719,6 @@ private fun LibraryItemsArea(
     alphabetIndex: Map<Char, Int>,
     isScanning: Boolean,
     hasActiveSearchOrFilter: Boolean,
-    emptyModFilterActive: Boolean = false,
     onRefresh: () -> Unit,
     onLaunchRom: (RomEntry) -> Unit,
     onLongPressRom: (RomEntry) -> Unit,
@@ -712,11 +744,21 @@ private fun LibraryItemsArea(
                     modifier = Modifier.fillMaxSize().padding(32.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = stringResource(if (emptyModFilterActive) R.string.rom_filter_mod_empty else R.string.no_roms_found),
-                        color = colors.text2,
-                        textAlign = TextAlign.Center,
-                    )
+                    if (isScanning) {
+                        CircularProgressIndicator(color = colors.red)
+                    } else {
+                        val emptyMsg = when {
+                            modFilter != RomModFilter.NONE -> stringResource(R.string.rom_filter_mod_empty)
+                            filter == RomFilter.FAVORITES -> stringResource(R.string.rom_no_favorites)
+                            filter == RomFilter.RETRO_ACHIEVEMENTS -> stringResource(R.string.rom_filter_retro_achievements_empty)
+                            else -> stringResource(R.string.no_roms_found)
+                        }
+                        Text(
+                            text = emptyMsg,
+                            color = colors.text2,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             } else {
                 EmptyLibraryOnboarding(
@@ -727,6 +769,7 @@ private fun LibraryItemsArea(
                 )
             }
         } else {
+            val listBottomPadding = if (filter == RomFilter.FAVORITES) 96.dp else 32.dp
             AnimatedContent(
                 targetState = viewMode,
                 transitionSpec = {
@@ -749,8 +792,8 @@ private fun LibraryItemsArea(
                             contentPadding = PaddingValues(
                                 start = 16.dp,
                                 end = if (showAlphabetBar) 28.dp else 16.dp,
-                                top = 4.dp,
-                                bottom = 28.dp,
+                                top = 0.dp,
+                                bottom = listBottomPadding,
                             ),
                             horizontalArrangement = Arrangement.spacedBy(11.dp),
                             verticalArrangement = Arrangement.spacedBy(11.dp),
@@ -775,12 +818,11 @@ private fun LibraryItemsArea(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(
-                                start = 4.dp,
-                                end = if (showAlphabetBar) 28.dp else 4.dp,
-                                top = 4.dp,
-                                bottom = 28.dp,
+                                start = 0.dp,
+                                end = if (showAlphabetBar) 28.dp else 0.dp,
+                                top = 0.dp,
+                                bottom = listBottomPadding,
                             ),
-                            verticalArrangement = Arrangement.spacedBy(3.dp),
                         ) {
                             items(roms, key = { it.uriString }) { rom ->
                                 val upd = gameUpdatesMap[rom.uriString]
@@ -856,6 +898,50 @@ private fun LibraryItemsArea(
 }
 
 @Composable
+private fun MultiplayerInvitePill(onJoin: () -> Unit) {
+    val colors = watermelon
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier = Modifier
+            .height(32.dp)
+            .clip(shape)
+            .background(colors.green.copy(alpha = 0.14f))
+            .border(1.5.dp, colors.green.copy(alpha = 0.55f), shape)
+            .clickable(onClick = onJoin)
+            .padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Pulse()
+        Text(
+            text = stringResource(R.string.set_multiplayer_title),
+            color = colors.text,
+            fontFamily = SpaceGrotesk,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Box(
+            modifier = Modifier
+                .height(24.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(colors.red)
+                .padding(horizontal = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(R.string.mp_join).uppercase(),
+                color = Color.White,
+                fontFamily = SpaceGrotesk,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+            )
+        }
+    }
+}
+
+@Composable
 private fun Pulse() {
     val transition = rememberInfiniteTransition(label = "pulse")
     val phase by transition.animateFloat(
@@ -886,15 +972,12 @@ private fun Pulse() {
 private fun WatermelonLibraryHeader(
     searchOpen: Boolean,
     searchQuery: String,
-    viewMode: RomViewMode,
     sgwUpdateCount: Int,
     @Suppress("UNUSED_PARAMETER") hasAppUpdate: Boolean,
     hasNearbyRooms: Boolean = false,
     onSearchOpenChange: (Boolean) -> Unit,
     onSearchQueryChange: (String) -> Unit,
-    onToggleViewMode: () -> Unit,
     onOpenSingleRom: () -> Unit,
-    onAddFolder: () -> Unit,
     onRefresh: () -> Unit,
     onCheckUpdates: () -> Unit,
     @Suppress("UNUSED_PARAMETER") onOpenAppUpdateDialog: () -> Unit,
@@ -911,7 +994,6 @@ private fun WatermelonLibraryHeader(
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     val compactBar = screenWidthDp < 400
     val ultraCompactBar = screenWidthDp < 350
-    val showMultiplayerInTopBar = GbcaPrefs.coreConfigState.value.showMultiplayerInTopBar
     val barBtnSize = when {
         ultraCompactBar -> 34.dp
         compactBar -> 36.dp
@@ -987,14 +1069,6 @@ private fun WatermelonLibraryHeader(
                 ) {
                     Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = colors.text2, modifier = Modifier.size(18.dp))
                 }
-                IconButton(onClick = onToggleViewMode, modifier = Modifier.size(36.dp)) {
-                    Icon(
-                        imageVector = if (viewMode == RomViewMode.GRID) Icons.Filled.ViewList else Icons.Filled.GridView,
-                        contentDescription = stringResource(R.string.rom_view_toggle),
-                        tint = colors.text2,
-                        modifier = Modifier.size(19.dp),
-                    )
-                }
             } else {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -1027,25 +1101,23 @@ private fun WatermelonLibraryHeader(
                     )
                 }
 
-                // 1. Multiplayer (hidden on TopBar by default for clean small-screen fit; toggle in Settings -> Multiplayer)
-                if (showMultiplayerInTopBar) {
-                    Box(modifier = Modifier.size(barBtnSize), contentAlignment = Alignment.Center) {
-                        IconButton(onClick = onOpenMultiplayer, modifier = Modifier.size(barBtnSize)) {
-                            Icon(
-                                imageVector = Icons.Filled.Groups,
-                                contentDescription = stringResource(R.string.set_multiplayer_title),
-                                tint = if (hasNearbyRooms) colors.green else colors.text2,
-                                modifier = Modifier.size(if (compactBar) 19.dp else 20.dp),
-                            )
-                        }
-                        if (hasNearbyRooms) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(top = 6.dp, end = 5.dp),
-                            ) {
-                                Pulse()
-                            }
+                // 1. Multiplayer (DS Order #1 - always visible with nearby-room tint + Pulse)
+                Box(modifier = Modifier.size(barBtnSize), contentAlignment = Alignment.Center) {
+                    IconButton(onClick = onOpenMultiplayer, modifier = Modifier.size(barBtnSize)) {
+                        Icon(
+                            imageVector = Icons.Filled.Groups,
+                            contentDescription = stringResource(R.string.set_multiplayer_title),
+                            tint = if (hasNearbyRooms) colors.green else colors.text2,
+                            modifier = Modifier.size(if (compactBar) 19.dp else 20.dp),
+                        )
+                    }
+                    if (hasNearbyRooms) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 6.dp, end = 5.dp),
+                        ) {
+                            Pulse()
                         }
                     }
                 }
@@ -1084,17 +1156,7 @@ private fun WatermelonLibraryHeader(
                     Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.hint_search_roms), tint = colors.text2, modifier = Modifier.size(barIconSize))
                 }
 
-                // 4. View Mode Toggle (DS Order #4)
-                IconButton(onClick = onToggleViewMode, modifier = Modifier.size(barBtnSize)) {
-                    Icon(
-                        imageVector = if (viewMode == RomViewMode.GRID) Icons.Filled.ViewList else Icons.Filled.GridView,
-                        contentDescription = stringResource(R.string.rom_view_toggle),
-                        tint = colors.text2,
-                        modifier = Modifier.size(barIconSize),
-                    )
-                }
-
-                // 5. Overflow (DS Order #5)
+                // 4. Overflow (DS Order #4)
                 Box {
                     IconButton(onClick = { overflowOpen = true }, modifier = Modifier.size(barOverflowBtnSize)) {
                         Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options), tint = colors.text2, modifier = Modifier.size(barIconSize))
@@ -1106,14 +1168,6 @@ private fun WatermelonLibraryHeader(
                         }
                         DropdownMenuItem(onClick = { overflowOpen = false; onLaunchRandomRom() }) {
                             Text(stringResource(R.string.menu_random_rom))
-                        }
-                        if (!showMultiplayerInTopBar) {
-                            DropdownMenuItem(onClick = { overflowOpen = false; onOpenMultiplayer() }) {
-                                Text(stringResource(R.string.menu_multiplayer))
-                            }
-                        }
-                        DropdownMenuItem(onClick = { overflowOpen = false; onAddFolder() }) {
-                            Text(stringResource(R.string.add_rom_folder))
                         }
                         DropdownMenuItem(onClick = { overflowOpen = false; onRefresh() }) {
                             Text(stringResource(R.string.refresh_library))
@@ -1133,7 +1187,7 @@ private fun WatermelonLibraryHeader(
                     }
                 }
 
-                // 6. Settings (DS Order #6)
+                // 5. Settings (DS Order #5)
                 IconButton(onClick = onOpenSettings, modifier = Modifier.size(barBtnSize)) {
                     Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.settings), tint = colors.text2, modifier = Modifier.size(barIconSize))
                 }
@@ -1151,9 +1205,9 @@ private fun WatermelonChip(
     modifier: Modifier = Modifier,
     selectedBg: Color = watermelon.red,
     unselectedBorderColor: Color? = null,
-    fontSize: TextUnit = 11.5.sp,
+    fontSize: TextUnit = 10.5.sp,
     cornerRadius: Dp = 20.dp,
-    horizontalPadding: Dp = 14.dp,
+    horizontalPadding: Dp = 13.dp,
     verticalPadding: Dp = 7.dp,
 ) {
     val colors = watermelon
@@ -1234,8 +1288,8 @@ private fun FilterChipsRow(
     ) {
         items(items) { filter ->
             val displayText = when (filter) {
-                RomFilter.ALL -> "🎮 ${stringResource(R.string.library_all_games)}"
-                RomFilter.FAVORITES -> "★ ${stringResource(R.string.filter_favorites)}"
+                RomFilter.ALL -> "🎮 ${stringResource(R.string.rom_filter_all)}"
+                RomFilter.FAVORITES -> "★ ${stringResource(R.string.rom_filter_favorites)}"
                 RomFilter.RECENTLY_PLAYED -> "🕒 ${stringResource(R.string.library_filter_recent)}"
                 RomFilter.UNPLAYED -> "✨ ${stringResource(R.string.library_filter_unplayed)}"
                 RomFilter.HAS_SAVES -> "💾 ${stringResource(R.string.library_filter_has_saves)}"
@@ -1246,7 +1300,7 @@ private fun FilterChipsRow(
                 RomFilter.POCKET -> "⬛ ${stringResource(R.string.filter_pocket)}"
                 RomFilter.GB_STUDIO -> "🧪 ${stringResource(R.string.filter_gb_studio)}"
                 RomFilter.RUS_TRANSLATIONS -> "🇷🇺 ${stringResource(R.string.library_filter_rus)}"
-                RomFilter.RETRO_ACHIEVEMENTS -> "🏆 ${stringResource(R.string.library_filter_ra)}"
+                RomFilter.RETRO_ACHIEVEMENTS -> "🏆 RA"
             }
             val isSelected = if (filter == RomFilter.ALL) {
                 selected == RomFilter.ALL && !hasActiveModFilter
@@ -1320,6 +1374,8 @@ private fun ModFilterChipsRow(
 @Composable
 private fun LibrarySectionHeader(
     title: String,
+    inFolder: Boolean = false,
+    onNavigateUp: () -> Unit = {},
     sortMode: RomSortMode,
     sortAscending: Boolean,
     gamesCount: Int,
@@ -1332,19 +1388,53 @@ private fun LibrarySectionHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = title,
-            color = colors.text,
-            fontFamily = SpaceGrotesk,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = 128.dp),
-        )
+        if (inFolder) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .widthIn(max = 148.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClick = onNavigateUp),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.rom_browser_navigate_up),
+                    tint = colors.text2,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(3.dp))
+                Icon(
+                    imageVector = Icons.Filled.Folder,
+                    contentDescription = null,
+                    tint = colors.green,
+                    modifier = Modifier.size(17.dp),
+                )
+                Spacer(Modifier.width(5.dp))
+                Text(
+                    text = title,
+                    color = colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        } else {
+            Text(
+                text = title,
+                color = colors.text,
+                fontFamily = SpaceGrotesk,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 132.dp),
+            )
+        }
         Spacer(Modifier.width(8.dp))
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -1382,7 +1472,7 @@ private fun LibrarySectionHeader(
         }
         Spacer(Modifier.width(6.dp))
         Text(
-            text = stringResource(R.string.library_games_count, gamesCount),
+            text = stringResource(R.string.rom_games_count, gamesCount),
             color = colors.text3,
             fontFamily = WatermelonMono,
             fontSize = 10.sp,
@@ -1736,11 +1826,26 @@ private fun ContinuePlayingCard(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            StormCoverPlatformPill(
-                text = rom.platformLabel,
-                accent = platformCoverPillColor(rom.platform),
-                modifier = Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 6.dp),
-            )
+            val continueModLabel = remember(rom.fileName, rom.displayTitle, rom.internalTitle) {
+                RomModTagExtractor.primaryModTag(rom)
+            }
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 6.dp, top = 6.dp, end = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                StormCoverPlatformPill(
+                    text = rom.platformLabel,
+                    accent = platformCoverPillColor(rom.platform),
+                )
+                if (continueModLabel != null) {
+                    StormCoverModPill(
+                        text = continueModLabel,
+                        compact = false,
+                    )
+                }
+            }
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
@@ -1843,22 +1948,21 @@ private fun ContinuePlayingLandscapeColumn(
             }
         }
 
+        roms.firstOrNull()?.let { topRom ->
+            QuickResumeBannerCard(
+                rom = topRom,
+                boxArtPath = boxArtMap[topRom.uriString],
+                hasQuickSave = quickResumeHasSave,
+                quickSaveTimestampMs = quickResumeSaveTimestampMs,
+                onQuickResume = { onRomClicked(topRom) },
+                onLongPress = { onRomLongPressed(topRom) },
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth().weight(1f),
         ) {
-            roms.firstOrNull()?.let { topRom ->
-                item(key = "qr_${topRom.uriString}") {
-                    QuickResumeBannerCard(
-                        rom = topRom,
-                        boxArtPath = boxArtMap[topRom.uriString],
-                        hasQuickSave = quickResumeHasSave,
-                        quickSaveTimestampMs = quickResumeSaveTimestampMs,
-                        onQuickResume = { onRomClicked(topRom) },
-                        onLongPress = { onRomLongPressed(topRom) },
-                    )
-                }
-            }
             items(roms, key = { it.uriString }) { rom ->
                 val title = rom.formattedTitle(cfg.romDisplayNameMode == 1)
                 val boxArtPath = boxArtMap[rom.uriString]
@@ -1927,7 +2031,7 @@ private fun ContinuePlayingLandscapeColumn(
                                     text = rel,
                                     color = colors.text3,
                                     fontFamily = WatermelonMono,
-                                    fontSize = 9.5.sp,
+                                    fontSize = 8.5.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -1939,11 +2043,10 @@ private fun ContinuePlayingLandscapeColumn(
                         modifier = Modifier
                             .size(28.dp)
                             .clip(CircleShape)
-                            .background(colors.greenDim)
-                            .border(1.dp, colors.greenLine, CircleShape),
+                            .background(Color.White.copy(alpha = 0.10f)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = colors.green, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                     }
                 }
             }
@@ -1991,38 +2094,27 @@ private fun CompactLandscapeSidebar(
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
         )
-        Spacer(Modifier.height(4.dp))
         Text(
             text = stringResource(R.string.library_games_count, totalRoms),
-            color = colors.text3,
+            color = colors.text2,
             fontFamily = WatermelonMono,
             fontSize = 11.sp,
         )
-        Spacer(Modifier.height(12.dp))
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        Spacer(Modifier.height(14.dp))
+        Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(20.dp))
-                .background(if (favSelected) colors.green else colors.surface2)
-                .border(1.dp, if (favSelected) colors.green else colors.line, RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(8.dp))
+                .background(if (favSelected) colors.red else colors.surface2)
                 .clickable {
                     onFilterSelected(if (favSelected) RomFilter.ALL else RomFilter.FAVORITES)
                 }
-                .padding(horizontal = 14.dp, vertical = 7.dp),
+                .padding(horizontal = 12.dp, vertical = 7.dp),
         ) {
-            Icon(
-                imageVector = Icons.Filled.Star,
-                contentDescription = null,
-                tint = if (favSelected) Color(0xFF05060A) else WatermelonColors.favoriteStar,
-                modifier = Modifier.size(14.dp),
-            )
             Text(
-                text = stringResource(R.string.filter_favorites),
-                color = if (favSelected) Color(0xFF05060A) else colors.text,
-                fontFamily = SpaceGrotesk,
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.Bold,
+                text = stringResource(R.string.v870_favorites_star_label),
+                color = if (favSelected) Color.White else colors.text2,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
             )
         }
     }
@@ -2332,18 +2424,19 @@ private fun RomTechnicalInfoDialog(
         Toast.makeText(context, context.getString(R.string.rom_technical_info_copied), Toast.LENGTH_SHORT).show()
     }
 
-    StormModalDialog(
+    Dialog(
         onDismissRequest = onDismiss,
-        showBottomBackButton = true,
-        maxWidth = 420.dp,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        StormDialogImmersiveEffect()
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(17.dp),
             color = colors.surface,
             elevation = 22.dp,
             modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, colors.line, RoundedCornerShape(18.dp)),
+                .padding(16.dp)
+                .widthIn(max = 400.dp)
+                .fillMaxWidth(),
         ) {
             Column(
                 modifier = Modifier
@@ -2433,7 +2526,7 @@ private fun RomTechnicalInfoDialog(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     OutlinedButton(
@@ -2459,6 +2552,15 @@ private fun RomTechnicalInfoDialog(
                             color = colors.text,
                         )
                     }
+                    TextButton(onClick = onDismiss) {
+                        Text(
+                            text = stringResource(R.string.ok),
+                            color = colors.green,
+                            fontFamily = SpaceGrotesk,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                        )
+                    }
                 }
             }
         }
@@ -2469,34 +2571,31 @@ private fun RomTechnicalInfoDialog(
 private fun HardwareBadgeCard(
     label: String,
     value: String,
-    isAccent: Boolean = false,
+    @Suppress("UNUSED_PARAMETER") isAccent: Boolean = false,
 ) {
     val colors = watermelon
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
-            .background(if (isAccent) colors.green.copy(alpha = 0.12f) else colors.surface2)
-            .border(
-                width = 1.dp,
-                color = if (isAccent) colors.green.copy(alpha = 0.5f) else colors.line,
-                shape = RoundedCornerShape(10.dp),
-            )
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .background(colors.surface2)
+            .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+            .padding(horizontal = 10.dp, vertical = 7.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(
             text = label.uppercase(Locale.ROOT),
-            color = if (isAccent) colors.green else colors.text3,
-            fontFamily = SpaceGrotesk,
+            color = colors.text3,
+            fontFamily = WatermelonMono,
             fontSize = 9.sp,
             fontWeight = FontWeight.Bold,
+            letterSpacing = 0.6.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = value,
-            color = if (isAccent) colors.green else colors.text,
+            color = colors.text,
             fontFamily = WatermelonMono,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
@@ -2562,18 +2661,19 @@ private fun RomContextDialog(
     val minutesUnit = stringResource(R.string.unit_minutes_short)
     val pt = formatPlayTime(rom.totalPlaySeconds, hoursUnit, minutesUnit)
 
-    StormModalDialog(
+    Dialog(
         onDismissRequest = onDismiss,
-        showBottomBackButton = true,
-        maxWidth = 365.dp,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        StormDialogImmersiveEffect()
         Surface(
             shape = RoundedCornerShape(17.dp),
             color = colors.surface,
             elevation = 22.dp,
             modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, colors.line, RoundedCornerShape(17.dp)),
+                .padding(16.dp)
+                .widthIn(max = 345.dp)
+                .fillMaxWidth(),
         ) {
             Column(
                 modifier = Modifier
@@ -2587,10 +2687,9 @@ private fun RomContextDialog(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(38.dp)
                             .clip(RoundedCornerShape(9.dp))
                             .background(colors.surface2)
-                            .border(1.dp, colors.line, RoundedCornerShape(9.dp))
                             .clickable(onClick = onViewCover),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -3445,7 +3544,8 @@ private fun ReportProblemDialog(
         title = stringResource(R.string.menu_report_problem),
         subtitle = "github.com/ReiKatari/STORM_GBCA/issues",
         icon = Icons.Filled.BugReport,
-        maxWidth = 520.dp,
+        maxWidth = 760.dp,
+        maxHeightFraction = 0.85f,
     ) {
         Column(
             modifier = Modifier
@@ -3468,7 +3568,7 @@ private fun ReportProblemDialog(
                     .padding(12.dp),
             )
             Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
@@ -3484,15 +3584,86 @@ private fun ReportProblemDialog(
                             cm?.setPrimaryClip(ClipData.newPlainText("STORM GBCA Diagnostics", diagnosticsText))
                             Toast.makeText(context, context.getString(R.string.about_diagnostics_copied), Toast.LENGTH_SHORT).show()
                         }
-                        .padding(vertical = 11.dp, horizontal = 10.dp),
+                        .padding(vertical = 11.dp, horizontal = 8.dp),
                 ) {
                     Icon(Icons.Filled.ContentCopy, contentDescription = null, tint = colors.green, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(5.dp))
                     Text(
                         text = stringResource(R.string.about_copy_diagnostics),
                         color = colors.text,
                         fontFamily = SpaceGrotesk,
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                        .clickable {
+                            val zipUri = runCatching {
+                                val outFile = File(context.cacheDir, "storm_gbca_diagnostics.zip")
+                                val logcatText = runCatching {
+                                    ProcessBuilder("logcat", "-d", "-t", "300")
+                                        .redirectErrorStream(true)
+                                        .start()
+                                        .inputStream
+                                        .bufferedReader()
+                                        .use { it.readText() }
+                                }.getOrDefault("")
+                                val prefsText = runCatching {
+                                    val sp = PreferenceManager.getDefaultSharedPreferences(context)
+                                    sp.all.entries
+                                        .filterNot { (k, _) ->
+                                            k.contains("token", ignoreCase = true) ||
+                                                k.contains("password", ignoreCase = true) ||
+                                                k.contains("secret", ignoreCase = true)
+                                        }
+                                        .sortedBy { it.key }
+                                        .joinToString("\n") { (k, v) -> "$k=${v?.toString()?.take(200)}" }
+                                }.getOrDefault("")
+                                ZipOutputStream(outFile.outputStream().buffered()).use { zos ->
+                                    zos.putNextEntry(ZipEntry("device_and_app_info.txt"))
+                                    zos.write(diagnosticsText.toByteArray(Charsets.UTF_8))
+                                    zos.closeEntry()
+                                    zos.putNextEntry(ZipEntry("emulator_settings.txt"))
+                                    zos.write(prefsText.toByteArray(Charsets.UTF_8))
+                                    zos.closeEntry()
+                                    zos.putNextEntry(ZipEntry("logcat_tail.txt"))
+                                    zos.write(logcatText.toByteArray(Charsets.UTF_8))
+                                    zos.closeEntry()
+                                }
+                                FileProvider.getUriForFile(context, "${BuildConfig.APPLICATION_ID}.provider", outFile)
+                            }.getOrNull()
+                            if (zipUri != null) {
+                                val share = Intent(Intent.ACTION_SEND).apply {
+                                    type = "application/zip"
+                                    putExtra(Intent.EXTRA_STREAM, zipUri)
+                                    putExtra(Intent.EXTRA_SUBJECT, "STORM GBCA $cleanVer Diagnostics")
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                runCatching {
+                                    context.startActivity(Intent.createChooser(share, context.getString(R.string.report_share_zip)))
+                                }
+                            } else {
+                                Toast.makeText(context, context.getString(R.string.about_diagnostics_copied), Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                        .padding(vertical = 11.dp, horizontal = 8.dp),
+                ) {
+                    Icon(Icons.Filled.Share, contentDescription = null, tint = colors.green, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = stringResource(R.string.report_share_zip),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -3515,15 +3686,15 @@ private fun ReportProblemDialog(
                             }
                             onDismiss()
                         }
-                        .padding(vertical = 11.dp, horizontal = 10.dp),
+                        .padding(vertical = 11.dp, horizontal = 8.dp),
                 ) {
                     Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = onAccent, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(5.dp))
                     Text(
                         text = stringResource(R.string.about_github_title),
                         color = onAccent,
                         fontFamily = SpaceGrotesk,
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

@@ -177,7 +177,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private val showMultiplayerState = androidx.compose.runtime.mutableStateOf(false)
     private val showRaAccountState = androidx.compose.runtime.mutableStateOf(false)
     private val linkStatusState = androidx.compose.runtime.mutableStateOf(LinkStatusInfo())
-    private val activeCoreLabelState = androidx.compose.runtime.mutableStateOf("STORM GBCA")
+    private val activeCoreLabelState = androidx.compose.runtime.mutableStateOf(NativeCore.CORE_BRAND_NAME)
     private val activeBackendLabelState = androidx.compose.runtime.mutableStateOf("GLES")
     private val rewindFramesState = androidx.compose.runtime.mutableIntStateOf(0)
     private val statusToastState = androidx.compose.runtime.mutableStateOf<String?>(null)
@@ -256,11 +256,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
         refreshDisplayHz()
         val initCfg = GbcaPrefs.coreConfigState.value
+        val vkSupported = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_VERSION)
         activeGraphicsBackend = initCfg.graphicsBackend
         activeCustomDriverPath = initCfg.customVulkanDriverPath
-        val wantVulkan = initCfg.graphicsBackend == 1
+        val wantVulkan = initCfg.graphicsBackend == 1 && vkSupported
         useVulkanState.value = wantVulkan
-        activeBackendLabelState.value = if (wantVulkan) "Vulkan" else "GLES"
+        activeBackendLabelState.value = if (wantVulkan) "Vulkan" else "OpenGL"
         refreshTelemetryAsync(wantVulkan)
 
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
@@ -968,7 +969,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 }
 
                 NativeCore.getRomInfo(h)?.let { info ->
-                    val coreName = info.activeCore.ifBlank { "STORM GBCA" }
+                    val coreName = info.activeCore.ifBlank { NativeCore.CORE_BRAND_NAME }
                     activeCoreLabelState.value = coreName
                     RetroAchievementsClient.currentCoreName = coreName
                     val newTilt = romSupportsTilt || info.hasTilt
@@ -1316,6 +1317,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         NativeCore.nativeSetUpscale(h, effResScale, effUpscaleMode)
         NativeCore.nativeSetPerformance(h, effOverclockPct, cfg.frameSkip)
         NativeCore.nativeSetOptimizationProfile(h, GbcaPrefs.getEffectiveOptimizationProfile())
+        NativeCore.nativeSetCompilerConfig(h, cfg.enableStormCompiler, cfg.stormCompilerMode)
         NativeCore.nativeSetSolarLux(h, cfg.solarLux)
         val wh = IntArray(2)
         val nativeFps = NativeCore.nativeGetVideoInfo(h, wh)
@@ -1323,7 +1325,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             targetFrameDurationNs = (1_000_000_000.0 / nativeFps.toDouble()).toLong()
         }
         NativeCore.getRomInfo(h)?.let { info ->
-            val coreName = info.activeCore.ifBlank { "STORM GBCA" }
+            val coreName = info.activeCore.ifBlank { NativeCore.CORE_BRAND_NAME }
             activeCoreLabelState.value = coreName
             RetroAchievementsClient.currentCoreName = coreName
         }
@@ -1687,12 +1689,14 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         AppThemeManager.applyImmersiveFullscreen(this)
         refreshDisplayHz()
         val resumeCfg = GbcaPrefs.coreConfigState.value
+        val vkSupported = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_VERSION)
+        val wantVulkanResume = resumeCfg.graphicsBackend == 1 && vkSupported
         val backendChanged = resumeCfg.graphicsBackend != activeGraphicsBackend
         val driverChanged = resumeCfg.customVulkanDriverPath != activeCustomDriverPath
         if (backendChanged || driverChanged) {
             activeGraphicsBackend = resumeCfg.graphicsBackend
             activeCustomDriverPath = resumeCfg.customVulkanDriverPath
-            if (resumeCfg.graphicsBackend == 1) {
+            if (wantVulkanResume) {
                 if (!useVulkanState.value) {
                     glView?.onPause()
                     useVulkanState.value = true

@@ -321,16 +321,16 @@ fun VulkanDriverManagerSheet(
             color = colors.bg,
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                // Header (1:1 STORM DS TopAppBar style)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(colors.surface)
-                        .stormTopSystemBarPadding(),
+                // Header (1:1 STORM DS TopAppBar style with 4.dp elevation)
+                Surface(
+                    color = colors.surface,
+                    elevation = 4.dp,
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .stormTopSystemBarPadding()
                             .stormHorizontalSafePadding()
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -524,10 +524,10 @@ fun VulkanDriverManagerSheet(
                     }
                 }
 
-                // Fixed bottom-centered STORM DS Back Button (16.dp)
+                // Fixed bottom-centered STORM DS Back Button on colors.surface
                 StormBottomBackBar(
                     onBack = onDismiss,
-                    backgroundColor = Color.Transparent,
+                    backgroundColor = colors.surface,
                     showDivider = false,
                     applyNavigationBarPadding = true,
                 )
@@ -542,7 +542,7 @@ fun VulkanDriverManagerSheet(
             subtitle = target.displayName,
             icon = Icons.Filled.Delete,
             iconTint = colors.red,
-            maxWidth = 520.dp,
+            maxWidth = 760.dp,
             maxHeightFraction = 0.85f,
             showBottomBackButton = true,
         ) {
@@ -585,7 +585,7 @@ fun VulkanDriverManagerSheet(
             subtitle = pending.displayName,
             icon = Icons.Filled.Warning,
             iconTint = WatermelonColors.gold,
-            maxWidth = 520.dp,
+            maxWidth = 760.dp,
             maxHeightFraction = 0.85f,
             showBottomBackButton = true,
         ) {
@@ -930,27 +930,28 @@ private fun InstalledDriversTabContent(
                     )
                     Spacer(Modifier.width(8.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = stringResource(R.string.vk_mgr_system_title),
-                                color = colors.text,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
-                            if (isSystemRecommended) {
-                                Spacer(Modifier.width(6.dp))
-                                TelemetryPill(
-                                    text = stringResource(R.string.vk_mgr_recommended_badge),
-                                    bg = WatermelonColors.gold.copy(alpha = 0.2f),
-                                    fg = WatermelonColors.gold,
-                                )
-                            }
-                        }
+                        Text(
+                            text = stringResource(R.string.vk_mgr_system_title),
+                            color = colors.text,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                        )
                         Text(stringResource(R.string.vk_mgr_system_sub), color = colors.text2, fontSize = 12.sp)
                     }
-                    if (isSystemActive) {
-                        TelemetryPill(stringResource(R.string.vk_mgr_active_badge), colors.greenDim, colors.green)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (isSystemRecommended) {
+                            TelemetryPill(
+                                text = stringResource(R.string.vk_mgr_recommended_badge),
+                                bg = WatermelonColors.gold.copy(alpha = 0.2f),
+                                fg = WatermelonColors.gold,
+                            )
+                        }
+                        if (isSystemActive) {
+                            TelemetryPill(stringResource(R.string.vk_mgr_active_badge), colors.greenDim, colors.green)
+                        }
                     }
                 }
             }

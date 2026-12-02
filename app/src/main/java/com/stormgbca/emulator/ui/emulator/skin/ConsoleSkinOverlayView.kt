@@ -225,7 +225,7 @@ private fun resolvePalette(id: GbcaSkinId): SkinColors = when (id) {
     GbcaSkinId.PM_WOOPER_BLUE -> SkinColors(Color(0xFF4BB3F7), Color(0xFF1D7EC2), Color(0xFF334155), Color(0xFF141D2E), Color(0xFFFDE047), Color(0xFF0284C7), Color(0xFFF8FAFC), Color(0xFFFF2442), HardwareShellForm.POKEMON_MINI, false, false, "POKEMON mini", true)
     GbcaSkinId.PM_CHIKORITA_GREEN -> SkinColors(Color(0xFF7CE26B), Color(0xFF2E9632), Color(0xFF2B3D2C), Color(0xFF142117), Color(0xFFBEF264), Color(0xFF15803D), Color(0xFFF0FDF4), Color(0xFFFF2442), HardwareShellForm.POKEMON_MINI, false, false, "POKEMON mini", false)
     GbcaSkinId.PM_SMOOCHUM_PURPLE -> SkinColors(Color(0xFFC084FC), Color(0xFF7E22CE), Color(0xFF3B244F), Color(0xFF1C1029), Color(0xFFF472B6), Color(0xFF6B21A8), Color(0xFFFAF5FF), Color(0xFFFF2442), HardwareShellForm.POKEMON_MINI, false, false, "POKEMON mini", true)
-    GbcaSkinId.PM_STORM_AURORA -> SkinColors(Color(0xFF0D1529), Color(0xFF040812), Color(0xFF00E5FF), Color(0xFF070B16), Color(0xFF00E5FF), Color(0xFFA855F7), Color(0xFFE0F2FE), Color(0xFF00E5FF), HardwareShellForm.POKEMON_MINI, false, false, "STORM mini AURORA", true)
+    GbcaSkinId.PM_STORM_AURORA -> SkinColors(Color(0xFF0D1529), Color(0xFF040812), Color(0xFF00E5FF), Color(0xFF070B16), Color(0xFF00E5FF), Color(0xFFA855F7), Color(0xFFE0F2FE), Color(0xFF00E5FF), HardwareShellForm.POKEMON_MINI, false, false, "STORM MINI AURORA", true)
 
     // Analogue Pocket
     GbcaSkinId.POCKET_OBSIDIAN_BLACK -> SkinColors(Color(0xFF1E222B), Color(0xFF0D1016), Color(0xFF334155), Color(0xFF080A0F), Color(0xFF94A3B8), Color(0xFF475569), Color(0xFFCBD5E1), Color(0xFF22C55E), HardwareShellForm.ANALOGUE_POCKET, false, false, "Analogue Pocket", true)

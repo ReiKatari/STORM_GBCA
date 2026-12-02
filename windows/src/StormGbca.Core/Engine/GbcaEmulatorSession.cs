@@ -90,7 +90,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
     private double _measuredFps = NominalGbaFps;
     private double _lastFrameMs = 16.74;
     private float _lastRumble;
-    private string _activeCoreName = "STORM GBCA";
+    private string _activeCoreName = "STORM CORE";
     private volatile StormLinkMode _activeLinkMode = StormLinkMode.None;
     private string _activeRomKey = string.Empty;
     private string _activeSramPath = string.Empty;
@@ -213,6 +213,10 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
             NativeCoreBindings.storm_gbca_set_config(_ctx, &cfg);
             NativeCoreBindings.storm_gbca_set_pokemini_config(_ctx, File.Exists(settings.BiosMinPath) ? settings.BiosMinPath : string.Empty, cfg.pokemini_palette_index);
             NativeCoreBindings.storm_gbca_set_optimization_profile(_ctx, (int)settings.OptimizationProfile);
+            NativeCoreBindings.storm_gbca_set_compiler_config(
+                _ctx,
+                settings.EnableStormCompiler ? 1 : 0,
+                settings.EnableStormCompiler ? Math.Clamp(settings.StormCompilerMode, 1, 3) : 0);
             NativeCoreBindings.storm_gbca_set_upscale(_ctx, Math.Clamp(settings.ResolutionScale, 1, 4), (int)settings.UpscaleMode);
             NativeCoreBindings.storm_gbca_set_performance(_ctx, effectiveOverclock, Math.Clamp(settings.FrameSkip, 0, 4));
             NativeCoreBindings.storm_gbca_set_solar_lux(_ctx, settings.SolarLuxLevel);

@@ -18,9 +18,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -35,6 +37,7 @@ import androidx.compose.material.Switch
 import androidx.compose.material.SwitchDefaults
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Bolt
@@ -42,17 +45,11 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Gamepad
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tune
@@ -65,6 +62,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -89,10 +87,12 @@ import com.stormgbca.emulator.model.CheatItem
 import com.stormgbca.emulator.model.RomEntry
 import com.stormgbca.emulator.ui.common.StormChoiceOption
 import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
-import com.stormgbca.emulator.ui.common.StormDsPreferenceCard
-import com.stormgbca.emulator.ui.common.StormDsPreferenceCategory
 import com.stormgbca.emulator.ui.common.StormDsSwitchPreferenceCard
 import com.stormgbca.emulator.ui.common.StormSettingsChoiceDialog
+import com.stormgbca.emulator.ui.common.WatermelonCard
+import com.stormgbca.emulator.ui.common.WatermelonRowSeparator
+import com.stormgbca.emulator.ui.common.WatermelonSectionLabel
+import com.stormgbca.emulator.ui.common.WatermelonSwitch
 import com.stormgbca.emulator.ui.emulator.overlay.OverlayPickerDialog
 import com.stormgbca.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
 import com.stormgbca.emulator.ui.ra.AchievementDetailOverlay
@@ -288,129 +288,131 @@ fun RomConfigTab(
         }
 
         if (showSystem) {
-            StormDsPreferenceCategory(title = stringResource(R.string.rom_config_section_profile))
-            StormDsPreferenceCard(
-                title = stringResource(R.string.rom_config_custom_name),
-                summary = rom.customName.ifBlank { rom.displayTitle },
-                icon = Icons.Filled.Edit,
-                onClick = { showRenameDialog = true },
-            )
-            StormDsSwitchPreferenceCard(
-                title = stringResource(R.string.filter_favorites),
-                summary = stringResource(R.string.v870_ctx_sub_pin),
-                checked = rom.isFavorite,
-                onCheckedChange = { onToggleFavorite() },
-                icon = Icons.Filled.Star,
-            )
-            StormDsPreferenceCard(
-                title = stringResource(R.string.custom_cover_pick),
-                summary = stringResource(R.string.v870_ctx_sub_set_cover),
-                icon = Icons.Filled.Image,
-                onClick = onPickCustomCover,
-            )
-            StormDsPreferenceCard(
-                title = stringResource(R.string.ctx_refresh_cover),
-                summary = stringResource(R.string.ctx_sub_refresh_cover),
-                icon = Icons.Filled.Refresh,
-                onClick = onRefreshAutoCover,
-            )
-            if (hasCustomCover) {
-                StormDsPreferenceCard(
-                    title = stringResource(R.string.custom_cover_reset),
-                    summary = stringResource(R.string.v870_ctx_sub_reset_cover),
-                    icon = Icons.Filled.Delete,
-                    iconTint = colors.red,
-                    onClick = onResetCustomCover,
+            ConfigSection(title = stringResource(R.string.rom_config_section_profile)) {
+                ConfigRow(
+                    title = stringResource(R.string.rom_config_custom_name),
+                    value = rom.customName.ifBlank { rom.displayTitle },
+                    showDivider = false,
+                    onClick = { showRenameDialog = true },
                 )
+                ConfigToggleRow(
+                    title = stringResource(R.string.filter_favorites),
+                    subtitle = stringResource(R.string.v870_ctx_sub_pin),
+                    isOn = rom.isFavorite,
+                    showDivider = true,
+                    onToggle = { onToggleFavorite() },
+                )
+                ConfigRow(
+                    title = stringResource(R.string.custom_cover_pick),
+                    value = stringResource(R.string.v870_ctx_sub_set_cover),
+                    showDivider = true,
+                    onClick = onPickCustomCover,
+                )
+                ConfigRow(
+                    title = stringResource(R.string.ctx_refresh_cover),
+                    value = stringResource(R.string.ctx_sub_refresh_cover),
+                    showDivider = true,
+                    onClick = onRefreshAutoCover,
+                )
+                if (hasCustomCover) {
+                    ConfigRow(
+                        title = stringResource(R.string.custom_cover_reset),
+                        value = stringResource(R.string.reset),
+                        showDivider = true,
+                        onClick = onResetCustomCover,
+                    )
+                }
             }
 
-            StormDsPreferenceCategory(title = stringResource(R.string.rom_config_section_system))
-            StormDsPreferenceCard(
-                title = stringResource(R.string.ctx_patch),
-                summary = if (rom.softPatchUri.isNotBlank()) {
-                    rom.softPatchUri.substringAfterLast('/')
-                } else {
-                    stringResource(R.string.rom_config_patch_none)
-                },
-                icon = Icons.Filled.Tune,
-                onClick = onPickSoftPatch,
-            )
-            if (rom.softPatchUri.isNotBlank()) {
-                StormDsPreferenceCard(
-                    title = stringResource(R.string.rom_config_clear_patch),
-                    summary = ".ips / .ups / .bps",
-                    icon = Icons.Filled.Delete,
-                    iconTint = colors.red,
-                    onClick = onClearSoftPatch,
+            ConfigSection(title = stringResource(R.string.rom_config_section_system)) {
+                ConfigRow(
+                    title = stringResource(R.string.ctx_patch),
+                    value = if (rom.softPatchUri.isNotBlank()) {
+                        rom.softPatchUri.substringAfterLast('/')
+                    } else {
+                        stringResource(R.string.rom_config_patch_none)
+                    },
+                    showDivider = false,
+                    onClick = onPickSoftPatch,
                 )
+                if (rom.softPatchUri.isNotBlank()) {
+                    ConfigRow(
+                        title = stringResource(R.string.rom_config_clear_patch),
+                        value = ".ips / .ups / .bps",
+                        showDivider = true,
+                        onClick = onClearSoftPatch,
+                    )
+                }
             }
         }
 
         if (showVideo) {
-            StormDsPreferenceCategory(title = stringResource(R.string.set_video_title))
-            StormDsPreferenceCard(
-                title = stringResource(R.string.vid_builtin_filter),
-                summary = filterSummary,
-                icon = Icons.Filled.Palette,
-                onClick = { showVideoFilterDialog = true },
-            )
-            StormDsPreferenceCard(
-                title = stringResource(R.string.vid_aspect),
-                summary = aspectSummary,
-                icon = Icons.Filled.AspectRatio,
-                onClick = { showAspectDialog = true },
-            )
+            ConfigSection(title = stringResource(R.string.set_video_title)) {
+                ConfigRow(
+                    title = stringResource(R.string.vid_builtin_filter),
+                    value = filterSummary,
+                    showDivider = false,
+                    onClick = { showVideoFilterDialog = true },
+                )
+                ConfigRow(
+                    title = stringResource(R.string.vid_aspect),
+                    value = aspectSummary,
+                    showDivider = true,
+                    onClick = { showAspectDialog = true },
+                )
+            }
         }
 
         if (showScreens) {
-            StormDsPreferenceCategory(title = stringResource(R.string.rom_config_cat_screens))
-            StormDsPreferenceCard(
-                title = stringResource(R.string.ctrl_skin_fmt, rom.consoleSystem.label),
-                summary = stringResource(R.string.skin_subtitle),
-                icon = Icons.Filled.Devices,
-                onClick = { showSkinPicker = true },
-            )
-            StormDsPreferenceCard(
-                title = stringResource(R.string.ctrl_overlay_fmt, rom.consoleSystem.label),
-                summary = stringResource(R.string.overlay_subtitle),
-                icon = Icons.Filled.Gamepad,
-                onClick = { showOverlayPicker = true },
-            )
+            ConfigSection(title = stringResource(R.string.rom_config_cat_screens)) {
+                ConfigRow(
+                    title = stringResource(R.string.ctrl_skin_fmt, rom.consoleSystem.label),
+                    value = stringResource(R.string.skin_subtitle),
+                    showDivider = false,
+                    onClick = { showSkinPicker = true },
+                )
+                ConfigRow(
+                    title = stringResource(R.string.ctrl_overlay_fmt, rom.consoleSystem.label),
+                    value = stringResource(R.string.overlay_subtitle),
+                    showDivider = true,
+                    onClick = { showOverlayPicker = true },
+                )
+            }
         }
 
         if (showAudio) {
-            StormDsPreferenceCategory(title = stringResource(R.string.rom_config_section_saves))
-            StormDsPreferenceCard(
-                title = stringResource(R.string.rom_action_send_save_file),
-                summary = stringResource(if (hasSaveFile) R.string.v870_ctx_sub_backup_sav else R.string.rom_save_file_missing),
-                icon = Icons.Filled.Save,
-                onClick = onSendSaveFile,
-            )
-            StormDsPreferenceCard(
-                title = stringResource(R.string.rom_action_import_save_file),
-                summary = stringResource(R.string.v870_ctx_sub_restore_sav),
-                icon = Icons.Filled.Save,
-                onClick = onImportSaveFile,
-            )
-            StormDsPreferenceCard(
-                title = stringResource(R.string.rom_config_reset_stats),
-                summary = stringResource(R.string.rom_config_reset_stats_confirm),
-                icon = Icons.Filled.GraphicEq,
-                iconTint = colors.red,
-                onClick = { showResetStatsDialog = true },
-            )
+            ConfigSection(title = stringResource(R.string.rom_config_section_saves)) {
+                ConfigRow(
+                    title = stringResource(R.string.rom_action_send_save_file),
+                    value = stringResource(if (hasSaveFile) R.string.v870_ctx_sub_backup_sav else R.string.rom_save_file_missing),
+                    showDivider = false,
+                    onClick = onSendSaveFile,
+                )
+                ConfigRow(
+                    title = stringResource(R.string.rom_action_import_save_file),
+                    value = stringResource(R.string.v870_ctx_sub_restore_sav),
+                    showDivider = true,
+                    onClick = onImportSaveFile,
+                )
+                ConfigRow(
+                    title = stringResource(R.string.rom_config_reset_stats),
+                    value = stringResource(R.string.reset),
+                    showDivider = true,
+                    onClick = { showResetStatsDialog = true },
+                )
+            }
         }
 
         if (activeOverridesCount > 0 || selectedCategory == RomConfigCategory.ALL) {
-            StormDsPreferenceCategory(title = stringResource(R.string.reset))
-            StormDsPreferenceCard(
-                title = stringResource(R.string.rom_config_reset_all),
-                summary = stringResource(R.string.rom_config_reset_all_confirm),
-                icon = Icons.Filled.RestartAlt,
-                iconTint = colors.red,
-                enabled = activeOverridesCount > 0,
-                onClick = { showResetConfigDialog = true },
-            )
+            ConfigSection(title = stringResource(R.string.reset)) {
+                ConfigRow(
+                    title = stringResource(R.string.rom_config_reset_all),
+                    value = stringResource(R.string.reset),
+                    enabled = activeOverridesCount > 0,
+                    showDivider = false,
+                    onClick = { showResetConfigDialog = true },
+                )
+            }
         }
 
         Spacer(Modifier.height(16.dp))
@@ -437,8 +439,8 @@ fun RomConfigTab(
             onDismiss = { showRenameDialog = false },
             title = stringResource(R.string.rom_config_custom_name),
             icon = Icons.Filled.Edit,
-            maxWidth = 520.dp,
-            maxHeightFraction = 0.65f,
+            maxWidth = 760.dp,
+            maxHeightFraction = 0.85f,
         ) {
             Column(
                 modifier = Modifier
@@ -584,8 +586,8 @@ fun RomConfigTab(
             title = stringResource(R.string.rom_config_reset_stats),
             icon = Icons.Filled.RestartAlt,
             iconTint = colors.red,
-            maxWidth = 480.dp,
-            maxHeightFraction = 0.6f,
+            maxWidth = 760.dp,
+            maxHeightFraction = 0.85f,
         ) {
             Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(
@@ -633,8 +635,8 @@ fun RomConfigTab(
             title = stringResource(R.string.rom_config_reset_all),
             icon = Icons.Filled.RestartAlt,
             iconTint = colors.red,
-            maxWidth = 480.dp,
-            maxHeightFraction = 0.6f,
+            maxWidth = 760.dp,
+            maxHeightFraction = 0.85f,
         ) {
             Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(
@@ -924,8 +926,8 @@ fun RomCheatsTab(
             title = stringResource(if (editingCheat == null) R.string.rom_cheats_add else R.string.rom_cheats_edit),
             icon = Icons.Filled.Bolt,
             iconTint = Color(0xFFFF0055),
-            maxWidth = 520.dp,
-            maxHeightFraction = 0.78f,
+            maxWidth = 760.dp,
+            maxHeightFraction = 0.85f,
         ) {
             Column(
                 modifier = Modifier
@@ -1577,3 +1579,128 @@ fun RomOfflineAchievementsTab(
         }
     }
 }
+
+@Composable
+private fun ConfigSection(
+    title: String? = null,
+    modifier: Modifier = Modifier,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        if (title != null) {
+            WatermelonSectionLabel(title)
+        } else {
+            Spacer(Modifier.size(12.dp))
+        }
+        WatermelonCard(content = content)
+    }
+}
+
+@Composable
+private fun ConfigRow(
+    title: String,
+    value: String,
+    enabled: Boolean = true,
+    showDivider: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val colors = watermelon
+    if (showDivider) {
+        WatermelonRowSeparator()
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .let { if (enabled) it.clickable(onClick = onClick) else it }
+            .alpha(if (enabled) 1f else 0.45f)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 15.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            color = colors.text,
+            fontSize = 13.5.sp,
+            lineHeight = 17.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(12.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.widthIn(max = 200.dp),
+        ) {
+            Text(
+                text = value,
+                color = colors.text2,
+                fontSize = 12.5.sp,
+                lineHeight = 15.sp,
+                textAlign = TextAlign.End,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = colors.text3,
+                modifier = Modifier.size(17.dp).padding(start = 1.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ConfigToggleRow(
+    title: String,
+    subtitle: String? = null,
+    isOn: Boolean,
+    enabled: Boolean = true,
+    showDivider: Boolean = false,
+    onToggle: (Boolean) -> Unit,
+) {
+    val colors = watermelon
+    if (showDivider) {
+        WatermelonRowSeparator()
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .let { if (enabled) it.clickable { onToggle(!isOn) } else it }
+            .alpha(if (enabled) 1f else 0.45f)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 15.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            Text(
+                text = title,
+                color = colors.text,
+                fontSize = 13.5.sp,
+                lineHeight = 17.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    color = colors.text3,
+                    fontSize = 11.5.sp,
+                    lineHeight = 14.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+        }
+        Spacer(Modifier.width(16.dp))
+        WatermelonSwitch(
+            checked = isOn,
+            onCheckedChange = if (enabled) onToggle else null,
+            enabled = enabled,
+        )
+    }
+}
+

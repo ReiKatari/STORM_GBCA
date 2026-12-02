@@ -334,13 +334,14 @@ public sealed partial class GbcaRomLibrary
         string upperName = rec.FileName.ToUpperInvariant();
         if (upperName.Contains("[RUS]") || upperName.Contains("[M. RUS]") || upperName.Contains("(RU)") || upperName.Contains("[RU]"))
         {
-            rec.Region = "Russia";
+            rec.Region = "RUS";
         }
-        else if (string.IsNullOrWhiteSpace(rec.Region) || rec.Region == "World")
+        else if (string.IsNullOrWhiteSpace(rec.Region) || rec.Region == "World" || rec.Region == "WW" || rec.Region == "WLD")
         {
             if (upperName.Contains("[US]") || upperName.Contains("(USA")) rec.Region = "USA";
-            else if (upperName.Contains("[EU]") || upperName.Contains("(EUROPE")) rec.Region = "Europe";
-            else if (upperName.Contains("[JP]") || upperName.Contains("(JAPAN")) rec.Region = "Japan";
+            else if (upperName.Contains("[EU]") || upperName.Contains("(EUROPE") || upperName.Contains("(EUR")) rec.Region = "EUR";
+            else if (upperName.Contains("[JP]") || upperName.Contains("(JAPAN") || upperName.Contains("(JPN")) rec.Region = "JPN";
+            else rec.Region = "WW";
         }
 
         string cachedCover = GetExpectedCoverCachePath(rec);
@@ -421,10 +422,10 @@ public sealed partial class GbcaRomLibrary
             }
             string region = (char)data[0xAF] switch
             {
-                'J' => "Japan",
+                'J' => "JPN",
                 'E' => "USA",
-                'P' or 'D' or 'F' or 'I' or 'S' => "Europe",
-                _ => "World"
+                'P' or 'D' or 'F' or 'I' or 'S' => "EUR",
+                _ => "WW"
             };
             byte[] regBytes = Encoding.UTF8.GetBytes(region);
             fixed (byte* rDst = info.region)
@@ -444,7 +445,7 @@ public sealed partial class GbcaRomLibrary
                     tDst[i] = (b >= 0x20 && b < 0x7F) ? b : (byte)0;
                 }
             }
-            byte[] regBytes = Encoding.UTF8.GetBytes(data[0x14A] == 0 ? "Japan" : "World");
+            byte[] regBytes = Encoding.UTF8.GetBytes(data[0x14A] == 0 ? "JPN" : "WW");
             fixed (byte* rDst = info.region)
             {
                 regBytes.AsSpan(0, Math.Min(regBytes.Length, 15)).CopyTo(new Span<byte>(rDst, 15));

@@ -51,21 +51,50 @@ inline uint32_t sample_clamped(const uint32_t* src, int w, int h, int x, int y) 
     return src[y * w + x];
 }
 
-void upscale_nearest(const uint32_t* src, int sw, int sh, int scale, uint32_t* dst) {
+void upscale_nearest(const uint32_t* src, int sw, int sh, int scale, uint32_t* dst, int dst_stride_px) {
     const int dw = sw * scale;
     const size_t row_bytes = static_cast<size_t>(dw) * sizeof(uint32_t);
     for (int y = 0; y < sh; ++y) {
         const uint32_t* srow = src + y * sw;
-        uint32_t* drow0 = dst + (y * scale) * dw;
-        for (int x = 0; x < sw; ++x) {
-            const uint32_t c = srow[x];
-            uint32_t* block = drow0 + x * scale;
-            for (int sx = 0; sx < scale; ++sx) {
-                block[sx] = c;
+        uint32_t* drow0 = dst + (y * scale) * dst_stride_px;
+        if (scale == 2) {
+            for (int x = 0; x < sw; ++x) {
+                const uint32_t c = srow[x];
+                drow0[x * 2 + 0] = c;
+                drow0[x * 2 + 1] = c;
             }
-        }
-        for (int sy = 1; sy < scale; ++sy) {
-            std::memcpy(drow0 + static_cast<size_t>(sy) * dw, drow0, row_bytes);
+            std::memcpy(drow0 + dst_stride_px, drow0, row_bytes);
+        } else if (scale == 3) {
+            for (int x = 0; x < sw; ++x) {
+                const uint32_t c = srow[x];
+                drow0[x * 3 + 0] = c;
+                drow0[x * 3 + 1] = c;
+                drow0[x * 3 + 2] = c;
+            }
+            std::memcpy(drow0 + dst_stride_px, drow0, row_bytes);
+            std::memcpy(drow0 + dst_stride_px * 2, drow0, row_bytes);
+        } else if (scale == 4) {
+            for (int x = 0; x < sw; ++x) {
+                const uint32_t c = srow[x];
+                drow0[x * 4 + 0] = c;
+                drow0[x * 4 + 1] = c;
+                drow0[x * 4 + 2] = c;
+                drow0[x * 4 + 3] = c;
+            }
+            std::memcpy(drow0 + dst_stride_px, drow0, row_bytes);
+            std::memcpy(drow0 + dst_stride_px * 2, drow0, row_bytes);
+            std::memcpy(drow0 + dst_stride_px * 3, drow0, row_bytes);
+        } else {
+            for (int x = 0; x < sw; ++x) {
+                const uint32_t c = srow[x];
+                uint32_t* block = drow0 + x * scale;
+                for (int sx = 0; sx < scale; ++sx) {
+                    block[sx] = c;
+                }
+            }
+            for (int sy = 1; sy < scale; ++sy) {
+                std::memcpy(drow0 + static_cast<size_t>(sy) * dst_stride_px, drow0, row_bytes);
+            }
         }
     }
 }
@@ -187,51 +216,62 @@ void upscale_xbrz_edge(const uint32_t* src, int sw, int sh, int scale, uint32_t*
     }
 }
 
-void upscale_lcd_hd(const uint32_t* src, int sw, int sh, int scale, uint32_t* dst) {
-    const int dw = sw * scale;
+void upscale_lcd_hd(const uint32_t* src, int sw, int sh, int scale, uint32_t* dst, int dst_stride_px) {
+    // Precompute subpixel RGB multipliers (scale 2..4, 4x4 max table)
+    int mr_tbl[4][4]{}, mg_tbl[4][4]{}, mb_tbl[4][4]{};
+    for (int sy = 0; sy < scale; ++sy) {
+        const bool y_gap = (scale >= 2 && sy == scale - 1);
+        const int y_mul = y_gap ? 204 : 264;
+        for (int sx = 0; sx < scale; ++sx) {
+            int mr = y_mul, mg = y_mul, mb = y_mul;
+            if (scale == 3) {
+                if (sx == 0) { mr = (y_mul * 276) >> 8; mg = (y_mul * 236) >> 8; mb = (y_mul * 224) >> 8; }
+                else if (sx == 1) { mr = (y_mul * 232) >> 8; mg = (y_mul * 276) >> 8; mb = (y_mul * 232) >> 8; }
+                else { mr = (y_mul * 224) >> 8; mg = (y_mul * 236) >> 8; mb = (y_mul * 276) >> 8; }
+            } else if (scale == 4) {
+                if (sx == 0) { mr = (y_mul * 278) >> 8; mg = (y_mul * 232) >> 8; mb = (y_mul * 220) >> 8; }
+                else if (sx == 1) { mr = (y_mul * 232) >> 8; mg = (y_mul * 278) >> 8; mb = (y_mul * 232) >> 8; }
+                else if (sx == 2) { mr = (y_mul * 220) >> 8; mg = (y_mul * 232) >> 8; mb = (y_mul * 278) >> 8; }
+                else { mr = (y_mul * 196) >> 8; mg = (y_mul * 196) >> 8; mb = (y_mul * 196) >> 8; }
+            } else if (scale == 2 && sx == 1) {
+                mr = (y_mul * 228) >> 8; mg = (y_mul * 228) >> 8; mb = (y_mul * 228) >> 8;
+            }
+            mr_tbl[sy][sx] = mr;
+            mg_tbl[sy][sx] = mg;
+            mb_tbl[sy][sx] = mb;
+        }
+    }
+
     for (int y = 0; y < sh; ++y) {
         const uint32_t* srow = src + y * sw;
         for (int sy = 0; sy < scale; ++sy) {
-            const bool y_gap = (scale >= 2 && sy == scale - 1);
-            const int y_mul = y_gap ? 204 : 264;
-            uint32_t* drow = dst + (y * scale + sy) * dw;
+            uint32_t* drow = dst + (y * scale + sy) * dst_stride_px;
             for (int x = 0; x < sw; ++x) {
                 const uint32_t c = srow[x];
                 for (int sx = 0; sx < scale; ++sx) {
-                    int mr = y_mul, mg = y_mul, mb = y_mul;
-                    if (scale == 3) {
-                        if (sx == 0) { mr = (y_mul * 276) >> 8; mg = (y_mul * 236) >> 8; mb = (y_mul * 224) >> 8; }
-                        else if (sx == 1) { mr = (y_mul * 232) >> 8; mg = (y_mul * 276) >> 8; mb = (y_mul * 232) >> 8; }
-                        else { mr = (y_mul * 224) >> 8; mg = (y_mul * 236) >> 8; mb = (y_mul * 276) >> 8; }
-                    } else if (scale == 4) {
-                        if (sx == 0) { mr = (y_mul * 278) >> 8; mg = (y_mul * 232) >> 8; mb = (y_mul * 220) >> 8; }
-                        else if (sx == 1) { mr = (y_mul * 232) >> 8; mg = (y_mul * 278) >> 8; mb = (y_mul * 232) >> 8; }
-                        else if (sx == 2) { mr = (y_mul * 220) >> 8; mg = (y_mul * 232) >> 8; mb = (y_mul * 278) >> 8; }
-                        else { mr = (y_mul * 196) >> 8; mg = (y_mul * 196) >> 8; mb = (y_mul * 196) >> 8; }
-                    } else if (scale == 2 && sx == 1) {
-                        mr = (y_mul * 228) >> 8; mg = (y_mul * 228) >> 8; mb = (y_mul * 228) >> 8;
-                    }
-                    drow[x * scale + sx] = scale_rgb_mul(c, mr, mg, mb);
+                    drow[x * scale + sx] = scale_rgb_mul(c, mr_tbl[sy][sx], mg_tbl[sy][sx], mb_tbl[sy][sx]);
                 }
             }
         }
     }
 }
 
-void upscale_crt_hd(const uint32_t* src, int sw, int sh, int scale, uint32_t* dst) {
-    const int dw = sw * scale;
+void upscale_crt_hd(const uint32_t* src, int sw, int sh, int scale, uint32_t* dst, int dst_stride_px) {
+    int scan_tbl[4] = {256, 256, 256, 256};
+    for (int sy = 0; sy < scale; ++sy) {
+        if (scale == 2) scan_tbl[sy] = (sy == 0) ? 276 : 178;
+        else if (scale == 3) scan_tbl[sy] = (sy == 1) ? 280 : (sy == 0 ? 236 : 162);
+        else if (scale == 4) scan_tbl[sy] = (sy == 1 || sy == 2) ? 278 : (sy == 0 ? 210 : 148);
+    }
+
     for (int y = 0; y < sh; ++y) {
         const uint32_t* srow = src + y * sw;
         for (int sy = 0; sy < scale; ++sy) {
-            int scan_mul = 256;
-            if (scale == 2) scan_mul = (sy == 0) ? 276 : 178;
-            else if (scale == 3) scan_mul = (sy == 1) ? 280 : (sy == 0 ? 236 : 162);
-            else if (scale == 4) scan_mul = (sy == 1 || sy == 2) ? 278 : (sy == 0 ? 210 : 148);
-            uint32_t* drow = dst + (y * scale + sy) * dw;
+            const int scan_mul = scan_tbl[sy];
+            uint32_t* drow = dst + (y * scale + sy) * dst_stride_px;
             for (int x = 0; x < sw; ++x) {
                 const uint32_t c = srow[x];
-                const int lum = y_luma(c);
-                const int dyn_mul = scan_mul + ((lum * 24) >> 8);
+                const int dyn_mul = scan_mul + ((y_luma(c) * 24) >> 8);
                 const uint32_t sc = scale_rgb_mul(c, dyn_mul, dyn_mul, dyn_mul);
                 for (int sx = 0; sx < scale; ++sx) {
                     drow[x * scale + sx] = sc;
@@ -265,15 +305,75 @@ void upscale_rgba_frame(const uint32_t* src, int sw, int sh,
             upscale_xbrz_edge(src, sw, sh, scale, out.data(), true);
             break;
         case STORM_UPSCALE_LCD_HD:
-            upscale_lcd_hd(src, sw, sh, scale, out.data());
+            upscale_lcd_hd(src, sw, sh, scale, out.data(), out_w);
             break;
         case STORM_UPSCALE_CRT_HD:
-            upscale_crt_hd(src, sw, sh, scale, out.data());
+            upscale_crt_hd(src, sw, sh, scale, out.data(), out_w);
             break;
         case STORM_UPSCALE_NONE:
         default:
-            upscale_nearest(src, sw, sh, scale, out.data());
+            upscale_nearest(src, sw, sh, scale, out.data(), out_w);
             break;
+    }
+}
+
+void upscale_rgba_frame_to(const uint32_t* src, int sw, int sh,
+                           int scale, int mode,
+                           uint32_t* dst, int dst_stride_px, int pixel_format,
+                           bool use_simd, std::vector<uint32_t>& scratch) {
+    if (!src || !dst || sw <= 0 || sh <= 0) return;
+    scale = std::clamp(scale, 1, 4);
+    const int dw = sw * scale;
+    const int dh = sh * scale;
+    if (dst_stride_px < dw) dst_stride_px = dw;
+
+    // Direct RGBA8888 fast paths avoiding scratch allocation when destination stride matches or is direct
+    if (pixel_format == STORM_PIXEL_FORMAT_RGBA8888) {
+        if (scale <= 1) {
+            for (int y = 0; y < dh; ++y) {
+                std::memcpy(dst + static_cast<size_t>(y) * dst_stride_px,
+                            src + static_cast<size_t>(y) * sw,
+                            static_cast<size_t>(dw) * sizeof(uint32_t));
+            }
+            return;
+        }
+        if (mode == STORM_UPSCALE_NONE) {
+            upscale_nearest(src, sw, sh, scale, dst, dst_stride_px);
+            return;
+        }
+        if (mode == STORM_UPSCALE_LCD_HD) {
+            upscale_lcd_hd(src, sw, sh, scale, dst, dst_stride_px);
+            return;
+        }
+        if (mode == STORM_UPSCALE_CRT_HD) {
+            upscale_crt_hd(src, sw, sh, scale, dst, dst_stride_px);
+            return;
+        }
+        if (dst_stride_px == dw) {
+            if (mode == STORM_UPSCALE_XBRZ) { upscale_xbrz_edge(src, sw, sh, scale, dst, false); return; }
+            if (mode == STORM_UPSCALE_SCALE_EPX) { upscale_epx_scale(src, sw, sh, scale, dst); return; }
+            if (mode == STORM_UPSCALE_MMPX) { upscale_xbrz_edge(src, sw, sh, scale, dst, true); return; }
+        }
+    }
+
+    int uw = 0, uh = 0;
+    upscale_rgba_frame(src, sw, sh, scale, mode, scratch, uw, uh);
+    if (pixel_format == STORM_PIXEL_FORMAT_BGRA8888) {
+        if (dst_stride_px == uw) {
+            StormCompiler::swizzle_rgba_to_bgra(scratch.data(), dst, uw * uh, use_simd);
+        } else {
+            for (int y = 0; y < uh; ++y) {
+                StormCompiler::swizzle_rgba_to_bgra(scratch.data() + static_cast<size_t>(y) * uw,
+                                                    dst + static_cast<size_t>(y) * dst_stride_px,
+                                                    uw, use_simd);
+            }
+        }
+    } else {
+        for (int y = 0; y < uh; ++y) {
+            std::memcpy(dst + static_cast<size_t>(y) * dst_stride_px,
+                        scratch.data() + static_cast<size_t>(y) * uw,
+                        static_cast<size_t>(uw) * sizeof(uint32_t));
+        }
     }
 }
 

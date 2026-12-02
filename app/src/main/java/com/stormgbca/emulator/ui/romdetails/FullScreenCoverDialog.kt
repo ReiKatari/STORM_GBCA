@@ -25,8 +25,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
+import androidx.compose.material.IconButton
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.runtime.Composable
@@ -61,9 +63,7 @@ import com.stormgbca.emulator.R
 import com.stormgbca.emulator.data.BoxArtRepository
 import com.stormgbca.emulator.data.GbcaPrefs
 import com.stormgbca.emulator.model.RomEntry
-import com.stormgbca.emulator.ui.common.StormBackButtonBottomPadding
 import com.stormgbca.emulator.ui.common.StormDialogImmersiveEffect
-import com.stormgbca.emulator.ui.common.UnifiedBackButton
 import com.stormgbca.emulator.ui.common.stormBottomSystemBarPadding
 import com.stormgbca.emulator.ui.common.stormHorizontalSafePadding
 import com.stormgbca.emulator.ui.common.stormTopSystemBarPadding
@@ -261,15 +261,29 @@ fun FullScreenCoverDialog(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(end = 12.dp),
                 )
+
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.White.copy(alpha = 0.15f)),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.close),
+                        tint = Color.White,
+                    )
+                }
             }
 
-            // Bottom Actions Bar + Centered Circular Back Button
+            // Bottom Actions Bar (1:1 STORM DS FullScreenCoverDialog)
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .stormBottomSystemBarPadding()
                     .stormHorizontalSafePadding()
-                    .padding(bottom = StormBackButtonBottomPadding, start = 16.dp, end = 16.dp),
+                    .padding(bottom = 36.dp, start = 16.dp, end = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (showFormatSelector) {
@@ -356,9 +370,6 @@ fun FullScreenCoverDialog(
                         }
                     }
                 }
-
-                Spacer(Modifier.height(14.dp))
-                UnifiedBackButton(onClick = onDismiss)
             }
         }
     }
