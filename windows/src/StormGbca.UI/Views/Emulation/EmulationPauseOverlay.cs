@@ -450,6 +450,23 @@ public class EmulationPauseOverlay : Border
             StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
         }));
 
+        string[] bezelNames =
+        [
+            GbcaLoc.T("BezelStyleNone"),
+            GbcaLoc.T("BezelStyleHardwareArt"),
+            GbcaLoc.T("BezelStyleCartridge"),
+            GbcaLoc.T("BezelStyleSuperBorder"),
+            GbcaLoc.T("BezelStyleCyberArcade"),
+            GbcaLoc.T("BezelStyleMuseumDark"),
+            GbcaLoc.T("BezelStyleRetroMagazine"),
+            GbcaLoc.T("BezelStyleCustom")
+        ];
+        _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("BezelThemeLabel"), bezelNames, (int)prof.BezelTheme, idx =>
+        {
+            prof.BezelTheme = (SystemBezelTheme)idx;
+            StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
+        }));
+
         _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("StudioBtnStyleLabel"), Enum.GetNames<OverlayButtonStyle>(), (int)prof.ButtonStyle, idx =>
         {
             prof.ButtonStyle = (OverlayButtonStyle)idx;

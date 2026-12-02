@@ -67,6 +67,7 @@ public sealed class SkiaLcdViewportControl : Control
     private int _depth3dStrength = 50;
     private float _depthTiltX;
     private float _depthTiltY;
+    private string _retroArchShaderPath = string.Empty;
     private volatile bool _pendingHistoryReset;
 
     private nint _lastGrHandle;
@@ -152,7 +153,8 @@ public sealed class SkiaLcdViewportControl : Control
         int fsrQualityMode,
         bool frameGeneration,
         int depth3dMode = 0,
-        int depth3dStrength = 50)
+        int depth3dStrength = 50,
+        string? retroArchShaderPath = null)
     {
         lock (_stateLock)
         {
@@ -177,6 +179,7 @@ public sealed class SkiaLcdViewportControl : Control
             _frameGeneration = frameGeneration;
             _depth3dMode = Math.Clamp(depth3dMode, 0, 3);
             _depth3dStrength = Math.Clamp(depth3dStrength, 25, 100);
+            _retroArchShaderPath = retroArchShaderPath ?? string.Empty;
             if (_depth3dMode != 1)
             {
                 _depthTiltX = 0f;
@@ -272,6 +275,7 @@ public sealed class SkiaLcdViewportControl : Control
         float depth3dStrength;
         float depthTiltX;
         float depthTiltY;
+        string retroArchShaderPath;
         SKImage? currImage = null;
         SKImage? prevImage = null;
 
@@ -297,6 +301,7 @@ public sealed class SkiaLcdViewportControl : Control
             depth3dStrength = Math.Clamp(_depth3dStrength / 100f, 0f, 1f);
             depthTiltX = _depthTiltX;
             depthTiltY = _depthTiltY;
+            retroArchShaderPath = _retroArchShaderPath;
 
             var srcInfo = new SKImageInfo(srcW, srcH, SKColorType.Bgra8888, SKAlphaType.Premul);
             currImage = SKImage.FromPixelCopy(srcInfo, _currBgra.AsSpan(0, need), srcW * 4);
@@ -416,15 +421,20 @@ public sealed class SkiaLcdViewportControl : Control
             }
 
             bool gpuDrawn = false;
-            if (filter == StormVideoFilter.Fsr1)
+            if (!string.IsNullOrWhiteSpace(retroArchShaderPath))
+            {
+                gpuDrawn = RetroArchSkslShaderEngine.TryRenderPreset(
+                    drawCanvas, gr, workingImage, srcW, srcH, outW, outH, drawRect, frameSeq, retroArchShaderPath);
+            }
+            if (!gpuDrawn && filter == StormVideoFilter.Fsr1)
             {
                 gpuDrawn = RenderFsr1(drawCanvas, gr, workingImage, srcW, srcH, outW, outH, drawRect, fsrSharpness, fsrQualityMode);
             }
-            else if (filter == StormVideoFilter.Fsr3)
+            else if (!gpuDrawn && filter == StormVideoFilter.Fsr3)
             {
                 gpuDrawn = RenderFsr3(drawCanvas, gr, workingImage, prevImage ?? workingImage, srcW, srcH, outW, outH, drawRect, haltonIndex, fsrSharpness, fsrQualityMode);
             }
-            else
+            else if (!gpuDrawn)
             {
                 DisposeHistoryOnRenderThread();
                 gpuDrawn = DrawSinglePassEffect(drawCanvas, workingImage, srcW, srcH, drawRect, filter);

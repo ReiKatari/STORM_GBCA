@@ -788,6 +788,8 @@ public class SingleScreenSessionView : Grid
         var settings = StormGbcaUiState.Instance.Settings;
         var effectiveFilter = settings.VideoFilter;
 
+        var plat = emu.ActivePlatform == StormPlatform.None ? StormPlatform.Gba : emu.ActivePlatform;
+        var activeProf = settings.GetOverlayProfileForPlatform(plat);
         _lcdViewport.UpdateFromSession(
             emu,
             effectiveFilter,
@@ -795,7 +797,8 @@ public class SingleScreenSessionView : Grid
             settings.FsrQualityMode,
             settings.FrameGeneration,
             settings.Depth3dMode,
-            settings.Depth3dStrength);
+            settings.Depth3dStrength,
+            activeProf.RetroArchShaderPath);
 
         if (_lcdViewport.SourceWidth > 0 && _lcdViewport.SourceHeight > 0 &&
             (_lcdW != _lcdViewport.SourceWidth || _lcdH != _lcdViewport.SourceHeight))
@@ -847,18 +850,25 @@ public class SingleScreenSessionView : Grid
         _lcdViewport.RenderTransform = rot != 0 ? new RotateTransform(rot) : null;
         _lcdViewport.InvalidateVisual();
 
+        var prof = settings.GetOverlayProfileForPlatform(plat);
         bool hideSkin = GbcaConsoleSkinRenderer.ShouldHideSkinForScreen(plat, settings);
-        _chassisImage.IsVisible = !hideSkin;
-        string skinKey = $"{w}x{h}|{plat}|{settings.ConsoleSkinEnabled}|{palette.DisplayName}|{settings.SkinNightDimming}|{hideSkin}|{vp.X},{vp.Y},{vp.Width},{vp.Height}";
-        if (!hideSkin && (force || skinKey != _lastSkinKey || _lastSkinPlatform != plat))
+        bool showBezel = hideSkin &&
+                         prof.BezelTheme != SystemBezelTheme.None &&
+                         (prof.ScreenRect?.ScreenPreset ?? 0) != 2 &&
+                         !(StormGbcaUiState.Instance.IsFullscreen && (prof.ScreenRect?.HideSkinInFullscreen ?? true));
+
+        _chassisImage.IsVisible = !hideSkin || showBezel;
+        string skinKey = $"{w}x{h}|{plat}|{settings.ConsoleSkinEnabled}|{palette.DisplayName}|{settings.SkinNightDimming}|{hideSkin}|{showBezel}|{prof.BezelTheme}|{prof.CustomBezelPath}|{prof.BezelDimmingPercent}|{vp.X},{vp.Y},{vp.Width},{vp.Height}";
+        if ((!hideSkin || showBezel) && (force || skinKey != _lastSkinKey || _lastSkinPlatform != plat))
         {
             _lastSkinKey = skinKey;
             _lastSkinPlatform = plat;
-            _chassisImage.Source = GbcaConsoleSkinRenderer.RenderChassisBitmap(w, h, vp, plat, palette, settings.SkinNightDimming);
+            _chassisImage.Source = !hideSkin
+                ? GbcaConsoleSkinRenderer.RenderChassisBitmap(w, h, vp, plat, palette, settings.SkinNightDimming)
+                : GbcaBezelRenderer.RenderBezelBitmap(w, h, vp, plat, prof);
         }
 
-        var prof = settings.GetOverlayProfileForPlatform(plat);
-        string ovKey = $"{w}x{h}|{plat}|{prof.OverlayLayout}|{prof.ButtonStyle}|{prof.Opacity:0.00}|{prof.Scale:0.00}|{prof.ShowControlsDeck}|{prof.ShowLR}|{prof.ShowTurboButtons}|{prof.SeparateABButtons}|{prof.AbSpacingPercent}|{vp.X},{vp.Y}";
+        string ovKey = $"{w}x{h}|{plat}|{prof.OverlayLayout}|{prof.ButtonStyle}|{prof.Opacity:0.00}|{prof.Scale:0.00}|{prof.ShowControlsDeck}|{prof.ShowLR}|{prof.ShowTurboButtons}|{prof.SeparateABButtons}|{prof.AbSpacingPercent}|{prof.BezelTheme}|{vp.X},{vp.Y}";
         if (force || ovKey != _lastOverlayKey)
         {
             _lastOverlayKey = ovKey;

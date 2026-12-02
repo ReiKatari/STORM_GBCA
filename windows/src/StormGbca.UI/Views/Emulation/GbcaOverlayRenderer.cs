@@ -69,25 +69,28 @@ public static class GbcaOverlayRenderer
         boxes.Add(new(StormKeyMask.Left, new Rect(dpadCx - dpadR, cy - arm * 0.5, arm, arm)));
         boxes.Add(new(StormKeyMask.Right, new Rect(dpadCx + dpadR - arm, cy - arm * 0.5, arm, arm)));
 
-        // A & B on right (guaranteed zero overlap + configurable spacing & separate A/B mode!)
-        double btnR = Math.Clamp(deckH * 0.21, 16, 32);
+        // A & B on right + TB/TA directly above B/A (classic quad layout, zero overlap)
+        double btnR = Math.Clamp(deckH * 0.19, 15, 30);
         double spacingFactor = Math.Clamp(profile.AbSpacingPercent, 95, 200) / 100.0;
-        double distX = btnR * (profile.SeparateABButtons ? 2.65 : 2.35) * spacingFactor;
-        double abBaseX = width - Math.Clamp(width * 0.105, btnR * 2.8 + 16, 155);
+        double distX = btnR * (profile.SeparateABButtons ? 2.55 : 2.30) * spacingFactor;
+        double abBaseX = width - Math.Clamp(width * 0.100, btnR * 2.8 + 16, 150);
         double bCx = abBaseX - distX * 0.55;
         double aCx = abBaseX + distX * 0.45;
-        double bCy = profile.SeparateABButtons ? cy + btnR * 0.30 : cy + btnR * 0.35;
-        double aCy = profile.SeparateABButtons ? cy - btnR * 0.55 : cy - btnR * 0.45;
+        double bCy = profile.SeparateABButtons ? cy + btnR * 0.34 : cy + btnR * 0.38;
+        double aCy = profile.SeparateABButtons ? cy - btnR * 0.42 : cy - btnR * 0.34;
         boxes.Add(new(StormKeyMask.B, new Rect(bCx - btnR, bCy - btnR, btnR * 2, btnR * 2)));
         boxes.Add(new(StormKeyMask.A, new Rect(aCx - btnR, aCy - btnR, btnR * 2, btnR * 2)));
 
+        double topRowY = Math.Min(bCy, aCy) - btnR;
         if (profile.ShowTurboButtons)
         {
-            double tR = Math.Clamp(btnR * 0.68, 12, 22);
-            double tbCy = Math.Max(8 + tR, bCy - btnR * 2.05);
-            double taCy = Math.Max(8 + tR, aCy - btnR * 2.05);
+            double tR = Math.Clamp(btnR * 0.68, 12, 21);
+            double gapY = btnR + tR + Math.Clamp(btnR * 0.25, 4, 8);
+            double tbCy = Math.Max(8 + tR, bCy - gapY);
+            double taCy = Math.Max(8 + tR, aCy - gapY);
             boxes.Add(new(StormKeyMask.B, new Rect(bCx - tR, tbCy - tR, tR * 2, tR * 2), IsTurbo: true));
             boxes.Add(new(StormKeyMask.A, new Rect(aCx - tR, taCy - tR, tR * 2, tR * 2), IsTurbo: true));
+            topRowY = Math.Min(tbCy, taCy) - tR;
         }
 
         // Select & Start in center-bottom (or SHAKE, PWR, C for Pokemon Mini)
@@ -104,7 +107,7 @@ public static class GbcaOverlayRenderer
             boxes.Add(new(StormKeyMask.Power, new Rect(midX + gap * 0.5, pillY, pmPillW, pillH)));
 
             double cDia = Math.Clamp(32 * s, 24, 44);
-            double cY = height - deckH - cDia * 0.45;
+            double cY = Math.Max(8, topRowY - cDia - 8);
             boxes.Add(new(StormKeyMask.C, new Rect(width - cDia - 20, cY, cDia, cDia)));
         }
         else
@@ -112,12 +115,12 @@ public static class GbcaOverlayRenderer
             boxes.Add(new(StormKeyMask.Select, new Rect(Math.Max(14, dpadCx - pillW * 0.5), pillY, pillW, pillH)));
             boxes.Add(new(StormKeyMask.Start, new Rect(Math.Min(width - pillW - 14, abBaseX - pillW * 0.5), pillY, pillW, pillH)));
 
-            // L & R shoulder triggers (only when ShowLR is true, e.g. GBA!)
+            // L & R shoulder triggers cleanly above D-Pad and TA/TB
             if (profile.ShowLR)
             {
-                double trigW = Math.Clamp(68 * s, 50, 96);
-                double trigH = Math.Clamp(22 * s, 18, 30);
-                double trigY = height - deckH - trigH * 0.4;
+                double trigW = Math.Clamp(66 * s, 48, 94);
+                double trigH = Math.Clamp(22 * s, 18, 28);
+                double trigY = Math.Max(8, Math.Min(topRowY - trigH - 8, cy - dpadR - trigH - 8));
                 boxes.Add(new(StormKeyMask.L, new Rect(18, trigY, trigW, trigH)));
                 boxes.Add(new(StormKeyMask.R, new Rect(width - trigW - 18, trigY, trigW, trigH)));
             }

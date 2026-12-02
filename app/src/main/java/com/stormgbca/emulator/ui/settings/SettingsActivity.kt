@@ -130,8 +130,11 @@ import com.stormgbca.emulator.ui.emulator.MultiplayerPanelContent
 import com.stormgbca.emulator.ui.emulator.overlay.LayoutEditorActivity
 import com.stormgbca.emulator.ui.emulator.overlay.ButtonThemeManager
 import com.stormgbca.emulator.ui.emulator.overlay.OverlayPickerDialog
+import com.stormgbca.emulator.ui.emulator.skin.BezelPickerDialog
+import com.stormgbca.emulator.ui.emulator.skin.BezelRepository
 import com.stormgbca.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
 import com.stormgbca.emulator.ui.emulator.skin.GbcaSkinId
+import com.stormgbca.emulator.ui.emulator.skin.SystemBezelStyle
 import com.stormgbca.emulator.ui.ra.RetroAchievementsSettingsContent
 import com.stormgbca.emulator.ui.theme.ACCENT_PRESETS
 import com.stormgbca.emulator.ui.theme.AppOrientationManager
@@ -188,6 +191,7 @@ class SettingsActivity : AppCompatActivity() {
     private val awaitingActionState = mutableStateOf<PhysicalAction?>(null)
     private var pendingBiosTarget: String? = null
     private var pendingShaderSystem: ConsoleSystem = ConsoleSystem.GBA
+    private var pendingBezelSystem: ConsoleSystem = ConsoleSystem.GBA
     private val shaderRefreshTick = mutableIntStateOf(0)
 
     private val biosPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -222,6 +226,21 @@ class SettingsActivity : AppCompatActivity() {
                     GbcaPrefs.updateOverlayProfile(pendingShaderSystem) { it.copy(retroArchShaderPath = imported.path) }
                     shaderRefreshTick.intValue++
                     Toast.makeText(this@SettingsActivity, "${pendingShaderSystem.label}: ${imported.name}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private val bezelImportPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val targetSys = pendingBezelSystem
+            lifecycleScope.launch {
+                val savedPath = BezelRepository.importCustomBezel(this@SettingsActivity, uri, targetSys)
+                if (savedPath != null) {
+                    GbcaPrefs.updateOverlayProfile(targetSys) {
+                        it.copy(bezelStyle = SystemBezelStyle.CUSTOM.key, customBezelPath = savedPath)
+                    }
+                    Toast.makeText(this@SettingsActivity, "${targetSys.label}: ${getString(R.string.bezel_style_custom)}", Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -277,6 +296,10 @@ class SettingsActivity : AppCompatActivity() {
                     onImportShader = { sys ->
                         pendingShaderSystem = sys
                         shaderImportPicker.launch(arrayOf("*/*"))
+                    },
+                    onImportBezel = { sys ->
+                        pendingBezelSystem = sys
+                        bezelImportPicker.launch(arrayOf("image/*"))
                     },
                     onOpenLayoutEditor = { sys ->
                         val intent = Intent(this@SettingsActivity, LayoutEditorActivity::class.java).apply {
@@ -413,6 +436,7 @@ private fun SettingsScreen(
     onCloseActivity: () -> Unit,
     onPickBios: (String) -> Unit,
     onImportShader: (ConsoleSystem) -> Unit,
+    onImportBezel: (ConsoleSystem) -> Unit,
     onOpenLayoutEditor: (ConsoleSystem) -> Unit,
     onStartBindKey: (PhysicalAction) -> Unit,
     onCancelBindKey: () -> Unit,
@@ -434,6 +458,7 @@ private fun SettingsScreen(
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var skinDialogSystem by remember { mutableStateOf<ConsoleSystem?>(null) }
+    var bezelDialogSystem by remember { mutableStateOf<ConsoleSystem?>(null) }
     var overlayDialogSystem by remember { mutableStateOf<ConsoleSystem?>(null) }
     var shaderTabSystem by remember { mutableStateOf(ConsoleSystem.GBA) }
     var controlsTabSystemName by rememberSaveable { mutableStateOf(ConsoleSystem.GBA.name) }
@@ -1404,6 +1429,11 @@ private fun SettingsScreen(
                         onClick = { skinDialogSystem = selectedSys },
                     )
                     StormDsPreferenceCard(
+                        title = stringResource(R.string.ctrl_bezel_fmt, selectedSys.label),
+                        summary = stringResource(SystemBezelStyle.fromKey(ov.bezelStyle).labelRes),
+                        onClick = { bezelDialogSystem = selectedSys },
+                    )
+                    StormDsPreferenceCard(
                         title = stringResource(R.string.ctrl_overlay_fmt, selectedSys.label),
                         summary = ButtonThemeManager.resolve(ov.buttonStyle).localizedLabel(),
                         onClick = { overlayDialogSystem = selectedSys },
@@ -1839,6 +1869,14 @@ private fun SettingsScreen(
 
     skinDialogSystem?.let { sys ->
         ConsoleSkinPickerDialog(initialSystem = sys, onDismiss = { skinDialogSystem = null })
+    }
+
+    bezelDialogSystem?.let { sys ->
+        BezelPickerDialog(
+            initialSystem = sys,
+            onDismiss = { bezelDialogSystem = null },
+            onImportCustomPng = onImportBezel,
+        )
     }
 
     overlayDialogSystem?.let { sys ->

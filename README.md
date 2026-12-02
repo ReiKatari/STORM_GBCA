@@ -6,12 +6,12 @@
 
 <p align="center">
   <strong>Флагманский кроссплатформенный эмулятор Nintendo Game Boy, Game Boy Color, Game Boy Advance, Nintendo Pokemon Mini, Analogue Pocket (.pocket) и GB Studio для Android и Windows x64 (единое оптимизированное ядро STORM CORE + STORM COMPILER + Vulkan 1.1 + RetroArch librashader + 54 аутентичных 3D-скина + 19 стилей кнопок + Link Cable / Wireless RFU / Dolphin JoyBus / GB Printer + интерфейс STORM DS Watermelon / AuroraFluid)</strong><br />
-  Версия <code>2.6.0</code> | Платформы: <code>Android (arm64-v8a, armeabi-v7a, x86_64)</code> и <code>Windows x64</code>
+  Версия <code>2.7.0</code> | Платформы: <code>Android (arm64-v8a, armeabi-v7a, x86_64)</code> и <code>Windows x64</code>
 </p>
 
 <p align="center">
   <a href="https://github.com/ReiKatari/STORM_GBCA">GitHub Repository</a> -
-  <a href="https://github.com/ReiKatari/STORM_GBCA/releases/tag/2.6.0">Релиз STORM GBCA 2.6.0</a> -
+  <a href="https://github.com/ReiKatari/STORM_GBCA/releases/tag/2.7.0">Релиз STORM GBCA 2.7.0</a> -
   <a href="https://stormgamesworld.ru/programs?repo=STORM_GBCA">Страница на STORM GAMES WORLD</a> -
   <a href="PRIVACY_POLICY.md">Политика конфиденциальности (Privacy Policy)</a> -
   <a href="THIRD_PARTY_LICENSES.md">Лицензии и компоненты (Third-Party Licenses)</a>
@@ -23,7 +23,15 @@
 
 **STORM GBCA** - это современный 100% бесплатный эмулятор с открытым исходным кодом (MPL-2.0, без рекламы, без платных подписок и без телеметрии) для семейства портативных консолей **Nintendo Game Boy (DMG / Pocket / Light / Super Game Boy)**, **Nintendo Game Boy Color (GBC)**, **Nintendo Game Boy Advance (GBA / GBA SP / Game Boy Micro)**, **Nintendo Pokemon Mini (`.min`)**, **Analogue Pocket (`.pocket`)** и проектов **GB Studio** для **Android 8.0+ (API 26+)** и **Windows 10/11 (x64)**.
 
-Проект выполнен в фирменном визуальном стиле экосистемы **STORM** (единая дизайн-система **Watermelon** на Android и **AuroraFluid** на Windows, полностью повторяющая эргономику **STORM DS** и **STORM 3DS**), открывается мгновенно в истинно полноэкранном режиме без системных панелей и стартовой заставки, полностью очищен от элементов Nintendo DS / 3DS и работает на едином оптимизированном нативном ядре **STORM CORE** с ускорителем **STORM COMPILER**, поддержкой **Vulkan 1.1**, **шейдеров RetroArch (`.slangp` via `librashader`)**, внутреннего **апскейлинга `1x..4x`**, **54 аутентичных 3D-корпусов консолей**, **19 стилей кнопок**, **раздельных кнопок A/B/C и быстрых действий с полной настройкой расположения**, **полного сетевого и локального мультиплеера (Link Cable / Wireless RFU / IR / Dolphin JoyBus / GB Printer)** и **живого сканера читов в RAM**.
+Проект выполнен в фирменном визуальном стиле экосистемы **STORM** (единая дизайн-система **Watermelon** на Android и **AuroraFluid** на Windows, полностью повторяющая эргономику **STORM DS** и **STORM 3DS**), открывается мгновенно в истинно полноэкранном режиме без системных панелей и стартовой заставки, полностью очищен от элементов Nintendo DS / 3DS и работает на едином оптимизированном нативном ядре **STORM CORE** с ускорителем **STORM COMPILER**, поддержкой **Vulkan 1.1**, **шейдеров RetroArch (`.glsl` / `.glslp` / `.slang` / `.slangp`, включая `dot.glsl`)**, внутреннего **апскейлинга `1x..4x`**, **54 аутентичных 3D-корпусов консолей и 6 системных безелов с автоподстройкой + импортом PNG**, **19 стилей кнопок**, **классического 4-кнопочного блока `TB/TA` над `B/A`**, **полного сетевого и локального мультиплеера (Link Cable / Wireless RFU / IR / Dolphin JoyBus / GB Printer)** и **живого сканера читов в RAM**.
+
+---
+
+## Что нового в версии 2.7.0
+
+- **Обновлённый оверлей по умолчанию (`TB` над `B`, `TA` над `A`) и удобная горизонтальная геометрия (Android и Windows):** турбо-кнопки `TB` и `TA` выстроены ровным 4-кнопочным блоком прямо над `B` и `A` как на классических геймпадах, а экран игры в горизонтальном режиме по умолчанию слегка уменьшен (`62% x 86%`), чтобы кнопки и палец никогда не перекрывали игровой экран. В вертикальном виде без 3D-корпуса экран теперь аккуратно приподнят в верхнюю часть экрана.
+- **Системные безелы с автоподстройкой и импортом PNG для каждой консоли (Android и Windows):** добавлены 6 тематических вариантов безелов под каждую из 6 платформ (`Арт консоли` в духе боковых артов RetroArch, `Картридж Ретро`, `Студийная рамка`, `Кибер Аркада`, `Тёмный металл`, `Ретро 90-х`) и импорт собственных PNG/JPG/WebP безелов (включая наборы RetroArch / The Bezel Project) с автоматической адаптацией между горизонтальным видом (боковые полосы) и вертикальным (верхний и нижний баннеры).
+- **Полная поддержка шейдеров RetroArch (`.glsl`, `.glslp`, `.slang`, `.slangp`, `.zip`), включая `dot.glsl` (Android и Windows):** встроен классический `dot.glsl` (`dot.slangp`) и 6 дополнительных шейдеров RetroArch (`lcd-grid-v2`, `zfast-lcd`, `crt-geom`, `crt-lottes`, `pixellate`, `sabr-v3`); на Android написан собственный транспайлер `RetroArchGlslToSlangConverter` для `librashader` (Vulkan и GLES 3.2), а на Windows добавлен полноценный GPU-движок `RetroArchSkslShaderEngine` (SkSL) с импортом `.glsl`/`.glslp`/`.slang`/`.slangp`/`.zip`.
 
 ---
 

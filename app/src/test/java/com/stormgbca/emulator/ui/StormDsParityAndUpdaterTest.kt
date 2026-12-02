@@ -656,17 +656,17 @@ class StormDsParityAndUpdaterTest {
         val repoRoot = resolveRepoRoot()
 
         val gradle = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionCode = 20600"))
-        assertTrue(gradle.contains("versionName = \"2.6.0\""))
+        assertTrue(gradle.contains("versionCode = 20700"))
+        assertTrue(gradle.contains("versionName = \"2.7.0\""))
 
         val coreHeader = File(repoRoot, "core/include/storm_gbca_core.h").readText(Charsets.UTF_8)
-        assertTrue(coreHeader.contains("#define STORM_GBCA_VERSION_STRING \"2.6.0\""))
+        assertTrue(coreHeader.contains("#define STORM_GBCA_VERSION_STRING \"2.7.0\""))
 
         val installerPs1 = File(repoRoot, "windows/Build_Installer.ps1").readText(Charsets.UTF_8)
-        assertTrue(installerPs1.contains("\$appVersion = \"2.6.0\""))
+        assertTrue(installerPs1.contains("\$appVersion = \"2.7.0\""))
 
         val gbcaLoc = File(repoRoot, "windows/src/StormGbca.Core/Localization/GbcaLoc.cs").readText(Charsets.UTF_8)
-        assertTrue(gbcaLoc.contains("public const string AppVersion = \"2.6.0\";"))
+        assertTrue(gbcaLoc.contains("public const string AppVersion = \"2.7.0\";"))
         listOf("USA", "EUR", "JPN", "RUS", "WW").forEach { code ->
             assertTrue("Missing canonical region $code in GbcaLoc", gbcaLoc.contains("\"$code\""))
         }
@@ -808,5 +808,58 @@ class StormDsParityAndUpdaterTest {
         assertTrue("EmulatorActivity must evaluate GamepadAxisBinding axes", emuKt.contains("GamepadAxisBinding.isAxis("))
         assertTrue("EmulatorActivity must support continuous rewindHeld from right stick", emuKt.contains("rewindHeld"))
         assertTrue("EmulatorActivity must support turbo autofire rate", emuKt.contains("turboRateHz"))
+    }
+
+    @Test
+    fun stormDs270ParityOverlayTurboQuadAutoBezelsAndRetroArchGlsl() {
+        val repoRoot = resolveRepoRoot()
+
+        val landscape = com.stormgbca.emulator.model.OrientationControlsLayout.defaultLandscape()
+        assertTrue("TB X should align directly over B X in landscape", kotlin.math.abs(landscape.turboBPos.xFraction - landscape.btnBPos.xFraction) < 0.01f)
+        assertTrue("TA X should align directly over A X in landscape", kotlin.math.abs(landscape.turboAPos.xFraction - landscape.btnAPos.xFraction) < 0.01f)
+        assertTrue("TB Y must be strictly above B Y in landscape", landscape.turboBPos.yFraction < landscape.btnBPos.yFraction)
+        assertTrue("TA Y must be strictly above A Y in landscape", landscape.turboAPos.yFraction < landscape.btnAPos.yFraction)
+
+        val portrait = com.stormgbca.emulator.model.OrientationControlsLayout.defaultPortrait()
+        assertTrue("TB X should align directly over B X in portrait", kotlin.math.abs(portrait.turboBPos.xFraction - portrait.btnBPos.xFraction) < 0.01f)
+        assertTrue("TA X should align directly over A X in portrait", kotlin.math.abs(portrait.turboAPos.xFraction - portrait.btnAPos.xFraction) < 0.01f)
+        assertTrue("TB Y must be strictly above B Y in portrait", portrait.turboBPos.yFraction < portrait.btnBPos.yFraction)
+        assertTrue("TA Y must be strictly above A Y in portrait", portrait.turboAPos.yFraction < portrait.btnAPos.yFraction)
+
+        val landscapeVp = com.stormgbca.emulator.ui.emulator.skin.computeGameViewportRect(
+            containerW = 2400,
+            containerH = 1080,
+            system = com.stormgbca.emulator.model.ConsoleSystem.GBA,
+            skinId = com.stormgbca.emulator.ui.emulator.skin.GbcaSkinId.NONE,
+            aspectMode = 0,
+            nativeW = 240,
+            nativeH = 160,
+            customScreen = com.stormgbca.emulator.model.ScreenRectConfig(screenPreset = 0),
+        )
+        assertTrue("Landscape viewport without 3D skin should be slightly shrunk for buttons/bezels", landscapeVp.height < 1080f * 0.92f)
+        assertTrue("Landscape viewport must leave side margins for D-Pad and bezels", landscapeVp.left > 2400f * 0.14f)
+
+        val portraitVp = com.stormgbca.emulator.ui.emulator.skin.computeGameViewportRect(
+            containerW = 1080,
+            containerH = 2400,
+            system = com.stormgbca.emulator.model.ConsoleSystem.GBA,
+            skinId = com.stormgbca.emulator.ui.emulator.skin.GbcaSkinId.NONE,
+            aspectMode = 0,
+            nativeW = 240,
+            nativeH = 160,
+            customScreen = com.stormgbca.emulator.model.ScreenRectConfig(screenPreset = 0),
+        )
+        assertTrue("Portrait default viewport must sit in upper area clear of controls", portraitVp.top < 2400f * 0.15f && portraitVp.bottom < 2400f * 0.56f)
+
+        val bezelStyles = com.stormgbca.emulator.ui.emulator.skin.SystemBezelStyle.entries
+        assertTrue(bezelStyles.size >= 8)
+
+        listOf("dot.glsl", "dot.slang", "dot.slangp", "lcd-grid-v2.slangp", "zfast-lcd.slangp", "crt-geom.slangp", "crt-lottes.slangp", "pixellate.slangp", "sabr-v3.slangp").forEach { f ->
+            assertTrue("Android shader asset missing: $f", File(repoRoot, "app/src/main/assets/shaders/$f").isFile)
+            assertTrue("Windows shader asset missing: $f", File(repoRoot, "windows/assets/shaders/$f").isFile)
+        }
+
+        val winSkia = File(repoRoot, "windows/src/StormGbca.UI/Views/Emulation/SkiaLcdViewportControl.cs").readText(Charsets.UTF_8)
+        assertTrue("Windows viewport must invoke RetroArchSkslShaderEngine", winSkia.contains("RetroArchSkslShaderEngine.TryRenderPreset("))
     }
 }

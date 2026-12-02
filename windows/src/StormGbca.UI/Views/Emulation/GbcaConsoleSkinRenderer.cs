@@ -271,13 +271,18 @@ public static class GbcaConsoleSkinRenderer
             return new Rect(Math.Round((width - pW) * 0.5), Math.Round((height - pH) * 0.5), Math.Round(pW), Math.Round(pH));
         }
 
-        // 5. Default Inside 3D Skin (or No Skin)
+        // 5. Default Inside 3D Skin (or Bezel / No Skin)
         bool none = IsSkinNone(platform, settings);
-        double deckReserve = overlay.ShowControlsDeck ? Math.Clamp(height * 0.20, 76, 145) : 14;
+        bool hasBezel = overlay.BezelTheme != SystemBezelTheme.None;
+        double deckReserve = overlay.ShowControlsDeck ? Math.Clamp(height * 0.25 * Math.Clamp(overlay.Scale, 0.7f, 1.4f), 104, 195) : 14;
 
-        double padX = none ? 14 : Math.Clamp(width * 0.08, 28, 120);
-        double padTop = none ? 12 : Math.Clamp(height * 0.055, 22, 54);
-        double padBottom = none ? (overlay.ShowControlsDeck ? deckReserve : 12) : Math.Max(deckReserve, 46);
+        double padX = !none
+            ? Math.Clamp(width * 0.08, 28, 120)
+            : (hasBezel ? Math.Clamp(width * 0.14, 72, 220) : Math.Clamp(width * 0.06, 28, 110));
+        double padTop = !none
+            ? Math.Clamp(height * 0.055, 22, 54)
+            : (hasBezel && width <= height ? Math.Clamp(height * 0.085, 36, 72) : 14);
+        double padBottom = none ? (overlay.ShowControlsDeck ? deckReserve : (hasBezel ? Math.Clamp(height * 0.04, 14, 36) : 12)) : Math.Max(deckReserve, 46);
 
         double availW = Math.Max(80, width - padX * 2);
         double availH = Math.Max(64, height - padTop - padBottom);

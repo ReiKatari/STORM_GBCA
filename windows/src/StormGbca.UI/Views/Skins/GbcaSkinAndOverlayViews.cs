@@ -7,6 +7,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Storm.AuroraFluid.Kit.Controls;
 using Storm.AuroraFluid.Kit.Icons;
@@ -305,8 +306,70 @@ public class GbcaSkinAndOverlayViews : Grid
         skinCard.Content = skinStack;
         _bodyStack.Children.Add(skinCard);
 
-        // 2. Per-System Overlay Profile & Live SkiaSharp Preview
+        // 1b. Per-System Auto-Adapting Bezels & Custom PNG Import
         var prof = s.GetOverlayProfileForPlatform(plat);
+        var bezelCard = new AuroraGlassCard { Padding = new Thickness(16), SpotlightEnabled = true };
+        var bezelStack = new StackPanel { Spacing = 10 };
+        var bezelHeader = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        bezelHeader.Children.Add(new TextBlock
+        {
+            Text = GbcaLoc.Format("StudioPickBezelFmt", plat),
+            FontSize = 11.5,
+            FontWeight = FontWeight.Bold,
+            Foreground = StormThemeBrushes.Accent,
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        var importBezelBtn = new AuroraVolumetricButton { Height = 30, Padding = new Thickness(12, 0) };
+        importBezelBtn.Content = new TextBlock { Text = GbcaLoc.T("BezelImportPngBtn"), FontSize = 11, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText };
+        importBezelBtn.Click += async (_, _) =>
+        {
+            var top = TopLevel.GetTopLevel(this);
+            if (top?.StorageProvider == null) return;
+            var picked = await top.StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+            {
+                AllowMultiple = false,
+                Title = GbcaLoc.T("BezelImportPngBtn"),
+                FileTypeFilter = [new Avalonia.Platform.Storage.FilePickerFileType("PNG / Image") { Patterns = ["*.png", "*.jpg", "*.jpeg", "*.webp"] }]
+            });
+            if (picked.Count > 0)
+            {
+                string? localPath = picked[0].TryGetLocalPath();
+                string? imported = localPath != null ? GbcaBezelRenderer.ImportCustomBezelPng(localPath, plat) : null;
+                if (imported != null)
+                {
+                    prof.CustomBezelPath = imported;
+                    prof.BezelTheme = SystemBezelTheme.CustomPng;
+                    StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
+                    RefreshBody();
+                }
+            }
+        };
+        bezelHeader.Children.Add(importBezelBtn);
+        Grid.SetColumn(importBezelBtn, 1);
+        bezelStack.Children.Add(bezelHeader);
+
+        var bezelWrap = new WrapPanel { Orientation = Orientation.Horizontal };
+        foreach (var bTheme in Enum.GetValues<SystemBezelTheme>())
+        {
+            if (bTheme == SystemBezelTheme.CustomPng && string.IsNullOrWhiteSpace(prof.CustomBezelPath)) continue;
+            bool bActive = prof.BezelTheme == bTheme;
+            bezelWrap.Children.Add(CreateBezelTile(plat, bTheme, prof.CustomBezelPath, bActive, () =>
+            {
+                prof.BezelTheme = bTheme;
+                StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
+                RefreshBody();
+            }));
+        }
+        bezelStack.Children.Add(bezelWrap);
+        bezelStack.Children.Add(CreateSlider(GbcaLoc.T("BezelDimmingSlider"), 30, 100, prof.BezelDimmingPercent, "%", v =>
+        {
+            prof.BezelDimmingPercent = (int)Math.Round(v);
+            StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
+        }));
+        bezelCard.Content = bezelStack;
+        _bodyStack.Children.Add(bezelCard);
+
+        // 2. Per-System Overlay Profile & Live SkiaSharp Preview
         var overlayCard = new AuroraGlassCard { Padding = new Thickness(16), SpotlightEnabled = true };
         _ovGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,300"), ColumnSpacing = 16, RowSpacing = 12 };
 
@@ -533,10 +596,16 @@ public class GbcaSkinAndOverlayViews : Grid
             StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
         }));
 
-        // RetroArch .slangp shader presets installed in shaders/
+        // RetroArch shaders (.slangp / .glslp / .slang / .glsl + dot.glsl + custom packs)
         var shaderFiles = DiscoverRetroArchShaders();
         var shaderLabels = new List<string> { GbcaLoc.T("StudioShaderOffBuiltin") };
-        shaderLabels.AddRange(shaderFiles.Select(Path.GetFileNameWithoutExtension)!);
+        shaderLabels.AddRange(shaderFiles.Select(f =>
+        {
+            string fn = Path.GetFileName(f);
+            return fn.Equals("dot.slangp", StringComparison.OrdinalIgnoreCase)
+                ? "dot.glsl (Dot Matrix LCD)"
+                : Path.GetFileNameWithoutExtension(f);
+        }));
         int shaderIdx = 0;
         if (!string.IsNullOrWhiteSpace(prof.RetroArchShaderPath))
         {
@@ -549,6 +618,32 @@ public class GbcaSkinAndOverlayViews : Grid
             prof.RetroArchShaderPath = idx == 0 ? string.Empty : shaderFiles[idx - 1];
             StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
         }));
+
+        var importShaderBtn = new AuroraVolumetricButton { Height = 32, Padding = new Thickness(14, 0), HorizontalAlignment = HorizontalAlignment.Left };
+        importShaderBtn.Content = new TextBlock { Text = GbcaLoc.T("StudioImportShaderBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        importShaderBtn.Click += async (_, _) =>
+        {
+            var top = TopLevel.GetTopLevel(this);
+            if (top?.StorageProvider == null) return;
+            var picked = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                AllowMultiple = false,
+                Title = GbcaLoc.T("StudioImportShaderBtn"),
+                FileTypeFilter = [new FilePickerFileType("RetroArch Shader") { Patterns = ["*.glsl", "*.glslp", "*.slang", "*.slangp", "*.zip"] }]
+            });
+            if (picked.Count > 0)
+            {
+                string? localPath = picked[0].TryGetLocalPath();
+                string? imported = localPath != null ? RetroArchSkslShaderEngine.ImportCustomShader(localPath) : null;
+                if (imported != null)
+                {
+                    prof.RetroArchShaderPath = imported;
+                    StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
+                    RefreshBody();
+                }
+            }
+        };
+        screenStack.Children.Add(importShaderBtn);
 
         var resetBtn = new AuroraVolumetricButton { Height = 32, Width = 240, HorizontalAlignment = HorizontalAlignment.Left };
         resetBtn.Content = new TextBlock { Text = GbcaLoc.T("StudioResetGeoBtn"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -564,25 +659,7 @@ public class GbcaSkinAndOverlayViews : Grid
         _bodyStack.Children.Add(screenCard);
     }
 
-    private static List<string> DiscoverRetroArchShaders()
-    {
-        var dirs = new[]
-        {
-            Path.Combine(AppContext.BaseDirectory, "shaders"),
-            Path.Combine(AppContext.BaseDirectory, "assets", "shaders"),
-            @"F:\STORM GBCA\windows\assets\shaders"
-        };
-        foreach (string dir in dirs)
-        {
-            if (Directory.Exists(dir))
-            {
-                return Directory.EnumerateFiles(dir, "*.slangp", SearchOption.TopDirectoryOnly)
-                    .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
-                    .ToList();
-            }
-        }
-        return [];
-    }
+    private static List<string> DiscoverRetroArchShaders() => RetroArchSkslShaderEngine.DiscoverAllShaders();
 
     private void UpdateOverlayPreview(StormPlatform plat, SystemOverlayProfile prof)
     {
@@ -633,6 +710,64 @@ public class GbcaSkinAndOverlayViews : Grid
             TextTrimming = TextTrimming.CharacterEllipsis
         });
 
+        tile.Child = stack;
+        tile.PointerPressed += (_, _) =>
+        {
+            AuroraTactileFeedbackService.Instance.PlayClick();
+            onSelect();
+        };
+        return tile;
+    }
+
+    private static Border CreateBezelTile(StormPlatform plat, SystemBezelTheme bTheme, string customPath, bool isSelected, Action onSelect)
+    {
+        var accent = StormThemeBrushes.AccentPrimaryColor;
+        var tile = new Border
+        {
+            Width = 176,
+            Margin = new Thickness(0, 0, 10, 10),
+            Padding = new Thickness(8),
+            CornerRadius = new CornerRadius(12),
+            Background = isSelected ? StormThemeBrushes.HoverSurface : StormThemeBrushes.RowSurface,
+            BorderBrush = isSelected ? new SolidColorBrush(accent) : StormThemeBrushes.SubtleBorder,
+            BorderThickness = new Thickness(isSelected ? 2 : 1),
+            Cursor = new Cursor(StandardCursorType.Hand)
+        };
+        var stack = new StackPanel { Spacing = 6 };
+        stack.Children.Add(new Border
+        {
+            Width = 158,
+            Height = 96,
+            CornerRadius = new CornerRadius(8),
+            ClipToBounds = true,
+            Child = new Image
+            {
+                Width = 158,
+                Height = 96,
+                Stretch = Stretch.UniformToFill,
+                Source = GbcaBezelRenderer.RenderPreviewBitmap(158, 96, plat, bTheme, customPath)
+            }
+        });
+        string bLabel = bTheme switch
+        {
+            SystemBezelTheme.None => GbcaLoc.T("BezelStyleNone"),
+            SystemBezelTheme.HardwareArt => GbcaLoc.T("BezelStyleHardwareArt"),
+            SystemBezelTheme.ClassicCartridge => GbcaLoc.T("BezelStyleCartridge"),
+            SystemBezelTheme.SuperBorder => GbcaLoc.T("BezelStyleSuperBorder"),
+            SystemBezelTheme.CyberArcade => GbcaLoc.T("BezelStyleCyberArcade"),
+            SystemBezelTheme.MuseumDark => GbcaLoc.T("BezelStyleMuseumDark"),
+            SystemBezelTheme.RetroMagazine => GbcaLoc.T("BezelStyleRetroMagazine"),
+            _ => GbcaLoc.T("BezelStyleCustom"),
+        };
+        stack.Children.Add(new TextBlock
+        {
+            Text = bLabel,
+            FontSize = 11.5,
+            FontWeight = isSelected ? FontWeight.Bold : FontWeight.SemiBold,
+            Foreground = StormThemeBrushes.PrimaryText,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        });
         tile.Child = stack;
         tile.PointerPressed += (_, _) =>
         {

@@ -306,8 +306,8 @@ fun computeGameViewportRect(
         return Rect(0f, 0f, cw, ch)
     }
 
-    // 3. Max Aspect Fit (fills full width/height edge-to-edge preserving original ratio!)
-    if (preset == 1 || skinId == GbcaSkinId.NONE) {
+    // 3. Explicit Max Aspect Fit (fills full width/height edge-to-edge preserving original ratio!)
+    if (preset == 1) {
         var targetW: Float
         var targetH: Float
         if (cw / ch > srcAspect) {
@@ -323,11 +323,30 @@ fun computeGameViewportRect(
             targetH = srcH * intScale
         }
         val left = (cw - targetW) / 2f
-        val top = if (isLandscape || preset == 1) {
-            if (isLandscape) (ch - targetH) / 2f else (ch * 0.105f).coerceAtMost((ch - targetH) / 2f)
+        val top = if (isLandscape) (ch - targetH) / 2f else (ch * 0.105f).coerceAtMost((ch - targetH) / 2f)
+        return Rect(left, top, left + targetW, top + targetH)
+    }
+
+    // 3b. Default (0) with 3D Shell OFF: slightly shrunk in landscape so controls never overlap screen, upper-half in portrait
+    if (skinId == GbcaSkinId.NONE) {
+        val availW = cw * (if (isLandscape) 0.62f else 0.94f)
+        val availH = ch * (if (isLandscape) 0.86f else 0.43f)
+        var targetW: Float
+        var targetH: Float
+        if (availW / availH > srcAspect) {
+            targetH = availH
+            targetW = targetH * srcAspect
         } else {
-            (ch - targetH) / 2f
+            targetW = availW
+            targetH = targetW / srcAspect
         }
+        if (effAspect == 1) {
+            val intScale = minOf((targetW / srcW).toInt(), (targetH / srcH).toInt()).coerceAtLeast(1)
+            targetW = srcW * intScale
+            targetH = srcH * intScale
+        }
+        val left = (cw - targetW) / 2f
+        val top = if (isLandscape) (ch - targetH) / 2f else (ch * 0.085f).coerceAtLeast(24f)
         return Rect(left, top, left + targetW, top + targetH)
     }
 

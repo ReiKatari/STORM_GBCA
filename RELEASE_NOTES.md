@@ -1,3 +1,62 @@
+# STORM GBCA 2.7.0
+
+## Русский (RU)
+- **Обновлённый оверлей по умолчанию (`TB`/`TA` над `B`/`A`) и уменьшенный экран в горизонтали (Android и Windows):** турбо-кнопки `TB` и `TA` размещены прямо над `B` и `A` как на классических 4-кнопочных геймпадах без наложения, а экран в горизонтальном режиме по умолчанию слегка уменьшен (`62% x 86%`), чтобы кнопки управления не налезали на игру. В портретном виде без 3D-корпуса экран перенесён в верхнюю половину.
+- **Системные безелы с автоподстройкой под ориентацию и импорт PNG (Android и Windows):** добавлены 6 тематических вариантов безелов под каждую из 6 консолей (`Арт консоли` в стиле боковых артов RetroArch, `Картридж Ретро`, `Студийная рамка`, `Кибер Аркада`, `Тёмный металл`, `Ретро 90-х`) и импорт пользовательских PNG/JPG/WebP безелов с автоадаптацией под горизонтальный и вертикальный экран.
+- **Полная поддержка шейдеров RetroArch (`.glsl`, `.glslp`, `.slang`, `.slangp`, `.zip`), включая `dot.glsl` (Android и Windows):** добавлен встроенный `dot.glsl` (`dot.slangp`) и 6 популярных шейдеров RetroArch (`lcd-grid-v2`, `zfast-lcd`, `crt-geom`, `crt-lottes`, `pixellate`, `sabr-v3`), транспайлер `RetroArchGlslToSlangConverter` для `librashader` на Android и GPU-движок `RetroArchSkslShaderEngine` на Windows.
+
+## English (EN)
+- **Redesigned Default Overlay (`TB`/`TA` Directly Above `B`/`A`) & Non-Overlapping Landscape Screen (Android & Windows):** `TB` and `TA` sit cleanly in a classic 4-button quad directly above `B` and `A`; default landscape viewport without a 3D shell is slightly scaled down (`62% x 86%`) so touch controls and thumbs never overlap gameplay, while portrait sits cleanly in the upper viewport.
+- **Per-System Auto-Adapting Bezels + Custom PNG Import (Android & Windows):** added 6 distinct bezel artworks per system (`Hardware Art` with RetroArch-style console/controller side pillars, `Cartridge Art`, `Studio Frame`, `Cyber Arcade`, `Museum Dark`, `Retro 90s`) plus custom PNG/JPG/WebP import with automatic landscape (side-art pillars) and portrait (top/bottom banner) adaptation.
+- **Full RetroArch Shader Support (`dot.glsl`, `.glsl`, `.glslp`, `.slang`, `.slangp`, `.zip`) on Android & Windows:** bundled classic `dot.glsl` (`dot.slangp`) plus `lcd-grid-v2`, `zfast-lcd`, `crt-geom`, `crt-lottes`, `pixellate`, and `sabr-v3`; added `RetroArchGlslToSlangConverter` for `librashader` (Android Vulkan/GLES3) and `RetroArchSkslShaderEngine` (Windows SkSL) with full `.glsl`/`.glslp`/`.slang`/`.slangp`/`.zip` import.
+
+## Deutsch (DE)
+- **Neues Standard-Overlay (`TB`/`TA` über `B`/`A`) & kompaktere Querformat-Ansicht:** Klassisches 4-Tasten-Layout ohne Überlappung mit dem Spielbildschirm.
+- **System-Bezels mit Auto-Anpassung & PNG-Import (Android & Windows):** 6 Themen pro Konsole plus benutzerdefinierte PNG-Bezels für Hoch- und Querformat.
+- **Volle RetroArch-Shader-Unterstützung (`dot.glsl`, `.glsl`, `.glslp`, `.slang`, `.slangp`, `.zip`):** Auf Android (Vulkan/GLES3) und Windows (SkSL).
+
+## Français (FR)
+- **Nouvelle disposition par défaut (`TB`/`TA` au-dessus de `B`/`A`) et écran ajusté en paysage :** Commandes ergonomiques sans chevauchement sur l'image du jeu.
+- **Bezels multi-variantes par système avec import PNG :** 6 styles dédiés par console avec adaptation portrait/paysage automatique.
+- **Compatibilité complète des shaders RetroArch (`dot.glsl`, `.glsl`, `.glslp`, `.slang`, `.slangp`, `.zip`) :** Exécution native sur Android et Windows.
+
+## Español (ES)
+- **Nuevo overlay por defecto (`TB`/`TA` sobre `B`/`A`) y pantalla ajustada en horizontal:** Botones clásicos en cuadrante sin tapar el área de juego.
+- **Marcos Bezel por consola con autoajuste e importación PNG:** 6 variantes artísticas por sistema y soporte para PNG de RetroArch / Bezel Project.
+- **Soporte completo de shaders RetroArch (`dot.glsl`, `.glsl`, `.glslp`, `.slang`, `.slangp`, `.zip`):** Motor completo en Android y Windows.
+
+## Italiano (IT)
+- **Nuovo overlay predefinito (`TB`/`TA` sopra `B`/`A`) e schermo leggermente ridotto in orizzontale:** Layout classico a 4 pulsanti senza sovrapposizioni.
+- **Bezel multi-variante per console e importazione PNG:** 6 stili per sistema con adattamento automatico verticale/orizzontale.
+- **Supporto completo shader RetroArch (`dot.glsl`, `.glsl`, `.glslp`, `.slang`, `.slangp`, `.zip`):** Su Android e Windows.
+
+## Português (Brasil) (PT-BR)
+- **Novo overlay padrão (`TB`/`TA` acima de `B`/`A`) e tela ajustada na horizontal:** Botões ergonômicos sem cobrir o jogo.
+- **Bezels por console com adaptação automática e importação PNG:** 6 estilos temáticos por sistema para paisagem e retrato.
+- **Suporte completo a shaders RetroArch (`dot.glsl`, `.glsl`, `.glslp`, `.slang`, `.slangp`, `.zip`):** Android e Windows.
+
+## 日本語 (JA)
+- **標準オーバーレイ刷新 (`TB`/`TA` を `B`/`A` の真上に配置) と横画面サイズ微調整:** クラシック4ボタン配置と操作・画面の非重なりを実現。
+- **機種別ベゼル (6種類 + PNG インポート / 縦横自動対応):** Android / Windows 両対応。
+- **RetroArch シェーダー完全対応 (`dot.glsl` / `.glsl` / `.glslp` / `.slang` / `.slangp` / `.zip`):** Android (`librashader`) と Windows (`SkSL`) に対応。
+
+## 简体中文 (ZH-Hans)
+- **全新默认手柄布局 (`TB`/`TA` 位于 `B`/`A` 正上方) 与横屏尺寸微调:** 经典四键布局且按键不再遮挡游戏画面。
+- **各平台专属边框 (6 种风格 + PNG 导入，横竖屏自适应):** 完整支持 Android 与 Windows。
+- **完整支持 RetroArch 着色器 (`dot.glsl`、`.glsl`、`.glslp`、`.slang`、`.slangp`、`.zip`):** 双端均提供完整转换与执行引擎。
+
+## हिन्दी (HI)
+- **नया डिफ़ॉल्ट ओवरले (`TB`/`TA` सीधे `B`/`A` के ऊपर) और लैंडस्केप स्क्रीन आकार समायोजन:** बिना ओवरलैप क्लासिक गेमपैड अनुभव।
+- **हर सिस्टम के लिए 6 बेज़ेल स्टाइल + PNG आयात (ऑटो-अडैप्ट):** Android और Windows दोनों पर।
+- **पूर्ण RetroArch शेडर समर्थन (`dot.glsl`, `.glsl`, `.glslp`, `.slang`, `.slangp`, `.zip`):** Android और Windows पर उपलब्ध।
+
+## 한국어 (KO)
+- **기본 오버레이 개편 (`TB`/`TA`를 `B`/`A` 바로 위에 배치) 및 가로 화면 크기 조정:** 클래식 4버튼 배치와 화면 가림 방지.
+- **콘솔별 6종 베젤 & PNG 가져오기 (가로/세로 자동 맞춤):** Android 및 Windows 지원.
+- **RetroArch 셰이더 완벽 지원 (`dot.glsl`, `.glsl`, `.glslp`, `.slang`, `.slangp`, `.zip`):** Android 및 Windows 지원.
+
+---
+
 # STORM GBCA 2.6.0
 
 ## Русский (RU)

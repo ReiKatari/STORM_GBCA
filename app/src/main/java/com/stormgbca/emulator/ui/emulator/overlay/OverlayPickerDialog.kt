@@ -62,6 +62,9 @@ import com.stormgbca.emulator.data.ShaderRepository
 import com.stormgbca.emulator.model.ConsoleSystem
 import com.stormgbca.emulator.model.OverlayLayoutPreset
 import com.stormgbca.emulator.ui.common.WatermelonSwitch
+import com.stormgbca.emulator.ui.emulator.skin.BezelPickerDialog
+import com.stormgbca.emulator.ui.emulator.skin.BezelRepository
+import com.stormgbca.emulator.ui.emulator.skin.SystemBezelStyle
 import com.stormgbca.emulator.ui.settings.InterlockInlineHint
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.Theme
@@ -103,6 +106,19 @@ fun OverlayPickerDialog(
     val scope = rememberCoroutineScope()
     var activeTab by remember { mutableStateOf(initialSystem) }
     var shaderListTick by remember { mutableIntStateOf(0) }
+    var showBezelDialog by remember { mutableStateOf(false) }
+    val bezelImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val savedPath = BezelRepository.importCustomBezel(context, uri, activeTab)
+                if (savedPath != null) {
+                    GbcaPrefs.updateOverlayProfile(activeTab) {
+                        it.copy(bezelStyle = SystemBezelStyle.CUSTOM.key, customBezelPath = savedPath)
+                    }
+                }
+            }
+        }
+    }
 
     var raPresets by remember { mutableStateOf<List<RetroArchShaderPreset>>(emptyList()) }
     var librashaderReady by remember { mutableStateOf(false) }
@@ -222,6 +238,24 @@ fun OverlayPickerDialog(
                                 fontSize = 13.sp,
                             )
                         }
+                    }
+
+                    // Per-System Auto-Adapting Bezel Picker
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.surface2)
+                            .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                            .clickable { showBezelDialog = true }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.ctrl_bezel_fmt, activeTab.label), color = colors.text, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                            Text(stringResource(SystemBezelStyle.fromKey(profile.bezelStyle).labelRes), color = colors.green, fontSize = 11.sp)
+                        }
+                        Text(stringResource(R.string.bezel_choose_btn), color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
 
                     // 1-Tap Screen Display Mode Presets (Fullscreen / Max Fit / 3D Skin / Integer)
@@ -624,5 +658,16 @@ fun OverlayPickerDialog(
                         }
                     }
         }
+    }
+
+    if (showBezelDialog) {
+        BezelPickerDialog(
+            initialSystem = activeTab,
+            onDismiss = { showBezelDialog = false },
+            onImportCustomPng = { targetSys ->
+                activeTab = targetSys
+                bezelImportLauncher.launch(arrayOf("image/*"))
+            },
+        )
     }
 }

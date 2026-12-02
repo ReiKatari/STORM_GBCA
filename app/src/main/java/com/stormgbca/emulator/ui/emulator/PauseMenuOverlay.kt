@@ -89,6 +89,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -146,6 +147,7 @@ import com.stormgbca.emulator.ui.theme.WatermelonMono
 import com.stormgbca.emulator.ui.theme.watermelon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.stormgames.gbca.NativeCore
 import java.io.File
@@ -1500,6 +1502,28 @@ private fun VideoSettingsDialog(
     var showDepth3dModeChoice by remember { mutableStateOf(false) }
     var showDepth3dStrengthChoice by remember { mutableStateOf(false) }
     var showPokeMiniPaletteChoice by remember { mutableStateOf(false) }
+    var showBezelPicker by remember { mutableStateOf(false) }
+    val bezelCtx = LocalContext.current
+    val bezelScope = rememberCoroutineScope()
+    var pendingBezelSys by remember { mutableStateOf(system) }
+    val bezelImportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            val targetSys = pendingBezelSys
+            bezelScope.launch {
+                com.stormgbca.emulator.ui.emulator.skin.BezelRepository.importCustomBezel(bezelCtx, uri, targetSys)?.let { path ->
+                    GbcaPrefs.updateOverlayProfile(targetSys) {
+                        it.copy(
+                            bezelStyle = com.stormgbca.emulator.ui.emulator.skin.SystemBezelStyle.CUSTOM.key,
+                            customBezelPath = path,
+                        )
+                    }
+                    onConfigApplied()
+                }
+            }
+        }
+    }
 
     StormDsDialogScaffold(
         onDismiss = onDismiss,
@@ -1543,6 +1567,16 @@ private fun VideoSettingsDialog(
                         },
                     )
                 }
+
+                val curBezelStyle = com.stormgbca.emulator.ui.emulator.skin.SystemBezelStyle.fromKey(
+                    GbcaPrefs.getOverlayProfile(system).bezelStyle,
+                )
+                StormDsPreferenceCard(
+                    title = stringResource(R.string.ctrl_bezel_fmt, system.label),
+                    summary = stringResource(curBezelStyle.labelRes),
+                    horizontalPadding = 0.dp,
+                    onClick = { showBezelPicker = true },
+                )
 
                 Text(stringResource(R.string.vid_scale), color = colors.text, fontFamily = WatermelonMono, fontSize = 11.5.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
@@ -1889,6 +1923,17 @@ private fun VideoSettingsDialog(
                 onConfigApplied()
             },
             onDismiss = { showDepth3dStrengthChoice = false },
+        )
+    }
+
+    if (showBezelPicker) {
+        com.stormgbca.emulator.ui.emulator.skin.BezelPickerDialog(
+            initialSystem = system,
+            onDismiss = { showBezelPicker = false },
+            onImportCustomPng = { targetSys ->
+                pendingBezelSys = targetSys
+                bezelImportLauncher.launch(arrayOf("image/*"))
+            },
         )
     }
 }

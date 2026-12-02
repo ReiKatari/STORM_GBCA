@@ -1488,6 +1488,29 @@ public class SettingsView : Grid
         p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbStudioLabel"), Enum.GetNames<GbStudioConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.GbStudioConsoleSkin, i => { s.GbStudioConsoleSkin = (GbStudioConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
         p.Children.Add(CreateCheck(GbcaLoc.T("SetSkinDimLabel"), s.SkinNightDimming, v => { s.SkinNightDimming = v; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
 
+        p.Children.Add(CreateSectionTitle(GbcaLoc.T("BezelSectionTitle")));
+        string[] bezelNames =
+        [
+            GbcaLoc.T("BezelStyleNone"),
+            GbcaLoc.T("BezelStyleHardwareArt"),
+            GbcaLoc.T("BezelStyleCartridge"),
+            GbcaLoc.T("BezelStyleSuperBorder"),
+            GbcaLoc.T("BezelStyleCyberArcade"),
+            GbcaLoc.T("BezelStyleMuseumDark"),
+            GbcaLoc.T("BezelStyleRetroMagazine"),
+            GbcaLoc.T("BezelStyleCustom")
+        ];
+        var activeProf = s.GetOverlayProfileForPlatform(StormGbcaUiState.Instance.Emulator.ActivePlatform == StormPlatform.None ? StormPlatform.Gba : StormGbcaUiState.Instance.Emulator.ActivePlatform);
+        p.Children.Add(CreateCombo(GbcaLoc.T("BezelThemeLabel"), bezelNames, (int)activeProf.BezelTheme, i =>
+        {
+            var theme = (SystemBezelTheme)i;
+            foreach (var plat in new[] { StormPlatform.Gb, StormPlatform.Gbc, StormPlatform.Gba, StormPlatform.PokemonMini, StormPlatform.Pocket, StormPlatform.GbStudio })
+            {
+                s.GetOverlayProfileForPlatform(plat).BezelTheme = theme;
+            }
+            StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
+        }));
+
         var openStudioBtn = new AuroraVolumetricButton { IsHero = true, Height = 38, Padding = new Thickness(18, 0), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
         openStudioBtn.Content = new TextBlock { Text = GbcaLoc.T("SetOpenStudioBtn"), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         openStudioBtn.Click += (_, _) => StormGbcaUiState.Instance.SetNavSection(NavSectionKind.SkinsAndOverlays);

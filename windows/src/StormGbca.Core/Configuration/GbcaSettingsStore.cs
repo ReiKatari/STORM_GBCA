@@ -105,6 +105,18 @@ public enum OverlayBezelStyle
     PocketMono = 7,
 }
 
+public enum SystemBezelTheme
+{
+    None = 0,
+    HardwareArt = 1,
+    ClassicCartridge = 2,
+    SuperBorder = 3,
+    CyberArcade = 4,
+    MuseumDark = 5,
+    RetroMagazine = 6,
+    CustomPng = 7,
+}
+
 public enum OverlayButtonStyle
 {
     DmgMagenta = 0,
@@ -158,6 +170,9 @@ public sealed class SystemOverlayProfile
     public bool SeparateABButtons { get; set; } = false;
     public int AbSpacingPercent { get; set; } = 128; // 95..200%
     public bool ShowTurboButtons { get; set; } = true;
+    public SystemBezelTheme BezelTheme { get; set; } = SystemBezelTheme.None;
+    public string CustomBezelPath { get; set; } = string.Empty;
+    public int BezelDimmingPercent { get; set; } = 100;
     public ScreenRectSettings ScreenRect { get; set; } = new();
 }
 

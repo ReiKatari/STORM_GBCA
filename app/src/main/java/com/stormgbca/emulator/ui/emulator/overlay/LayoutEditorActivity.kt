@@ -418,6 +418,16 @@ private fun LayoutEditorScreen(
                     dimmingPercent = GbcaPrefs.getSkinDimming(activeSystem),
                     modifier = Modifier.fillMaxSize(),
                 )
+            } else if (!hideSkinNow &&
+                com.stormgbca.emulator.ui.emulator.skin.SystemBezelStyle.fromKey(profile.bezelStyle) !=
+                com.stormgbca.emulator.ui.emulator.skin.SystemBezelStyle.NONE
+            ) {
+                com.stormgbca.emulator.ui.emulator.skin.ConsoleBezelOverlayView(
+                    system = activeSystem,
+                    profile = profile,
+                    screenRect = viewportRect,
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
 
         // Alignment center snap guides + optional snap grid overlay

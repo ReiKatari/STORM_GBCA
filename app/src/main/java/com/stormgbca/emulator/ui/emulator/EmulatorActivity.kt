@@ -333,7 +333,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val isVulkanActive = useVulkanState.value
 
                 LaunchedEffect(overlayProfile.retroArchShaderPath) {
-                    NativeCore.nativeSetRetroArchShader(overlayProfile.retroArchShaderPath)
+                    val playable = com.stormgbca.emulator.data.ShaderRepository.resolvePlayableSlangpPath(
+                        this@EmulatorActivity,
+                        overlayProfile.retroArchShaderPath,
+                    )
+                    NativeCore.nativeSetRetroArchShader(playable)
                 }
 
                 LaunchedEffect(
@@ -416,6 +420,22 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         dimmingPercent = skinDim,
                         modifier = Modifier.fillMaxSize(),
                     )
+                    if (effectiveSkinId == GbcaSkinId.NONE &&
+                        com.stormgbca.emulator.ui.emulator.skin.SystemBezelStyle.fromKey(overlayProfile.bezelStyle) !=
+                        com.stormgbca.emulator.ui.emulator.skin.SystemBezelStyle.NONE
+                    ) {
+                        val isFullscreenMode = activeScreenCfg.screenPreset == 1 ||
+                            activeScreenCfg.screenPreset == 2 ||
+                            (activeScreenCfg.useCustom && activeScreenCfg.widthFraction >= 0.96f && activeScreenCfg.heightFraction >= 0.88f)
+                        if (!isFullscreenMode || !activeScreenCfg.hideSkinInFullscreen) {
+                            com.stormgbca.emulator.ui.emulator.skin.ConsoleBezelOverlayView(
+                                system = activeSystem,
+                                profile = overlayProfile,
+                                screenRect = screenRect,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
 
                     VirtualGamepadOverlay(
                         system = activeSystem,

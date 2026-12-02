@@ -201,14 +201,14 @@ fun VirtualGamepadOverlay(
             safeLeftPx, safeTopPx, safeRightPx, safeBottomPx,
         ) {
             val minDim = minOf(w, h)
-            val dpadR = (minDim * 0.155f * baseScale).coerceIn(84f, 180f)
-            val abR = (minDim * 0.080f * baseScale).coerceIn(46f, 95f)
-            val pillW = (minDim * 0.152f * baseScale).coerceIn(96f, 174f)
+            val dpadR = (minDim * 0.150f * baseScale).coerceIn(82f, 174f)
+            val abR = (minDim * 0.076f * baseScale).coerceIn(44f, 88f)
+            val pillW = (minDim * 0.150f * baseScale).coerceIn(94f, 170f)
             val pillH = pillW * 0.39f
-            val shW = (minDim * 0.240f * baseScale).coerceIn(140f, 275f)
+            val shW = (minDim * 0.230f * baseScale).coerceIn(136f, 265f)
             val shH = shW * 0.40f
             val btnCR = abR * 0.88f
-            val qBtnR = (minDim * 0.048f * baseScale).coerceIn(34f, 60f)
+            val qBtnR = (minDim * 0.046f * baseScale).coerceIn(32f, 58f)
 
             val dpadC: Offset
             val abBase: Offset
@@ -266,9 +266,9 @@ fun VirtualGamepadOverlay(
                 )
             } else {
                 val spacingFactor = (profile.abSpacingPercent.coerceIn(100, 180) / 100f)
-                val halfDist = abR * 1.12f * spacingFactor
-                val dx = halfDist * 0.86f
-                val dy = halfDist * 0.51f
+                val halfDist = abR * 1.08f * spacingFactor
+                val dx = halfDist * 0.90f
+                val dy = halfDist * 0.38f
                 val maxCenterX = (w - abR - 10f - dx).coerceAtLeast(abR + dx + 10f)
                 val clampedBaseX = abBase.x.coerceIn(abR + dx + 10f, maxCenterX)
                 btnB = Offset(clampedBaseX - dx, (abBase.y + dy).coerceIn(abR + 8f, h - abR - 8f))
@@ -285,15 +285,30 @@ fun VirtualGamepadOverlay(
                 (h * yf).coerceIn(minQuickY, maxQuickY),
             )
 
-            val turboR = abR * 0.72f
-            val turboA = Offset(
-                (w * activeControls.turboAPos.xFraction).coerceIn(turboR + 8f, (w - turboR - 8f).coerceAtLeast(turboR + 8f)),
-                (h * activeControls.turboAPos.yFraction).coerceIn(turboR + 8f, (h - turboR - 8f).coerceAtLeast(turboR + 8f)),
-            )
-            val turboB = Offset(
-                (w * activeControls.turboBPos.xFraction).coerceIn(turboR + 8f, (w - turboR - 8f).coerceAtLeast(turboR + 8f)),
-                (h * activeControls.turboBPos.yFraction).coerceIn(turboR + 8f, (h - turboR - 8f).coerceAtLeast(turboR + 8f)),
-            )
+            val turboR = (abR * 0.72f).coerceIn(32f, 64f)
+            val turboA: Offset
+            val turboB: Offset
+            if (preset == OverlayLayoutPreset.CUSTOM) {
+                turboA = Offset(
+                    (w * activeControls.turboAPos.xFraction).coerceIn(turboR + 8f, (w - turboR - 8f).coerceAtLeast(turboR + 8f)),
+                    (h * activeControls.turboAPos.yFraction).coerceIn(turboR + 8f, (h - turboR - 8f).coerceAtLeast(turboR + 8f)),
+                )
+                turboB = Offset(
+                    (w * activeControls.turboBPos.xFraction).coerceIn(turboR + 8f, (w - turboR - 8f).coerceAtLeast(turboR + 8f)),
+                    (h * activeControls.turboBPos.yFraction).coerceIn(turboR + 8f, (h - turboR - 8f).coerceAtLeast(turboR + 8f)),
+                )
+            } else {
+                // Classic 4-button quad layout: TB directly above B, TA directly above A
+                val gapY = abR + turboR + (minDim * 0.022f).coerceIn(14f, 28f)
+                turboA = Offset(
+                    btnA.x.coerceIn(turboR + 8f, (w - turboR - 8f).coerceAtLeast(turboR + 8f)),
+                    (btnA.y - gapY).coerceIn(turboR + 8f, (h - turboR - 8f).coerceAtLeast(turboR + 8f)),
+                )
+                turboB = Offset(
+                    btnB.x.coerceIn(turboR + 8f, (w - turboR - 8f).coerceAtLeast(turboR + 8f)),
+                    (btnB.y - gapY).coerceIn(turboR + 8f, (h - turboR - 8f).coerceAtLeast(turboR + 8f)),
+                )
+            }
 
             ResolvedControlRects(
                 dpadCenter = Offset(

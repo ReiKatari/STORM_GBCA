@@ -358,19 +358,25 @@ object GbcaPrefs {
         if (!raw.isNullOrBlank()) {
             val decoded = runCatching { json.decodeFromString<SystemOverlayProfile>(raw) }.getOrNull()
             if (decoded != null) {
-                if (decoded.layoutVersion < 5) {
+                if (decoded.layoutVersion < 6) {
                     val hasLR = decoded.showShoulders || system == ConsoleSystem.GBA
                     val isCustom = decoded.layoutPreset.equals(OverlayLayoutPreset.CUSTOM.key, ignoreCase = true)
                     val nextPortraitScreen = if (!decoded.portraitScreen.useCustom) {
-                        decoded.portraitScreen.copy(centerY = 0.32f)
+                        decoded.portraitScreen.copy(centerY = 0.30f, widthFraction = 0.94f, heightFraction = 0.43f)
                     } else {
                         decoded.portraitScreen
                     }
+                    val nextLandscapeScreen = if (!decoded.landscapeScreen.useCustom) {
+                        decoded.landscapeScreen.copy(widthFraction = 0.62f, heightFraction = 0.86f)
+                    } else {
+                        decoded.landscapeScreen
+                    }
                     val migrated = if (decoded.layoutVersion < 2 || !isCustom) {
                         decoded.copy(
-                            layoutVersion = 5,
-                            abSpacingPercent = if (decoded.layoutVersion < 2) 150 else decoded.abSpacingPercent,
+                            layoutVersion = 6,
+                            abSpacingPercent = if (decoded.layoutVersion < 6) 132 else decoded.abSpacingPercent,
                             portraitScreen = nextPortraitScreen,
+                            landscapeScreen = nextLandscapeScreen,
                             portraitControls = OrientationControlsLayout.defaultPortrait(hasShoulders = hasLR),
                             landscapeControls = OrientationControlsLayout.defaultLandscape(),
                         )
@@ -381,14 +387,14 @@ object GbcaPrefs {
                             fun collides(a: CustomControlPos, b: CustomControlPos): Boolean =
                                 abs(a.xFraction - b.xFraction) < 0.055f && abs(a.yFraction - b.yFraction) < 0.065f
 
-                            val newMenu = oldMenu.copy(xFraction = 0.052f, yFraction = 0.115f)
+                            val newMenu = oldMenu.copy(xFraction = 0.050f, yFraction = 0.105f)
                             val newRewind = if (collides(ls.rewindBtnPos, newMenu)) {
-                                ls.rewindBtnPos.copy(xFraction = 0.114f, yFraction = 0.115f)
+                                ls.rewindBtnPos.copy(xFraction = 0.112f, yFraction = 0.105f)
                             } else {
                                 ls.rewindBtnPos
                             }
                             val newFf = if (collides(ls.fastForwardBtnPos, newMenu) || collides(ls.fastForwardBtnPos, newRewind)) {
-                                ls.fastForwardBtnPos.copy(xFraction = 0.176f, yFraction = 0.115f)
+                                ls.fastForwardBtnPos.copy(xFraction = 0.174f, yFraction = 0.105f)
                             } else {
                                 ls.fastForwardBtnPos
                             }
@@ -401,8 +407,9 @@ object GbcaPrefs {
                             ls
                         }
                         decoded.copy(
-                            layoutVersion = 5,
+                            layoutVersion = 6,
                             portraitScreen = nextPortraitScreen,
+                            landscapeScreen = nextLandscapeScreen,
                             landscapeControls = nextLandscape,
                         )
                     }

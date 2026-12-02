@@ -95,7 +95,14 @@ import com.stormgbca.emulator.ui.common.WatermelonRowSeparator
 import com.stormgbca.emulator.ui.common.WatermelonSectionLabel
 import com.stormgbca.emulator.ui.common.WatermelonSwitch
 import com.stormgbca.emulator.ui.emulator.overlay.OverlayPickerDialog
+import com.stormgbca.emulator.ui.emulator.skin.BezelPickerDialog
+import com.stormgbca.emulator.ui.emulator.skin.BezelRepository
 import com.stormgbca.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
+import com.stormgbca.emulator.ui.emulator.skin.SystemBezelStyle
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import com.stormgbca.emulator.ui.ra.AchievementDetailOverlay
 import com.stormgbca.emulator.ui.ra.WatermelonAchievementList
 import com.stormgbca.emulator.ui.theme.Manrope
@@ -151,7 +158,22 @@ fun RomConfigTab(
     var showResetStatsDialog by remember { mutableStateOf(false) }
     var showResetConfigDialog by remember { mutableStateOf(false) }
     var showSkinPicker by remember { mutableStateOf(false) }
+    var showBezelPicker by remember { mutableStateOf(false) }
     var showOverlayPicker by remember { mutableStateOf(false) }
+    var pendingBezelSystem by remember { mutableStateOf(rom.consoleSystem) }
+    val bezelScope = rememberCoroutineScope()
+    val bezelImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val targetSys = pendingBezelSystem
+            bezelScope.launch {
+                BezelRepository.importCustomBezel(context, uri, targetSys)?.let { path ->
+                    GbcaPrefs.updateOverlayProfile(targetSys) {
+                        it.copy(bezelStyle = SystemBezelStyle.CUSTOM.key, customBezelPath = path)
+                    }
+                }
+            }
+        }
+    }
 
     val filterOptions = listOf(
         -1 to R.string.use_global_setting,
@@ -381,6 +403,12 @@ fun RomConfigTab(
                     onClick = { showSkinPicker = true },
                 )
                 ConfigRow(
+                    title = stringResource(R.string.ctrl_bezel_fmt, rom.consoleSystem.label),
+                    value = stringResource(SystemBezelStyle.fromKey(GbcaPrefs.getOverlayProfile(rom.consoleSystem).bezelStyle).labelRes),
+                    showDivider = true,
+                    onClick = { showBezelPicker = true },
+                )
+                ConfigRow(
                     title = stringResource(R.string.ctrl_overlay_fmt, rom.consoleSystem.label),
                     value = stringResource(R.string.overlay_subtitle),
                     showDivider = true,
@@ -431,6 +459,17 @@ fun RomConfigTab(
         ConsoleSkinPickerDialog(
             initialSystem = rom.consoleSystem,
             onDismiss = { showSkinPicker = false },
+        )
+    }
+
+    if (showBezelPicker) {
+        BezelPickerDialog(
+            initialSystem = rom.consoleSystem,
+            onDismiss = { showBezelPicker = false },
+            onImportCustomPng = { targetSys ->
+                pendingBezelSystem = targetSys
+                bezelImportLauncher.launch(arrayOf("image/*"))
+            },
         )
     }
 
