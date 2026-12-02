@@ -240,12 +240,17 @@ object GbcaPrefs {
             fsrQualityMode = cfg.fsrQualityMode.coerceIn(0, 3),
             depth3dMode = cfg.depth3dMode.coerceIn(0, 3),
             depth3dStrength = allowedStrength,
+            turboRateHz = cfg.turboRateHz.coerceIn(5, 30),
             stormCompilerMode = if (cfg.enableStormCompiler) {
                 cfg.stormCompilerMode.coerceIn(NativeCore.COMPILER_BALANCED, NativeCore.COMPILER_MAXIMUM)
             } else {
                 NativeCore.COMPILER_OFF
             },
         )
+    }
+
+    fun setConsoleSkinEnabled(enabled: Boolean) {
+        updateCoreConfig { it.copy(consoleSkinEnabled = enabled) }
     }
 
     private fun loadCoreConfig(): GbcaCoreConfig {

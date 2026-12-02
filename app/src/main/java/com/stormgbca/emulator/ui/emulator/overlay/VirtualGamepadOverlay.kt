@@ -119,6 +119,9 @@ data class ResolvedControlRects(
     val btnACenter: Offset,
     val btnBCenter: Offset,
     val btnRadius: Float,
+    val turboACenter: Offset,
+    val turboBCenter: Offset,
+    val turboBtnRadius: Float,
     val selectCenter: Offset,
     val startCenter: Offset,
     val pillW: Float,
@@ -152,6 +155,7 @@ fun VirtualGamepadOverlay(
     onRewindTap: () -> Unit,
     onOpenMenu: () -> Unit,
     modifier: Modifier = Modifier,
+    onTurboMaskChanged: (Int) -> Unit = {},
 ) {
     val context = LocalContext.current
     val vibrator = remember(context) { resolveVibrator(context) }
@@ -164,7 +168,10 @@ fun VirtualGamepadOverlay(
 
     var activeTouchMask by remember { mutableIntStateOf(0) }
     val touchMaskProvider = remember { { activeTouchMask } }
+    var activeTurboMask by remember { mutableIntStateOf(0) }
+    val turboMaskProvider = remember { { activeTurboMask } }
     val pointerButtons = remember { mutableMapOf<Int, Int>() }
+    val pointerTurboButtons = remember { mutableMapOf<Int, Int>() }
     val quickBounds = remember { mutableStateMapOf<QuickActionId, Rect>() }
     val pointerQuickButtons = remember { mutableMapOf<Int, QuickActionId>() }
     val quickCallbacks = remember { mutableMapOf<QuickActionId, () -> Unit>() }
@@ -278,6 +285,16 @@ fun VirtualGamepadOverlay(
                 (h * yf).coerceIn(minQuickY, maxQuickY),
             )
 
+            val turboR = abR * 0.72f
+            val turboA = Offset(
+                (w * activeControls.turboAPos.xFraction).coerceIn(turboR + 8f, (w - turboR - 8f).coerceAtLeast(turboR + 8f)),
+                (h * activeControls.turboAPos.yFraction).coerceIn(turboR + 8f, (h - turboR - 8f).coerceAtLeast(turboR + 8f)),
+            )
+            val turboB = Offset(
+                (w * activeControls.turboBPos.xFraction).coerceIn(turboR + 8f, (w - turboR - 8f).coerceAtLeast(turboR + 8f)),
+                (h * activeControls.turboBPos.yFraction).coerceIn(turboR + 8f, (h - turboR - 8f).coerceAtLeast(turboR + 8f)),
+            )
+
             ResolvedControlRects(
                 dpadCenter = Offset(
                     dpadC.x.coerceIn(dpadR + 8f, (w - dpadR - 8f).coerceAtLeast(dpadR + 8f)),
@@ -287,6 +304,9 @@ fun VirtualGamepadOverlay(
                 btnACenter = btnA,
                 btnBCenter = btnB,
                 btnRadius = abR,
+                turboACenter = turboA,
+                turboBCenter = turboB,
+                turboBtnRadius = turboR,
                 selectCenter = Offset(
                     selectC.x.coerceIn(pillW * 0.55f + 6f, (w - pillW * 0.55f - 6f).coerceAtLeast(pillW * 0.55f + 6f)),
                     selectC.y.coerceIn(pillH + 6f, (h - pillH - 6f).coerceAtLeast(pillH + 6f)),
@@ -401,6 +421,19 @@ fun VirtualGamepadOverlay(
             return 0
         }
 
+        fun resolveTurboMaskAt(pt: Offset): Int {
+            if (!profile.showTurboButtons) return 0
+            fun distSqTo(c: Offset): Float {
+                val cx = pt.x - c.x
+                val cy = pt.y - c.y
+                return cx * cx + cy * cy
+            }
+            val hitR2 = (rects.turboBtnRadius * 1.24f) * (rects.turboBtnRadius * 1.24f)
+            if (distSqTo(rects.turboACenter) <= hitR2) return NativeCore.KEY_A
+            if (distSqTo(rects.turboBCenter) <= hitR2) return NativeCore.KEY_B
+            return 0
+        }
+
         fun isInsideDpadArea(pt: Offset, radiusMultiplier: Float = 1.25f): Boolean {
             val dx = pt.x - rects.dpadCenter.x
             val dy = pt.y - rects.dpadCenter.y
@@ -446,6 +479,12 @@ fun VirtualGamepadOverlay(
                                 if (mask != 0) {
                                     pointerButtons[pid] = mask
                                     changed = true
+                                } else {
+                                    val tMask = resolveTurboMaskAt(pt)
+                                    if (tMask != 0) {
+                                        pointerTurboButtons[pid] = tMask
+                                        changed = true
+                                    }
                                 }
                             }
                         }
@@ -494,6 +533,12 @@ fun VirtualGamepadOverlay(
                                         if (mask == 0) pointerButtons.remove(pid) else pointerButtons[pid] = mask
                                         changed = true
                                     }
+                                    val tMask = if (mask == 0) resolveTurboMaskAt(pt) else 0
+                                    val prevTurbo = pointerTurboButtons[pid] ?: 0
+                                    if (tMask != prevTurbo) {
+                                        if (tMask == 0) pointerTurboButtons.remove(pid) else pointerTurboButtons[pid] = tMask
+                                        changed = true
+                                    }
                                 }
                             }
                         }
@@ -506,6 +551,7 @@ fun VirtualGamepadOverlay(
                                 stickDy = 0f
                             }
                             if (pointerButtons.remove(pid) != null) changed = true
+                            if (pointerTurboButtons.remove(pid) != null) changed = true
                         }
                         MotionEvent.ACTION_CANCEL -> {
                             pointerQuickButtons.clear()
@@ -514,6 +560,10 @@ fun VirtualGamepadOverlay(
                             stickDy = 0f
                             if (pointerButtons.isNotEmpty()) {
                                 pointerButtons.clear()
+                                changed = true
+                            }
+                            if (pointerTurboButtons.isNotEmpty()) {
+                                pointerTurboButtons.clear()
                                 changed = true
                             }
                         }
@@ -530,8 +580,17 @@ fun VirtualGamepadOverlay(
                             activeTouchMask = combined
                             onKeyMaskChanged(combined)
                         }
+                        var combinedTurbo = 0
+                        for (m in pointerTurboButtons.values) combinedTurbo = combinedTurbo or m
+                        if (combinedTurbo != activeTurboMask) {
+                            if ((combinedTurbo and activeTurboMask.inv()) != 0) {
+                                triggerHapticTick(vibrator, profile.hapticsEnabled)
+                            }
+                            activeTurboMask = combinedTurbo
+                            onTurboMaskChanged(combinedTurbo)
+                        }
                     }
-                    pointerButtons.isNotEmpty() || stickPointerId != -1 || pointerQuickButtons.isNotEmpty()
+                    pointerButtons.isNotEmpty() || pointerTurboButtons.isNotEmpty() || stickPointerId != -1 || pointerQuickButtons.isNotEmpty()
                 },
         ) {
             if (profile.useAnalogStick) {
@@ -574,6 +633,31 @@ fun VirtualGamepadOverlay(
                 keyBit = NativeCore.KEY_A,
                 touchMaskProvider = touchMaskProvider,
             )
+
+            if (profile.showTurboButtons) {
+                ConcaveCircleButton(
+                    label = "TB",
+                    center = rects.turboBCenter,
+                    radius = rects.turboBtnRadius,
+                    topColor = style.btnBTop.copy(alpha = 0.88f),
+                    bottomColor = style.btnBBottom.copy(alpha = 0.88f),
+                    borderGlow = style.glow,
+                    textColor = style.labelColor,
+                    keyBit = NativeCore.KEY_B,
+                    touchMaskProvider = turboMaskProvider,
+                )
+                ConcaveCircleButton(
+                    label = "TA",
+                    center = rects.turboACenter,
+                    radius = rects.turboBtnRadius,
+                    topColor = style.btnATop.copy(alpha = 0.88f),
+                    bottomColor = style.btnABottom.copy(alpha = 0.88f),
+                    borderGlow = style.glow,
+                    textColor = style.labelColor,
+                    keyBit = NativeCore.KEY_A,
+                    touchMaskProvider = turboMaskProvider,
+                )
+            }
 
             if (isPokemonMini) {
                 ConcaveCircleButton(

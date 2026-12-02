@@ -372,7 +372,7 @@
     <string name="input_clear_all">सभी साफ़ करें</string>
     <string name="input_not_set">सेट नहीं है</string>
     <string name="input_press_any">कोई बटन दबाएँ...</string>
-    <string name="input_waiting_sub">गेमपैड बटन या कुंजी दबाएँ (रद्द करने के लिए वापस)</string>
+    <string name="input_waiting_sub">बटन दबाएँ, स्टिक या ट्रिगर हिलाएँ (रद्द करने के लिए वापस)</string>
     <string name="key_up">D-पैड ऊपर</string>
     <string name="key_down">D-पैड नीचे</string>
     <string name="key_left">D-पैड बाएँ</string>
@@ -1269,4 +1269,14 @@
     <string name="sgw_tab_pokemon_mini">Nintendo Pokemon Mini</string>
     <string name="sgw_tab_pocket">Analogue Pocket</string>
     <string name="sgw_tab_gb_studio">GB Studio</string>
+    <string name="ctrl_skin_enabled">3D कंसोल शेल</string>
+    <string name="ctrl_skin_enabled_sub">स्क्रीन के चारों ओर 3D फ्रेम दिखाएँ (डिफ़ॉल्ट रूप से बंद)</string>
+    <string name="ctrl_turbo_section">टर्बो ऑटोफायर</string>
+    <string name="ctrl_turbo_rate">टर्बो फायर दर</string>
+    <string name="action_turbo_a">टर्बो A</string>
+    <string name="action_turbo_b">टर्बो B</string>
+    <string name="action_turbo_l">टर्बो L</string>
+    <string name="action_turbo_r">टर्बो R</string>
+    <string name="overlay_show_turbo">टर्बो A/B बटन</string>
+    <string name="overlay_show_turbo_sub">स्क्रीन पर समर्पित TA और TB टर्बो बटन दिखाएँ</string>
 </resources>

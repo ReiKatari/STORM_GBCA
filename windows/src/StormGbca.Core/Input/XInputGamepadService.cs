@@ -6,6 +6,14 @@ using StormGbca.Core.Native;
 
 namespace StormGbca.Core.Input;
 
+public readonly record struct GamepadPollResult(
+    uint ButtonMask,
+    uint TurboMask,
+    float LeftThumbX,
+    float LeftThumbY,
+    float RightThumbX,
+    float RightThumbY);
+
 /// <summary>
 /// NativeAOT-compatible XInput gamepad reader and force-feedback driver mapping Xbox / XInput
 /// controller 0 to STORM GBCA button masks and cartridge rumble motors.
@@ -20,6 +28,8 @@ public sealed unsafe class XInputGamepadService
     private const ushort XINPUT_GAMEPAD_DPAD_RIGHT = 0x0008;
     private const ushort XINPUT_GAMEPAD_START = 0x0010;
     private const ushort XINPUT_GAMEPAD_BACK = 0x0020;
+    private const ushort XINPUT_GAMEPAD_LEFT_THUMB = 0x0040;
+    private const ushort XINPUT_GAMEPAD_RIGHT_THUMB = 0x0080;
     private const ushort XINPUT_GAMEPAD_LEFT_SHOULDER = 0x0100;
     private const ushort XINPUT_GAMEPAD_RIGHT_SHOULDER = 0x0200;
     private const ushort XINPUT_GAMEPAD_A = 0x1000;
@@ -85,35 +95,46 @@ public sealed unsafe class XInputGamepadService
     }
 
     /// <summary>
-    /// Reads XInput player 0 state and returns active-high STORM_KEY_* button bits.
+    /// Reads XInput player 0 full state including turbo buttons and both analog sticks.
     /// </summary>
-    public uint PollButtonMask(out float thumbX, out float thumbY)
+    public GamepadPollResult PollFullState(bool xyAsTurbo)
     {
-        thumbX = 0f;
-        thumbY = 0f;
         if (_xInputGetState == null)
         {
             IsConnected = false;
-            return 0;
+            return default;
         }
 
         XINPUT_STATE state = default;
         if (_xInputGetState(0, &state) != 0)
         {
             IsConnected = false;
-            return 0;
+            return default;
         }
 
         IsConnected = true;
-        thumbX = Math.Clamp(state.Gamepad.sThumbLX / 32767f, -1f, 1f);
-        thumbY = Math.Clamp(state.Gamepad.sThumbLY / 32767f, -1f, 1f);
+        float lx = Math.Clamp(state.Gamepad.sThumbLX / 32767f, -1f, 1f);
+        float ly = Math.Clamp(state.Gamepad.sThumbLY / 32767f, -1f, 1f);
+        float rx = Math.Clamp(state.Gamepad.sThumbRX / 32767f, -1f, 1f);
+        float ry = Math.Clamp(state.Gamepad.sThumbRY / 32767f, -1f, 1f);
 
         ushort b = state.Gamepad.wButtons;
         uint mask = 0;
+        uint turboMask = 0;
 
-        // Nintendo layout: Xbox B -> A, Xbox A -> B, Xbox X -> A (alt), Xbox Y -> B (alt)
-        if ((b & XINPUT_GAMEPAD_B) != 0 || (b & XINPUT_GAMEPAD_X) != 0) mask |= (uint)StormKeyMask.A;
-        if ((b & XINPUT_GAMEPAD_A) != 0 || (b & XINPUT_GAMEPAD_Y) != 0) mask |= (uint)StormKeyMask.B;
+        // Nintendo layout: Xbox B -> A, Xbox A -> B; X/Y -> Turbo A/B (or alt A/B if xyAsTurbo == false)
+        if ((b & XINPUT_GAMEPAD_B) != 0) mask |= (uint)StormKeyMask.A;
+        if ((b & XINPUT_GAMEPAD_A) != 0) mask |= (uint)StormKeyMask.B;
+        if ((b & XINPUT_GAMEPAD_X) != 0)
+        {
+            if (xyAsTurbo) turboMask |= (uint)StormKeyMask.A;
+            else mask |= (uint)StormKeyMask.A;
+        }
+        if ((b & XINPUT_GAMEPAD_Y) != 0)
+        {
+            if (xyAsTurbo) turboMask |= (uint)StormKeyMask.B;
+            else mask |= (uint)StormKeyMask.B;
+        }
         if ((b & XINPUT_GAMEPAD_BACK) != 0) mask |= (uint)StormKeyMask.Select;
 
         if ((b & XINPUT_GAMEPAD_DPAD_RIGHT) != 0 || state.Gamepad.sThumbLX > Deadzone) mask |= (uint)StormKeyMask.Right;
@@ -134,7 +155,18 @@ public sealed unsafe class XInputGamepadService
             if ((b & XINPUT_GAMEPAD_LEFT_SHOULDER) != 0 || state.Gamepad.bLeftTrigger > 80) mask |= (uint)StormKeyMask.L;
         }
 
-        return mask;
+        return new GamepadPollResult(mask, turboMask, lx, ly, rx, ry);
+    }
+
+    /// <summary>
+    /// Reads XInput player 0 state and returns active-high STORM_KEY_* button bits.
+    /// </summary>
+    public uint PollButtonMask(out float thumbX, out float thumbY)
+    {
+        var full = PollFullState(xyAsTurbo: false);
+        thumbX = full.LeftThumbX;
+        thumbY = full.LeftThumbY;
+        return full.ButtonMask;
     }
 
     public void SetRumble(float intensity0To1)

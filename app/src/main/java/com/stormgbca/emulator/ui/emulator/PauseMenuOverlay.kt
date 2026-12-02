@@ -1522,6 +1522,28 @@ private fun VideoSettingsDialog(
                     },
                 )
 
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            GbcaPrefs.setConsoleSkinEnabled(!cfg.consoleSkinEnabled)
+                            onConfigApplied()
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text(stringResource(R.string.ctrl_skin_enabled), color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.ctrl_skin_enabled_sub), color = colors.text2, fontSize = 10.5.sp)
+                    }
+                    StormDsSwitch(
+                        checked = cfg.consoleSkinEnabled,
+                        onCheckedChange = { c ->
+                            GbcaPrefs.setConsoleSkinEnabled(c)
+                            onConfigApplied()
+                        },
+                    )
+                }
+
                 Text(stringResource(R.string.vid_scale), color = colors.text, fontFamily = WatermelonMono, fontSize = 11.5.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                     listOf(1, 2, 3, 4).forEach { sc ->

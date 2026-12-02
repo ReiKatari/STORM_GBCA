@@ -157,6 +157,7 @@ public sealed class SystemOverlayProfile
     public bool ShowLR { get; set; } = false;
     public bool SeparateABButtons { get; set; } = false;
     public int AbSpacingPercent { get; set; } = 128; // 95..200%
+    public bool ShowTurboButtons { get; set; } = true;
     public ScreenRectSettings ScreenRect { get; set; } = new();
 }
 
@@ -265,7 +266,8 @@ public sealed class GbcaAppSettings
     public bool AudioMuted { get; set; } = false;
     public bool MuteAudioOnFastForward { get; set; } = false;
 
-    // Independent Per-System 3D Console Skins
+    // Independent Per-System 3D Console Skins (OFF by default)
+    public bool ConsoleSkinEnabled { get; set; } = false;
     public GbConsoleSkin GbConsoleSkin { get; set; } = GbConsoleSkin.DmgClassicGray;
     public GbcConsoleSkin GbcConsoleSkin { get; set; } = GbcConsoleSkin.AtomicPurple;
     public GbaConsoleSkin GbaConsoleSkin { get; set; } = GbaConsoleSkin.GbaIndigo;
@@ -341,11 +343,17 @@ public sealed class GbcaAppSettings
         ShowLR = false,
     };
 
-    // Peripherals & Sensors
+    // Peripherals, Turbo & Right Stick
     public int SolarLuxLevel { get; set; } = 5;
     public bool UseHostRtc { get; set; } = true;
     public bool RumbleToXInput { get; set; } = true;
     public float GyroSensitivity { get; set; } = 1.0f;
+    public int TurboRateHz { get; set; } = 15; // 5..30 Hz
+    public bool XInputXYAsTurbo { get; set; } = true;
+    public string RightStickLeftAction { get; set; } = "Rewind";
+    public string RightStickRightAction { get; set; } = "FastForward";
+    public string RightStickUpAction { get; set; } = "None";
+    public string RightStickDownAction { get; set; } = "None";
 
     // Keyboard Mappings (Avalonia Key enum string names)
     public Dictionary<string, string> KeyBindings { get; set; } = new()
@@ -358,6 +366,10 @@ public sealed class GbcaAppSettings
         ["B"] = "Z",
         ["L"] = "A",
         ["R"] = "S",
+        ["TurboA"] = "V",
+        ["TurboB"] = "B",
+        ["TurboL"] = "Q",
+        ["TurboR"] = "E",
         ["Start"] = "Return",
         ["Select"] = "Back",
         ["C"] = "C",
@@ -610,6 +622,15 @@ public static class GbcaSettingsStore
         s.KeyBindings.TryAdd("C", "C");
         s.KeyBindings.TryAdd("Power", "Enter");
         s.KeyBindings.TryAdd("Shake", "Space");
+        s.KeyBindings.TryAdd("TurboA", "V");
+        s.KeyBindings.TryAdd("TurboB", "B");
+        s.KeyBindings.TryAdd("TurboL", "Q");
+        s.KeyBindings.TryAdd("TurboR", "E");
+        s.TurboRateHz = Math.Clamp(s.TurboRateHz, 5, 30);
+        if (string.IsNullOrWhiteSpace(s.RightStickLeftAction)) s.RightStickLeftAction = "Rewind";
+        if (string.IsNullOrWhiteSpace(s.RightStickRightAction)) s.RightStickRightAction = "FastForward";
+        if (string.IsNullOrWhiteSpace(s.RightStickUpAction)) s.RightStickUpAction = "None";
+        if (string.IsNullOrWhiteSpace(s.RightStickDownAction)) s.RightStickDownAction = "None";
         s.RomDirectories ??= [];
         s.FavoriteRoms ??= [];
         s.RecentRoms ??= [];

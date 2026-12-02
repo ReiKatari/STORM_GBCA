@@ -372,7 +372,7 @@
     <string name="input_clear_all">Clear All</string>
     <string name="input_not_set">Not set</string>
     <string name="input_press_any">Press any button...</string>
-    <string name="input_waiting_sub">Press a gamepad button or key (Back to cancel)</string>
+    <string name="input_waiting_sub">Press a button, move a stick or trigger (Back to cancel)</string>
     <string name="key_up">D-Pad Up</string>
     <string name="key_down">D-Pad Down</string>
     <string name="key_left">D-Pad Left</string>
@@ -1273,4 +1273,14 @@
     <string name="sgw_tab_pokemon_mini">Nintendo Pokemon Mini</string>
     <string name="sgw_tab_pocket">Analogue Pocket</string>
     <string name="sgw_tab_gb_studio">GB Studio</string>
+    <string name="ctrl_skin_enabled">3D console shell</string>
+    <string name="ctrl_skin_enabled_sub">Show 3D handheld frame around the screen (off by default)</string>
+    <string name="ctrl_turbo_section">Turbo Autofire</string>
+    <string name="ctrl_turbo_rate">Turbo Fire Rate</string>
+    <string name="action_turbo_a">Turbo A</string>
+    <string name="action_turbo_b">Turbo B</string>
+    <string name="action_turbo_l">Turbo L</string>
+    <string name="action_turbo_r">Turbo R</string>
+    <string name="overlay_show_turbo">Show Turbo A/B buttons</string>
+    <string name="overlay_show_turbo_sub">Display dedicated TA and TB autofire buttons on screen</string>
 </resources>

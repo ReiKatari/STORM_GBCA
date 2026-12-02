@@ -656,17 +656,17 @@ class StormDsParityAndUpdaterTest {
         val repoRoot = resolveRepoRoot()
 
         val gradle = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionCode = 20500"))
-        assertTrue(gradle.contains("versionName = \"2.5.0\""))
+        assertTrue(gradle.contains("versionCode = 20600"))
+        assertTrue(gradle.contains("versionName = \"2.6.0\""))
 
         val coreHeader = File(repoRoot, "core/include/storm_gbca_core.h").readText(Charsets.UTF_8)
-        assertTrue(coreHeader.contains("#define STORM_GBCA_VERSION_STRING \"2.5.0\""))
+        assertTrue(coreHeader.contains("#define STORM_GBCA_VERSION_STRING \"2.6.0\""))
 
         val installerPs1 = File(repoRoot, "windows/Build_Installer.ps1").readText(Charsets.UTF_8)
-        assertTrue(installerPs1.contains("\$appVersion = \"2.5.0\""))
+        assertTrue(installerPs1.contains("\$appVersion = \"2.6.0\""))
 
         val gbcaLoc = File(repoRoot, "windows/src/StormGbca.Core/Localization/GbcaLoc.cs").readText(Charsets.UTF_8)
-        assertTrue(gbcaLoc.contains("public const string AppVersion = \"2.5.0\";"))
+        assertTrue(gbcaLoc.contains("public const string AppVersion = \"2.6.0\";"))
         listOf("USA", "EUR", "JPN", "RUS", "WW").forEach { code ->
             assertTrue("Missing canonical region $code in GbcaLoc", gbcaLoc.contains("\"$code\""))
         }
@@ -772,5 +772,41 @@ class StormDsParityAndUpdaterTest {
             val src = File(repoRoot, rel).readText(Charsets.UTF_8)
             assertTrue("$rel must use StormDsCompactConfirmDialog for confirmations", src.contains("StormDsCompactConfirmDialog("))
         }
+    }
+
+    @Test
+    fun stormDs260ParitySkinDefaultOffZeroOverlapEditorRightStickAndTurbo() {
+        val repoRoot = resolveRepoRoot()
+
+        val coreCfg = com.stormgbca.emulator.model.GbcaCoreConfig()
+        assertFalse("Android 3D console shell must be OFF by default", coreCfg.consoleSkinEnabled)
+        assertEquals(15, coreCfg.turboRateHz)
+
+        val phys = com.stormgbca.emulator.model.PhysicalAction.entries
+        assertTrue(phys.contains(com.stormgbca.emulator.model.PhysicalAction.TURBO_A))
+        assertTrue(phys.contains(com.stormgbca.emulator.model.PhysicalAction.TURBO_B))
+        assertTrue(phys.contains(com.stormgbca.emulator.model.PhysicalAction.TURBO_L))
+        assertTrue(phys.contains(com.stormgbca.emulator.model.PhysicalAction.TURBO_R))
+
+        val winSettings = File(repoRoot, "windows/src/StormGbca.Core/Configuration/GbcaSettingsStore.cs").readText(Charsets.UTF_8)
+        assertTrue("Windows ConsoleSkinEnabled must default to false", winSettings.contains("public bool ConsoleSkinEnabled { get; set; } = false;"))
+
+        val winGamepad = File(repoRoot, "windows/src/StormGbca.Core/Input/XInputGamepadService.cs").readText(Charsets.UTF_8)
+        assertTrue("Windows gamepad service must poll sThumbRX/sThumbRY", winGamepad.contains("sThumbRX") && winGamepad.contains("sThumbRY"))
+        assertTrue("Windows gamepad service must expose PollFullState", winGamepad.contains("PollFullState("))
+
+        val layoutEditor = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/emulator/overlay/LayoutEditorActivity.kt").readText(Charsets.UTF_8)
+        assertTrue("LayoutEditorActivity must isolate canvas with clipToBounds", layoutEditor.contains(".clipToBounds()"))
+        assertTrue("LayoutEditorActivity must use StormDsDialogScaffold for screen settings modal", layoutEditor.contains("title = stringResource(R.string.layout_screen_btn)"))
+        assertTrue("LayoutEditorActivity must render TA/TB turbo nodes", layoutEditor.contains("\"TA\"") && layoutEditor.contains("\"TB\""))
+
+        val settingsKt = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/settings/SettingsActivity.kt").readText(Charsets.UTF_8)
+        assertTrue("SettingsActivity must override dispatchGenericMotionEvent for right stick capture", settingsKt.contains("override fun dispatchGenericMotionEvent("))
+        assertTrue("SettingsActivity must capture AXIS_Z/RZ/RX/RY", settingsKt.contains("MotionEvent.AXIS_Z") && settingsKt.contains("MotionEvent.AXIS_RZ") && settingsKt.contains("MotionEvent.AXIS_RX") && settingsKt.contains("MotionEvent.AXIS_RY"))
+
+        val emuKt = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/emulator/EmulatorActivity.kt").readText(Charsets.UTF_8)
+        assertTrue("EmulatorActivity must evaluate GamepadAxisBinding axes", emuKt.contains("GamepadAxisBinding.isAxis("))
+        assertTrue("EmulatorActivity must support continuous rewindHeld from right stick", emuKt.contains("rewindHeld"))
+        assertTrue("EmulatorActivity must support turbo autofire rate", emuKt.contains("turboRateHz"))
     }
 }

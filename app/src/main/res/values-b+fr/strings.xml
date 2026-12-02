@@ -372,7 +372,7 @@
     <string name="input_clear_all">Tout effacer</string>
     <string name="input_not_set">Non défini</string>
     <string name="input_press_any">Appuyez sur un bouton...</string>
-    <string name="input_waiting_sub">Appuyez sur une touche ou bouton (Retour pour annuler)</string>
+    <string name="input_waiting_sub">Appuyez sur un bouton, bougez un stick ou une gâchette (Retour pour annuler)</string>
     <string name="key_up">Croix Haut</string>
     <string name="key_down">Croix Bas</string>
     <string name="key_left">Croix Gauche</string>
@@ -1273,4 +1273,14 @@
     <string name="sgw_tab_pokemon_mini">Nintendo Pokemon Mini</string>
     <string name="sgw_tab_pocket">Analogue Pocket</string>
     <string name="sgw_tab_gb_studio">GB Studio</string>
+    <string name="ctrl_skin_enabled">Coque 3D de console</string>
+    <string name="ctrl_skin_enabled_sub">Afficher le cadre 3D autour de l\'écran (désactivé par défaut)</string>
+    <string name="ctrl_turbo_section">Tir automatique Turbo</string>
+    <string name="ctrl_turbo_rate">Cadence Turbo</string>
+    <string name="action_turbo_a">Turbo A</string>
+    <string name="action_turbo_b">Turbo B</string>
+    <string name="action_turbo_l">Turbo L</string>
+    <string name="action_turbo_r">Turbo R</string>
+    <string name="overlay_show_turbo">Boutons Turbo A/B</string>
+    <string name="overlay_show_turbo_sub">Afficher les boutons dédiés TA et TB à l\'écran</string>
 </resources>

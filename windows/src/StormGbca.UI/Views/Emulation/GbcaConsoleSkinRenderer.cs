@@ -141,15 +141,19 @@ public static class GbcaConsoleSkinRenderer
         _ => new("None", SKColors.Transparent, SKColors.Transparent, SKColor.Parse("#11131A"), SKColor.Parse("#11131A"), SKColor.Parse("#06B6D4"), SKColor.Parse("#06B6D4"), SKColors.White, SKColor.Parse("#38BDF8"), HardwareShellForm.GbStudio, false, false, "GB STUDIO DEVKIT"),
     };
 
-    public static bool IsSkinNone(StormPlatform platform, GbcaAppSettings settings) => platform switch
+    public static bool IsSkinNone(StormPlatform platform, GbcaAppSettings settings)
     {
-        StormPlatform.Gb or StormPlatform.Sgb => settings.GbConsoleSkin == GbConsoleSkin.None,
-        StormPlatform.Gbc => settings.GbcConsoleSkin == GbcConsoleSkin.None,
-        StormPlatform.PokemonMini => settings.PokemonMiniConsoleSkin == PokemonMiniConsoleSkin.None,
-        StormPlatform.Pocket => settings.PocketConsoleSkin == PocketConsoleSkin.None,
-        StormPlatform.GbStudio => settings.GbStudioConsoleSkin == GbStudioConsoleSkin.None,
-        _ => settings.GbaConsoleSkin == GbaConsoleSkin.None,
-    };
+        if (!settings.ConsoleSkinEnabled) return true;
+        return platform switch
+        {
+            StormPlatform.Gb or StormPlatform.Sgb => settings.GbConsoleSkin == GbConsoleSkin.None,
+            StormPlatform.Gbc => settings.GbcConsoleSkin == GbcConsoleSkin.None,
+            StormPlatform.PokemonMini => settings.PokemonMiniConsoleSkin == PokemonMiniConsoleSkin.None,
+            StormPlatform.Pocket => settings.PocketConsoleSkin == PocketConsoleSkin.None,
+            StormPlatform.GbStudio => settings.GbStudioConsoleSkin == GbStudioConsoleSkin.None,
+            _ => settings.GbaConsoleSkin == GbaConsoleSkin.None,
+        };
+    }
 
     public static bool ShouldHideSkinForScreen(StormPlatform platform, GbcaAppSettings settings)
     {
@@ -163,15 +167,19 @@ public static class GbcaConsoleSkinRenderer
         return false;
     }
 
-    public static ConsoleSkinPalette ResolvePalette(StormPlatform platform, GbcaAppSettings settings) => platform switch
+    public static ConsoleSkinPalette ResolvePalette(StormPlatform platform, GbcaAppSettings settings)
     {
-        StormPlatform.Gb or StormPlatform.Sgb => GetGbPalette(settings.GbConsoleSkin),
-        StormPlatform.Gbc => GetGbcPalette(settings.GbcConsoleSkin),
-        StormPlatform.PokemonMini => GetPokemonMiniPalette(settings.PokemonMiniConsoleSkin),
-        StormPlatform.Pocket => GetPocketPalette(settings.PocketConsoleSkin),
-        StormPlatform.GbStudio => GetGbStudioPalette(settings.GbStudioConsoleSkin),
-        _ => GetGbaPalette(settings.GbaConsoleSkin),
-    };
+        if (!settings.ConsoleSkinEnabled) return GetGbaPalette(GbaConsoleSkin.None);
+        return platform switch
+        {
+            StormPlatform.Gb or StormPlatform.Sgb => GetGbPalette(settings.GbConsoleSkin),
+            StormPlatform.Gbc => GetGbcPalette(settings.GbcConsoleSkin),
+            StormPlatform.PokemonMini => GetPokemonMiniPalette(settings.PokemonMiniConsoleSkin),
+            StormPlatform.Pocket => GetPocketPalette(settings.PocketConsoleSkin),
+            StormPlatform.GbStudio => GetGbStudioPalette(settings.GbStudioConsoleSkin),
+            _ => GetGbaPalette(settings.GbaConsoleSkin),
+        };
+    }
 
     /// <summary>
     /// Computes exact LCD viewport rectangle inside container (width x height), honoring all 5 ScreenPresets:

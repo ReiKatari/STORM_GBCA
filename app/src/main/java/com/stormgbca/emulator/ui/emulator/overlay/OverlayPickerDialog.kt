@@ -518,6 +518,17 @@ fun OverlayPickerDialog(
                         )
                     }
 
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(stringResource(R.string.overlay_show_turbo), color = colors.text, fontSize = 13.sp)
+                            Text(stringResource(R.string.overlay_show_turbo_sub), color = colors.text2, fontSize = 10.5.sp)
+                        }
+                        WatermelonSwitch(
+                            checked = profile.showTurboButtons,
+                            onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(showTurboButtons = c) } },
+                        )
+                    }
+
                     if (!profile.separateABButtons) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(stringResource(R.string.overlay_ab_spacing), color = colors.text, fontSize = 13.sp)

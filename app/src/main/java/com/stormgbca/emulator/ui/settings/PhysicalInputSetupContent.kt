@@ -66,7 +66,9 @@ import androidx.compose.ui.unit.sp
 import com.stormgbca.emulator.R
 import com.stormgbca.emulator.data.GbcaPrefs
 import com.stormgbca.emulator.model.ConsoleSystem
+import com.stormgbca.emulator.model.GamepadAxisBinding
 import com.stormgbca.emulator.model.PhysicalAction
+import com.stormgbca.emulator.ui.common.StormDsSeekBarPreferenceCard
 import com.stormgbca.emulator.ui.emulator.overlay.ButtonThemeManager
 import com.stormgbca.emulator.ui.emulator.overlay.GbcaButtonStyle
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
@@ -83,6 +85,13 @@ private val CONSOLE_ACTIONS = listOf(
     PhysicalAction.R,
     PhysicalAction.START,
     PhysicalAction.SELECT,
+)
+
+private val TURBO_ACTIONS = listOf(
+    PhysicalAction.TURBO_A,
+    PhysicalAction.TURBO_B,
+    PhysicalAction.TURBO_L,
+    PhysicalAction.TURBO_R,
 )
 
 private val POKEMINI_ACTIONS = listOf(
@@ -188,6 +197,43 @@ fun PhysicalInputSetupContent(
             accent = activeStyle.glow,
         )
         CONSOLE_ACTIONS.forEach { action ->
+            val keyCode = remember(refreshTick, awaitingAction) { GbcaPrefs.getKeyCodeForAction(action) }
+            InputRow3D(
+                action = action,
+                keyCode = keyCode,
+                style = activeStyle,
+                isBeingConfigured = awaitingAction == action,
+                onClick = { onStartBind(action) },
+                onClearClick = {
+                    GbcaPrefs.clearKeyCodeForAction(action)
+                    refreshTick++
+                },
+            )
+        }
+
+        Spacer(Modifier.height(4.dp))
+
+        // Section 2: Turbo Buttons & Configurable Rate
+        InputSectionHeader(
+            title = stringResource(R.string.ctrl_turbo_section),
+            icon = Icons.Filled.Bolt,
+            accent = Color(0xFFF59E0B),
+        )
+        val coreCfg = GbcaPrefs.coreConfigState.value
+        StormDsSeekBarPreferenceCard(
+            title = stringResource(R.string.ctrl_turbo_rate),
+            valueText = "${coreCfg.turboRateHz} Hz",
+            value = coreCfg.turboRateHz.toFloat(),
+            valueRange = 5f..30f,
+            steps = 24,
+            formatValue = { "${kotlin.math.round(it).toInt().coerceIn(5, 30)} Hz" },
+            horizontalPadding = 0.dp,
+            onValueChangeFinished = { v ->
+                val hz = kotlin.math.round(v).toInt().coerceIn(5, 30)
+                GbcaPrefs.updateCoreConfig { it.copy(turboRateHz = hz) }
+            },
+        )
+        TURBO_ACTIONS.forEach { action ->
             val keyCode = remember(refreshTick, awaitingAction) { GbcaPrefs.getKeyCodeForAction(action) }
             InputRow3D(
                 action = action,
@@ -491,6 +537,10 @@ private fun ConsoleButtonCap3D(
     val spec = when (action) {
         PhysicalAction.A -> CapSpec(style.btnATop to style.btnABottom, CircleShape, "A", null, isFace = true)
         PhysicalAction.B -> CapSpec(style.btnBTop to style.btnBBottom, CircleShape, "B", null, isFace = true)
+        PhysicalAction.TURBO_A -> CapSpec(style.btnATop to style.btnABottom, CircleShape, "TA", null, isFace = true)
+        PhysicalAction.TURBO_B -> CapSpec(style.btnBTop to style.btnBBottom, CircleShape, "TB", null, isFace = true)
+        PhysicalAction.TURBO_L -> CapSpec(shoulderTop to shoulderBot, RoundedCornerShape(10.dp), "TL", null)
+        PhysicalAction.TURBO_R -> CapSpec(shoulderTop to shoulderBot, RoundedCornerShape(10.dp), "TR", null)
         PhysicalAction.C -> CapSpec(style.shoulderTop to style.shoulderBottom, CircleShape, "C", null, isFace = true)
         PhysicalAction.UP -> CapSpec(neutralTop to neutralBot, RoundedCornerShape(10.dp), null, Icons.Filled.KeyboardArrowUp)
         PhysicalAction.DOWN -> CapSpec(neutralTop to neutralBot, RoundedCornerShape(10.dp), null, Icons.Filled.KeyboardArrowDown)
@@ -737,6 +787,11 @@ private fun PhysicalKeycapChip3D(keyCode: Int) {
 }
 
 private fun formatKeyCodeChip(keyCode: Int): Pair<ImageVector, String> {
+    if (GamepadAxisBinding.isAxis(keyCode)) {
+        return Icons.Filled.SportsEsports to GamepadAxisBinding.formatAxisChip(keyCode)
+    }
+    if (keyCode == KeyEvent.KEYCODE_BUTTON_THUMBL) return Icons.Filled.Gamepad to "L3"
+    if (keyCode == KeyEvent.KEYCODE_BUTTON_THUMBR) return Icons.Filled.Gamepad to "R3"
     val raw = KeyEvent.keyCodeToString(keyCode)
     val isGamepad = raw.contains("BUTTON_") || raw.contains("DPAD_")
     val clean = raw
@@ -757,6 +812,10 @@ private fun actionLabel(action: PhysicalAction): String = when (action) {
     PhysicalAction.RIGHT -> stringResource(R.string.key_right)
     PhysicalAction.A -> stringResource(R.string.key_a)
     PhysicalAction.B -> stringResource(R.string.key_b)
+    PhysicalAction.TURBO_A -> stringResource(R.string.action_turbo_a)
+    PhysicalAction.TURBO_B -> stringResource(R.string.action_turbo_b)
+    PhysicalAction.TURBO_L -> stringResource(R.string.action_turbo_l)
+    PhysicalAction.TURBO_R -> stringResource(R.string.action_turbo_r)
     PhysicalAction.C -> stringResource(R.string.key_c)
     PhysicalAction.L -> stringResource(R.string.key_l)
     PhysicalAction.R -> stringResource(R.string.key_r)

@@ -193,16 +193,26 @@ public class GbcaSkinAndOverlayViews : Grid
             Foreground = StormThemeBrushes.Accent
         });
 
+        var enable3dCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("SetSkinEnable3d"), IsChecked = s.ConsoleSkinEnabled };
+        enable3dCheck.IsCheckedChanged += (_, v) =>
+        {
+            s.ConsoleSkinEnabled = v;
+            StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
+            RefreshBody();
+        };
+        skinStack.Children.Add(enable3dCheck);
+
         var skinsWrap = new WrapPanel { Orientation = Orientation.Horizontal };
         if (_selectedSystemTab == 0)
         {
             foreach (var skin in Enum.GetValues<GbConsoleSkin>())
             {
                 var pal = GbcaConsoleSkinRenderer.GetGbPalette(skin);
-                bool active = s.GbConsoleSkin == skin;
+                bool active = skin == GbConsoleSkin.None ? !s.ConsoleSkinEnabled : (s.ConsoleSkinEnabled && s.GbConsoleSkin == skin);
                 skinsWrap.Children.Add(CreateSkinTile(plat, pal, active, () =>
                 {
                     s.GbConsoleSkin = skin;
+                    s.ConsoleSkinEnabled = skin != GbConsoleSkin.None;
                     StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
                     RefreshBody();
                 }));
@@ -213,10 +223,11 @@ public class GbcaSkinAndOverlayViews : Grid
             foreach (var skin in Enum.GetValues<GbcConsoleSkin>())
             {
                 var pal = GbcaConsoleSkinRenderer.GetGbcPalette(skin);
-                bool active = s.GbcConsoleSkin == skin;
+                bool active = skin == GbcConsoleSkin.None ? !s.ConsoleSkinEnabled : (s.ConsoleSkinEnabled && s.GbcConsoleSkin == skin);
                 skinsWrap.Children.Add(CreateSkinTile(plat, pal, active, () =>
                 {
                     s.GbcConsoleSkin = skin;
+                    s.ConsoleSkinEnabled = skin != GbcConsoleSkin.None;
                     StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
                     RefreshBody();
                 }));
@@ -227,10 +238,11 @@ public class GbcaSkinAndOverlayViews : Grid
             foreach (var skin in Enum.GetValues<GbaConsoleSkin>())
             {
                 var pal = GbcaConsoleSkinRenderer.GetGbaPalette(skin);
-                bool active = s.GbaConsoleSkin == skin;
+                bool active = skin == GbaConsoleSkin.None ? !s.ConsoleSkinEnabled : (s.ConsoleSkinEnabled && s.GbaConsoleSkin == skin);
                 skinsWrap.Children.Add(CreateSkinTile(plat, pal, active, () =>
                 {
                     s.GbaConsoleSkin = skin;
+                    s.ConsoleSkinEnabled = skin != GbaConsoleSkin.None;
                     StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
                     RefreshBody();
                 }));
@@ -241,10 +253,11 @@ public class GbcaSkinAndOverlayViews : Grid
             foreach (var skin in Enum.GetValues<PokemonMiniConsoleSkin>())
             {
                 var pal = GbcaConsoleSkinRenderer.GetPokemonMiniPalette(skin);
-                bool active = s.PokemonMiniConsoleSkin == skin;
+                bool active = skin == PokemonMiniConsoleSkin.None ? !s.ConsoleSkinEnabled : (s.ConsoleSkinEnabled && s.PokemonMiniConsoleSkin == skin);
                 skinsWrap.Children.Add(CreateSkinTile(plat, pal, active, () =>
                 {
                     s.PokemonMiniConsoleSkin = skin;
+                    s.ConsoleSkinEnabled = skin != PokemonMiniConsoleSkin.None;
                     StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
                     RefreshBody();
                 }));
@@ -255,10 +268,11 @@ public class GbcaSkinAndOverlayViews : Grid
             foreach (var skin in Enum.GetValues<PocketConsoleSkin>())
             {
                 var pal = GbcaConsoleSkinRenderer.GetPocketPalette(skin);
-                bool active = s.PocketConsoleSkin == skin;
+                bool active = skin == PocketConsoleSkin.None ? !s.ConsoleSkinEnabled : (s.ConsoleSkinEnabled && s.PocketConsoleSkin == skin);
                 skinsWrap.Children.Add(CreateSkinTile(plat, pal, active, () =>
                 {
                     s.PocketConsoleSkin = skin;
+                    s.ConsoleSkinEnabled = skin != PocketConsoleSkin.None;
                     StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
                     RefreshBody();
                 }));
@@ -269,10 +283,11 @@ public class GbcaSkinAndOverlayViews : Grid
             foreach (var skin in Enum.GetValues<GbStudioConsoleSkin>())
             {
                 var pal = GbcaConsoleSkinRenderer.GetGbStudioPalette(skin);
-                bool active = s.GbStudioConsoleSkin == skin;
+                bool active = skin == GbStudioConsoleSkin.None ? !s.ConsoleSkinEnabled : (s.ConsoleSkinEnabled && s.GbStudioConsoleSkin == skin);
                 skinsWrap.Children.Add(CreateSkinTile(plat, pal, active, () =>
                 {
                     s.GbStudioConsoleSkin = skin;
+                    s.ConsoleSkinEnabled = skin != GbStudioConsoleSkin.None;
                     StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
                     RefreshBody();
                 }));
@@ -367,6 +382,15 @@ public class GbcaSkinAndOverlayViews : Grid
             UpdateOverlayPreview(plat, prof);
         };
         controlsCol.Children.Add(lrCheck);
+
+        var turboCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("StudioShowTurboChk"), IsChecked = prof.ShowTurboButtons };
+        turboCheck.IsCheckedChanged += (_, v) =>
+        {
+            prof.ShowTurboButtons = v;
+            StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
+            UpdateOverlayPreview(plat, prof);
+        };
+        controlsCol.Children.Add(turboCheck);
 
         var sepAbCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("StudioSeparateABChk"), IsChecked = prof.SeparateABButtons };
         sepAbCheck.IsCheckedChanged += (_, v) =>

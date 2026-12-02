@@ -7,7 +7,9 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -110,6 +112,7 @@ import com.stormgbca.emulator.data.RomRepository
 import com.stormgbca.emulator.data.ShaderRepository
 import com.stormgbca.emulator.model.AppOrientation
 import com.stormgbca.emulator.model.ConsoleSystem
+import com.stormgbca.emulator.model.GamepadAxisBinding
 import com.stormgbca.emulator.model.PhysicalAction
 import com.stormgbca.emulator.ui.common.POKEMINI_PALETTE_RES_IDS
 import com.stormgbca.emulator.ui.common.StormBottomBackBar
@@ -318,6 +321,52 @@ class SettingsActivity : AppCompatActivity() {
             return true
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        val action = awaitingActionState.value
+        if (action != null &&
+            ((ev.source and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
+                (ev.source and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK)
+        ) {
+            val triggerAxes = intArrayOf(
+                MotionEvent.AXIS_LTRIGGER,
+                MotionEvent.AXIS_RTRIGGER,
+                MotionEvent.AXIS_BRAKE,
+                MotionEvent.AXIS_GAS,
+            )
+            val candidateAxes = intArrayOf(
+                MotionEvent.AXIS_Z,
+                MotionEvent.AXIS_RZ,
+                MotionEvent.AXIS_RX,
+                MotionEvent.AXIS_RY,
+                MotionEvent.AXIS_X,
+                MotionEvent.AXIS_Y,
+                MotionEvent.AXIS_HAT_X,
+                MotionEvent.AXIS_HAT_Y,
+                MotionEvent.AXIS_LTRIGGER,
+                MotionEvent.AXIS_RTRIGGER,
+                MotionEvent.AXIS_BRAKE,
+                MotionEvent.AXIS_GAS,
+            )
+            for (axis in candidateAxes) {
+                val value = ev.getAxisValue(axis)
+                val isTrigger = axis in triggerAxes
+                val triggered = if (isTrigger) value >= 0.55f else kotlin.math.abs(value) >= 0.55f
+                if (triggered) {
+                    val encoded = GamepadAxisBinding.encode(axis, isTrigger || value >= 0f)
+                    GbcaPrefs.setKeyCodeForAction(action, encoded)
+                    awaitingActionState.value = null
+                    Toast.makeText(
+                        this,
+                        "${getString(actionLabelRes(action))}: ${GamepadAxisBinding.formatAxisChip(encoded)}",
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                    return true
+                }
+            }
+        }
+        return super.dispatchGenericMotionEvent(ev)
     }
 }
 
@@ -1334,6 +1383,12 @@ private fun SettingsScreen(
                     )
 
                     StormDsPreferenceCategory(stringResource(sectionTitleRes))
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.ctrl_skin_enabled),
+                        summary = stringResource(R.string.ctrl_skin_enabled_sub),
+                        checked = cfg.consoleSkinEnabled,
+                        onCheckedChange = { c -> GbcaPrefs.setConsoleSkinEnabled(c) },
+                    )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.ctrl_screen_fmt, selectedSys.label),
                         summary = if (ov.portraitScreen.useCustom || ov.landscapeScreen.useCustom) stringResource(R.string.screen_preset_custom) else stringResource(R.string.auto),
@@ -1341,7 +1396,11 @@ private fun SettingsScreen(
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.ctrl_skin_fmt, selectedSys.label),
-                        summary = "${GbcaSkinId.fromKey(GbcaPrefs.getSkinKey(selectedSys), selectedSys).localizedLabel()} (${GbcaPrefs.getSkinDimming(selectedSys)}%)",
+                        summary = if (!cfg.consoleSkinEnabled) {
+                            stringResource(R.string.disabled)
+                        } else {
+                            "${GbcaSkinId.fromKey(GbcaPrefs.getSkinKey(selectedSys), selectedSys).localizedLabel()} (${GbcaPrefs.getSkinDimming(selectedSys)}%)"
+                        },
                         onClick = { skinDialogSystem = selectedSys },
                     )
                     StormDsPreferenceCard(
@@ -2812,6 +2871,10 @@ private fun actionLabelRes(action: PhysicalAction): Int = when (action) {
     PhysicalAction.R -> R.string.key_r
     PhysicalAction.START -> R.string.key_start
     PhysicalAction.SELECT -> R.string.key_select
+    PhysicalAction.TURBO_A -> R.string.action_turbo_a
+    PhysicalAction.TURBO_B -> R.string.action_turbo_b
+    PhysicalAction.TURBO_L -> R.string.action_turbo_l
+    PhysicalAction.TURBO_R -> R.string.action_turbo_r
     PhysicalAction.FAST_FORWARD -> R.string.key_ff
     PhysicalAction.REWIND -> R.string.key_rewind
     PhysicalAction.QUICK_SAVE -> R.string.key_qsave

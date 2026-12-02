@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import com.stormgbca.emulator.R
 import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
+import com.stormgbca.emulator.ui.common.WatermelonSwitch
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -86,6 +87,7 @@ fun ConsoleSkinPickerDialog(
         ConsoleSystem.POCKET -> GbcaPrefs.pocketSkinDimmingState.intValue
         ConsoleSystem.GB_STUDIO -> GbcaPrefs.gbsSkinDimmingState.intValue
     }
+    val skinEnabled = GbcaPrefs.coreConfigState.value.consoleSkinEnabled
     val skins = remember(activeTab) { GbcaSkinId.forSystem(activeTab) }
 
     StormDsDialogScaffold(
@@ -99,6 +101,40 @@ fun ConsoleSkinPickerDialog(
         showBottomBackButton = true,
     ) {
         Spacer(Modifier.height(10.dp))
+
+        // Master Toggle: 3D Console Shell ON / OFF (OFF by default)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(colors.surface2)
+                .border(1.dp, if (skinEnabled) colors.green.copy(alpha = 0.6f) else colors.line, RoundedCornerShape(12.dp))
+                .clickable { GbcaPrefs.setConsoleSkinEnabled(!skinEnabled) }
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                Text(
+                    text = stringResource(R.string.ctrl_skin_enabled),
+                    color = colors.text,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = stringResource(R.string.ctrl_skin_enabled_sub),
+                    color = colors.text2,
+                    fontSize = 11.sp,
+                )
+            }
+            WatermelonSwitch(
+                checked = skinEnabled,
+                onCheckedChange = { c -> GbcaPrefs.setConsoleSkinEnabled(c) },
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
 
         // Scrollable [GB] [GBC] [GBA] [MINI] [POCKET] [GB STUDIO] Tabs
         Row(
@@ -163,7 +199,11 @@ fun ConsoleSkinPickerDialog(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             items(skins, key = { "${activeTab.name}_${it.key}" }) { skin ->
-                val isSelected = skin.key.equals(selectedKey, ignoreCase = true)
+                val isSelected = if (!skinEnabled) {
+                    skin == GbcaSkinId.NONE
+                } else {
+                    skin.key.equals(selectedKey, ignoreCase = true)
+                }
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -175,7 +215,13 @@ fun ConsoleSkinPickerDialog(
                             shape = RoundedCornerShape(14.dp),
                         )
                         .clickable {
-                            GbcaPrefs.setSkinKey(activeTab, skin.key)
+                            if (skin == GbcaSkinId.NONE) {
+                                GbcaPrefs.setSkinKey(activeTab, GbcaSkinId.NONE.key)
+                                GbcaPrefs.setConsoleSkinEnabled(false)
+                            } else {
+                                GbcaPrefs.setSkinKey(activeTab, skin.key)
+                                GbcaPrefs.setConsoleSkinEnabled(true)
+                            }
                         }
                         .padding(8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,

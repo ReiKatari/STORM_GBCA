@@ -372,7 +372,7 @@
     <string name="input_clear_all">すべて解除</string>
     <string name="input_not_set">未設定</string>
     <string name="input_press_any">ボタンを押してください...</string>
-    <string name="input_waiting_sub">ゲームパッドまたはキーを押してください（戻るでキャンセル）</string>
+    <string name="input_waiting_sub">ボタン・スティック・トリガーを入力 (戻るでキャンセル)</string>
     <string name="key_up">十字キー 上</string>
     <string name="key_down">十字キー 下</string>
     <string name="key_left">十字キー 左</string>
@@ -1273,4 +1273,14 @@
     <string name="sgw_tab_pokemon_mini">Nintendo Pokemon Mini</string>
     <string name="sgw_tab_pocket">Analogue Pocket</string>
     <string name="sgw_tab_gb_studio">GB Studio</string>
+    <string name="ctrl_skin_enabled">3D本体シェル</string>
+    <string name="ctrl_skin_enabled_sub">画面の周囲に3D携帯機フレームを表示 (初期設定はオフ)</string>
+    <string name="ctrl_turbo_section">連射ターボ</string>
+    <string name="ctrl_turbo_rate">ターボ連射速度</string>
+    <string name="action_turbo_a">ターボ A</string>
+    <string name="action_turbo_b">ターボ B</string>
+    <string name="action_turbo_l">ターボ L</string>
+    <string name="action_turbo_r">ターボ R</string>
+    <string name="overlay_show_turbo">ターボ A/B ボタン表示</string>
+    <string name="overlay_show_turbo_sub">画面上に専用の TA と TB 連射ボタンを表示します</string>
 </resources>

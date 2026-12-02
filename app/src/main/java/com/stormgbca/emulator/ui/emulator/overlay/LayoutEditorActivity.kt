@@ -1,5 +1,6 @@
 package com.stormgbca.emulator.ui.emulator.overlay
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -62,14 +63,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,6 +85,7 @@ import com.stormgbca.emulator.model.OrientationControlsLayout
 import com.stormgbca.emulator.model.OverlayLayoutPreset
 import com.stormgbca.emulator.model.ScreenRectConfig
 import com.stormgbca.emulator.ui.common.StormBackButtonBottomPadding
+import com.stormgbca.emulator.ui.common.StormBottomBackBar
 import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
 import com.stormgbca.emulator.ui.common.UnifiedBackButton
 import com.stormgbca.emulator.ui.common.WatermelonSwitch
@@ -194,74 +199,226 @@ private fun LayoutEditorScreen(
 
     BackHandler(onBack = ::requestExit)
 
-    BoxWithConstraints(
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE ||
+        configuration.screenWidthDp > configuration.screenHeightDp
+    val coreCfg = GbcaPrefs.coreConfigState.value
+    val currentScreenCfg = if (isLandscape) profile.landscapeScreen else profile.portraitScreen
+    val currentControls = if (isLandscape) profile.landscapeControls else profile.portraitControls
+
+    fun updateScreenCfg(recordUndo: Boolean = true, transform: (ScreenRectConfig) -> ScreenRectConfig) {
+        val nextCfg = transform(currentScreenCfg)
+        val next = if (isLandscape) {
+            profile.copy(landscapeScreen = nextCfg)
+        } else {
+            profile.copy(portraitScreen = nextCfg)
+        }
+        setDraftProfile(next, recordUndo = recordUndo)
+    }
+
+    fun updateControls(recordUndo: Boolean = true, transform: (OrientationControlsLayout) -> OrientationControlsLayout) {
+        val nextCtrl = transform(currentControls)
+        val next = if (isLandscape) {
+            profile.copy(layoutPreset = OverlayLayoutPreset.CUSTOM.key, landscapeControls = nextCtrl)
+        } else {
+            profile.copy(layoutPreset = OverlayLayoutPreset.CUSTOM.key, portraitControls = nextCtrl)
+        }
+        setDraftProfile(next, recordUndo = recordUndo)
+    }
+
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF05070E)),
     ) {
-        val w = constraints.maxWidth.toFloat().coerceAtLeast(1f)
-        val h = constraints.maxHeight.toFloat().coerceAtLeast(1f)
-        val isLandscape = w > h
-        val density = LocalDensity.current
-
-        val currentScreenCfg = if (isLandscape) profile.landscapeScreen else profile.portraitScreen
-        val currentControls = if (isLandscape) profile.landscapeControls else profile.portraitControls
-
-        fun updateScreenCfg(recordUndo: Boolean = true, transform: (ScreenRectConfig) -> ScreenRectConfig) {
-            val nextCfg = transform(currentScreenCfg)
-            val next = if (isLandscape) {
-                profile.copy(landscapeScreen = nextCfg)
-            } else {
-                profile.copy(portraitScreen = nextCfg)
+        // Docked Top Toolbar (strictly outside canvas: zero overlap with controls or screen preview)
+        Surface(
+            color = colors.surface.copy(alpha = 0.98f),
+            elevation = 0.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .stormTopSystemBarPadding()
+                    .stormHorizontalSafePadding()
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                if (isLandscape) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        UnifiedBackButton(onClick = ::requestExit)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .weight(1f)
+                                .horizontalScroll(rememberScrollState()),
+                        ) {
+                            ConsoleSystem.entries.forEach { sys ->
+                                val sel = sys == activeSystem
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(if (sel) colors.green else colors.surface2)
+                                        .clickable { activeSystem = sys }
+                                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                                ) {
+                                    Text(sys.label, color = if (sel) Color(0xFF05060A) else colors.text, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
+                                }
+                            }
+                            Spacer(Modifier.width(4.dp))
+                            LayoutEditorActionChips(
+                                panelExpanded = panelExpanded,
+                                onTogglePanel = { panelExpanded = !panelExpanded },
+                                canUndo = undoStack.isNotEmpty(),
+                                onUndo = {
+                                    val last = undoStack.removeAt(undoStack.lastIndex)
+                                    activeSystem = last.first
+                                    draftProfiles = draftProfiles + (last.first to last.second)
+                                },
+                                snapToGrid = snapToGrid,
+                                onToggleSnap = { snapToGrid = !snapToGrid },
+                                liveTestMode = liveTestMode,
+                                onToggleLiveTest = {
+                                    liveTestMode = !liveTestMode
+                                    livePressedLabel = null
+                                },
+                                onReset = {
+                                    val def = GbcaPrefs.defaultOverlayFor(activeSystem)
+                                    setDraftProfile(def, recordUndo = true)
+                                },
+                                onDone = { saveAllAndExit() },
+                            )
+                        }
+                    }
+                } else {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                    ) {
+                        ConsoleSystem.entries.forEach { sys ->
+                            val sel = sys == activeSystem
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (sel) colors.green else colors.surface2)
+                                    .clickable { activeSystem = sys }
+                                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                            ) {
+                                Text(sys.label, color = if (sel) Color(0xFF05060A) else colors.text, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                    ) {
+                        LayoutEditorActionChips(
+                            panelExpanded = panelExpanded,
+                            onTogglePanel = { panelExpanded = !panelExpanded },
+                            canUndo = undoStack.isNotEmpty(),
+                            onUndo = {
+                                val last = undoStack.removeAt(undoStack.lastIndex)
+                                activeSystem = last.first
+                                draftProfiles = draftProfiles + (last.first to last.second)
+                            },
+                            snapToGrid = snapToGrid,
+                            onToggleSnap = { snapToGrid = !snapToGrid },
+                            liveTestMode = liveTestMode,
+                            onToggleLiveTest = {
+                                liveTestMode = !liveTestMode
+                                livePressedLabel = null
+                            },
+                            onReset = {
+                                val def = GbcaPrefs.defaultOverlayFor(activeSystem)
+                                setDraftProfile(def, recordUndo = true)
+                            },
+                            onDone = { saveAllAndExit() },
+                        )
+                    }
+                }
             }
-            setDraftProfile(next, recordUndo = recordUndo)
         }
+        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.line))
 
-        fun updateControls(recordUndo: Boolean = true, transform: (OrientationControlsLayout) -> OrientationControlsLayout) {
-            val nextCtrl = transform(currentControls)
-            val next = if (isLandscape) {
-                profile.copy(layoutPreset = OverlayLayoutPreset.CUSTOM.key, landscapeControls = nextCtrl)
-            } else {
-                profile.copy(layoutPreset = OverlayLayoutPreset.CUSTOM.key, portraitControls = nextCtrl)
+        if (liveTestMode) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.surface.copy(alpha = 0.90f))
+                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                val text = if (livePressedLabel != null) {
+                    stringResource(R.string.layout_live_test_pressed_fmt, livePressedLabel!!)
+                } else {
+                    stringResource(R.string.layout_live_test_hint)
+                }
+                Text(text, color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            setDraftProfile(next, recordUndo = recordUndo)
+            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.green.copy(alpha = 0.35f)))
         }
 
-        val nativeW = when (activeSystem) {
-            ConsoleSystem.GBA -> 240
-            ConsoleSystem.POKEMON_MINI -> 96
-            else -> 160
-        }
-        val nativeH = when (activeSystem) {
-            ConsoleSystem.GBA -> 160
-            ConsoleSystem.POKEMON_MINI -> 64
-            else -> 144
-        }
-        val activeSkin = GbcaSkinId.fromKey(GbcaPrefs.getSkinKey(activeSystem), activeSystem)
-        val viewportRect = computeGameViewportRect(
-            containerW = w.roundToInt(),
-            containerH = h.roundToInt(),
-            system = activeSystem,
-            skinId = activeSkin,
-            aspectMode = currentScreenCfg.aspectMode,
-            nativeW = nativeW,
-            nativeH = nativeH,
-            customScreen = currentScreenCfg,
-        )
+        BoxWithConstraints(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .clipToBounds(),
+        ) {
+            val w = constraints.maxWidth.toFloat().coerceAtLeast(1f)
+            val h = constraints.maxHeight.toFloat().coerceAtLeast(1f)
+            val density = LocalDensity.current
 
-        val hideSkinNow = currentScreenCfg.hideSkinInFullscreen && (
-            currentScreenCfg.screenPreset == 1 ||
-                currentScreenCfg.screenPreset == 2 ||
-                (currentScreenCfg.useCustom && currentScreenCfg.widthFraction >= 0.96f && currentScreenCfg.heightFraction >= 0.88f)
-            )
-        if (!hideSkinNow && activeSkin != GbcaSkinId.NONE) {
-            ConsoleSkinOverlayView(
+            val nativeW = when (activeSystem) {
+                ConsoleSystem.GBA -> 240
+                ConsoleSystem.POKEMON_MINI -> 96
+                else -> 160
+            }
+            val nativeH = when (activeSystem) {
+                ConsoleSystem.GBA -> 160
+                ConsoleSystem.POKEMON_MINI -> 64
+                else -> 144
+            }
+            val activeSkin = if (coreCfg.consoleSkinEnabled) {
+                GbcaSkinId.fromKey(GbcaPrefs.getSkinKey(activeSystem), activeSystem)
+            } else {
+                GbcaSkinId.NONE
+            }
+            val viewportRect = computeGameViewportRect(
+                containerW = w.roundToInt(),
+                containerH = h.roundToInt(),
+                system = activeSystem,
                 skinId = activeSkin,
-                screenRect = viewportRect,
-                dimmingPercent = GbcaPrefs.getSkinDimming(activeSystem),
-                modifier = Modifier.fillMaxSize(),
+                aspectMode = currentScreenCfg.aspectMode,
+                nativeW = nativeW,
+                nativeH = nativeH,
+                customScreen = currentScreenCfg,
             )
-        }
+
+            val hideSkinNow = currentScreenCfg.hideSkinInFullscreen && (
+                currentScreenCfg.screenPreset == 1 ||
+                    currentScreenCfg.screenPreset == 2 ||
+                    (currentScreenCfg.useCustom && currentScreenCfg.widthFraction >= 0.96f && currentScreenCfg.heightFraction >= 0.88f)
+                )
+            if (!hideSkinNow && activeSkin != GbcaSkinId.NONE) {
+                ConsoleSkinOverlayView(
+                    skinId = activeSkin,
+                    screenRect = viewportRect,
+                    dimmingPercent = GbcaPrefs.getSkinDimming(activeSystem),
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
 
         // Alignment center snap guides + optional snap grid overlay
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -484,6 +641,37 @@ private fun LayoutEditorScreen(
             )
         }
 
+        if (profile.showTurboButtons) {
+            DraggableNode(
+                label = "TA",
+                pos = currentControls.turboAPos,
+                containerW = w,
+                containerH = h,
+                sizeDp = 48,
+                accent = Color(0xFFF59E0B),
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isLivePressed = livePressedLabel == "TA",
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "TA" else if (livePressedLabel == "TA") null else livePressedLabel },
+                onDragStart = { pushUndoSnapshot() },
+                onMove = { next -> updateControls(false) { it.copy(turboAPos = next) } },
+            )
+            DraggableNode(
+                label = "TB",
+                pos = currentControls.turboBPos,
+                containerW = w,
+                containerH = h,
+                sizeDp = 48,
+                accent = Color(0xFFF59E0B),
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isLivePressed = livePressedLabel == "TB",
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "TB" else if (livePressedLabel == "TB") null else livePressedLabel },
+                onDragStart = { pushUndoSnapshot() },
+                onMove = { next -> updateControls(false) { it.copy(turboBPos = next) } },
+            )
+        }
+
         if (activeSystem == ConsoleSystem.POKEMON_MINI) {
             DraggableNode(
                 label = "C",
@@ -671,212 +859,110 @@ private fun LayoutEditorScreen(
             )
         }
 
-        // Floating Top Bar + Collapsible Precision Screen & Quick Buttons Panel
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .stormTopSystemBarPadding()
-                .stormHorizontalSafePadding()
-                .padding(top = 8.dp, start = 8.dp, end = 8.dp),
+        } // End canvas BoxWithConstraints
+
+        if (!isLandscape) {
+            StormBottomBackBar(onBack = ::requestExit)
+        }
+    } // End outer Column
+
+    if (panelExpanded) {
+        val presets = listOf(
+            2 to R.string.screen_preset_fullscreen,
+            1 to R.string.screen_preset_max_fit,
+            0 to R.string.screen_preset_skin,
+            3 to R.string.screen_preset_integer,
+        )
+        val aspectModes = listOf(
+            0 to R.string.vid_aspect_orig,
+            1 to R.string.vid_aspect_int,
+            2 to R.string.vid_aspect_full,
+            3 to R.string.layout_aspect_free,
+        )
+        val snapChoices = listOf(
+            "top" to R.string.screen_snap_top,
+            "mid" to R.string.screen_snap_middle,
+            "bot" to R.string.screen_snap_bottom,
+            "cx" to R.string.layout_center_x,
+        )
+        StormDsDialogScaffold(
+            onDismiss = { panelExpanded = false },
+            title = stringResource(R.string.layout_screen_btn),
+            icon = Icons.Filled.Fullscreen,
+            maxWidth = 520.dp,
+            maxHeightFraction = 0.85f,
+            fillHeight = false,
+            showBottomBackButton = true,
         ) {
             Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(5.dp),
                 modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(colors.surface.copy(alpha = 0.95f))
-                    .border(1.dp, colors.line, RoundedCornerShape(14.dp))
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    ConsoleSystem.entries.forEach { sys ->
-                        val sel = sys == activeSystem
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (sel) colors.green else colors.surface2)
-                                .clickable { activeSystem = sys }
-                                .padding(horizontal = 8.dp, vertical = 5.dp),
-                        ) {
-                            Text(sys.label, color = if (sel) Color(0xFF05060A) else colors.text, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
-                        }
-                    }
-                }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (panelExpanded) colors.greenDim else colors.surface2)
-                            .border(1.dp, if (panelExpanded) colors.green else Color.Transparent, RoundedCornerShape(8.dp))
-                            .clickable { panelExpanded = !panelExpanded }
-                            .padding(horizontal = 8.dp, vertical = 5.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.layout_screen_btn), color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                            Icon(
-                                if (panelExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                                contentDescription = null,
-                                tint = colors.green,
-                                modifier = Modifier.size(15.dp),
-                            )
-                        }
-                    }
-                    val canUndo = undoStack.isNotEmpty()
-                    Box(
-                        modifier = Modifier
-                            .alpha(if (canUndo) 1f else 0.42f)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(colors.surface2)
-                            .clickable(enabled = canUndo) {
-                                val last = undoStack.removeAt(undoStack.lastIndex)
-                                activeSystem = last.first
-                                draftProfiles = draftProfiles + (last.first to last.second)
-                            }
-                            .padding(horizontal = 7.dp, vertical = 5.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null, tint = colors.green, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(3.dp))
-                            Text(stringResource(R.string.layout_undo), color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (snapToGrid) colors.green else colors.surface2)
-                            .clickable { snapToGrid = !snapToGrid }
-                            .padding(horizontal = 7.dp, vertical = 5.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.GridOn, contentDescription = null, tint = if (snapToGrid) Color(0xFF05060A) else colors.text2, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(3.dp))
-                            Text(stringResource(R.string.layout_snap_grid), color = if (snapToGrid) Color(0xFF05060A) else colors.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (liveTestMode) colors.green else colors.surface2)
-                            .clickable {
-                                liveTestMode = !liveTestMode
-                                livePressedLabel = null
-                            }
-                            .padding(horizontal = 7.dp, vertical = 5.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.TouchApp, contentDescription = null, tint = if (liveTestMode) Color(0xFF05060A) else colors.text2, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(3.dp))
-                            Text(stringResource(R.string.layout_live_test), color = if (liveTestMode) Color(0xFF05060A) else colors.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
+                    Text(
+                        stringResource(
+                            R.string.layout_geometry_fmt,
+                            activeSystem.label,
+                            stringResource(if (isLandscape) R.string.layout_landscape else R.string.layout_portrait),
+                        ),
+                        color = colors.text,
+                        fontFamily = SpaceGrotesk,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .background(colors.surface2)
-                            .clickable {
-                                val def = GbcaPrefs.defaultOverlayFor(activeSystem)
-                                setDraftProfile(def, recordUndo = true)
-                            }
-                            .padding(horizontal = 8.dp, vertical = 5.dp),
-                    ) {
-                        Text(stringResource(R.string.reset), color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(colors.green)
-                            .clickable { saveAllAndExit() }
+                            .border(1.dp, colors.line, RoundedCornerShape(8.dp))
+                            .clickable { updateScreenCfg { it.copy(rotationDeg = (it.rotationDeg + 90) % 360) } }
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                     ) {
-                        Text(stringResource(R.string.layout_done), color = Color(0xFF05060A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-
-            if (liveTestMode) {
-                Spacer(Modifier.height(6.dp))
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(colors.surface.copy(alpha = 0.92f))
-                        .border(1.dp, colors.green.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
-                        .padding(horizontal = 12.dp, vertical = 5.dp),
-                ) {
-                    val text = if (livePressedLabel != null) {
-                        stringResource(R.string.layout_live_test_pressed_fmt, livePressedLabel!!)
-                    } else {
-                        stringResource(R.string.layout_live_test_hint)
-                    }
-                    Text(text, color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-
-            if (panelExpanded) {
-                Spacer(Modifier.height(6.dp))
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 360.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(colors.surface.copy(alpha = 0.96f))
-                        .border(1.dp, colors.line, RoundedCornerShape(16.dp))
-                        .verticalScroll(rememberScrollState())
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            stringResource(
-                                R.string.layout_geometry_fmt,
-                                activeSystem.label,
-                                stringResource(if (isLandscape) R.string.layout_landscape else R.string.layout_portrait),
-                            ),
-                            color = colors.text,
-                            fontFamily = SpaceGrotesk,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.5.sp,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(colors.surface2)
-                                .clickable { updateScreenCfg { it.copy(rotationDeg = (it.rotationDeg + 90) % 360) } }
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = null, tint = colors.green, modifier = Modifier.size(14.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("${currentScreenCfg.rotationDeg}°", color = colors.text, fontFamily = WatermelonMono, fontSize = 10.sp)
-                            }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = null, tint = colors.green, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("${currentScreenCfg.rotationDeg}°", color = colors.text, fontFamily = WatermelonMono, fontSize = 11.sp)
                         }
                     }
+                }
 
-                    // 1-Tap Screen Mode Presets
-                    val presets = listOf(
-                        2 to R.string.screen_preset_fullscreen,
-                        1 to R.string.screen_preset_max_fit,
-                        0 to R.string.screen_preset_skin,
-                        3 to R.string.screen_preset_integer,
+                // 3D Shell Toggle (OFF by default)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.ctrl_skin_enabled), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.ctrl_skin_enabled_sub), color = colors.text2, fontSize = 10.sp)
+                    }
+                    WatermelonSwitch(
+                        checked = coreCfg.consoleSkinEnabled,
+                        onCheckedChange = { c -> GbcaPrefs.setConsoleSkinEnabled(c) },
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                        presets.forEach { (pid, labelRes) ->
+                }
+
+                // 1-Tap Screen Mode Presets (2x2 grid - zero truncation/overlap)
+                presets.chunked(2).forEach { rowItems ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        rowItems.forEach { (pid, labelRes) ->
                             val sel = !currentScreenCfg.useCustom && currentScreenCfg.screenPreset == pid
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(9.dp))
                                     .background(if (sel) colors.green else colors.surface2)
-                                    .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(8.dp))
+                                    .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
                                     .clickable {
                                         updateScreenCfg {
                                             it.copy(
@@ -890,157 +976,177 @@ private fun LayoutEditorScreen(
                                             )
                                         }
                                     }
-                                    .padding(vertical = 6.dp, horizontal = 3.dp),
+                                    .padding(vertical = 7.dp, horizontal = 8.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     if (pid == 2) {
-                                        Icon(Icons.Filled.Fullscreen, contentDescription = null, tint = if (sel) Color(0xFF05060A) else colors.green, modifier = Modifier.size(12.dp))
-                                        Spacer(Modifier.width(2.dp))
+                                        Icon(Icons.Filled.Fullscreen, contentDescription = null, tint = if (sel) Color(0xFF05060A) else colors.green, modifier = Modifier.size(13.dp))
+                                        Spacer(Modifier.width(4.dp))
                                     }
-                                    Text(stringResource(labelRes), color = if (sel) Color(0xFF05060A) else colors.text, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    Text(
+                                        stringResource(labelRes),
+                                        color = if (sel) Color(0xFF05060A) else colors.text,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                 }
                             }
                         }
                     }
+                }
 
-                    // Aspect Mode Row
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                        listOf(0 to R.string.vid_aspect_orig, 1 to R.string.vid_aspect_int, 2 to R.string.vid_aspect_full, 3 to R.string.layout_aspect_free).forEach { (m, labelRes) ->
+                // Aspect Mode (2x2 grid)
+                aspectModes.chunked(2).forEach { rowItems ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        rowItems.forEach { (m, labelRes) ->
                             val sel = currentScreenCfg.aspectMode == m
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(9.dp))
                                     .background(if (sel) colors.green else colors.surface2)
+                                    .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
                                     .clickable { updateScreenCfg { it.copy(useCustom = true, screenPreset = 4, aspectMode = m) } }
-                                    .padding(vertical = 5.dp),
+                                    .padding(vertical = 7.dp, horizontal = 8.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text(stringResource(labelRes), color = if (sel) Color(0xFF05060A) else colors.text, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text(
+                                    stringResource(labelRes),
+                                    color = if (sel) Color(0xFF05060A) else colors.text,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
                     }
+                }
 
-                    // Position Snaps
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                        listOf(
-                            0.24f to R.string.screen_snap_top,
-                            0.50f to R.string.screen_snap_middle,
-                            0.74f to R.string.screen_snap_bottom,
-                        ).forEach { (yVal, lblRes) ->
+                // Position Snaps (2x2 grid)
+                snapChoices.chunked(2).forEach { rowItems ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        rowItems.forEach { (key, lblRes) ->
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(9.dp))
                                     .background(colors.surface2)
-                                    .clickable { updateScreenCfg { it.copy(useCustom = true, screenPreset = 4, centerY = yVal) } }
-                                    .padding(vertical = 5.dp),
+                                    .border(1.dp, colors.line, RoundedCornerShape(9.dp))
+                                    .clickable {
+                                        when (key) {
+                                            "top" -> updateScreenCfg { it.copy(useCustom = true, screenPreset = 4, centerY = 0.24f) }
+                                            "mid" -> updateScreenCfg { it.copy(useCustom = true, screenPreset = 4, centerY = 0.50f) }
+                                            "bot" -> updateScreenCfg { it.copy(useCustom = true, screenPreset = 4, centerY = 0.74f) }
+                                            else -> updateScreenCfg { it.copy(useCustom = true, screenPreset = 4, centerX = 0.50f) }
+                                        }
+                                    }
+                                    .padding(vertical = 7.dp, horizontal = 8.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text(stringResource(lblRes), color = colors.text, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (key == "cx") {
+                                        Icon(Icons.Filled.CenterFocusStrong, contentDescription = null, tint = colors.green, modifier = Modifier.size(13.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                    }
+                                    Text(
+                                        stringResource(lblRes),
+                                        color = colors.text,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                         }
-                        Box(
-                            modifier = Modifier
-                                .weight(1.1f)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(colors.surface2)
-                                .clickable { updateScreenCfg { it.copy(useCustom = true, screenPreset = 4, centerX = 0.50f) } }
-                                .padding(vertical = 5.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Filled.CenterFocusStrong, contentDescription = null, tint = colors.green, modifier = Modifier.size(13.dp))
-                                Spacer(Modifier.width(3.dp))
-                                Text(stringResource(R.string.layout_center_x), color = colors.text, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
                     }
+                }
 
-                    ScreenSliderRow(stringResource(R.string.layout_width), "${(currentScreenCfg.widthFraction * 100).roundToInt()}%", currentScreenCfg.widthFraction, 0.20f..1.0f) { v ->
-                        updateScreenCfg { it.copy(useCustom = true, screenPreset = 4, widthFraction = v) }
-                    }
-                    ScreenSliderRow(stringResource(R.string.layout_height), "${(currentScreenCfg.heightFraction * 100).roundToInt()}%", currentScreenCfg.heightFraction, 0.20f..1.0f) { v ->
-                        updateScreenCfg { it.copy(useCustom = true, screenPreset = 4, heightFraction = v) }
-                    }
-                    ScreenSliderRow(stringResource(R.string.layout_pos_x), "${(currentScreenCfg.centerX * 100).roundToInt()}%", currentScreenCfg.centerX, 0.05f..0.95f) { v ->
-                        updateScreenCfg { it.copy(useCustom = true, screenPreset = 4, centerX = v) }
-                    }
-                    ScreenSliderRow(stringResource(R.string.layout_pos_y), "${(currentScreenCfg.centerY * 100).roundToInt()}%", currentScreenCfg.centerY, 0.05f..0.95f) { v ->
-                        updateScreenCfg { it.copy(useCustom = true, screenPreset = 4, centerY = v) }
-                    }
+                ScreenSliderRow(stringResource(R.string.layout_width), "${(currentScreenCfg.widthFraction * 100).roundToInt()}%", currentScreenCfg.widthFraction, 0.20f..1.0f) { v ->
+                    updateScreenCfg { it.copy(useCustom = true, screenPreset = 4, widthFraction = v) }
+                }
+                ScreenSliderRow(stringResource(R.string.layout_height), "${(currentScreenCfg.heightFraction * 100).roundToInt()}%", currentScreenCfg.heightFraction, 0.20f..1.0f) { v ->
+                    updateScreenCfg { it.copy(useCustom = true, screenPreset = 4, heightFraction = v) }
+                }
+                ScreenSliderRow(stringResource(R.string.layout_pos_x), "${(currentScreenCfg.centerX * 100).roundToInt()}%", currentScreenCfg.centerX, 0.05f..0.95f) { v ->
+                    updateScreenCfg { it.copy(useCustom = true, screenPreset = 4, centerX = v) }
+                }
+                ScreenSliderRow(stringResource(R.string.layout_pos_y), "${(currentScreenCfg.centerY * 100).roundToInt()}%", currentScreenCfg.centerY, 0.05f..0.95f) { v ->
+                    updateScreenCfg { it.copy(useCustom = true, screenPreset = 4, centerY = v) }
+                }
 
-                    // Virtual Analog Stick vs D-Pad Toggle
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                            Text(stringResource(R.string.overlay_use_analog_stick), color = colors.text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
-                            Text(stringResource(R.string.overlay_use_analog_stick_sub), color = colors.text2, fontSize = 9.5.sp)
-                        }
-                        WatermelonSwitch(
-                            checked = profile.useAnalogStick,
-                            onCheckedChange = { c -> setDraftProfile(profile.copy(useAnalogStick = c)) },
-                        )
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.overlay_use_analog_stick), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.overlay_use_analog_stick_sub), color = colors.text2, fontSize = 10.sp)
                     }
+                    WatermelonSwitch(
+                        checked = profile.useAnalogStick,
+                        onCheckedChange = { c -> setDraftProfile(profile.copy(useAnalogStick = c)) },
+                    )
+                }
 
-                    // Separate A/B Toggle & Spacing
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.overlay_separate_ab), color = colors.text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        WatermelonSwitch(
-                            checked = profile.separateABButtons,
-                            onCheckedChange = { c -> setDraftProfile(profile.copy(separateABButtons = c)) },
-                        )
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.overlay_separate_ab), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    WatermelonSwitch(
+                        checked = profile.separateABButtons,
+                        onCheckedChange = { c -> setDraftProfile(profile.copy(separateABButtons = c)) },
+                    )
+                }
+                if (!profile.separateABButtons) {
+                    ScreenSliderRow(stringResource(R.string.overlay_ab_spacing), "${profile.abSpacingPercent}%", profile.abSpacingPercent.toFloat(), 100f..180f) { v ->
+                        setDraftProfile(profile.copy(abSpacingPercent = v.roundToInt().coerceIn(100, 180)))
                     }
-                    if (!profile.separateABButtons) {
-                        ScreenSliderRow(stringResource(R.string.overlay_ab_spacing), "${profile.abSpacingPercent}%", profile.abSpacingPercent.toFloat(), 100f..180f) { v ->
-                            setDraftProfile(profile.copy(abSpacingPercent = v.roundToInt().coerceIn(100, 180)))
-                        }
-                    }
+                }
 
-                    // Individual Quick Action Buttons visibility toggles
-                    Text(stringResource(R.string.quick_buttons_section), color = colors.text2, fontFamily = WatermelonMono, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
-                        QuickToggleChip(stringResource(R.string.qbtn_rewind), profile.showRewindBtn, Modifier.weight(1f)) {
-                            setDraftProfile(profile.copy(showRewindBtn = !profile.showRewindBtn))
-                        }
-                        QuickToggleChip(stringResource(R.string.qbtn_ff), profile.showFastForwardBtn, Modifier.weight(1f)) {
-                            setDraftProfile(profile.copy(showFastForwardBtn = !profile.showFastForwardBtn))
-                        }
-                        QuickToggleChip(stringResource(R.string.qbtn_menu), profile.showMenuBtn, Modifier.weight(1f)) {
-                            setDraftProfile(profile.copy(showMenuBtn = !profile.showMenuBtn))
-                        }
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.overlay_show_turbo), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.overlay_show_turbo_sub), color = colors.text2, fontSize = 10.sp)
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
-                        QuickToggleChip(stringResource(R.string.qbtn_qsave), profile.showQuickSaveBtn, Modifier.weight(1f)) {
-                            setDraftProfile(profile.copy(showQuickSaveBtn = !profile.showQuickSaveBtn))
-                        }
-                        QuickToggleChip(stringResource(R.string.qbtn_qload), profile.showQuickLoadBtn, Modifier.weight(1f)) {
-                            setDraftProfile(profile.copy(showQuickLoadBtn = !profile.showQuickLoadBtn))
-                        }
-                    }
+                    WatermelonSwitch(
+                        checked = profile.showTurboButtons,
+                        onCheckedChange = { c -> setDraftProfile(profile.copy(showTurboButtons = c)) },
+                    )
+                }
 
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.screen_hide_skin_fs), color = colors.text, fontSize = 11.5.sp, modifier = Modifier.weight(1f))
-                        WatermelonSwitch(
-                            checked = currentScreenCfg.hideSkinInFullscreen,
-                            onCheckedChange = { c -> updateScreenCfg { it.copy(hideSkinInFullscreen = c) } },
-                        )
+                Text(stringResource(R.string.quick_buttons_section), color = colors.text2, fontFamily = WatermelonMono, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    QuickToggleChip(stringResource(R.string.qbtn_rewind), profile.showRewindBtn, Modifier.weight(1f)) {
+                        setDraftProfile(profile.copy(showRewindBtn = !profile.showRewindBtn))
                     }
+                    QuickToggleChip(stringResource(R.string.qbtn_ff), profile.showFastForwardBtn, Modifier.weight(1f)) {
+                        setDraftProfile(profile.copy(showFastForwardBtn = !profile.showFastForwardBtn))
+                    }
+                    QuickToggleChip(stringResource(R.string.qbtn_menu), profile.showMenuBtn, Modifier.weight(1f)) {
+                        setDraftProfile(profile.copy(showMenuBtn = !profile.showMenuBtn))
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    QuickToggleChip(stringResource(R.string.qbtn_qsave), profile.showQuickSaveBtn, Modifier.weight(1f)) {
+                        setDraftProfile(profile.copy(showQuickSaveBtn = !profile.showQuickSaveBtn))
+                    }
+                    QuickToggleChip(stringResource(R.string.qbtn_qload), profile.showQuickLoadBtn, Modifier.weight(1f)) {
+                        setDraftProfile(profile.copy(showQuickLoadBtn = !profile.showQuickLoadBtn))
+                    }
+                }
+
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.screen_hide_skin_fs), color = colors.text, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    WatermelonSwitch(
+                        checked = currentScreenCfg.hideSkinInFullscreen,
+                        onCheckedChange = { c -> updateScreenCfg { it.copy(hideSkinInFullscreen = c) } },
+                    )
                 }
             }
         }
+    }
 
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .stormBottomSystemBarPadding()
-                .stormHorizontalSafePadding()
-                .padding(bottom = StormBackButtonBottomPadding),
-        ) {
-            UnifiedBackButton(onClick = ::requestExit)
-        }
-
-        if (showExitConfirm) {
+    if (showExitConfirm) {
             StormDsDialogScaffold(
                 onDismiss = { showExitConfirm = false },
                 title = stringResource(R.string.layout_unsaved_title),
@@ -1129,7 +1235,98 @@ private fun LayoutEditorScreen(
                     }
                 }
             }
+        } // End exit confirm if
+}
+
+@Composable
+private fun LayoutEditorActionChips(
+    panelExpanded: Boolean,
+    onTogglePanel: () -> Unit,
+    canUndo: Boolean,
+    onUndo: () -> Unit,
+    snapToGrid: Boolean,
+    onToggleSnap: () -> Unit,
+    liveTestMode: Boolean,
+    onToggleLiveTest: () -> Unit,
+    onReset: () -> Unit,
+    onDone: () -> Unit,
+) {
+    val colors = watermelon
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (panelExpanded) colors.greenDim else colors.surface2)
+            .border(1.dp, if (panelExpanded) colors.green else Color.Transparent, RoundedCornerShape(8.dp))
+            .clickable(onClick = onTogglePanel)
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.layout_screen_btn), color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Icon(
+                if (panelExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                contentDescription = null,
+                tint = colors.green,
+                modifier = Modifier.size(15.dp),
+            )
         }
+    }
+    Box(
+        modifier = Modifier
+            .alpha(if (canUndo) 1f else 0.42f)
+            .clip(RoundedCornerShape(8.dp))
+            .background(colors.surface2)
+            .clickable(enabled = canUndo, onClick = onUndo)
+            .padding(horizontal = 7.dp, vertical = 5.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null, tint = colors.green, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(3.dp))
+            Text(stringResource(R.string.layout_undo), color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+    }
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (snapToGrid) colors.green else colors.surface2)
+            .clickable(onClick = onToggleSnap)
+            .padding(horizontal = 7.dp, vertical = 5.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.GridOn, contentDescription = null, tint = if (snapToGrid) Color(0xFF05060A) else colors.text2, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(3.dp))
+            Text(stringResource(R.string.layout_snap_grid), color = if (snapToGrid) Color(0xFF05060A) else colors.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+    }
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (liveTestMode) colors.green else colors.surface2)
+            .clickable(onClick = onToggleLiveTest)
+            .padding(horizontal = 7.dp, vertical = 5.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.TouchApp, contentDescription = null, tint = if (liveTestMode) Color(0xFF05060A) else colors.text2, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(3.dp))
+            Text(stringResource(R.string.layout_live_test), color = if (liveTestMode) Color(0xFF05060A) else colors.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+    }
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(colors.surface2)
+            .clickable(onClick = onReset)
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+    ) {
+        Text(stringResource(R.string.reset), color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(colors.green)
+            .clickable(onClick = onDone)
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+    ) {
+        Text(stringResource(R.string.layout_done), color = Color(0xFF05060A), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -1142,10 +1339,17 @@ private fun QuickToggleChip(label: String, active: Boolean, modifier: Modifier, 
             .background(if (active) colors.green else colors.surface2)
             .border(1.dp, if (active) colors.green else colors.line, RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 5.dp, horizontal = 4.dp),
+            .padding(vertical = 6.dp, horizontal = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (active) Color(0xFF05060A) else colors.text, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(
+            label,
+            color = if (active) Color(0xFF05060A) else colors.text,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -1158,17 +1362,28 @@ private fun ScreenSliderRow(
     onValueChange: (Float) -> Unit,
 ) {
     val colors = watermelon
-    Column {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, color = colors.text2, fontSize = 11.sp)
-            Text(valueText, color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                label,
+                color = colors.text2,
+                fontSize = 11.5.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text(valueText, color = colors.green, fontFamily = WatermelonMono, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
         }
         Slider(
             value = value.coerceIn(range.start, range.endInclusive),
             onValueChange = onValueChange,
             valueRange = range,
             colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
-            modifier = Modifier.height(26.dp),
+            modifier = Modifier.height(34.dp),
         )
     }
 }

@@ -372,7 +372,7 @@
     <string name="input_clear_all">모두 지우기</string>
     <string name="input_not_set">설정 안 됨</string>
     <string name="input_press_any">아무 버튼이나 누르세요...</string>
-    <string name="input_waiting_sub">게임패드 버튼 또는 키를 누르세요 (뒤로 취소)</string>
+    <string name="input_waiting_sub">버튼, 스틱 또는 트리거를 입력하세요 (뒤로 취소)</string>
     <string name="key_up">십자키 위</string>
     <string name="key_down">십자키 아래</string>
     <string name="key_left">십자키 왼쪽</string>
@@ -1273,4 +1273,14 @@
     <string name="sgw_tab_pokemon_mini">Nintendo Pokemon Mini</string>
     <string name="sgw_tab_pocket">Analogue Pocket</string>
     <string name="sgw_tab_gb_studio">GB Studio</string>
+    <string name="ctrl_skin_enabled">3D 본체 셸</string>
+    <string name="ctrl_skin_enabled_sub">화면 주위에 3D 콘솔 프레임 표시 (기본값 꺼짐)</string>
+    <string name="ctrl_turbo_section">터보 연사</string>
+    <string name="ctrl_turbo_rate">터보 연사 속도</string>
+    <string name="action_turbo_a">터보 A</string>
+    <string name="action_turbo_b">터보 B</string>
+    <string name="action_turbo_l">터보 L</string>
+    <string name="action_turbo_r">터보 R</string>
+    <string name="overlay_show_turbo">터보 A/B 버튼 표시</string>
+    <string name="overlay_show_turbo_sub">화면에 전용 TA 및 TB 연사 버튼 표시</string>
 </resources>

@@ -1,3 +1,64 @@
+# STORM GBCA 2.6.0
+
+## Русский (RU)
+- **3D-корпус консоли выключен по умолчанию + переключатель в настройках (Android и Windows):** добавлена явная настройка `3D-корпус консоли` (по умолчанию выключена). Когда опция отключена, 3D-рамка не рисуется, а экран занимает всё доступное пространство; корпус отображается только при явном включении пользователем.
+- **Настройки экрана и редактор раскладки без перекрытий (Android):** переработан `LayoutEditorActivity`: верхняя панель и нижняя кнопка `Назад` вынесены за пределы холста в фиксированные панели `Column`, превью экрана изолировано (`clipToBounds`), а панель геометрии `Экран` открывается в отдельном модальном окне `StormDsDialogScaffold` с сеткой `2x2` и без наложения на кнопки, поля, стики и сам экран.
+- **Поддержка правого аналогового стика геймпада (Android и Windows):** мастер настройки геймпада теперь перехватывает оси правого стика (`AXIS_Z`, `AXIS_RZ`, `AXIS_RX`, `AXIS_RY`), триггеры и крестовину. На Windows правый стик (`sThumbRX`/`sThumbRY`) поддерживает гибкое переназначение по всем 4 направлениям (по умолчанию влево: плавная непрерывная перемотка назад, вправо: ускорение).
+- **Кнопки Турбо / автоогонь (Android и Windows):** добавлены физические действия `Турбо A/B/L/R` (на геймпаде XInput кнопки `X`/`Y` по умолчанию работают как `Турбо A`/`B`), отдельные экранные кнопки `TA`/`TB` с настройкой положения и ползунок частоты автоогня `5-30 Гц`.
+
+## English (EN)
+- **3D Console Shell Off by Default + Toggle (Android & Windows):** added an explicit `3D console shell` master toggle (OFF by default). When disabled, the 3D frame is omitted and the viewport uses full unobstructed screen geometry; the chassis renders only when turned ON.
+- **Zero-Overlap Screen Settings & Layout Editor (Android):** refactored `LayoutEditorActivity` into a docked `Column` chrome architecture (`Surface` top bar, docked live-test strip, clipped `BoxWithConstraints` canvas, portrait bottom back bar) with `StormDsDialogScaffold` (`2x2` grids, full-width sliders) so settings never overlap action buttons, fields, or the screen preview.
+- **Gamepad Right Analog Stick Support (Android & Windows):** physical gamepad capture now binds right-stick axes (`AXIS_Z`, `AXIS_RZ`, `AXIS_RX`, `AXIS_RY`), triggers, and hat axes alongside keys, with smooth continuous Rewind while held. On Windows, `sThumbRX`/`sThumbRY` map across all 4 directions (`Rewind` left, `FastForward` right by default).
+- **Turbo Autofire Buttons (Android & Windows):** added `Turbo A/B/L/R` physical bindings (`X`/`Y` on XInput controllers map to `Turbo A`/`B` by default), toggleable on-screen `TA`/`TB` buttons, and a `5-30 Hz` autofire rate slider.
+
+## Deutsch (DE)
+- **3D-Konsolengehäuse standardmäßig deaktiviert + Schalter (Android & Windows):** Neuer Hauptschalter für das 3D-Gehäuse (standardmäßig AUS); es wird nur noch nach expliziter Aktivierung gerendert.
+- **Bildschirmeinstellungen ohne Überlappung (Android):** Überarbeiteter Layout-Editor mit angedockten Leisten und eigenem `2x2`-Modaldialog ohne Verdecken von Tasten oder Feldern.
+- **Unterstützung des rechten Analog-Sticks & Turbo-Tasten (Android & Windows):** Achsenbindung (`AXIS_Z`, `AXIS_RZ`, `AXIS_RX`, `AXIS_RY` / `sThumbRX`, `sThumbRY`) inklusive stufenlosem Zurückspulen sowie physische und virtuelle `TA`/`TB`-Turbotasten (`5-30 Hz`).
+
+## Français (FR)
+- **Coque 3D désactivée par défaut + interrupteur (Android & Windows) :** l'habillage 3D est désormais coupé par défaut et ne s'affiche que lorsqu'il est activé.
+- **Paramètres d'écran sans chevauchement (Android) :** éditeur de disposition repensé avec barres ancrées et fenêtre modale `2x2` dédiée pour éviter toute superposition.
+- **Stick analogique droit et boutons Turbo (Android & Windows) :** capture et prise en charge du stick droit (dont rembobinage continu) et ajout des boutons `Turbo A/B/L/R` + boutons tactiles `TA`/`TB` (`5-30 Hz`).
+
+## Español (ES)
+- **Carcasa 3D desactivada por defecto + interruptor (Android y Windows):** el marco 3D está desactivado por defecto y solo se renderiza al activarlo.
+- **Ajustes de pantalla sin superposiciones (Android):** editor de diseño con barras acopladas y diálogo modal `2x2` independiente sin tapar botones ni campos.
+- **Soporte para stick analógico derecho y botones Turbo (Android y Windows):** detección de ejes del stick derecho (con rebobinado continuo) y botones físicos y táctiles `TA`/`TB` (`5-30 Hz`).
+
+## Italiano (IT)
+- **Scocca 3D disattivata di default + selettore (Android e Windows):** il telaio 3D è spento per impostazione predefinita e appare solo se abilitato.
+- **Impostazioni schermo senza sovrapposizioni (Android):** editor layout con barre ancorate e finestra modale `2x2` separata che non copre pulsanti o campi.
+- **Supporto stick analogico destro e pulsanti Turbo (Android e Windows):** mappatura assi stick destro (incluso riavvolgimento continuo) e pulsanti `Turbo A/B/L/R` + `TA`/`TB` su schermo (`5-30 Hz`).
+
+## Português (Brasil) (PT-BR)
+- **Carcaça 3D desativada por padrão + botão de ativação (Android e Windows):** o chassi 3D vem desligado por padrão e só aparece quando ativado.
+- **Ajustes de tela sem sobreposição (Android):** editor de layout com barras fixas e janela modal `2x2` dedicada sem cobrir botões ou campos.
+- **Suporte ao analógico direito e botões Turbo (Android e Windows):** captura dos eixos do analógico direito (incluindo retrocesso contínuo) e botões físicos/virtuais `TA`/`TB` (`5-30 Hz`).
+
+## 日本語 (JA)
+- **3D本体シェルを初期設定オフ + 切替スイッチ追加 (Android / Windows):** 3Dフレームは初期状態でオフになり、有効化した場合のみ表示されます。
+- **画面設定の重なりを解消 (Android):** ドッキングツールバーと専用の `2x2` モーダル設定ウィンドウにより、ボタンや項目・画面プレビューの重なりを完全に防止しました。
+- **右アナログスティックとターボボタンに対応 (Android / Windows):** 右スティック入力（連続巻き戻し等）の割り当てと、物理/画面上の `TA`/`TB` ターボボタン（`5-30 Hz`）を追加しました。
+
+## 简体中文 (ZH-Hans)
+- **默认关闭 3D 主机外壳 + 独立开关（Android 与 Windows）：** 新增 3D 外壳主开关且默认关闭，仅在用户手动开启时渲染。
+- **屏幕设置与布局编辑器零遮挡（Android）：** 重构为固定停靠顶栏/底栏与独立 `2x2` 模态设置窗口，彻底避免按钮、滑块或屏幕预览重叠。
+- **支持右摇杆映射与连发 Turbo 按钮（Android 与 Windows）：** 支持捕获与响应右摇杆轴（含按住连续倒带），并新增物理 `Turbo A/B/L/R` 与屏幕 `TA`/`TB` 连发按钮（`5-30 Hz`）。
+
+## हिन्दी (HI)
+- **3D कंसोल शेल डिफ़ॉल्ट रूप से बंद + टॉगल (Android और Windows):** 3D फ्रेम डिफ़ॉल्ट बंद है और केवल सक्षम करने पर दिखता है।
+- **बिना ओवरलैप स्क्रीन सेटिंग्स (Android):** डॉक किए गए बार और अलग `2x2` मोडल पैनल के साथ कोई भी बटन या फ़ील्ड एक-दूसरे को नहीं ढकता।
+- **राइट एनालॉग स्टिक और टर्बो बटन (Android और Windows):** दाईं स्टिक (निरंतर रिवाइंड सहित) और `Turbo A/B/L/R` व ऑन-स्क्रीन `TA`/`TB` बटन (`5-30 Hz`) जोड़े गए।
+
+## 한국어 (KO)
+- **3D 본체 셸 기본 꺼짐 + 전환 스위치 (Android / Windows):** 3D 프레임은 기본적으로 꺼져 있으며 사용자가 켤 때만 표시됩니다.
+- **겹침 없는 화면 설정 및 레이아웃 편집기 (Android):** 고정 상/하단 바와 전용 `2x2` 모달을 적용해 버튼, 입력 필드, 화면 미리보기가 겹치지 않습니다.
+- **오른쪽 아날로그 스틱 및 터보 버튼 지원 (Android / Windows):** 오른쪽 스틱 축 인식(연속 되감기 포함)과 물리 `Turbo A/B/L/R`, 화면 `TA`/`TB` 터보 버튼(`5-30 Hz`)을 추가했습니다.
+
+---
+
 # STORM GBCA 2.5.0
 
 ## Русский (RU)

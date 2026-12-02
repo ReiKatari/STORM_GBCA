@@ -365,11 +365,19 @@ fun RomConfigTab(
         }
 
         if (showScreens) {
+            val skinEnabled = GbcaPrefs.coreConfigState.value.consoleSkinEnabled
             ConfigSection(title = stringResource(R.string.rom_config_cat_screens)) {
+                ConfigToggleRow(
+                    title = stringResource(R.string.ctrl_skin_enabled),
+                    subtitle = stringResource(R.string.ctrl_skin_enabled_sub),
+                    isOn = skinEnabled,
+                    showDivider = false,
+                    onToggle = { c -> GbcaPrefs.setConsoleSkinEnabled(c) },
+                )
                 ConfigRow(
                     title = stringResource(R.string.ctrl_skin_fmt, rom.consoleSystem.label),
-                    value = stringResource(R.string.skin_subtitle),
-                    showDivider = false,
+                    value = if (skinEnabled) stringResource(R.string.skin_subtitle) else stringResource(R.string.disabled),
+                    showDivider = true,
                     onClick = { showSkinPicker = true },
                 )
                 ConfigRow(

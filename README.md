@@ -6,12 +6,12 @@
 
 <p align="center">
   <strong>Флагманский кроссплатформенный эмулятор Nintendo Game Boy, Game Boy Color, Game Boy Advance, Nintendo Pokemon Mini, Analogue Pocket (.pocket) и GB Studio для Android и Windows x64 (единое оптимизированное ядро STORM CORE + STORM COMPILER + Vulkan 1.1 + RetroArch librashader + 54 аутентичных 3D-скина + 19 стилей кнопок + Link Cable / Wireless RFU / Dolphin JoyBus / GB Printer + интерфейс STORM DS Watermelon / AuroraFluid)</strong><br />
-  Версия <code>2.5.0</code> | Платформы: <code>Android (arm64-v8a, armeabi-v7a, x86_64)</code> и <code>Windows x64</code>
+  Версия <code>2.6.0</code> | Платформы: <code>Android (arm64-v8a, armeabi-v7a, x86_64)</code> и <code>Windows x64</code>
 </p>
 
 <p align="center">
   <a href="https://github.com/ReiKatari/STORM_GBCA">GitHub Repository</a> -
-  <a href="https://github.com/ReiKatari/STORM_GBCA/releases/tag/2.5.0">Релиз STORM GBCA 2.5.0</a> -
+  <a href="https://github.com/ReiKatari/STORM_GBCA/releases/tag/2.6.0">Релиз STORM GBCA 2.6.0</a> -
   <a href="https://stormgamesworld.ru/programs?repo=STORM_GBCA">Страница на STORM GAMES WORLD</a> -
   <a href="PRIVACY_POLICY.md">Политика конфиденциальности (Privacy Policy)</a> -
   <a href="THIRD_PARTY_LICENSES.md">Лицензии и компоненты (Third-Party Licenses)</a>
@@ -24,6 +24,15 @@
 **STORM GBCA** - это современный 100% бесплатный эмулятор с открытым исходным кодом (MPL-2.0, без рекламы, без платных подписок и без телеметрии) для семейства портативных консолей **Nintendo Game Boy (DMG / Pocket / Light / Super Game Boy)**, **Nintendo Game Boy Color (GBC)**, **Nintendo Game Boy Advance (GBA / GBA SP / Game Boy Micro)**, **Nintendo Pokemon Mini (`.min`)**, **Analogue Pocket (`.pocket`)** и проектов **GB Studio** для **Android 8.0+ (API 26+)** и **Windows 10/11 (x64)**.
 
 Проект выполнен в фирменном визуальном стиле экосистемы **STORM** (единая дизайн-система **Watermelon** на Android и **AuroraFluid** на Windows, полностью повторяющая эргономику **STORM DS** и **STORM 3DS**), открывается мгновенно в истинно полноэкранном режиме без системных панелей и стартовой заставки, полностью очищен от элементов Nintendo DS / 3DS и работает на едином оптимизированном нативном ядре **STORM CORE** с ускорителем **STORM COMPILER**, поддержкой **Vulkan 1.1**, **шейдеров RetroArch (`.slangp` via `librashader`)**, внутреннего **апскейлинга `1x..4x`**, **54 аутентичных 3D-корпусов консолей**, **19 стилей кнопок**, **раздельных кнопок A/B/C и быстрых действий с полной настройкой расположения**, **полного сетевого и локального мультиплеера (Link Cable / Wireless RFU / IR / Dolphin JoyBus / GB Printer)** и **живого сканера читов в RAM**.
+
+---
+
+## Что нового в версии 2.6.0
+
+- **Отключение 3D-корпуса консоли (выключен по умолчанию) (Android и Windows):** добавлен явный переключатель `3D-корпус консоли` в настройках экрана, быстром меню паузы и редакторе; по умолчанию корпус выключен и отображается только при включении.
+- **Редактор экрана и настроек управления без перекрытий (Android):** в `LayoutEditorActivity` верхняя панель инструментов и кнопка `Назад` вынесены в док-панели за пределы холста (`Column` + `clipToBounds`), а панель параметров `Экран` перенесена в отдельное модальное окно `StormDsDialogScaffold` с `2x2`-сетками и неперекрывающимися ползунками.
+- **Поддержка правого аналогового стика геймпада (Android и Windows):** мастер привязки геймпада на Android теперь распознает оси правого стика (`AXIS_Z`, `AXIS_RZ`, `AXIS_RX`, `AXIS_RY`), триггеры и крестовину (включая плавную непрерывную перемотку назад при удержании); на Windows правый стик (`sThumbRX`/`sThumbRY`) настраивается по всем 4 направлениям (`Rewind` влево и `FastForward` вправо по умолчанию).
+- **Кнопки Турбо / автоогонь (Android и Windows):** добавлены действия `Турбо A/B/L/R` (на геймпаде XInput кнопки `X`/`Y` по умолчанию работают как `Турбо A`/`B`), экранные кнопки `TA`/`TB` с настройкой положения и ползунок частоты `5-30 Гц`.
 
 ---
 

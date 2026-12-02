@@ -22,7 +22,7 @@ public sealed record ButtonStylePalette(
     SKColor GlowColor
 );
 
-public readonly record struct OverlayHitbox(StormKeyMask Key, Rect Bounds);
+public readonly record struct OverlayHitbox(StormKeyMask Key, Rect Bounds, bool IsTurbo = false);
 
 /// <summary>
 /// Per-System Overlay & Interactive Button Deck renderer using SkiaSharp.
@@ -81,6 +81,15 @@ public static class GbcaOverlayRenderer
         boxes.Add(new(StormKeyMask.B, new Rect(bCx - btnR, bCy - btnR, btnR * 2, btnR * 2)));
         boxes.Add(new(StormKeyMask.A, new Rect(aCx - btnR, aCy - btnR, btnR * 2, btnR * 2)));
 
+        if (profile.ShowTurboButtons)
+        {
+            double tR = Math.Clamp(btnR * 0.68, 12, 22);
+            double tbCy = Math.Max(8 + tR, bCy - btnR * 2.05);
+            double taCy = Math.Max(8 + tR, aCy - btnR * 2.05);
+            boxes.Add(new(StormKeyMask.B, new Rect(bCx - tR, tbCy - tR, tR * 2, tR * 2), IsTurbo: true));
+            boxes.Add(new(StormKeyMask.A, new Rect(aCx - tR, taCy - tR, tR * 2, tR * 2), IsTurbo: true));
+        }
+
         // Select & Start in center-bottom (or SHAKE, PWR, C for Pokemon Mini)
         double pillW = Math.Clamp(52 * s, 40, 78);
         double pillH = Math.Clamp(18 * s, 14, 24);
@@ -123,7 +132,8 @@ public static class GbcaOverlayRenderer
         Rect screenRect,
         StormPlatform platform,
         SystemOverlayProfile profile,
-        uint pressedMask)
+        uint pressedMask,
+        uint pressedTurboMask = 0)
     {
         int w = Math.Max(64, width);
         int h = Math.Max(64, height);
@@ -145,7 +155,7 @@ public static class GbcaOverlayRenderer
         if (profile.ShowControlsDeck)
         {
             var hitboxes = ComputeHitboxes(w, h, profile, platform);
-            DrawButtonDeck(canvas, w, h, profile, pal, hitboxes, pressedMask, alpha, platform);
+            DrawButtonDeck(canvas, w, h, profile, pal, hitboxes, pressedMask, alpha, platform, pressedTurboMask);
         }
 
         canvas.Flush();
@@ -238,7 +248,8 @@ public static class GbcaOverlayRenderer
         List<OverlayHitbox> hitboxes,
         uint pressedMask,
         byte alpha,
-        StormPlatform platform)
+        StormPlatform platform,
+        uint pressedTurboMask = 0)
     {
         if (profile.OverlayLayout is OverlayBezelStyle.GlassDeck or OverlayBezelStyle.StormNeonDeck or OverlayBezelStyle.RetroPlastic)
         {
@@ -260,8 +271,17 @@ public static class GbcaOverlayRenderer
 
         foreach (var box in hitboxes)
         {
-            bool pressed = (pressedMask & (uint)box.Key) != 0;
             var r = new SKRect((float)box.Bounds.X, (float)box.Bounds.Y, (float)box.Bounds.Right, (float)box.Bounds.Bottom);
+            if (box.IsTurbo)
+            {
+                bool tPressed = (pressedTurboMask & (uint)box.Key) != 0;
+                SKColor tFill = tPressed ? pal.GlowColor : SKColor.Parse("#D97706");
+                string tLabel = box.Key == StormKeyMask.A ? "TA" : "TB";
+                DrawRoundButton(canvas, r.MidX, r.MidY, r.Width * 0.46f, tFill.WithAlpha(alpha), pal.GlyphColor.WithAlpha(alpha), tLabel, tPressed, pal.GlowColor);
+                continue;
+            }
+
+            bool pressed = (pressedMask & (uint)box.Key) != 0;
 
             if (box.Key is StormKeyMask.A or StormKeyMask.B or StormKeyMask.C)
             {

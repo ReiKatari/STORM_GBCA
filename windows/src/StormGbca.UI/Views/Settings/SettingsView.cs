@@ -1479,12 +1479,13 @@ public class SettingsView : Grid
     {
         var s = StormGbcaUiState.Instance.Settings;
         p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecSkins")));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbLabel"), Enum.GetNames<GbConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.GbConsoleSkin, i => { s.GbConsoleSkin = (GbConsoleSkin)i; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbcLabel"), Enum.GetNames<GbcConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.GbcConsoleSkin, i => { s.GbcConsoleSkin = (GbcConsoleSkin)i; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbaLabel"), Enum.GetNames<GbaConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.GbaConsoleSkin, i => { s.GbaConsoleSkin = (GbaConsoleSkin)i; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinPmLabel"), Enum.GetNames<PokemonMiniConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.PokemonMiniConsoleSkin, i => { s.PokemonMiniConsoleSkin = (PokemonMiniConsoleSkin)i; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinPocketLabel"), Enum.GetNames<PocketConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.PocketConsoleSkin, i => { s.PocketConsoleSkin = (PocketConsoleSkin)i; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbStudioLabel"), Enum.GetNames<GbStudioConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.GbStudioConsoleSkin, i => { s.GbStudioConsoleSkin = (GbStudioConsoleSkin)i; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCheck(GbcaLoc.T("SetSkinEnable3d"), s.ConsoleSkinEnabled, v => { s.ConsoleSkinEnabled = v; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbLabel"), Enum.GetNames<GbConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.GbConsoleSkin, i => { s.GbConsoleSkin = (GbConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbcLabel"), Enum.GetNames<GbcConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.GbcConsoleSkin, i => { s.GbcConsoleSkin = (GbcConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbaLabel"), Enum.GetNames<GbaConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.GbaConsoleSkin, i => { s.GbaConsoleSkin = (GbaConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinPmLabel"), Enum.GetNames<PokemonMiniConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.PokemonMiniConsoleSkin, i => { s.PokemonMiniConsoleSkin = (PokemonMiniConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinPocketLabel"), Enum.GetNames<PocketConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.PocketConsoleSkin, i => { s.PocketConsoleSkin = (PocketConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbStudioLabel"), Enum.GetNames<GbStudioConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.GbStudioConsoleSkin, i => { s.GbStudioConsoleSkin = (GbStudioConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
         p.Children.Add(CreateCheck(GbcaLoc.T("SetSkinDimLabel"), s.SkinNightDimming, v => { s.SkinNightDimming = v; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
 
         var openStudioBtn = new AuroraVolumetricButton { IsHero = true, Height = 38, Padding = new Thickness(18, 0), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
@@ -1512,6 +1513,10 @@ public class SettingsView : Grid
             ("R", GbcaLoc.T("KeyRLabel")),
             ("Start", GbcaLoc.T("KeyStartLabel")),
             ("Select", GbcaLoc.T("KeySelectLabel")),
+            ("TurboA", GbcaLoc.T("KeyTurboALabel")),
+            ("TurboB", GbcaLoc.T("KeyTurboBLabel")),
+            ("TurboL", GbcaLoc.T("KeyTurboLLabel")),
+            ("TurboR", GbcaLoc.T("KeyTurboRLabel")),
             ("C", GbcaLoc.T("KeyCLabel")),
             ("Power", GbcaLoc.T("KeyPowerLabel")),
             ("Shake", GbcaLoc.T("KeyShakeLabel")),
@@ -1586,6 +1591,30 @@ public class SettingsView : Grid
             TextWrapping = TextWrapping.Wrap
         });
         p.Children.Add(CreateCheck(GbcaLoc.T("SetXinputRumble"), s.RumbleToXInput, v => s.RumbleToXInput = v));
+        p.Children.Add(CreateCheck(GbcaLoc.T("SetXinputXyTurbo"), s.XInputXYAsTurbo, v => { s.XInputXYAsTurbo = v; StormGbcaUiState.Instance.Emulator.ApplySettings(s); }));
+        p.Children.Add(CreateSlider(GbcaLoc.T("SetTurboRateLabel"), 5, 30, s.TurboRateHz, "Hz", v => { s.TurboRateHz = (int)Math.Round(v); StormGbcaUiState.Instance.Emulator.ApplySettings(s); }));
+
+        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetRightStickSection")));
+        string[] rsActionKeys = ["None", "Rewind", "FastForward", "QuickSave", "QuickLoad", "TurboA", "TurboB", "A", "B", "L", "R"];
+        string[] rsActionLabels =
+        [
+            GbcaLoc.T("RsActNone"),
+            GbcaLoc.T("KeyRewindLabel"),
+            GbcaLoc.T("KeyFfLabel"),
+            GbcaLoc.T("MenuQuickSave"),
+            GbcaLoc.T("MenuQuickLoad"),
+            GbcaLoc.T("KeyTurboALabel"),
+            GbcaLoc.T("KeyTurboBLabel"),
+            GbcaLoc.T("KeyALabel"),
+            GbcaLoc.T("KeyBLabel"),
+            GbcaLoc.T("KeyLLabel"),
+            GbcaLoc.T("KeyRLabel")
+        ];
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetRsLeft"), rsActionLabels, Math.Max(0, Array.IndexOf(rsActionKeys, s.RightStickLeftAction)), i => { s.RightStickLeftAction = rsActionKeys[i]; StormGbcaUiState.Instance.Emulator.ApplySettings(s); }));
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetRsRight"), rsActionLabels, Math.Max(0, Array.IndexOf(rsActionKeys, s.RightStickRightAction)), i => { s.RightStickRightAction = rsActionKeys[i]; StormGbcaUiState.Instance.Emulator.ApplySettings(s); }));
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetRsUp"), rsActionLabels, Math.Max(0, Array.IndexOf(rsActionKeys, s.RightStickUpAction)), i => { s.RightStickUpAction = rsActionKeys[i]; StormGbcaUiState.Instance.Emulator.ApplySettings(s); }));
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetRsDown"), rsActionLabels, Math.Max(0, Array.IndexOf(rsActionKeys, s.RightStickDownAction)), i => { s.RightStickDownAction = rsActionKeys[i]; StormGbcaUiState.Instance.Emulator.ApplySettings(s); }));
+
         p.Children.Add(CreateCheck(GbcaLoc.T("SetRtcSync"), s.UseHostRtc, v => s.UseHostRtc = v));
         p.Children.Add(CreateSlider(GbcaLoc.T("SetBoktaiSolarLabel"), 0, 10, s.SolarLuxLevel, "Lux", v => s.SolarLuxLevel = (int)v));
     }

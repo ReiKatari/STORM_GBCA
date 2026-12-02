@@ -89,6 +89,8 @@ data class OrientationControlsLayout(
     val btnCPos: CustomControlPos = CustomControlPos(0.88f, 0.56f, 1.0f),
     val powerPos: CustomControlPos = CustomControlPos(0.20f, 0.90f, 1.0f),
     val shakePos: CustomControlPos = CustomControlPos(0.80f, 0.90f, 1.0f),
+    val turboAPos: CustomControlPos = CustomControlPos(0.910f, 0.505f, 1.0f),
+    val turboBPos: CustomControlPos = CustomControlPos(0.735f, 0.505f, 1.0f),
 ) {
     companion object {
         @Suppress("UNUSED_PARAMETER")
@@ -111,6 +113,8 @@ data class OrientationControlsLayout(
                 btnCPos = CustomControlPos(0.88f, 0.56f, 1.0f),
                 powerPos = CustomControlPos(0.20f, 0.90f, 1.0f),
                 shakePos = CustomControlPos(0.80f, 0.90f, 1.0f),
+                turboAPos = CustomControlPos(0.910f, 0.505f, 1.0f),
+                turboBPos = CustomControlPos(0.735f, 0.505f, 1.0f),
             )
         }
 
@@ -131,6 +135,8 @@ data class OrientationControlsLayout(
             btnCPos = CustomControlPos(0.895f, 0.360f, 1.0f),
             powerPos = CustomControlPos(0.100f, 0.905f, 1.0f),
             shakePos = CustomControlPos(0.900f, 0.905f, 1.0f),
+            turboAPos = CustomControlPos(0.948f, 0.415f, 1.0f),
+            turboBPos = CustomControlPos(0.825f, 0.445f, 1.0f),
         )
     }
 }
@@ -170,6 +176,7 @@ data class SystemOverlayProfile(
     val separateABButtons: Boolean = false,
     val abSpacingPercent: Int = 150, // 100..180% gap multiplier so A and B never overlap
     val useAnalogStick: Boolean = false,
+    val showTurboButtons: Boolean = true,
     val portraitScreen: ScreenRectConfig = ScreenRectConfig(
         useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.32f, widthFraction = 0.94f, heightFraction = 0.46f, aspectMode = 0, rotationDeg = 0,
     ),
@@ -355,15 +362,62 @@ data class GbcaCoreConfig(
     val autoSaveOnExit: Boolean = true,
     val autoLoadOnStart: Boolean = false,
     val periodicAutoSaveMin: Int = 0,
+    val consoleSkinEnabled: Boolean = false, // 3D console chassis shell OFF by default (shown only when enabled)
+    val turboRateHz: Int = 15, // 5..30 Hz autofire frequency
 )
 
-enum class PhysicalAction(val defaultKeyCode: Int, val coreKeyMask: Int = 0) {
+object GamepadAxisBinding {
+    const val AXIS_FLAG: Int = 0x40000000
+    const val NEGATIVE_FLAG: Int = 0x20000000
+    private const val AXIS_MASK: Int = 0x0000FFFF
+
+    fun encode(axis: Int, positive: Boolean): Int {
+        val sign = if (positive) 0 else NEGATIVE_FLAG
+        return AXIS_FLAG or sign or (axis and AXIS_MASK)
+    }
+
+    fun isAxis(code: Int): Boolean = code != 0 && (code and AXIS_FLAG) != 0
+
+    fun axisCode(code: Int): Int = code and AXIS_MASK
+
+    fun isPositive(code: Int): Boolean = (code and NEGATIVE_FLAG) == 0
+
+    fun formatAxisChip(code: Int): String {
+        if (!isAxis(code)) return ""
+        val axis = axisCode(code)
+        val pos = isPositive(code)
+        return when (axis) {
+            android.view.MotionEvent.AXIS_Z -> if (pos) "RS →" else "RS ←"
+            android.view.MotionEvent.AXIS_RZ -> if (pos) "RS ↓" else "RS ↑"
+            android.view.MotionEvent.AXIS_RX -> if (pos) "RX →" else "RX ←"
+            android.view.MotionEvent.AXIS_RY -> if (pos) "RY ↓" else "RY ↑"
+            android.view.MotionEvent.AXIS_X -> if (pos) "LS →" else "LS ←"
+            android.view.MotionEvent.AXIS_Y -> if (pos) "LS ↓" else "LS ↑"
+            android.view.MotionEvent.AXIS_HAT_X -> if (pos) "HAT →" else "HAT ←"
+            android.view.MotionEvent.AXIS_HAT_Y -> if (pos) "HAT ↓" else "HAT ↑"
+            android.view.MotionEvent.AXIS_LTRIGGER,
+            android.view.MotionEvent.AXIS_BRAKE -> "LT"
+            android.view.MotionEvent.AXIS_RTRIGGER,
+            android.view.MotionEvent.AXIS_GAS -> "RT"
+            else -> {
+                val name = android.view.MotionEvent.axisToString(axis).removePrefix("AXIS_")
+                if (pos) "$name +" else "$name -"
+            }
+        }
+    }
+}
+
+enum class PhysicalAction(val defaultKeyCode: Int, val coreKeyMask: Int = 0, val isTurbo: Boolean = false) {
     UP(android.view.KeyEvent.KEYCODE_DPAD_UP, NativeCore.KEY_UP),
     DOWN(android.view.KeyEvent.KEYCODE_DPAD_DOWN, NativeCore.KEY_DOWN),
     LEFT(android.view.KeyEvent.KEYCODE_DPAD_LEFT, NativeCore.KEY_LEFT),
     RIGHT(android.view.KeyEvent.KEYCODE_DPAD_RIGHT, NativeCore.KEY_RIGHT),
     A(android.view.KeyEvent.KEYCODE_BUTTON_A, NativeCore.KEY_A),
     B(android.view.KeyEvent.KEYCODE_BUTTON_B, NativeCore.KEY_B),
+    TURBO_A(android.view.KeyEvent.KEYCODE_BUTTON_X, NativeCore.KEY_A, isTurbo = true),
+    TURBO_B(android.view.KeyEvent.KEYCODE_BUTTON_Y, NativeCore.KEY_B, isTurbo = true),
+    TURBO_L(0, NativeCore.KEY_L, isTurbo = true),
+    TURBO_R(0, NativeCore.KEY_R, isTurbo = true),
     C(android.view.KeyEvent.KEYCODE_BUTTON_R1, NativeCore.KEY_C),
     L(android.view.KeyEvent.KEYCODE_BUTTON_L1, NativeCore.KEY_L),
     R(android.view.KeyEvent.KEYCODE_BUTTON_R1, NativeCore.KEY_R),
@@ -373,8 +427,8 @@ enum class PhysicalAction(val defaultKeyCode: Int, val coreKeyMask: Int = 0) {
     SHAKE(android.view.KeyEvent.KEYCODE_BUTTON_L1, NativeCore.KEY_SHAKE),
     FAST_FORWARD(android.view.KeyEvent.KEYCODE_BUTTON_R2),
     REWIND(android.view.KeyEvent.KEYCODE_BUTTON_L2),
-    QUICK_SAVE(android.view.KeyEvent.KEYCODE_BUTTON_X),
-    QUICK_LOAD(android.view.KeyEvent.KEYCODE_BUTTON_Y),
+    QUICK_SAVE(0),
+    QUICK_LOAD(0),
     SOLAR_UP(android.view.KeyEvent.KEYCODE_PLUS),
     SOLAR_DOWN(android.view.KeyEvent.KEYCODE_MINUS),
 }

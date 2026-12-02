@@ -372,7 +372,7 @@
     <string name="input_clear_all">全部清除</string>
     <string name="input_not_set">未设置</string>
     <string name="input_press_any">请按任意键...</string>
-    <string name="input_waiting_sub">按下手柄按钮或键盘按键（返回键取消）</string>
+    <string name="input_waiting_sub">按下按键、拨动摇杆或扳机 (按返回取消)</string>
     <string name="key_up">方向键 上</string>
     <string name="key_down">方向键 下</string>
     <string name="key_left">方向键 左</string>
@@ -1273,4 +1273,14 @@
     <string name="sgw_tab_pokemon_mini">Nintendo Pokemon Mini</string>
     <string name="sgw_tab_pocket">Analogue Pocket</string>
     <string name="sgw_tab_gb_studio">GB Studio</string>
+    <string name="ctrl_skin_enabled">3D 主机外壳</string>
+    <string name="ctrl_skin_enabled_sub">在屏幕周围显示 3D 掌机外壳 (默认关闭)</string>
+    <string name="ctrl_turbo_section">连发 Turbo</string>
+    <string name="ctrl_turbo_rate">连发速率</string>
+    <string name="action_turbo_a">连发 A</string>
+    <string name="action_turbo_b">连发 B</string>
+    <string name="action_turbo_l">连发 L</string>
+    <string name="action_turbo_r">连发 R</string>
+    <string name="overlay_show_turbo">显示 Turbo A/B 按钮</string>
+    <string name="overlay_show_turbo_sub">在屏幕上显示独立的 TA 和 TB 连发按钮</string>
 </resources>

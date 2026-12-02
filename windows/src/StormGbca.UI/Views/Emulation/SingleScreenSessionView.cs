@@ -101,6 +101,8 @@ public class SingleScreenSessionView : Grid
     private List<OverlayHitbox> _hitboxes = [];
     private uint _keyboardMask;
     private uint _pointerOverlayMask;
+    private uint _keyboardTurboMask;
+    private uint _pointerOverlayTurboMask;
     private uint _hudShakeMask;
     private int _activeSlot;
     private bool _isPointerDownOnOverlay;
@@ -847,7 +849,7 @@ public class SingleScreenSessionView : Grid
 
         bool hideSkin = GbcaConsoleSkinRenderer.ShouldHideSkinForScreen(plat, settings);
         _chassisImage.IsVisible = !hideSkin;
-        string skinKey = $"{w}x{h}|{plat}|{palette.DisplayName}|{settings.SkinNightDimming}|{hideSkin}|{vp.X},{vp.Y},{vp.Width},{vp.Height}";
+        string skinKey = $"{w}x{h}|{plat}|{settings.ConsoleSkinEnabled}|{palette.DisplayName}|{settings.SkinNightDimming}|{hideSkin}|{vp.X},{vp.Y},{vp.Width},{vp.Height}";
         if (!hideSkin && (force || skinKey != _lastSkinKey || _lastSkinPlatform != plat))
         {
             _lastSkinKey = skinKey;
@@ -856,7 +858,7 @@ public class SingleScreenSessionView : Grid
         }
 
         var prof = settings.GetOverlayProfileForPlatform(plat);
-        string ovKey = $"{w}x{h}|{plat}|{prof.OverlayLayout}|{prof.ButtonStyle}|{prof.Opacity:0.00}|{prof.Scale:0.00}|{prof.ShowControlsDeck}|{prof.ShowLR}|{prof.SeparateABButtons}|{prof.AbSpacingPercent}|{vp.X},{vp.Y}";
+        string ovKey = $"{w}x{h}|{plat}|{prof.OverlayLayout}|{prof.ButtonStyle}|{prof.Opacity:0.00}|{prof.Scale:0.00}|{prof.ShowControlsDeck}|{prof.ShowLR}|{prof.ShowTurboButtons}|{prof.SeparateABButtons}|{prof.AbSpacingPercent}|{vp.X},{vp.Y}";
         if (force || ovKey != _lastOverlayKey)
         {
             _lastOverlayKey = ovKey;
@@ -878,7 +880,7 @@ public class SingleScreenSessionView : Grid
         var vp = _lastViewportRect.Width > 0
             ? _lastViewportRect
             : new Rect(_lcdViewport.Margin.Left, _lcdViewport.Margin.Top, _lcdViewport.Width, _lcdViewport.Height);
-        _overlayImage.Source = GbcaOverlayRenderer.RenderOverlayBitmap(w, h, vp, plat, prof, pressedMask);
+        _overlayImage.Source = GbcaOverlayRenderer.RenderOverlayBitmap(w, h, vp, plat, prof, pressedMask, _pointerOverlayTurboMask);
     }
 
     private void OnOverlayPointerPressed(object? sender, PointerPressedEventArgs e)
@@ -907,20 +909,29 @@ public class SingleScreenSessionView : Grid
     {
         _isPointerDownOnOverlay = false;
         _pointerOverlayMask = 0;
+        _pointerOverlayTurboMask = 0;
         PushMasks();
+        RefreshOverlayBitmapOnly(_lastOverlayMask == uint.MaxValue ? 0 : _lastOverlayMask);
     }
 
     private void UpdatePointerHit(Point p)
     {
         uint mask = 0;
+        uint turboMask = 0;
         foreach (var hb in _hitboxes)
         {
-            if (hb.Bounds.Contains(p)) mask |= (uint)hb.Key;
+            if (hb.Bounds.Contains(p))
+            {
+                if (hb.IsTurbo) turboMask |= (uint)hb.Key;
+                else mask |= (uint)hb.Key;
+            }
         }
-        if (mask != _pointerOverlayMask)
+        if (mask != _pointerOverlayMask || turboMask != _pointerOverlayTurboMask)
         {
             _pointerOverlayMask = mask;
+            _pointerOverlayTurboMask = turboMask;
             PushMasks();
+            RefreshOverlayBitmapOnly(_lastOverlayMask == uint.MaxValue ? 0 : _lastOverlayMask);
         }
     }
 
@@ -945,8 +956,11 @@ public class SingleScreenSessionView : Grid
 
     private void PushMasks()
     {
-        StormGbcaUiState.Instance.Emulator.SetKeyboardMask(_keyboardMask);
-        StormGbcaUiState.Instance.Emulator.SetOverlayMask(_pointerOverlayMask | _hudShakeMask);
+        var emu = StormGbcaUiState.Instance.Emulator;
+        emu.SetKeyboardMask(_keyboardMask);
+        emu.SetOverlayMask(_pointerOverlayMask | _hudShakeMask);
+        emu.SetKeyboardTurboMask(_keyboardTurboMask);
+        emu.SetOverlayTurboMask(_pointerOverlayTurboMask);
     }
 
     private void TriggerPokemonMiniShake()
@@ -1074,9 +1088,11 @@ public class SingleScreenSessionView : Grid
         }
 
         uint bit = MapKeyToMask(e.Key, settings.KeyBindings);
-        if (bit != 0)
+        uint turboBit = MapKeyToTurboMask(e.Key, settings.KeyBindings);
+        if (bit != 0 || turboBit != 0)
         {
             _keyboardMask |= bit;
+            _keyboardTurboMask |= turboBit;
             PushMasks();
             e.Handled = true;
         }
@@ -1101,12 +1117,23 @@ public class SingleScreenSessionView : Grid
         }
 
         uint bit = MapKeyToMask(e.Key, settings.KeyBindings);
-        if (bit != 0)
+        uint turboBit = MapKeyToTurboMask(e.Key, settings.KeyBindings);
+        if (bit != 0 || turboBit != 0)
         {
             _keyboardMask &= ~bit;
+            _keyboardTurboMask &= ~turboBit;
             PushMasks();
             e.Handled = true;
         }
+    }
+
+    private static uint MapKeyToTurboMask(Key key, Dictionary<string, string> map)
+    {
+        if (MatchesBinding(key, map, "TurboA")) return (uint)StormKeyMask.A;
+        if (MatchesBinding(key, map, "TurboB")) return (uint)StormKeyMask.B;
+        if (MatchesBinding(key, map, "TurboL")) return (uint)StormKeyMask.L;
+        if (MatchesBinding(key, map, "TurboR")) return (uint)StormKeyMask.R;
+        return 0;
     }
 
     private static bool MatchesBinding(Key key, Dictionary<string, string> map, string action)
@@ -1147,36 +1174,64 @@ public class SingleScreenSessionView : Grid
     {
         var s = StormGbcaUiState.Instance.Settings;
         var plat = StormGbcaUiState.Instance.Emulator.ActivePlatform;
+        if (!s.ConsoleSkinEnabled)
+        {
+            s.ConsoleSkinEnabled = true;
+            if (plat is StormPlatform.Gb or StormPlatform.Sgb && s.GbConsoleSkin == GbConsoleSkin.None)
+                s.GbConsoleSkin = GbConsoleSkin.DmgClassicGray;
+            else if (plat == StormPlatform.Gbc && s.GbcConsoleSkin == GbcConsoleSkin.None)
+                s.GbcConsoleSkin = GbcConsoleSkin.AtomicPurple;
+            else if (plat == StormPlatform.PokemonMini && s.PokemonMiniConsoleSkin == PokemonMiniConsoleSkin.None)
+                s.PokemonMiniConsoleSkin = PokemonMiniConsoleSkin.WooperBlue;
+            else if (plat == StormPlatform.Pocket && s.PocketConsoleSkin == PocketConsoleSkin.None)
+                s.PocketConsoleSkin = PocketConsoleSkin.ObsidianBlack;
+            else if (plat == StormPlatform.GbStudio && s.GbStudioConsoleSkin == GbStudioConsoleSkin.None)
+                s.GbStudioConsoleSkin = GbStudioConsoleSkin.DevKitClassic;
+            else if (plat == StormPlatform.Gba && s.GbaConsoleSkin == GbaConsoleSkin.None)
+                s.GbaConsoleSkin = GbaConsoleSkin.GbaIndigo;
+            StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
+            Focus();
+            return;
+        }
+
+        bool turnedOff = false;
         if (plat is StormPlatform.Gb or StormPlatform.Sgb)
         {
             int n = Enum.GetValues<GbConsoleSkin>().Length;
             s.GbConsoleSkin = (GbConsoleSkin)(((int)s.GbConsoleSkin + 1) % n);
+            turnedOff = s.GbConsoleSkin == GbConsoleSkin.None;
         }
         else if (plat == StormPlatform.Gbc)
         {
             int n = Enum.GetValues<GbcConsoleSkin>().Length;
             s.GbcConsoleSkin = (GbcConsoleSkin)(((int)s.GbcConsoleSkin + 1) % n);
+            turnedOff = s.GbcConsoleSkin == GbcConsoleSkin.None;
         }
         else if (plat == StormPlatform.PokemonMini)
         {
             int n = Enum.GetValues<PokemonMiniConsoleSkin>().Length;
             s.PokemonMiniConsoleSkin = (PokemonMiniConsoleSkin)(((int)s.PokemonMiniConsoleSkin + 1) % n);
+            turnedOff = s.PokemonMiniConsoleSkin == PokemonMiniConsoleSkin.None;
         }
         else if (plat == StormPlatform.Pocket)
         {
             int n = Enum.GetValues<PocketConsoleSkin>().Length;
             s.PocketConsoleSkin = (PocketConsoleSkin)(((int)s.PocketConsoleSkin + 1) % n);
+            turnedOff = s.PocketConsoleSkin == PocketConsoleSkin.None;
         }
         else if (plat == StormPlatform.GbStudio)
         {
             int n = Enum.GetValues<GbStudioConsoleSkin>().Length;
             s.GbStudioConsoleSkin = (GbStudioConsoleSkin)(((int)s.GbStudioConsoleSkin + 1) % n);
+            turnedOff = s.GbStudioConsoleSkin == GbStudioConsoleSkin.None;
         }
         else
         {
             int n = Enum.GetValues<GbaConsoleSkin>().Length;
             s.GbaConsoleSkin = (GbaConsoleSkin)(((int)s.GbaConsoleSkin + 1) % n);
+            turnedOff = s.GbaConsoleSkin == GbaConsoleSkin.None;
         }
+        if (turnedOff) s.ConsoleSkinEnabled = false;
         StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
         Focus();
     }

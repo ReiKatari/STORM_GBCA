@@ -372,7 +372,7 @@
     <string name="input_clear_all">Очистить все</string>
     <string name="input_not_set">Не назначено</string>
     <string name="input_press_any">Нажмите любую кнопку...</string>
-    <string name="input_waiting_sub">Нажмите кнопку геймпада или клавиатуры (Назад для отмены)</string>
+    <string name="input_waiting_sub">Нажмите кнопку, качните стик или курок (Назад для отмены)</string>
     <string name="key_up">Крестовина: Вверх</string>
     <string name="key_down">Крестовина: Вниз</string>
     <string name="key_left">Крестовина: Влево</string>
@@ -1273,4 +1273,14 @@
     <string name="sgw_tab_pokemon_mini">Nintendo Pokemon Mini</string>
     <string name="sgw_tab_pocket">Analogue Pocket</string>
     <string name="sgw_tab_gb_studio">GB Studio</string>
+    <string name="ctrl_skin_enabled">3D-корпус консоли</string>
+    <string name="ctrl_skin_enabled_sub">Показывать 3D-рамку приставки вокруг экрана (по умолчанию выключен)</string>
+    <string name="ctrl_turbo_section">Турбо-кнопки (автоогонь)</string>
+    <string name="ctrl_turbo_rate">Частота турбо-нажатий</string>
+    <string name="action_turbo_a">Турбо A</string>
+    <string name="action_turbo_b">Турбо B</string>
+    <string name="action_turbo_l">Турбо L</string>
+    <string name="action_turbo_r">Турбо R</string>
+    <string name="overlay_show_turbo">Кнопки Турбо A/B</string>
+    <string name="overlay_show_turbo_sub">Показывать отдельные экранные кнопки TA и TB для автоогня</string>
 </resources>

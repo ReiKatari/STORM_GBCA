@@ -381,11 +381,20 @@ public class EmulationPauseOverlay : Border
 
         _bodyPanel.Children.Add(new TextBlock { Text = GbcaLoc.Format("PauseActivePlatFmt", plat), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.Accent });
 
+        var enableSkinCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("SetSkinEnable3d"), IsChecked = s.ConsoleSkinEnabled };
+        enableSkinCheck.IsCheckedChanged += (_, v) =>
+        {
+            s.ConsoleSkinEnabled = v;
+            StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
+        };
+        _bodyPanel.Children.Add(enableSkinCheck);
+
         if (plat is StormPlatform.Gb or StormPlatform.Sgb)
         {
             _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbLabel"), LocalizeSkinNames(Enum.GetNames<GbConsoleSkin>()), (int)s.GbConsoleSkin, idx =>
             {
                 s.GbConsoleSkin = (GbConsoleSkin)idx;
+                if (idx != 0) s.ConsoleSkinEnabled = true;
                 StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
             }));
         }
@@ -394,6 +403,34 @@ public class EmulationPauseOverlay : Border
             _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbcLabel"), LocalizeSkinNames(Enum.GetNames<GbcConsoleSkin>()), (int)s.GbcConsoleSkin, idx =>
             {
                 s.GbcConsoleSkin = (GbcConsoleSkin)idx;
+                if (idx != 0) s.ConsoleSkinEnabled = true;
+                StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
+            }));
+        }
+        else if (plat == StormPlatform.PokemonMini)
+        {
+            _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetSkinPmLabel"), LocalizeSkinNames(Enum.GetNames<PokemonMiniConsoleSkin>()), (int)s.PokemonMiniConsoleSkin, idx =>
+            {
+                s.PokemonMiniConsoleSkin = (PokemonMiniConsoleSkin)idx;
+                if (idx != 0) s.ConsoleSkinEnabled = true;
+                StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
+            }));
+        }
+        else if (plat == StormPlatform.Pocket)
+        {
+            _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetSkinPocketLabel"), LocalizeSkinNames(Enum.GetNames<PocketConsoleSkin>()), (int)s.PocketConsoleSkin, idx =>
+            {
+                s.PocketConsoleSkin = (PocketConsoleSkin)idx;
+                if (idx != 0) s.ConsoleSkinEnabled = true;
+                StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
+            }));
+        }
+        else if (plat == StormPlatform.GbStudio)
+        {
+            _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbStudioLabel"), LocalizeSkinNames(Enum.GetNames<GbStudioConsoleSkin>()), (int)s.GbStudioConsoleSkin, idx =>
+            {
+                s.GbStudioConsoleSkin = (GbStudioConsoleSkin)idx;
+                if (idx != 0) s.ConsoleSkinEnabled = true;
                 StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
             }));
         }
@@ -402,6 +439,7 @@ public class EmulationPauseOverlay : Border
             _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbaLabel"), LocalizeSkinNames(Enum.GetNames<GbaConsoleSkin>()), (int)s.GbaConsoleSkin, idx =>
             {
                 s.GbaConsoleSkin = (GbaConsoleSkin)idx;
+                if (idx != 0) s.ConsoleSkinEnabled = true;
                 StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
             }));
         }
@@ -433,6 +471,14 @@ public class EmulationPauseOverlay : Border
             StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
         };
         _bodyPanel.Children.Add(lrCheck);
+
+        var turboCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("StudioShowTurboChk"), IsChecked = prof.ShowTurboButtons };
+        turboCheck.IsCheckedChanged += (_, v) =>
+        {
+            prof.ShowTurboButtons = v;
+            StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
+        };
+        _bodyPanel.Children.Add(turboCheck);
 
         var dimCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("SetSkinDimLabel"), IsChecked = s.SkinNightDimming };
         dimCheck.IsCheckedChanged += (_, v) =>

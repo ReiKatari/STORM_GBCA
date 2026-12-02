@@ -372,7 +372,7 @@
     <string name="input_clear_all">Limpar tudo</string>
     <string name="input_not_set">Não definido</string>
     <string name="input_press_any">Pressione um botão...</string>
-    <string name="input_waiting_sub">Pressione um botão ou tecla (Voltar para cancelar)</string>
+    <string name="input_waiting_sub">Pressione um botão, mova o direcional ou gatilho (Voltar para cancelar)</string>
     <string name="key_up">Direcional Cima</string>
     <string name="key_down">Direcional Baixo</string>
     <string name="key_left">Direcional Esquerda</string>
@@ -1273,4 +1273,14 @@
     <string name="sgw_tab_pokemon_mini">Nintendo Pokemon Mini</string>
     <string name="sgw_tab_pocket">Analogue Pocket</string>
     <string name="sgw_tab_gb_studio">GB Studio</string>
+    <string name="ctrl_skin_enabled">Carcaça 3D do console</string>
+    <string name="ctrl_skin_enabled_sub">Exibir moldura 3D ao redor da tela (desativada por padrão)</string>
+    <string name="ctrl_turbo_section">Disparo automático Turbo</string>
+    <string name="ctrl_turbo_rate">Taxa do Turbo</string>
+    <string name="action_turbo_a">Turbo A</string>
+    <string name="action_turbo_b">Turbo B</string>
+    <string name="action_turbo_l">Turbo L</string>
+    <string name="action_turbo_r">Turbo R</string>
+    <string name="overlay_show_turbo">Botões Turbo A/B</string>
+    <string name="overlay_show_turbo_sub">Exibir botões dedicados TA e TB na tela</string>
 </resources>

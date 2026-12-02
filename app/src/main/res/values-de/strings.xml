@@ -372,7 +372,7 @@
     <string name="input_clear_all">Alle löschen</string>
     <string name="input_not_set">Nicht belegt</string>
     <string name="input_press_any">Taste drücken...</string>
-    <string name="input_waiting_sub">Gamepad- oder Tastaturtaste drücken (Zurück zum Abbrechen)</string>
+    <string name="input_waiting_sub">Taste drücken, Stick oder Trigger bewegen (Zurück zum Abbrechen)</string>
     <string name="key_up">Steuerkreuz Hoch</string>
     <string name="key_down">Steuerkreuz Runter</string>
     <string name="key_left">Steuerkreuz Links</string>
@@ -1273,4 +1273,14 @@
     <string name="sgw_tab_pokemon_mini">Nintendo Pokemon Mini</string>
     <string name="sgw_tab_pocket">Analogue Pocket</string>
     <string name="sgw_tab_gb_studio">GB Studio</string>
+    <string name="ctrl_skin_enabled">3D-Konsolengehäuse</string>
+    <string name="ctrl_skin_enabled_sub">3D-Handheld-Rahmen um den Bildschirm anzeigen (standardmäßig aus)</string>
+    <string name="ctrl_turbo_section">Turbo-Dauerfeuer</string>
+    <string name="ctrl_turbo_rate">Turbo-Feuerrate</string>
+    <string name="action_turbo_a">Turbo A</string>
+    <string name="action_turbo_b">Turbo B</string>
+    <string name="action_turbo_l">Turbo L</string>
+    <string name="action_turbo_r">Turbo R</string>
+    <string name="overlay_show_turbo">Turbo-A/B-Tasten</string>
+    <string name="overlay_show_turbo_sub">Dedizierte TA- und TB-Dauerfeuertasten auf dem Bildschirm anzeigen</string>
 </resources>
