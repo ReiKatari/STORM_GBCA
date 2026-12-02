@@ -656,14 +656,17 @@ class StormDsParityAndUpdaterTest {
         val repoRoot = resolveRepoRoot()
 
         val gradle = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionCode = 20400"))
-        assertTrue(gradle.contains("versionName = \"2.4.0\""))
+        assertTrue(gradle.contains("versionCode = 20500"))
+        assertTrue(gradle.contains("versionName = \"2.5.0\""))
+
+        val coreHeader = File(repoRoot, "core/include/storm_gbca_core.h").readText(Charsets.UTF_8)
+        assertTrue(coreHeader.contains("#define STORM_GBCA_VERSION_STRING \"2.5.0\""))
 
         val installerPs1 = File(repoRoot, "windows/Build_Installer.ps1").readText(Charsets.UTF_8)
-        assertTrue(installerPs1.contains("\$appVersion = \"2.4.0\""))
+        assertTrue(installerPs1.contains("\$appVersion = \"2.5.0\""))
 
         val gbcaLoc = File(repoRoot, "windows/src/StormGbca.Core/Localization/GbcaLoc.cs").readText(Charsets.UTF_8)
-        assertTrue(gbcaLoc.contains("public const string AppVersion = \"2.4.0\";"))
+        assertTrue(gbcaLoc.contains("public const string AppVersion = \"2.5.0\";"))
         listOf("USA", "EUR", "JPN", "RUS", "WW").forEach { code ->
             assertTrue("Missing canonical region $code in GbcaLoc", gbcaLoc.contains("\"$code\""))
         }
@@ -703,5 +706,71 @@ class StormDsParityAndUpdaterTest {
         assertTrue(winSettings.contains("[\"OpenGL\", \"Vulkan\"]"))
         assertTrue(winSettings.contains("RendererApiInfoFormat"))
         assertTrue(winSettings.contains("CreateComboWithDesc("))
+    }
+
+    @Test
+    fun stormDs250ParityAllSgwPlatformsAndCompactConfirmDialogs() {
+        val repoRoot = resolveRepoRoot()
+
+        val sgwModels = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/sgw/SgwModels.kt").readText(Charsets.UTF_8)
+        listOf(
+            "Nintendo Game Boy",
+            "Nintendo Game Boy Color",
+            "Nintendo Game Boy Advance",
+            "Nintendo Pokemon Mini",
+            "Analogue Pocket",
+            "GB Studio",
+        ).forEach { name ->
+            assertTrue("Missing SGW platform '$name' in SgwModels.kt", sgwModels.contains("\"$name\""))
+        }
+        listOf("190", "192", "191", "196", "646", "847").forEach { id ->
+            assertTrue("Missing SGW platformId $id in SgwModels.kt", sgwModels.contains(id))
+        }
+
+        val sgwScreen = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/sgw/StormGamesWorldScreen.kt").readText(Charsets.UTF_8)
+        listOf("sgw_tab_gb", "sgw_tab_gbc", "sgw_tab_gba", "sgw_tab_pokemon_mini", "sgw_tab_pocket", "sgw_tab_gb_studio")
+            .forEach { key ->
+                assertTrue("Missing SGW tab string ref $key", sgwScreen.contains(key))
+            }
+
+        val resRoot = File(repoRoot, "app/src/main/res")
+        resRoot.listFiles { f -> f.isDirectory && f.name.startsWith("values") }?.forEach { dir ->
+            val xml = File(dir, "strings.xml").readText(Charsets.UTF_8)
+            assertTrue("${dir.name}/strings.xml missing sgw_tab_pokemon_mini", xml.contains("name=\"sgw_tab_pokemon_mini\">Nintendo Pokemon Mini<"))
+            assertTrue("${dir.name}/strings.xml missing sgw_tab_pocket", xml.contains("name=\"sgw_tab_pocket\">Analogue Pocket<"))
+            assertTrue("${dir.name}/strings.xml missing sgw_tab_gb_studio", xml.contains("name=\"sgw_tab_gb_studio\">GB Studio<"))
+        }
+
+        val winSgw = File(repoRoot, "windows/src/StormGbca.Core/Subsystems/SgwCatalogService.cs").readText(Charsets.UTF_8)
+        listOf("FallbackPokemonMiniPlatformId = 196", "FallbackPocketPlatformId = 646", "FallbackGbStudioPlatformId = 847")
+            .forEach { expected ->
+                assertTrue("Windows SgwCatalogService missing $expected", winSgw.contains(expected))
+            }
+
+        val winCatalog = File(repoRoot, "windows/src/StormGbca.UI/Views/Sections/CatalogView.cs").readText(Charsets.UTF_8)
+        listOf("Nintendo Game Boy", "Nintendo Game Boy Color", "Nintendo Game Boy Advance", "Nintendo Pokemon Mini", "Analogue Pocket", "GB Studio")
+            .forEach { fullName ->
+                assertTrue("Windows CatalogView missing full name '$fullName'", winCatalog.contains(fullName))
+            }
+        assertFalse("Windows CatalogView must not auto-hide PokemonMini/Pocket/GbStudio chips", winCatalog.contains("CatalogFilterKind.PokemonMini => hasPm"))
+
+        val watermelonKt = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/common/WatermelonComponents.kt").readText(Charsets.UTF_8)
+        assertTrue(watermelonKt.contains("fun StormDsCompactConfirmDialog("))
+        assertTrue(watermelonKt.contains("fillHeight: Boolean = true"))
+
+        val pauseKt = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/emulator/PauseMenuOverlay.kt").readText(Charsets.UTF_8)
+        assertTrue("PauseMenuOverlay must use compact PauseConfirmationModal matching STORM DS", pauseKt.contains("PauseConfirmationModal("))
+
+        listOf(
+            "app/src/main/java/com/stormgbca/emulator/ui/settings/SettingsActivity.kt",
+            "app/src/main/java/com/stormgbca/emulator/ui/romdetails/RomDetailsTabsContent.kt",
+            "app/src/main/java/com/stormgbca/emulator/vulkandriver/VulkanDriverManagerSheet.kt",
+            "app/src/main/java/com/stormgbca/emulator/ui/library/MainActivity.kt",
+            "app/src/main/java/com/stormgbca/emulator/ui/romdetails/RomDetailsActivity.kt",
+            "app/src/main/java/com/stormgbca/emulator/ui/ra/RetroAchievementsUi.kt",
+        ).forEach { rel ->
+            val src = File(repoRoot, rel).readText(Charsets.UTF_8)
+            assertTrue("$rel must use StormDsCompactConfirmDialog for confirmations", src.contains("StormDsCompactConfirmDialog("))
+        }
     }
 }

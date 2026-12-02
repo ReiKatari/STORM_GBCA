@@ -1270,4 +1270,7 @@
     <string name="filter_sharp_bilinear_desc">低模糊的锐利双线性缩放</string>
     <string name="filter_fsr1_desc">AMD FidelityFX Super Resolution 1 (EASU + RCAS 锐化)</string>
     <string name="filter_fsr3_desc">AMD FSR 3 时域累积与 YCoCg + RCAS 锐化</string>
+    <string name="sgw_tab_pokemon_mini">Nintendo Pokemon Mini</string>
+    <string name="sgw_tab_pocket">Analogue Pocket</string>
+    <string name="sgw_tab_gb_studio">GB Studio</string>
 </resources>

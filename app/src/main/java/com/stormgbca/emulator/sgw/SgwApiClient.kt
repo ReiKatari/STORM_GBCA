@@ -997,6 +997,8 @@ object SgwApiClient {
             tail.endsWith(".gbc", true) ||
             tail.endsWith(".gba", true) ||
             tail.endsWith(".sgb", true) ||
+            tail.endsWith(".min", true) ||
+            tail.endsWith(".pocket", true) ||
             tail.endsWith(".zip", true) ||
             tail.endsWith(".7z", true)
         ) {
@@ -1011,6 +1013,9 @@ object SgwApiClient {
             SgwPlatform.GB -> "gb"
             SgwPlatform.GBC -> "gbc"
             SgwPlatform.GBA -> "gba"
+            SgwPlatform.POKEMON_MINI -> "min"
+            SgwPlatform.POCKET -> "pocket"
+            SgwPlatform.GB_STUDIO -> "gb"
         }
         return "$safeBase.$ext"
     }

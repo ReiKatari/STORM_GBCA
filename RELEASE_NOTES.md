@@ -1,3 +1,62 @@
+# STORM GBCA 2.5.0
+
+## Русский (RU)
+- **Все 6 поддерживаемых платформ в STORM GAMES WORLD (Android и Windows):** добавлены загрузка, фильтрация и живые счётчики для всех систем с полными официальными названиями: `Nintendo Game Boy`, `Nintendo Game Boy Color`, `Nintendo Game Boy Advance`, `Nintendo Pokemon Mini`, `Analogue Pocket` и `GB Studio` (на Windows все 6 чипов платформ всегда видны без автоскрытия и сокращений), а также поддержка форматов `.min` и `.pocket` при установке и обновлении ROM.
+- **Компактные диалоги подтверждения 1:1 как в STORM DS (Android):** окно `Выход` и `Сброс` в меню паузы переведено на точную компактную карточку `PauseConfirmationModal` (`330dp`, без растяжения на `85%` экрана и лишней нижней кнопки назад); диалоги сброса настроек, сброса статистики/конфигурации игры, выхода из RetroAchievements, предупреждения Hardcore, удаления/предупреждения Vulkan-драйвера и импорта сохранений переведены на компактный `StormDsCompactConfirmDialog`; вспомогательные модальные окна обтекают содержимое по высоте (`fillHeight = false`).
+- **Синхронизация ядра и ресурсов:** версия `2.5.0` обновлена во всех модулях Android, нативном `STORM CORE` / `STORM COMPILER` и Windows x64, сохранив Vulkan по умолчанию (`OpenGL / Vulkan`) и канонические коды регионов (`USA`, `EUR`, `JPN`, `RUS`, `WW`).
+
+## English (EN)
+- **All 6 Supported Platforms in STORM GAMES WORLD (Android & Windows):** added catalog fetching, filtering, live counts, and `.min`/`.pocket` ROM handling for every supported system using full official names: `Nintendo Game Boy`, `Nintendo Game Boy Color`, `Nintendo Game Boy Advance`, `Nintendo Pokemon Mini`, `Analogue Pocket`, and `GB Studio` (Windows now keeps all 6 platform chips permanently visible).
+- **Compact 1:1 STORM DS Confirmation Dialogs (Android):** in-game Exit and Reset prompts now use the exact compact `PauseConfirmationModal` (`330dp` width, content-wrapped height, no 85% blank panel or redundant bottom back button); Settings reset, game stats/config reset, RetroAchievements sign-out, Hardcore warning, Vulkan driver delete/warning, and save import confirmations now use `StormDsCompactConfirmDialog`, and compact input/sort/sensor/slider dialogs wrap height cleanly (`fillHeight = false`).
+- **Unified Version & Parity Sync:** bumped all Android, native `STORM CORE` / `STORM COMPILER`, and Windows x64 targets to `2.5.0` while preserving Vulkan-by-default and canonical uppercase region badges.
+
+## Deutsch (DE)
+- **STORM GAMES WORLD mit allen 6 Plattformen (Android & Windows):** Vollständige Plattformnamen und Filter für `Nintendo Game Boy`, `Nintendo Game Boy Color`, `Nintendo Game Boy Advance`, `Nintendo Pokemon Mini`, `Analogue Pocket` und `GB Studio` inklusive Live-Zählern und `.min`/`.pocket`-Unterstützung.
+- **Kompakte Bestätigungsdialoge wie in STORM DS (Android):** Beenden-/Reset-Bestätigung im Pausenmenü sowie alle Zurücksetzen-, Lösch-, Import- und RetroAchievements-Warnungen nutzen nun kompakte zentrierte Karten statt 85%-Vollhöhe.
+- **Version 2.5.0:** Synchronisiert über Android, natives `STORM CORE` / `STORM COMPILER` und Windows x64.
+
+## Español (ES)
+- **STORM GAMES WORLD con las 6 plataformas (Android y Windows):** filtros y contadores en vivo con nombres completos para `Nintendo Game Boy`, `Nintendo Game Boy Color`, `Nintendo Game Boy Advance`, `Nintendo Pokemon Mini`, `Analogue Pocket` y `GB Studio`, además de soporte `.min` y `.pocket`.
+- **Diálogos de confirmación compactos como en STORM DS (Android):** las ventanas de Salir, Reiniciar, Restablecer y confirmaciones ahora se ajustan de forma compacta al contenido (`PauseConfirmationModal` y `StormDsCompactConfirmDialog`).
+- **Versión 2.5.0:** sincronizada en Android, núcleo nativo `STORM CORE` / `STORM COMPILER` y Windows x64.
+
+## Français (FR)
+- **STORM GAMES WORLD avec les 6 plateformes (Android et Windows) :** filtres et compteurs en direct avec noms complets (`Nintendo Game Boy`, `Nintendo Game Boy Color`, `Nintendo Game Boy Advance`, `Nintendo Pokemon Mini`, `Analogue Pocket`, `GB Studio`) et prise en charge `.min`/`.pocket`.
+- **Boîtes de confirmation compactes 1:1 comme dans STORM DS (Android) :** Quitter, Réinitialiser et les confirmations s'affichent désormais dans des fenêtres compactes adaptées au contenu (`PauseConfirmationModal`, `StormDsCompactConfirmDialog`).
+- **Version 2.5.0 :** synchronisée sur Android, le cœur natif `STORM CORE` / `STORM COMPILER` et Windows x64.
+
+## Italiano (IT)
+- **STORM GAMES WORLD con tutte le 6 piattaforme (Android e Windows):** filtri e conteggi in tempo reale con nomi completi per `Nintendo Game Boy`, `Nintendo Game Boy Color`, `Nintendo Game Boy Advance`, `Nintendo Pokemon Mini`, `Analogue Pocket` e `GB Studio`, oltre al supporto `.min` e `.pocket`.
+- **Finestre di conferma compatte come in STORM DS (Android):** Esci, Ripristina e tutte le finestre di conferma ora adottano un layout compatto centrato (`PauseConfirmationModal` e `StormDsCompactConfirmDialog`).
+- **Versione 2.5.0:** aggiornata su Android, core nativo `STORM CORE` / `STORM COMPILER` e Windows x64.
+
+## Português (Brasil) (PT-BR)
+- **STORM GAMES WORLD com todas as 6 plataformas (Android e Windows):** filtros completos e contadores ao vivo para `Nintendo Game Boy`, `Nintendo Game Boy Color`, `Nintendo Game Boy Advance`, `Nintendo Pokemon Mini`, `Analogue Pocket` e `GB Studio`, com suporte `.min` e `.pocket`.
+- **Diálogos de confirmação compactos como no STORM DS (Android):** Sair, Reiniciar, Redefinir e demais confirmações agora usam cartões compactos centralizados (`PauseConfirmationModal` e `StormDsCompactConfirmDialog`).
+- **Versão 2.5.0:** sincronizada entre Android, núcleo nativo `STORM CORE` / `STORM COMPILER` e Windows x64.
+
+## 日本語 (JA)
+- **STORM GAMES WORLD で全 6 プラットフォームに対応 (Android / Windows):** `Nintendo Game Boy`、`Nintendo Game Boy Color`、`Nintendo Game Boy Advance`、`Nintendo Pokemon Mini`、`Analogue Pocket`、`GB Studio` の正式名称フィルター・件数表示・`.min`/`.pocket` ROM 取得に対応しました。
+- **STORM DS 準拠のコンパクト確認ダイアログ (Android):** ポーズメニューの終了・リセット確認や設定リセット・RA サインアウト・Vulkan 確認ダイアログを中身に合わせたコンパクト表示へ統一しました。
+- **バージョン 2.5.0:** Android・ネイティブ `STORM CORE` / `STORM COMPILER`・Windows x64 を統一更新しました。
+
+## 简体中文 (ZH-Hans)
+- **STORM GAMES WORLD 完整支持全部 6 大平台（Android 与 Windows）：** 新增并始终展示完整名称过滤与实时计数：`Nintendo Game Boy`、`Nintendo Game Boy Color`、`Nintendo Game Boy Advance`、`Nintendo Pokemon Mini`、`Analogue Pocket` 与 `GB Studio`，并支持 `.min` / `.pocket` ROM 下载。
+- **与 STORM DS 一致的紧凑型确认弹窗（Android）：** 暂停菜单退出/重置及各项重置、注销、驱动确认与存档导入弹窗现均采用紧凑居中卡片样式，不再拉伸至 85% 屏幕高度。
+- **版本 2.5.0：** 同步更新 Android、原生 `STORM CORE` / `STORM COMPILER` 与 Windows x64。
+
+## हिन्दी (HI)
+- **STORM GAMES WORLD में सभी 6 प्लेटफॉर्म (Android और Windows):** `Nintendo Game Boy`, `Nintendo Game Boy Color`, `Nintendo Game Boy Advance`, `Nintendo Pokemon Mini`, `Analogue Pocket` और `GB Studio` के पूरे नाम फ़िल्टर, लाइव गिनती और `.min`/`.pocket` समर्थन जोड़ा गया है।
+- **STORM DS जैसे कॉम्पैक्ट पुष्टिकरण डायलॉग (Android):** पॉज़ मेनू Exit/Reset और सभी रीसेट/चेतावनी विंडो अब कॉम्पैक्ट आकार में दिखाई देती हैं।
+- **संस्करण 2.5.0:** Android, नेटिव `STORM CORE` / `STORM COMPILER` और Windows x64 में अपडेट किया गया।
+
+## 한국어 (KO)
+- **STORM GAMES WORLD 전체 6개 플랫폼 지원 (Android / Windows):** `Nintendo Game Boy`, `Nintendo Game Boy Color`, `Nintendo Game Boy Advance`, `Nintendo Pokemon Mini`, `Analogue Pocket`, `GB Studio` 전체 이름 필터와 실시간 개수, `.min`/`.pocket` ROM 지원을 추가했습니다.
+- **STORM DS와 동일한 컴팩트 확인 대화상자 (Android):** 일시 정지 메뉴 종료/재설정 및 모든 초기화, 로그아웃, 드라이버 경고 대화상자가 내용 크기에 맞춘 컴팩트 카드로 표시됩니다.
+- **버전 2.5.0:** Android, 네이티브 `STORM CORE` / `STORM COMPILER`, Windows x64 전체 동기화 업데이트.
+
+---
+
 # STORM GBCA 2.3.0
 
 ## Русский

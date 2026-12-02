@@ -5,13 +5,13 @@
 <h1 align="center">STORM GBCA</h1>
 
 <p align="center">
-  <strong>Флагманский кроссплатформенный эмулятор Nintendo Game Boy, Game Boy Color, Game Boy Advance, Pokemon Mini, Analogue Pocket (.pocket) и GB Studio для Android и Windows x64 (единое оптимизированное ядро STORM GBCA + Vulkan 1.1 + RetroArch librashader + 54 аутентичных 3D-скина + 19 стилей кнопок + Link Cable / Wireless RFU / Dolphin JoyBus / GB Printer + интерфейс STORM DS Watermelon / AuroraFluid)</strong><br />
-  Версия <code>2.3.0</code> | Платформы: <code>Android (arm64-v8a, armeabi-v7a, x86_64)</code> и <code>Windows x64</code>
+  <strong>Флагманский кроссплатформенный эмулятор Nintendo Game Boy, Game Boy Color, Game Boy Advance, Nintendo Pokemon Mini, Analogue Pocket (.pocket) и GB Studio для Android и Windows x64 (единое оптимизированное ядро STORM CORE + STORM COMPILER + Vulkan 1.1 + RetroArch librashader + 54 аутентичных 3D-скина + 19 стилей кнопок + Link Cable / Wireless RFU / Dolphin JoyBus / GB Printer + интерфейс STORM DS Watermelon / AuroraFluid)</strong><br />
+  Версия <code>2.5.0</code> | Платформы: <code>Android (arm64-v8a, armeabi-v7a, x86_64)</code> и <code>Windows x64</code>
 </p>
 
 <p align="center">
   <a href="https://github.com/ReiKatari/STORM_GBCA">GitHub Repository</a> -
-  <a href="https://github.com/ReiKatari/STORM_GBCA/releases/tag/2.3.0">Релиз STORM GBCA 2.3.0</a> -
+  <a href="https://github.com/ReiKatari/STORM_GBCA/releases/tag/2.5.0">Релиз STORM GBCA 2.5.0</a> -
   <a href="https://stormgamesworld.ru/programs?repo=STORM_GBCA">Страница на STORM GAMES WORLD</a> -
   <a href="PRIVACY_POLICY.md">Политика конфиденциальности (Privacy Policy)</a> -
   <a href="THIRD_PARTY_LICENSES.md">Лицензии и компоненты (Third-Party Licenses)</a>
@@ -23,7 +23,15 @@
 
 **STORM GBCA** - это современный 100% бесплатный эмулятор с открытым исходным кодом (MPL-2.0, без рекламы, без платных подписок и без телеметрии) для семейства портативных консолей **Nintendo Game Boy (DMG / Pocket / Light / Super Game Boy)**, **Nintendo Game Boy Color (GBC)**, **Nintendo Game Boy Advance (GBA / GBA SP / Game Boy Micro)**, **Nintendo Pokemon Mini (`.min`)**, **Analogue Pocket (`.pocket`)** и проектов **GB Studio** для **Android 8.0+ (API 26+)** и **Windows 10/11 (x64)**.
 
-Проект выполнен в фирменном визуальном стиле экосистемы **STORM** (единая дизайн-система **Watermelon** на Android и **AuroraFluid** на Windows, полностью повторяющая эргономику **STORM DS** и **STORM 3DS**), открывается мгновенно в истинно полноэкранном режиме без системных панелей и стартовой заставки, полностью очищен от элементов Nintendo DS / 3DS и работает на едином оптимизированном нативном ядре **STORM GBCA** с поддержкой **Vulkan 1.1**, **шейдеров RetroArch (`.slangp` via `librashader`)**, внутреннего **апскейлинга `1x..4x`**, **54 аутентичных 3D-корпусов консолей**, **19 стилей кнопок**, **раздельных кнопок A/B/C и быстрых действий с полной настройкой расположения**, **полного сетевого и локального мультиплеера (Link Cable / Wireless RFU / IR / Dolphin JoyBus / GB Printer)** и **живого сканера читов в RAM**.
+Проект выполнен в фирменном визуальном стиле экосистемы **STORM** (единая дизайн-система **Watermelon** на Android и **AuroraFluid** на Windows, полностью повторяющая эргономику **STORM DS** и **STORM 3DS**), открывается мгновенно в истинно полноэкранном режиме без системных панелей и стартовой заставки, полностью очищен от элементов Nintendo DS / 3DS и работает на едином оптимизированном нативном ядре **STORM CORE** с ускорителем **STORM COMPILER**, поддержкой **Vulkan 1.1**, **шейдеров RetroArch (`.slangp` via `librashader`)**, внутреннего **апскейлинга `1x..4x`**, **54 аутентичных 3D-корпусов консолей**, **19 стилей кнопок**, **раздельных кнопок A/B/C и быстрых действий с полной настройкой расположения**, **полного сетевого и локального мультиплеера (Link Cable / Wireless RFU / IR / Dolphin JoyBus / GB Printer)** и **живого сканера читов в RAM**.
+
+---
+
+## Что нового в версии 2.5.0
+
+- **Все 6 платформ в STORM GAMES WORLD с полными названиями (Android и Windows):** каталог и фильтры теперь загружают и отображают все поддерживаемые системы без скрытия и сокращений (`Nintendo Game Boy`, `Nintendo Game Boy Color`, `Nintendo Game Boy Advance`, `Nintendo Pokemon Mini`, `Analogue Pocket`, `GB Studio`) с живыми счётчиками и поддержкой `.min` / `.pocket` ROM-образов при загрузке и обновлении.
+- **Компактные окна подтверждения как в STORM DS (Android):** окно `Выход` и `Сброс` в меню паузы переведено на точную компактную карточку `PauseConfirmationModal` (ширина до `330dp`, без пустого растяжения на `85%` высоты и лишней нижней кнопки назад); диалоги сброса настроек, сброса статистики/конфигурации игры, выхода из RetroAchievements, предупреждения Hardcore, удаления/предупреждения Vulkan-драйвера и импорта сохранений переведены на компактный `StormDsCompactConfirmDialog`, а вспомогательные модальные окна (`Переименование`, `Чит`, `Сортировка`, `Тест соединения`, `Вход в RA`, `Аудио`, `Сенсоры`, `Ползунок`) обтекают своё содержимое по высоте (`fillHeight = false`).
+- **Синхронизация всех изменений 2.4.0 и паритет UI 1:1 с STORM DS:** сохранены единое ядро `STORM CORE` и `STORM COMPILER`, Vulkan по умолчанию (`OpenGL / Vulkan`), канонические коды регионов (`USA`, `EUR`, `JPN`, `RUS`, `WW`) и строгий верхний регистр после `STORM`.
 
 ---
 

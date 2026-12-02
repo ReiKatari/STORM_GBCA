@@ -1045,8 +1045,9 @@ private fun LayoutEditorScreen(
                 onDismiss = { showExitConfirm = false },
                 title = stringResource(R.string.layout_unsaved_title),
                 icon = Icons.Filled.Save,
-                maxWidth = 760.dp,
+                maxWidth = 380.dp,
                 maxHeightFraction = 0.85f,
+                fillHeight = false,
                 showBottomBackButton = true,
             ) {
                 Column(

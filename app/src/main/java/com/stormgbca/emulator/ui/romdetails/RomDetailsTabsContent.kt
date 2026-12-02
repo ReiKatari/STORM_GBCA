@@ -86,6 +86,7 @@ import com.stormgbca.emulator.data.RomRepository
 import com.stormgbca.emulator.model.CheatItem
 import com.stormgbca.emulator.model.RomEntry
 import com.stormgbca.emulator.ui.common.StormChoiceOption
+import com.stormgbca.emulator.ui.common.StormDsCompactConfirmDialog
 import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
 import com.stormgbca.emulator.ui.common.StormDsSwitchPreferenceCard
 import com.stormgbca.emulator.ui.common.StormSettingsChoiceDialog
@@ -439,8 +440,9 @@ fun RomConfigTab(
             onDismiss = { showRenameDialog = false },
             title = stringResource(R.string.rom_config_custom_name),
             icon = Icons.Filled.Edit,
-            maxWidth = 760.dp,
+            maxWidth = 420.dp,
             maxHeightFraction = 0.85f,
+            fillHeight = false,
         ) {
             Column(
                 modifier = Modifier
@@ -581,107 +583,45 @@ fun RomConfigTab(
     }
 
     if (showResetStatsDialog) {
-        StormDsDialogScaffold(
+        StormDsCompactConfirmDialog(
             onDismiss = { showResetStatsDialog = false },
+            onConfirm = {
+                onResetPlayStats()
+                showResetStatsDialog = false
+                Toast.makeText(context, context.getString(R.string.rom_config_stats_reset_done), Toast.LENGTH_SHORT).show()
+            },
             title = stringResource(R.string.rom_config_reset_stats),
+            message = stringResource(R.string.rom_config_reset_stats_confirm),
             icon = Icons.Filled.RestartAlt,
             iconTint = colors.red,
-            maxWidth = 760.dp,
-            maxHeightFraction = 0.85f,
-        ) {
-            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(
-                    text = stringResource(R.string.rom_config_reset_stats_confirm),
-                    color = colors.text2,
-                    fontFamily = Manrope,
-                    fontSize = 13.sp,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.surface2)
-                            .border(1.dp, colors.line, RoundedCornerShape(12.dp))
-                            .clickable { showResetStatsDialog = false }
-                            .padding(vertical = 11.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(stringResource(R.string.cancel), color = colors.text2, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.red)
-                            .clickable {
-                                onResetPlayStats()
-                                showResetStatsDialog = false
-                                Toast.makeText(context, context.getString(R.string.rom_config_stats_reset_done), Toast.LENGTH_SHORT).show()
-                            }
-                            .padding(vertical = 11.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(stringResource(R.string.ok), color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
+            cancelLabel = stringResource(R.string.cancel),
+            confirmLabel = stringResource(R.string.ok),
+            confirmColor = colors.red,
+        )
     }
 
     if (showResetConfigDialog) {
-        StormDsDialogScaffold(
+        StormDsCompactConfirmDialog(
             onDismiss = { showResetConfigDialog = false },
+            onConfirm = {
+                onSetCoreOverride(-1)
+                if (rom.softPatchUri.isNotBlank()) onClearSoftPatch()
+                romFilterOverride = -1
+                romAspectOverride = -1
+                romUiPrefs.edit()
+                    .remove("rom_override_filter_$romKey")
+                    .remove("rom_override_aspect_$romKey")
+                    .apply()
+                showResetConfigDialog = false
+            },
             title = stringResource(R.string.rom_config_reset_all),
+            message = stringResource(R.string.rom_config_reset_all_confirm),
             icon = Icons.Filled.RestartAlt,
             iconTint = colors.red,
-            maxWidth = 760.dp,
-            maxHeightFraction = 0.85f,
-        ) {
-            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(
-                    text = stringResource(R.string.rom_config_reset_all_confirm),
-                    color = colors.text2,
-                    fontFamily = Manrope,
-                    fontSize = 13.sp,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.surface2)
-                            .border(1.dp, colors.line, RoundedCornerShape(12.dp))
-                            .clickable { showResetConfigDialog = false }
-                            .padding(vertical = 11.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(stringResource(R.string.cancel), color = colors.text2, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.red)
-                            .clickable {
-                                onSetCoreOverride(-1)
-                                if (rom.softPatchUri.isNotBlank()) onClearSoftPatch()
-                                romFilterOverride = -1
-                                romAspectOverride = -1
-                                romUiPrefs.edit()
-                                    .remove("rom_override_filter_$romKey")
-                                    .remove("rom_override_aspect_$romKey")
-                                    .apply()
-                                showResetConfigDialog = false
-                            }
-                            .padding(vertical = 11.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(stringResource(R.string.reset), color = Color.White, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
+            cancelLabel = stringResource(R.string.cancel),
+            confirmLabel = stringResource(R.string.reset),
+            confirmColor = colors.red,
+        )
     }
 }
 
@@ -926,8 +866,9 @@ fun RomCheatsTab(
             title = stringResource(if (editingCheat == null) R.string.rom_cheats_add else R.string.rom_cheats_edit),
             icon = Icons.Filled.Bolt,
             iconTint = Color(0xFFFF0055),
-            maxWidth = 760.dp,
+            maxWidth = 460.dp,
             maxHeightFraction = 0.85f,
+            fillHeight = false,
         ) {
             Column(
                 modifier = Modifier

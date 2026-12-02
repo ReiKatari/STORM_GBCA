@@ -114,6 +114,7 @@ import com.stormgbca.emulator.model.PhysicalAction
 import com.stormgbca.emulator.ui.common.POKEMINI_PALETTE_RES_IDS
 import com.stormgbca.emulator.ui.common.StormBottomBackBar
 import com.stormgbca.emulator.ui.common.StormChoiceOption
+import com.stormgbca.emulator.ui.common.StormDsCompactConfirmDialog
 import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
 import com.stormgbca.emulator.ui.common.StormDsPreferenceCard
 import com.stormgbca.emulator.ui.common.StormDsPreferenceCategory
@@ -1804,54 +1805,21 @@ private fun SettingsScreen(
     }
 
     if (showResetAllConfirm) {
-        StormDsDialogScaffold(
+        StormDsCompactConfirmDialog(
             onDismiss = { showResetAllConfirm = false },
+            onConfirm = {
+                GbcaPrefs.resetAllSettings()
+                showResetAllConfirm = false
+                Toast.makeText(context, context.getString(R.string.reset_all_done), Toast.LENGTH_SHORT).show()
+            },
             title = stringResource(R.string.reset_all_settings),
+            message = stringResource(R.string.reset_all_settings_confirm),
             icon = Icons.Filled.RestartAlt,
             iconTint = colors.red,
-            maxWidth = 760.dp,
-            maxHeightFraction = 0.85f,
-        ) {
-            Column(
-                modifier = Modifier.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.reset_all_settings_confirm),
-                    color = colors.text2,
-                    fontSize = 13.5.sp,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.surface2)
-                            .border(1.dp, colors.line, RoundedCornerShape(12.dp))
-                            .clickable { showResetAllConfirm = false },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(stringResource(R.string.cancel), color = colors.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.red)
-                            .clickable {
-                                GbcaPrefs.resetAllSettings()
-                                showResetAllConfirm = false
-                                Toast.makeText(context, context.getString(R.string.reset_all_done), Toast.LENGTH_SHORT).show()
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(stringResource(R.string.confirm), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                }
-            }
-        }
+            cancelLabel = stringResource(R.string.cancel),
+            confirmLabel = stringResource(R.string.confirm),
+            confirmColor = colors.red,
+        )
     }
 
     val hostActivity = remember(context) { context.findComponentActivity() }

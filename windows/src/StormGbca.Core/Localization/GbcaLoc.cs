@@ -8,12 +8,12 @@ namespace StormGbca.Core.Localization;
 public sealed record GbcaLanguageInfo(string Code, string NativeName, string EnglishName);
 
 /// <summary>
-/// Complete 11-language localization dictionary for STORM GBCA 2.4.0.
+/// Complete 11-language localization dictionary for STORM GBCA 2.5.0.
 /// Enforces 100% key parity across all 11 languages, full words, and zero em-dashes.
 /// </summary>
 public static class GbcaLoc
 {
-    public const string AppVersion = "2.4.0";
+    public const string AppVersion = "2.5.0";
 
     public static event Action<string>? LanguageChanged;
 
@@ -790,7 +790,7 @@ public static class GbcaLoc
             ["SetSecAboutOpenSource"] = "О программе и благодарности",
             ["SetAboutMplDescFmt"] = "STORM GBCA {0} - 100% бесплатное ПО с открытым исходным кодом (MPL-2.0): без рекламы, без платных подписок и без телеметрии.",
             ["SetGithubSourceBtn"] = "Исходный код на GitHub",
-            ["AboutCreditsBody"] = "STORM TEAM - STORM GBCA 2.4.0 (MPL-2.0): интерфейс AuroraFluid UI, SkiaSharp-шейдеры, 3D-корпусы и оверлеи.\nЯдра эмуляции: mGBA 0.11.0-dev (Jeffrey Pfau / endrift, MPL-2.0), SameBoy 1.0.5 (Lior Halphon / LIJI32, MIT), PokeMini (JustBurn и участники libretro, GPL-3.0).\nИнтеграции и технологии: rcheevos 12.5.0 (RetroAchievements.org, MIT), AMD FidelityFX FSR 1.0 (MIT), Avalonia UI (MIT), SkiaSharp (MIT), GBDK-2020 и GB Studio (MIT), Libretro Thumbnails.",
+            ["AboutCreditsBody"] = "STORM TEAM - STORM GBCA 2.5.0 (MPL-2.0): интерфейс AuroraFluid UI, SkiaSharp-шейдеры, 3D-корпусы и оверлеи.\nЯдра эмуляции: mGBA 0.11.0-dev (Jeffrey Pfau / endrift, MPL-2.0), SameBoy 1.0.5 (Lior Halphon / LIJI32, MIT), PokeMini (JustBurn и участники libretro, GPL-3.0).\nИнтеграции и технологии: rcheevos 12.5.0 (RetroAchievements.org, MIT), AMD FidelityFX FSR 1.0 (MIT), Avalonia UI (MIT), SkiaSharp (MIT), GBDK-2020 и GB Studio (MIT), Libretro Thumbnails.",
             ["AboutCreditsTitle"] = "Благодарности и открытые компоненты",
             ["AudMuteFfLabel"] = "Глушение звука при перемотке",
             ["CheatValidationEmpty"] = "Введите название чита и код.",
@@ -1575,7 +1575,7 @@ public static class GbcaLoc
             ["SetSecAboutOpenSource"] = "About and credits",
             ["SetAboutMplDescFmt"] = "STORM GBCA {0} - 100% free open-source software (MPL-2.0): no ads, paid subscriptions, or telemetry.",
             ["SetGithubSourceBtn"] = "Source Code on GitHub",
-            ["AboutCreditsBody"] = "STORM TEAM - STORM GBCA 2.4.0 (MPL-2.0): AuroraFluid UI, SkiaSharp shaders, 3D skins and overlays.\nEmulation cores: mGBA 0.11.0-dev (Jeffrey Pfau / endrift, MPL-2.0), SameBoy 1.0.5 (Lior Halphon / LIJI32, MIT), PokeMini (JustBurn & libretro contributors, GPL-3.0).\nIntegrations & tech: rcheevos 12.5.0 (RetroAchievements.org, MIT), AMD FidelityFX FSR 1.0 (MIT), Avalonia UI (MIT), SkiaSharp (MIT), GBDK-2020 & GB Studio (MIT), Libretro Thumbnails.",
+            ["AboutCreditsBody"] = "STORM TEAM - STORM GBCA 2.5.0 (MPL-2.0): AuroraFluid UI, SkiaSharp shaders, 3D skins and overlays.\nEmulation cores: mGBA 0.11.0-dev (Jeffrey Pfau / endrift, MPL-2.0), SameBoy 1.0.5 (Lior Halphon / LIJI32, MIT), PokeMini (JustBurn & libretro contributors, GPL-3.0).\nIntegrations & tech: rcheevos 12.5.0 (RetroAchievements.org, MIT), AMD FidelityFX FSR 1.0 (MIT), Avalonia UI (MIT), SkiaSharp (MIT), GBDK-2020 & GB Studio (MIT), Libretro Thumbnails.",
             ["AboutCreditsTitle"] = "Credits & Open-Source Attributions",
             ["AudMuteFfLabel"] = "Mute on fast forward",
             ["CheatValidationEmpty"] = "Enter both a cheat name and a cheat code.",
@@ -2360,7 +2360,7 @@ public static class GbcaLoc
             ["SetSecAboutOpenSource"] = "Über die App und Danksagungen",
             ["SetAboutMplDescFmt"] = "STORM GBCA {0} - 100% kostenlose Open-Source-Software (MPL-2.0): keine Werbung, Abos oder Telemetrie.",
             ["SetGithubSourceBtn"] = "Quellcode auf GitHub",
-            ["AboutCreditsBody"] = "STORM TEAM - STORM GBCA 2.4.0 (MPL-2.0): AuroraFluid UI, SkiaSharp-Shader, 3D-Skins und Overlays.\nEmulationskerne: mGBA 0.11.0-dev (Jeffrey Pfau / endrift, MPL-2.0), SameBoy 1.0.5 (Lior Halphon / LIJI32, MIT), PokeMini (JustBurn & libretro-Mitwirkende, GPL-3.0).\nIntegrationen & Technik: rcheevos 12.5.0 (RetroAchievements.org, MIT), AMD FidelityFX FSR 1.0 (MIT), Avalonia UI (MIT), SkiaSharp (MIT), GBDK-2020 & GB Studio (MIT), Libretro Thumbnails.",
+            ["AboutCreditsBody"] = "STORM TEAM - STORM GBCA 2.5.0 (MPL-2.0): AuroraFluid UI, SkiaSharp-Shader, 3D-Skins und Overlays.\nEmulationskerne: mGBA 0.11.0-dev (Jeffrey Pfau / endrift, MPL-2.0), SameBoy 1.0.5 (Lior Halphon / LIJI32, MIT), PokeMini (JustBurn & libretro-Mitwirkende, GPL-3.0).\nIntegrationen & Technik: rcheevos 12.5.0 (RetroAchievements.org, MIT), AMD FidelityFX FSR 1.0 (MIT), Avalonia UI (MIT), SkiaSharp (MIT), GBDK-2020 & GB Studio (MIT), Libretro Thumbnails.",
             ["AboutCreditsTitle"] = "Danksagungen und Open-Source-Komponenten",
             ["AudMuteFfLabel"] = "Ton beim Schnellvorlauf stummschalten",
             ["CheatValidationEmpty"] = "Geben Sie einen Cheat-Namen und einen Code ein.",
@@ -3145,7 +3145,7 @@ public static class GbcaLoc
             ["SetSecAboutOpenSource"] = "À propos et crédits",
             ["SetAboutMplDescFmt"] = "STORM GBCA {0} - Logiciel 100% gratuit open source (MPL-2.0) : sans pub, abonnement ni télémétrie.",
             ["SetGithubSourceBtn"] = "Code source sur GitHub",
-            ["AboutCreditsBody"] = "STORM TEAM - STORM GBCA 2.4.0 (MPL-2.0) : AuroraFluid UI, shaders SkiaSharp, habillages 3D et overlays.\nCœurs d'émulation : mGBA 0.11.0-dev (Jeffrey Pfau / endrift, MPL-2.0), SameBoy 1.0.5 (Lior Halphon / LIJI32, MIT), PokeMini (JustBurn et contributeurs libretro, GPL-3.0).\nIntégrations et technologies : rcheevos 12.5.0 (RetroAchievements.org, MIT), AMD FidelityFX FSR 1.0 (MIT), Avalonia UI (MIT), SkiaSharp (MIT), GBDK-2020 et GB Studio (MIT), Libretro Thumbnails.",
+            ["AboutCreditsBody"] = "STORM TEAM - STORM GBCA 2.5.0 (MPL-2.0) : AuroraFluid UI, shaders SkiaSharp, habillages 3D et overlays.\nCœurs d'émulation : mGBA 0.11.0-dev (Jeffrey Pfau / endrift, MPL-2.0), SameBoy 1.0.5 (Lior Halphon / LIJI32, MIT), PokeMini (JustBurn et contributeurs libretro, GPL-3.0).\nIntégrations et technologies : rcheevos 12.5.0 (RetroAchievements.org, MIT), AMD FidelityFX FSR 1.0 (MIT), Avalonia UI (MIT), SkiaSharp (MIT), GBDK-2020 et GB Studio (MIT), Libretro Thumbnails.",
             ["AboutCreditsTitle"] = "Crédits et composants open source",
             ["AudMuteFfLabel"] = "Couper le son en avance rapide",
             ["CheatValidationEmpty"] = "Saisissez un nom de code de triche et un code.",
@@ -3930,7 +3930,7 @@ public static class GbcaLoc
             ["SetSecAboutOpenSource"] = "Acerca de y créditos",
             ["SetAboutMplDescFmt"] = "STORM GBCA {0} - Software 100% gratuito de código abierto (MPL-2.0): sin anuncios, suscripciones ni telemetría.",
             ["SetGithubSourceBtn"] = "Código fuente en GitHub",
-            ["AboutCreditsBody"] = "STORM TEAM - STORM GBCA 2.4.0 (MPL-2.0): AuroraFluid UI, shaders SkiaSharp, carcasas 3D y overlays.\nNúcleos de emulación: mGBA 0.11.0-dev (Jeffrey Pfau / endrift, MPL-2.0), SameBoy 1.0.5 (Lior Halphon / LIJI32, MIT), PokeMini (JustBurn y colaboradores de libretro, GPL-3.0).\nIntegraciones y tecnología: rcheevos 12.5.0 (RetroAchievements.org, MIT), AMD FidelityFX FSR 1.0 (MIT), Avalonia UI (MIT), SkiaSharp (MIT), GBDK-2020 y GB Studio (MIT), Libretro Thumbnails.",
+            ["AboutCreditsBody"] = "STORM TEAM - STORM GBCA 2.5.0 (MPL-2.0): AuroraFluid UI, shaders SkiaSharp, carcasas 3D y overlays.\nNúcleos de emulación: mGBA 0.11.0-dev (Jeffrey Pfau / endrift, MPL-2.0), SameBoy 1.0.5 (Lior Halphon / LIJI32, MIT), PokeMini (JustBurn y colaboradores de libretro, GPL-3.0).\nIntegraciones y tecnología: rcheevos 12.5.0 (RetroAchievements.org, MIT), AMD FidelityFX FSR 1.0 (MIT), Avalonia UI (MIT), SkiaSharp (MIT), GBDK-2020 y GB Studio (MIT), Libretro Thumbnails.",
             ["AboutCreditsTitle"] = "Créditos y componentes de código abierto",
             ["AudMuteFfLabel"] = "Silenciar en avance rápido",
             ["CheatValidationEmpty"] = "Introduce el nombre y el código del truco.",
@@ -4715,7 +4715,7 @@ public static class GbcaLoc
             ["SetSecAboutOpenSource"] = "Informazioni e riconoscimenti",
             ["SetAboutMplDescFmt"] = "STORM GBCA {0} - Software 100% gratuito open source (MPL-2.0): senza pubblicità, abbonamenti o telemetria.",
             ["SetGithubSourceBtn"] = "Codice sorgente su GitHub",
-            ["AboutCreditsBody"] = "STORM TEAM - STORM GBCA 2.4.0 (MPL-2.0): AuroraFluid UI, shader SkiaSharp, skin 3D e overlay.\nCore di emulazione: mGBA 0.11.0-dev (Jeffrey Pfau / endrift, MPL-2.0), SameBoy 1.0.5 (Lior Halphon / LIJI32, MIT), PokeMini (JustBurn e collaboratori libretro, GPL-3.0).\nIntegrazioni e tecnologie: rcheevos 12.5.0 (RetroAchievements.org, MIT), AMD FidelityFX FSR 1.0 (MIT), Avalonia UI (MIT), SkiaSharp (MIT), GBDK-2020 e GB Studio (MIT), Libretro Thumbnails.",
+            ["AboutCreditsBody"] = "STORM TEAM - STORM GBCA 2.5.0 (MPL-2.0): AuroraFluid UI, shader SkiaSharp, skin 3D e overlay.\nCore di emulazione: mGBA 0.11.0-dev (Jeffrey Pfau / endrift, MPL-2.0), SameBoy 1.0.5 (Lior Halphon / LIJI32, MIT), PokeMini (JustBurn e collaboratori libretro, GPL-3.0).\nIntegrazioni e tecnologie: rcheevos 12.5.0 (RetroAchievements.org, MIT), AMD FidelityFX FSR 1.0 (MIT), Avalonia UI (MIT), SkiaSharp (MIT), GBDK-2020 e GB Studio (MIT), Libretro Thumbnails.",
             ["AboutCreditsTitle"] = "Crediti e componenti open source",
             ["AudMuteFfLabel"] = "Disattiva audio durante l\\'avanzamento rapido",
             ["CheatValidationEmpty"] = "Inserisci sia il nome che il codice del trucco.",
@@ -5500,7 +5500,7 @@ public static class GbcaLoc
             ["SetSecAboutOpenSource"] = "Sobre e créditos",
             ["SetAboutMplDescFmt"] = "STORM GBCA {0} - Software 100% gratuito de código aberto (MPL-2.0): sem anúncios, assinaturas ou telemetria.",
             ["SetGithubSourceBtn"] = "Código-fonte no GitHub",
-            ["AboutCreditsBody"] = "STORM TEAM - STORM GBCA 2.4.0 (MPL-2.0): AuroraFluid UI, shaders SkiaSharp, skins 3D e overlays.\nNúcleos de emulação: mGBA 0.11.0-dev (Jeffrey Pfau / endrift, MPL-2.0), SameBoy 1.0.5 (Lior Halphon / LIJI32, MIT), PokeMini (JustBurn e colaboradores libretro, GPL-3.0).\nIntegrações e tecnologia: rcheevos 12.5.0 (RetroAchievements.org, MIT), AMD FidelityFX FSR 1.0 (MIT), Avalonia UI (MIT), SkiaSharp (MIT), GBDK-2020 e GB Studio (MIT), Libretro Thumbnails.",
+            ["AboutCreditsBody"] = "STORM TEAM - STORM GBCA 2.5.0 (MPL-2.0): AuroraFluid UI, shaders SkiaSharp, skins 3D e overlays.\nNúcleos de emulação: mGBA 0.11.0-dev (Jeffrey Pfau / endrift, MPL-2.0), SameBoy 1.0.5 (Lior Halphon / LIJI32, MIT), PokeMini (JustBurn e colaboradores libretro, GPL-3.0).\nIntegrações e tecnologia: rcheevos 12.5.0 (RetroAchievements.org, MIT), AMD FidelityFX FSR 1.0 (MIT), Avalonia UI (MIT), SkiaSharp (MIT), GBDK-2020 e GB Studio (MIT), Libretro Thumbnails.",
             ["AboutCreditsTitle"] = "Créditos e componentes de código aberto",
             ["AudMuteFfLabel"] = "Silenciar no avanço rápido",
             ["CheatValidationEmpty"] = "Informe o nome e o código da trapaça.",
@@ -6285,7 +6285,7 @@ public static class GbcaLoc
             ["SetSecAboutOpenSource"] = "アプリ情報とクレジット",
             ["SetAboutMplDescFmt"] = "STORM GBCA {0} - 100% 無料オープンソース (MPL-2.0): 広告・課金・テレメトリ一切なし。",
             ["SetGithubSourceBtn"] = "GitHub のソースコード",
-            ["AboutCreditsBody"] = "STORM TEAM - STORM GBCA 2.4.0 (MPL-2.0): AuroraFluid UI、SkiaSharp シェーダー、3D スキンおよびオーバーレイ。\nエミュレーションコア: mGBA 0.11.0-dev (Jeffrey Pfau / endrift, MPL-2.0)、SameBoy 1.0.5 (Lior Halphon / LIJI32, MIT)、PokeMini (JustBurn & libretro 貢献者, GPL-3.0)。\n連携と技術: rcheevos 12.5.0 (RetroAchievements.org, MIT)、AMD FidelityFX FSR 1.0 (MIT)、Avalonia UI (MIT)、SkiaSharp (MIT)、GBDK-2020 & GB Studio (MIT)、Libretro Thumbnails。",
+            ["AboutCreditsBody"] = "STORM TEAM - STORM GBCA 2.5.0 (MPL-2.0): AuroraFluid UI、SkiaSharp シェーダー、3D スキンおよびオーバーレイ。\nエミュレーションコア: mGBA 0.11.0-dev (Jeffrey Pfau / endrift, MPL-2.0)、SameBoy 1.0.5 (Lior Halphon / LIJI32, MIT)、PokeMini (JustBurn & libretro 貢献者, GPL-3.0)。\n連携と技術: rcheevos 12.5.0 (RetroAchievements.org, MIT)、AMD FidelityFX FSR 1.0 (MIT)、Avalonia UI (MIT)、SkiaSharp (MIT)、GBDK-2020 & GB Studio (MIT)、Libretro Thumbnails。",
             ["AboutCreditsTitle"] = "クレジットとオープンソース謝辞",
             ["AudMuteFfLabel"] = "早送り時にミュート",
             ["CheatValidationEmpty"] = "チート名とコードの両方を入力してください。",
@@ -7070,7 +7070,7 @@ public static class GbcaLoc
             ["SetSecAboutOpenSource"] = "关于与致谢",
             ["SetAboutMplDescFmt"] = "STORM GBCA {0} - 100% 免费开源软件 (MPL-2.0)：无广告、无订阅、无遥测。",
             ["SetGithubSourceBtn"] = "GitHub 源代码",
-            ["AboutCreditsBody"] = "STORM TEAM - STORM GBCA 2.4.0 (MPL-2.0): AuroraFluid UI、SkiaSharp 着色器、3D 外壳与按键覆盖层。\n模拟核心: mGBA 0.11.0-dev (Jeffrey Pfau / endrift, MPL-2.0)、SameBoy 1.0.5 (Lior Halphon / LIJI32, MIT)、PokeMini (JustBurn 及 libretro 贡献者, GPL-3.0)。\n集成与技术: rcheevos 12.5.0 (RetroAchievements.org, MIT)、AMD FidelityFX FSR 1.0 (MIT)、Avalonia UI (MIT)、SkiaSharp (MIT)、GBDK-2020 与 GB Studio (MIT)、Libretro Thumbnails。",
+            ["AboutCreditsBody"] = "STORM TEAM - STORM GBCA 2.5.0 (MPL-2.0): AuroraFluid UI、SkiaSharp 着色器、3D 外壳与按键覆盖层。\n模拟核心: mGBA 0.11.0-dev (Jeffrey Pfau / endrift, MPL-2.0)、SameBoy 1.0.5 (Lior Halphon / LIJI32, MIT)、PokeMini (JustBurn 及 libretro 贡献者, GPL-3.0)。\n集成与技术: rcheevos 12.5.0 (RetroAchievements.org, MIT)、AMD FidelityFX FSR 1.0 (MIT)、Avalonia UI (MIT)、SkiaSharp (MIT)、GBDK-2020 与 GB Studio (MIT)、Libretro Thumbnails。",
             ["AboutCreditsTitle"] = "致谢与开源组件",
             ["AudMuteFfLabel"] = "快进时静音",
             ["CheatValidationEmpty"] = "请输入金手指名称和代码。",
@@ -7855,7 +7855,7 @@ public static class GbcaLoc
             ["SetSecAboutOpenSource"] = "정보 및 크레딧",
             ["SetAboutMplDescFmt"] = "STORM GBCA {0} - 100% 무료 오픈소스(MPL-2.0): 광고, 유료 구독, 원격 측정 없음.",
             ["SetGithubSourceBtn"] = "GitHub 소스 코드",
-            ["AboutCreditsBody"] = "STORM TEAM - STORM GBCA 2.4.0 (MPL-2.0): AuroraFluid UI, SkiaSharp 셰이더, 3D 스킨 및 오버레이.\n에뮬레이션 코어: mGBA 0.11.0-dev (Jeffrey Pfau / endrift, MPL-2.0), SameBoy 1.0.5 (Lior Halphon / LIJI32, MIT), PokeMini (JustBurn 및 libretro 기여자, GPL-3.0).\n연동 및 기술: rcheevos 12.5.0 (RetroAchievements.org, MIT), AMD FidelityFX FSR 1.0 (MIT), Avalonia UI (MIT), SkiaSharp (MIT), GBDK-2020 및 GB Studio (MIT), Libretro Thumbnails.",
+            ["AboutCreditsBody"] = "STORM TEAM - STORM GBCA 2.5.0 (MPL-2.0): AuroraFluid UI, SkiaSharp 셰이더, 3D 스킨 및 오버레이.\n에뮬레이션 코어: mGBA 0.11.0-dev (Jeffrey Pfau / endrift, MPL-2.0), SameBoy 1.0.5 (Lior Halphon / LIJI32, MIT), PokeMini (JustBurn 및 libretro 기여자, GPL-3.0).\n연동 및 기술: rcheevos 12.5.0 (RetroAchievements.org, MIT), AMD FidelityFX FSR 1.0 (MIT), Avalonia UI (MIT), SkiaSharp (MIT), GBDK-2020 및 GB Studio (MIT), Libretro Thumbnails.",
             ["AboutCreditsTitle"] = "크레딧 및 오픈소스 기여",
             ["AudMuteFfLabel"] = "빨리 감기 시 음소거",
             ["CheatValidationEmpty"] = "치트 이름과 코드를 모두 입력하세요.",
@@ -8640,7 +8640,7 @@ public static class GbcaLoc
             ["SetSecAboutOpenSource"] = "ऐप परिचय और श्रेय",
             ["SetAboutMplDescFmt"] = "STORM GBCA {0} - 100% निःशुल्क ओपन-सोर्स सॉफ़्टवेयर (MPL-2.0): कोई विज्ञापन, सदस्यता या टेलीमेट्री नहीं।",
             ["SetGithubSourceBtn"] = "GitHub पर स्रोत कोड",
-            ["AboutCreditsBody"] = "STORM TEAM - STORM GBCA 2.4.0 (MPL-2.0): AuroraFluid UI, SkiaSharp शेडर, 3D स्किन और ओवरले।\nएमुलेशन कोर: mGBA 0.11.0-dev (Jeffrey Pfau / endrift, MPL-2.0), SameBoy 1.0.5 (Lior Halphon / LIJI32, MIT), PokeMini (JustBurn और libretro योगदानकर्ता, GPL-3.0)।\nएकीकरण और तकनीक: rcheevos 12.5.0 (RetroAchievements.org, MIT), AMD FidelityFX FSR 1.0 (MIT), Avalonia UI (MIT), SkiaSharp (MIT), GBDK-2020 और GB Studio (MIT), Libretro Thumbnails।",
+            ["AboutCreditsBody"] = "STORM TEAM - STORM GBCA 2.5.0 (MPL-2.0): AuroraFluid UI, SkiaSharp शेडर, 3D स्किन और ओवरले।\nएमुलेशन कोर: mGBA 0.11.0-dev (Jeffrey Pfau / endrift, MPL-2.0), SameBoy 1.0.5 (Lior Halphon / LIJI32, MIT), PokeMini (JustBurn और libretro योगदानकर्ता, GPL-3.0)।\nएकीकरण और तकनीक: rcheevos 12.5.0 (RetroAchievements.org, MIT), AMD FidelityFX FSR 1.0 (MIT), Avalonia UI (MIT), SkiaSharp (MIT), GBDK-2020 और GB Studio (MIT), Libretro Thumbnails।",
             ["AboutCreditsTitle"] = "श्रेय और ओपन-सोर्स घटक",
             ["AudMuteFfLabel"] = "तेज फॉरवर्ड पर म्यूट करें",
             ["CheatValidationEmpty"] = "चीट का नाम और कोड दोनों दर्ज करें।",

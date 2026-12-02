@@ -27,16 +27,13 @@ object SgwCatalogRepository {
         return refreshMutex.withLock {
             val current = _snapshot.value
             val now = System.currentTimeMillis()
-            val hasCachedCatalog = current.gbGames.isNotEmpty() ||
-                current.gbcGames.isNotEmpty() ||
-                current.gbaGames.isNotEmpty() ||
-                current.translations.isNotEmpty()
+            val hasCachedCatalog = current.allMainGames.isNotEmpty() || current.translations.isNotEmpty()
             if (!forceRefresh && current.fetchedAtEpochMs > 0L && hasCachedCatalog && now - current.fetchedAtEpochMs < 15 * 60_000L) {
                 val installedMeta = GbcaPrefs.getSgwInstalledMeta()
                 val updates = withContext(Dispatchers.Default) {
                     SgwVersionMatcher.findUpdates(
                         localRoms = localRoms,
-                        mainEntries = current.gbGames + current.gbcGames + current.gbaGames,
+                        mainEntries = current.allMainGames,
                         translationEntries = current.translations,
                         installedMetaByUri = installedMeta,
                     )
@@ -50,59 +47,47 @@ object SgwCatalogRepository {
             try {
                 val fetched = withContext(Dispatchers.IO) {
                     coroutineScope {
-                        val gbDeferred = async { SgwApiClient.fetchGames(SgwPlatform.GB) }
-                        val gbcDeferred = async { SgwApiClient.fetchGames(SgwPlatform.GBC) }
-                        val gbaDeferred = async { SgwApiClient.fetchGames(SgwPlatform.GBA) }
-                        val gbTransDeferred = async { SgwApiClient.fetchTranslatedGames(SgwPlatform.GB) }
-                        val gbcTransDeferred = async { SgwApiClient.fetchTranslatedGames(SgwPlatform.GBC) }
-                        val gbaTransDeferred = async { SgwApiClient.fetchTranslatedGames(SgwPlatform.GBA) }
+                        val mainDeferreds = SgwPlatform.entries.associateWith { platform ->
+                            async { SgwApiClient.fetchGames(platform) }
+                        }
+                        val transDeferreds = SgwPlatform.entries.associateWith { platform ->
+                            async { SgwApiClient.fetchTranslatedGames(platform) }
+                        }
                         val overviewDeferred = async { SgwApiClient.fetchTranslationsOverview() }
 
-                        val gbRes = gbDeferred.await()
-                        val gbcRes = gbcDeferred.await()
-                        val gbaRes = gbaDeferred.await()
-                        val gbTransRes = gbTransDeferred.await()
-                        val gbcTransRes = gbcTransDeferred.await()
-                        val gbaTransRes = gbaTransDeferred.await()
+                        val mainResults = mainDeferreds.mapValues { (_, def) -> def.await() }
+                        val transResults = transDeferreds.mapValues { (_, def) -> def.await() }
                         val overviewRes = overviewDeferred.await()
 
-                        val rawGb = gbRes.getOrDefault(emptyList()).distinctBy { it.platform to it.id }
-                        val rawGbc = gbcRes.getOrDefault(emptyList()).distinctBy { it.platform to it.id }
-                        val rawGba = gbaRes.getOrDefault(emptyList()).distinctBy { it.platform to it.id }
-
-                        val perPlatformTranslations = (
-                            gbTransRes.getOrDefault(emptyList()) +
-                                gbcTransRes.getOrDefault(emptyList()) +
-                                gbaTransRes.getOrDefault(emptyList())
-                            )
+                        val rawByPlatform = mainResults.mapValues { (_, res) ->
+                            res.getOrDefault(emptyList()).distinctBy { it.platform to it.id }
+                        }
+                        val perPlatformTranslations = transResults.values.flatMap { it.getOrDefault(emptyList()) }
                         val overviewTranslations = overviewRes.getOrDefault(emptyList())
                         val rawTranslations = (perPlatformTranslations + overviewTranslations)
                             .distinctBy { it.platform to it.id }
 
                         val transByPlatformId = rawTranslations.associateBy { it.platform to it.id }
                         val transById = rawTranslations.associateBy { it.id }
-                        val allMain = rawGb + rawGbc + rawGba
+                        val allMain = rawByPlatform.values.flatten()
                         val mainByPlatformId = allMain.associateBy { it.platform to it.id }
                         val mainById = allMain.associateBy { it.id }
 
-                        val gb = deduplicateCatalogEntries(
-                            rawGb.map { main ->
-                                val trans = transByPlatformId[main.platform to main.id] ?: transById[main.id]
-                                enrichMainWithTranslation(main, trans)
-                            },
-                        )
-                        val gbc = deduplicateCatalogEntries(
-                            rawGbc.map { main ->
-                                val trans = transByPlatformId[main.platform to main.id] ?: transById[main.id]
-                                enrichMainWithTranslation(main, trans)
-                            },
-                        )
-                        val gba = deduplicateCatalogEntries(
-                            rawGba.map { main ->
-                                val trans = transByPlatformId[main.platform to main.id] ?: transById[main.id]
-                                enrichMainWithTranslation(main, trans)
-                            },
-                        )
+                        fun buildPlatformEntries(platform: SgwPlatform): List<SgwGameEntry> {
+                            return deduplicateCatalogEntries(
+                                rawByPlatform[platform].orEmpty().map { main ->
+                                    val trans = transByPlatformId[main.platform to main.id] ?: transById[main.id]
+                                    enrichMainWithTranslation(main, trans)
+                                },
+                            )
+                        }
+
+                        val gb = buildPlatformEntries(SgwPlatform.GB)
+                        val gbc = buildPlatformEntries(SgwPlatform.GBC)
+                        val gba = buildPlatformEntries(SgwPlatform.GBA)
+                        val pokemonMini = buildPlatformEntries(SgwPlatform.POKEMON_MINI)
+                        val pocket = buildPlatformEntries(SgwPlatform.POCKET)
+                        val gbStudio = buildPlatformEntries(SgwPlatform.GB_STUDIO)
                         val translations = deduplicateCatalogEntries(
                             rawTranslations.map { trans ->
                                 val main = mainByPlatformId[trans.platform to trans.id] ?: mainById[trans.id]
@@ -110,23 +95,19 @@ object SgwCatalogRepository {
                             },
                         )
 
-                        val errors = listOfNotNull(
-                            gbRes.exceptionOrNull()?.message,
-                            gbcRes.exceptionOrNull()?.message,
-                            gbaRes.exceptionOrNull()?.message,
-                            gbTransRes.exceptionOrNull()?.message,
-                            gbcTransRes.exceptionOrNull()?.message,
-                            gbaTransRes.exceptionOrNull()?.message,
-                        )
-                        val err = errors.takeIf {
-                            gb.isEmpty() && gbc.isEmpty() && gba.isEmpty() && translations.isEmpty()
-                        }?.firstOrNull()
+                        val errors = mainResults.values.mapNotNull { it.exceptionOrNull()?.message } +
+                            transResults.values.mapNotNull { it.exceptionOrNull()?.message }
+                        val allEmpty = gb.isEmpty() && gbc.isEmpty() && gba.isEmpty() &&
+                            pokemonMini.isEmpty() && pocket.isEmpty() && gbStudio.isEmpty() &&
+                            translations.isEmpty()
+                        val err = errors.takeIf { allEmpty }?.firstOrNull()
 
                         val installedMeta = GbcaPrefs.getSgwInstalledMeta()
+                        val allMainEntries = gb + gbc + gba + pokemonMini + pocket + gbStudio
                         val updates = withContext(Dispatchers.Default) {
                             SgwVersionMatcher.findUpdates(
                                 localRoms = localRoms,
-                                mainEntries = gb + gbc + gba,
+                                mainEntries = allMainEntries,
                                 translationEntries = translations,
                                 installedMetaByUri = installedMeta,
                             )
@@ -135,6 +116,9 @@ object SgwCatalogRepository {
                             gbGames = gb,
                             gbcGames = gbc,
                             gbaGames = gba,
+                            pokemonMiniGames = pokemonMini,
+                            pocketGames = pocket,
+                            gbStudioGames = gbStudio,
                             translations = translations,
                             updates = updates,
                             fetchedAtEpochMs = if (errors.isEmpty()) System.currentTimeMillis() else 0L,
@@ -152,14 +136,14 @@ object SgwCatalogRepository {
 
     suspend fun recomputeUpdates(localRoms: List<RomEntry>) {
         val current = _snapshot.value
-        if (current.gbGames.isEmpty() && current.gbcGames.isEmpty() && current.gbaGames.isEmpty() && current.translations.isEmpty()) {
+        if (current.allMainGames.isEmpty() && current.translations.isEmpty()) {
             return
         }
         val installedMeta = GbcaPrefs.getSgwInstalledMeta()
         val updates = withContext(Dispatchers.Default) {
             SgwVersionMatcher.findUpdates(
                 localRoms = localRoms,
-                mainEntries = current.gbGames + current.gbcGames + current.gbaGames,
+                mainEntries = current.allMainGames,
                 translationEntries = current.translations,
                 installedMetaByUri = installedMeta,
             )

@@ -219,6 +219,9 @@ fun StormGamesWorldScreen(
                     SgwStoreTab.GB -> snapshot.gbGames
                     SgwStoreTab.GBC -> snapshot.gbcGames
                     SgwStoreTab.GBA -> snapshot.gbaGames
+                    SgwStoreTab.POKEMON_MINI -> snapshot.pokemonMiniGames
+                    SgwStoreTab.POCKET -> snapshot.pocketGames
+                    SgwStoreTab.GB_STUDIO -> snapshot.gbStudioGames
                     SgwStoreTab.TRANSLATIONS -> snapshot.translations
                     SgwStoreTab.UPDATES -> emptyList()
                 }
@@ -478,11 +481,14 @@ fun StormGamesWorldScreen(
                 }
             }
 
-            // Platform & Section Segmented Tabs with Live Counts (STORM DS style + full GB/GBC/GBA names)
+            // Platform & Section Segmented Tabs with Live Counts (all 6 supported systems with full names)
             val tabs = listOf(
                 SgwStoreTab.GB to "${stringResource(R.string.sgw_tab_gb)} (${snapshot.gbGames.size})",
                 SgwStoreTab.GBC to "${stringResource(R.string.sgw_tab_gbc)} (${snapshot.gbcGames.size})",
                 SgwStoreTab.GBA to "${stringResource(R.string.sgw_tab_gba)} (${snapshot.gbaGames.size})",
+                SgwStoreTab.POKEMON_MINI to "${stringResource(R.string.sgw_tab_pokemon_mini)} (${snapshot.pokemonMiniGames.size})",
+                SgwStoreTab.POCKET to "${stringResource(R.string.sgw_tab_pocket)} (${snapshot.pocketGames.size})",
+                SgwStoreTab.GB_STUDIO to "${stringResource(R.string.sgw_tab_gb_studio)} (${snapshot.gbStudioGames.size})",
                 SgwStoreTab.TRANSLATIONS to "${stringResource(R.string.sgw_tab_translations)} (${snapshot.translations.size})",
                 SgwStoreTab.UPDATES to stringResource(R.string.sgw_tab_updates, snapshot.updates.size),
             )
@@ -915,8 +921,9 @@ fun StormGamesWorldScreen(
             title = stringResource(R.string.sgw_sort_title),
             icon = Icons.Filled.FilterList,
             iconTint = colors.green,
-            maxWidth = 760.dp,
+            maxWidth = 400.dp,
             maxHeightFraction = 0.85f,
+            fillHeight = false,
             showBottomBackButton = true,
         ) {
             Column(
@@ -1923,6 +1930,9 @@ private fun platformShortBadge(platform: SgwPlatform, @Suppress("UNUSED_PARAMETE
     SgwPlatform.GB -> "GB" to Color(0xD9059669)
     SgwPlatform.GBC -> "GBC" to Color(0xD97C3AED)
     SgwPlatform.GBA -> "GBA" to Color(0xD90284C7)
+    SgwPlatform.POKEMON_MINI -> "MINI" to Color(0xD90284C7)
+    SgwPlatform.POCKET -> "POCKET" to Color(0xD9334155)
+    SgwPlatform.GB_STUDIO -> "GB STUDIO" to Color(0xD9DB2777)
 }
 
 private fun consoleSystemShortBadge(system: ConsoleSystem): Pair<String, Color> = when (system) {

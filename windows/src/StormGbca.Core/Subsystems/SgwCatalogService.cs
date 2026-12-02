@@ -179,7 +179,8 @@ internal partial class SgwCatalogJsonContext : JsonSerializerContext
 }
 
 /// <summary>
-/// Fetches and caches the STORM GAMES WORLD catalog and /translations feed for GB, GBC, and GBA,
+/// Fetches and caches the STORM GAMES WORLD catalog and /translations feed for all 6 supported platforms
+/// (GB, GBC, GBA, Nintendo Pokemon Mini, Analogue Pocket, GB Studio),
 /// matches local ROMs for version/translation updates, and performs resilient HTTP/1.1 downloads
 /// with Smart DNS failover (87.255.6.63), multi-URL fallback, Range resume, and 100% save migration.
 /// </summary>
@@ -188,10 +189,13 @@ public sealed class SgwCatalogService
     public const string PrimaryHost = "https://stormgamesworld.ru";
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-GBCA/2.3.0 (Windows)";
+    public const string UserAgentHeader = "STORM-GBCA/2.5.0 (Windows)";
     public const int FallbackGbPlatformId = 190;
     public const int FallbackGbcPlatformId = 192;
     public const int FallbackGbaPlatformId = 191;
+    public const int FallbackPokemonMiniPlatformId = 196;
+    public const int FallbackPocketPlatformId = 646;
+    public const int FallbackGbStudioPlatformId = 847;
 
     private static readonly TimeSpan s_cacheTtl = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan s_dnsTimeout = TimeSpan.FromSeconds(4);
@@ -426,31 +430,42 @@ public sealed class SgwCatalogService
         }
     }
 
+    private readonly record struct ResolvedSgwPlatformIds(
+        int GbId,
+        int GbcId,
+        int GbaId,
+        int PokemonMiniId,
+        int PocketId,
+        int GbStudioId);
+
     private async Task<List<SgwCatalogGame>> FetchFromHostAsync(string host, CancellationToken ct)
     {
-        var (gbId, gbcId, gbaId) = await ResolvePlatformIdsAsync(host, ct).ConfigureAwait(false);
+        var ids = await ResolvePlatformIdsAsync(host, ct).ConfigureAwait(false);
 
-        var gbMainTask = FetchGamesForPlatformAsync(host, gbId, StormPlatform.Gb, "GB", ct);
-        var gbcMainTask = FetchGamesForPlatformAsync(host, gbcId, StormPlatform.Gbc, "GBC", ct);
-        var gbaMainTask = FetchGamesForPlatformAsync(host, gbaId, StormPlatform.Gba, "GBA", ct);
+        var targets = new (int Id, StormPlatform Platform, string Label)[]
+        {
+            (ids.GbId, StormPlatform.Gb, "GB"),
+            (ids.GbcId, StormPlatform.Gbc, "GBC"),
+            (ids.GbaId, StormPlatform.Gba, "GBA"),
+            (ids.PokemonMiniId, StormPlatform.PokemonMini, "Mini"),
+            (ids.PocketId, StormPlatform.Pocket, "Pocket"),
+            (ids.GbStudioId, StormPlatform.GbStudio, "GB Studio"),
+        };
 
-        var gbTransTask = FetchTranslatedGamesForPlatformAsync(host, gbId, StormPlatform.Gb, "GB", ct);
-        var gbcTransTask = FetchTranslatedGamesForPlatformAsync(host, gbcId, StormPlatform.Gbc, "GBC", ct);
-        var gbaTransTask = FetchTranslatedGamesForPlatformAsync(host, gbaId, StormPlatform.Gba, "GBA", ct);
+        var mainTasks = targets.Select(t => FetchGamesForPlatformAsync(host, t.Id, t.Platform, t.Label, ct)).ToArray();
+        var transTasks = targets.Select(t => FetchTranslatedGamesForPlatformAsync(host, t.Id, t.Platform, t.Label, ct)).ToArray();
 
-        await Task.WhenAll(gbMainTask, gbcMainTask, gbaMainTask, gbTransTask, gbcTransTask, gbaTransTask).ConfigureAwait(false);
+        await Task.WhenAll(mainTasks.Concat(transTasks)).ConfigureAwait(false);
 
-        var rawMain = (await gbMainTask.ConfigureAwait(false))
-            .Concat(await gbcMainTask.ConfigureAwait(false))
-            .Concat(await gbaMainTask.ConfigureAwait(false))
+        var rawMain = mainTasks
+            .SelectMany(t => t.Result)
             .Where(g => g.GameId > 0)
             .GroupBy(g => (g.Platform, g.GameId))
             .Select(grp => grp.First())
             .ToList();
 
-        var rawTranslations = (await gbTransTask.ConfigureAwait(false))
-            .Concat(await gbcTransTask.ConfigureAwait(false))
-            .Concat(await gbaTransTask.ConfigureAwait(false))
+        var rawTranslations = transTasks
+            .SelectMany(t => t.Result)
             .Where(g => g.GameId > 0)
             .GroupBy(g => (g.Platform, g.GameId))
             .Select(grp => grp.First())
@@ -458,7 +473,7 @@ public sealed class SgwCatalogService
 
         if (rawTranslations.Count == 0)
         {
-            rawTranslations = await FetchTranslationsOverviewAsync(host, gbId, gbcId, gbaId, ct).ConfigureAwait(false);
+            rawTranslations = await FetchTranslationsOverviewAsync(host, ids, ct).ConfigureAwait(false);
         }
 
         var transByPlatId = rawTranslations.ToDictionary(t => (t.Platform, t.GameId));
@@ -610,23 +625,26 @@ public sealed class SgwCatalogService
         return trans;
     }
 
-    private async Task<(int GbId, int GbcId, int GbaId)> ResolvePlatformIdsAsync(string host, CancellationToken ct)
+    private async Task<ResolvedSgwPlatformIds> ResolvePlatformIdsAsync(string host, CancellationToken ct)
     {
         int gbId = FallbackGbPlatformId;
         int gbcId = FallbackGbcPlatformId;
         int gbaId = FallbackGbaPlatformId;
+        int pmId = FallbackPokemonMiniPlatformId;
+        int pocketId = FallbackPocketPlatformId;
+        int gbsId = FallbackGbStudioPlatformId;
 
         try
         {
             using var req = CreateJsonRequest($"{host}/api/platforms?all=1");
             using var resp = await _jsonHttp.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-            if (!resp.IsSuccessStatusCode) return (gbId, gbcId, gbaId);
+            if (!resp.IsSuccessStatusCode) return new(gbId, gbcId, gbaId, pmId, pocketId, gbsId);
 
             await using var stream = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
             using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct).ConfigureAwait(false);
 
             JsonElement arr = UnwrapArray(doc.RootElement, "platforms", "data");
-            if (arr.ValueKind != JsonValueKind.Array) return (gbId, gbcId, gbaId);
+            if (arr.ValueKind != JsonValueKind.Array) return new(gbId, gbcId, gbaId, pmId, pocketId, gbsId);
 
             foreach (var item in arr.EnumerateArray())
             {
@@ -637,6 +655,9 @@ public sealed class SgwCatalogService
                 if (string.Equals(name, "Nintendo Game Boy", StringComparison.OrdinalIgnoreCase)) gbId = id;
                 else if (string.Equals(name, "Nintendo Game Boy Color", StringComparison.OrdinalIgnoreCase)) gbcId = id;
                 else if (string.Equals(name, "Nintendo Game Boy Advance", StringComparison.OrdinalIgnoreCase)) gbaId = id;
+                else if (string.Equals(name, "Nintendo Pokemon Mini", StringComparison.OrdinalIgnoreCase)) pmId = id;
+                else if (string.Equals(name, "Analogue Pocket", StringComparison.OrdinalIgnoreCase)) pocketId = id;
+                else if (string.Equals(name, "GB Studio", StringComparison.OrdinalIgnoreCase)) gbsId = id;
             }
         }
         catch (OperationCanceledException)
@@ -645,10 +666,10 @@ public sealed class SgwCatalogService
         }
         catch
         {
-            // Keep verified fallback IDs (190, 192, 191)
+            // Keep verified fallback IDs (190, 192, 191, 196, 646, 847)
         }
 
-        return (gbId, gbcId, gbaId);
+        return new(gbId, gbcId, gbaId, pmId, pocketId, gbsId);
     }
 
     private async Task<List<SgwCatalogGame>> FetchGamesForPlatformAsync(
@@ -737,9 +758,7 @@ public sealed class SgwCatalogService
 
     private async Task<List<SgwCatalogGame>> FetchTranslationsOverviewAsync(
         string host,
-        int gbId,
-        int gbcId,
-        int gbaId,
+        ResolvedSgwPlatformIds ids,
         CancellationToken ct)
     {
         var list = new List<SgwCatalogGame>();
@@ -760,9 +779,12 @@ public sealed class SgwCatalogService
                 int platId = GetInt(item, "platformId");
                 StormPlatform platform;
                 string platformName;
-                if (platId == gbId) { platform = StormPlatform.Gb; platformName = "GB"; }
-                else if (platId == gbcId) { platform = StormPlatform.Gbc; platformName = "GBC"; }
-                else if (platId == gbaId) { platform = StormPlatform.Gba; platformName = "GBA"; }
+                if (platId == ids.GbId) { platform = StormPlatform.Gb; platformName = "GB"; }
+                else if (platId == ids.GbcId) { platform = StormPlatform.Gbc; platformName = "GBC"; }
+                else if (platId == ids.GbaId) { platform = StormPlatform.Gba; platformName = "GBA"; }
+                else if (platId == ids.PokemonMiniId) { platform = StormPlatform.PokemonMini; platformName = "Mini"; }
+                else if (platId == ids.PocketId) { platform = StormPlatform.Pocket; platformName = "Pocket"; }
+                else if (platId == ids.GbStudioId) { platform = StormPlatform.GbStudio; platformName = "GB Studio"; }
                 else continue;
 
                 var baseGame = ParseGameObject(item, host, platId, platform, platformName, isTranslationSource: true);
@@ -1695,7 +1717,7 @@ public sealed class SgwCatalogService
             {
                 finalRomFileName = SanitizeFileName(baseFileName);
                 string ext = Path.GetExtension(finalRomFileName).ToLowerInvariant();
-                if (ext is not (".gb" or ".gbc" or ".gba" or ".sgb"))
+                if (ext is not (".gb" or ".gbc" or ".gba" or ".sgb" or ".min" or ".pocket"))
                 {
                     finalRomFileName = Path.GetFileNameWithoutExtension(finalRomFileName) + preferredExt;
                 }
@@ -2255,7 +2277,7 @@ public sealed class SgwCatalogService
                         .FirstOrDefault(f =>
                         {
                             string ext = Path.GetExtension(f).ToLowerInvariant();
-                            return ext is ".gba" or ".gbc" or ".gb" or ".sgb" && new FileInfo(f).Length > 512;
+                            return ext is ".gba" or ".gbc" or ".gb" or ".sgb" or ".min" or ".pocket" && new FileInfo(f).Length > 512;
                         });
                     if (!string.IsNullOrWhiteSpace(foundRom))
                     {
@@ -2295,7 +2317,7 @@ public sealed class SgwCatalogService
         {
             if (string.IsNullOrWhiteSpace(entry.Name) || entry.Length <= 0 || entry.Length > maxRomBytes) continue;
             string ext = Path.GetExtension(entry.Name).ToLowerInvariant();
-            if (ext is ".gba" or ".gbc" or ".gb" or ".sgb")
+            if (ext is ".gba" or ".gbc" or ".gb" or ".sgb" or ".min" or ".pocket")
             {
                 match = entry;
                 break;
@@ -2833,6 +2855,9 @@ public sealed class SgwCatalogService
         StormPlatform.Gb => ".gb",
         StormPlatform.Gbc => ".gbc",
         StormPlatform.Sgb => ".sgb",
+        StormPlatform.PokemonMini => ".min",
+        StormPlatform.Pocket => ".pocket",
+        StormPlatform.GbStudio => ".gb",
         _ => ".gba",
     };
 

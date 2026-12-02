@@ -117,6 +117,7 @@ import com.stormgbca.emulator.ui.common.GamepadHint
 import com.stormgbca.emulator.ui.common.GamepadHintsFooter
 import com.stormgbca.emulator.ui.common.StormChoiceOption
 import com.stormgbca.emulator.ui.common.StormDialogImmersiveEffect
+import com.stormgbca.emulator.ui.common.StormDsCompactConfirmDialog
 import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
 import com.stormgbca.emulator.ui.common.StormDsPreferenceCard
 import com.stormgbca.emulator.ui.common.StormDsPreferenceCategory
@@ -414,73 +415,21 @@ fun RetroAchievementsSettingsContent(
     }
 
     if (showLogoutConfirm) {
-        StormDsDialogScaffold(
+        StormDsCompactConfirmDialog(
             onDismiss = { showLogoutConfirm = false },
+            onConfirm = {
+                GbcaPrefs.clearRaAccount()
+                profile = RetroAchievementsClient.getCachedProfile()
+                showLogoutConfirm = false
+            },
             title = stringResource(R.string.ra_sign_out),
+            message = stringResource(R.string.ra_logout_confirm_msg),
             icon = Icons.Filled.EmojiEvents,
             iconTint = colors.green,
-            maxWidth = 760.dp,
-            maxHeightFraction = 0.85f,
-            showBottomBackButton = true,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.ra_logout_confirm_msg),
-                    color = colors.text2,
-                    fontFamily = SpaceGrotesk,
-                    fontSize = 13.5.sp,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.surface2)
-                            .border(1.dp, colors.line, RoundedCornerShape(12.dp))
-                            .clickable { showLogoutConfirm = false }
-                            .padding(vertical = 12.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.cancel),
-                            color = colors.text2,
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.red)
-                            .clickable {
-                                GbcaPrefs.clearRaAccount()
-                                profile = RetroAchievementsClient.getCachedProfile()
-                                showLogoutConfirm = false
-                            }
-                            .padding(vertical = 12.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.ra_sign_out),
-                            color = Color.White,
-                            fontFamily = SpaceGrotesk,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                }
-            }
-        }
+            cancelLabel = stringResource(R.string.cancel),
+            confirmLabel = stringResource(R.string.ra_sign_out),
+            confirmColor = colors.red,
+        )
     }
 
     if (showTestConnModal) {
@@ -488,8 +437,9 @@ fun RetroAchievementsSettingsContent(
             onDismiss = { showTestConnModal = false },
             title = stringResource(R.string.ra_test_connection),
             icon = Icons.Filled.Wifi,
-            maxWidth = 760.dp,
+            maxWidth = 420.dp,
             maxHeightFraction = 0.85f,
+            fillHeight = false,
         ) {
             Column(
                 modifier = Modifier
@@ -839,8 +789,9 @@ fun RetroAchievementsLoginModal(
         subtitle = stringResource(R.string.ra_enable_sub),
         icon = Icons.Filled.EmojiEvents,
         iconTint = colors.green,
-        maxWidth = 760.dp,
+        maxWidth = 440.dp,
         maxHeightFraction = 0.85f,
+        fillHeight = false,
         showBottomBackButton = true,
     ) {
         Column(
@@ -2676,65 +2627,16 @@ fun RaSwitchToHardcoreConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val colors = watermelon
-    StormDsDialogScaffold(
+    StormDsCompactConfirmDialog(
         onDismiss = onDismiss,
+        onConfirm = onConfirm,
         title = stringResource(R.string.ra_switch_to_hardcore_title),
+        message = stringResource(R.string.ra_switch_to_hardcore_msg),
         icon = Icons.Filled.Warning,
         iconTint = Color(0xFFFACC15),
-        maxWidth = 500.dp,
-        maxHeightFraction = 0.65f,
-        showBottomBackButton = true,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.ra_switch_to_hardcore_msg),
-                color = colors.text2,
-                fontSize = 13.sp,
-                lineHeight = 19.sp,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(colors.surface2)
-                        .border(1.dp, colors.line, RoundedCornerShape(12.dp))
-                        .clickable(onClick = onDismiss)
-                        .padding(vertical = 12.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(R.string.cancel),
-                        color = colors.text,
-                        fontFamily = SpaceGrotesk,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.5.sp,
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFFFACC15))
-                        .clickable(onClick = onConfirm)
-                        .padding(vertical = 12.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(R.string.confirm),
-                        color = Color(0xFF05060A),
-                        fontFamily = SpaceGrotesk,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.5.sp,
-                    )
-                }
-            }
-        }
-    }
+        cancelLabel = stringResource(R.string.cancel),
+        confirmLabel = stringResource(R.string.confirm),
+        confirmColor = Color(0xFFFACC15),
+        confirmTextColor = Color(0xFF05060A),
+    )
 }

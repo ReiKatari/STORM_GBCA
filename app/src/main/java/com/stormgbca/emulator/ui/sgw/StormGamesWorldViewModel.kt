@@ -33,6 +33,9 @@ enum class SgwStoreTab {
     GB,
     GBC,
     GBA,
+    POKEMON_MINI,
+    POCKET,
+    GB_STUDIO,
     TRANSLATIONS,
     UPDATES,
 }

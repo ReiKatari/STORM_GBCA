@@ -808,58 +808,18 @@ fun PauseMenuOverlay(
         }
     }
 
-    // Confirmation Dialog for Reset / Exit
+    // Confirmation Dialog for Reset / Exit (1:1 STORM DS PauseConfirmationModal)
     if (confirmAction != ConfirmAction.NONE) {
         val isReset = confirmAction == ConfirmAction.RESET
-        StormDsDialogScaffold(
-            onDismiss = { confirmAction = ConfirmAction.NONE },
-            title = stringResource(if (isReset) R.string.pause_reset else R.string.pause_exit),
-            icon = if (isReset) Icons.Filled.RestartAlt else Icons.AutoMirrored.Filled.Logout,
-            iconTint = colors.red,
-            maxWidth = 760.dp,
-            maxHeightFraction = 0.85f,
-        ) {
-            Column(
-                modifier = Modifier.padding(18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(
-                    text = stringResource(if (isReset) R.string.pause_confirm_reset else R.string.pause_confirm_exit),
-                    color = colors.text3,
-                    fontSize = 13.sp,
-                    textAlign = TextAlign.Center,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(42.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.surface2)
-                            .clickable { confirmAction = ConfirmAction.NONE },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(stringResource(R.string.cancel), color = colors.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(42.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.red)
-                            .clickable {
-                                val act = confirmAction
-                                confirmAction = ConfirmAction.NONE
-                                if (act == ConfirmAction.RESET) onReset() else onExit()
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(stringResource(R.string.confirm), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                }
-            }
-        }
+        PauseConfirmationModal(
+            isReset = isReset,
+            onCancel = { confirmAction = ConfirmAction.NONE },
+            onConfirm = {
+                val act = confirmAction
+                confirmAction = ConfirmAction.NONE
+                if (act == ConfirmAction.RESET) onReset() else onExit()
+            },
+        )
     }
 
     // Sub-Dialogs
@@ -1931,7 +1891,8 @@ private fun AudioMixerDialog(
         onDismiss = onDismiss,
         title = stringResource(R.string.set_audio_title),
         icon = Icons.Filled.GraphicEq,
-        maxWidth = 760.dp,
+        maxWidth = 460.dp,
+        fillHeight = false,
     ) {
         Column(
             modifier = Modifier.weight(1f, fill = false).padding(16.dp).verticalScroll(rememberScrollState()),
@@ -2084,7 +2045,8 @@ private fun SensorsDialog(
         onDismiss = onDismiss,
         title = stringResource(R.string.pause_sensors),
         icon = Icons.Filled.Sensors,
-        maxWidth = 760.dp,
+        maxWidth = 440.dp,
+        fillHeight = false,
     ) {
         Column(modifier = Modifier.weight(1f, fill = false).padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (system == ConsoleSystem.POKEMON_MINI && onTriggerShake != null) {
@@ -2133,4 +2095,111 @@ private fun SensorsDialog(
         }
     }
 }
+
+@Composable
+private fun PauseConfirmationModal(
+    isReset: Boolean,
+    onCancel: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val colors = watermelon
+    val title = stringResource(if (isReset) R.string.pause_reset else R.string.pause_exit)
+    val message = stringResource(if (isReset) R.string.pause_confirm_reset else R.string.pause_confirm_exit)
+
+    BackHandler { onCancel() }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.6f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) { onCancel() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .padding(28.dp)
+                .widthIn(max = 330.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(colors.surface)
+                .border(1.dp, colors.line, RoundedCornerShape(20.dp))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) { }
+                .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 16.dp),
+        ) {
+            Icon(
+                imageVector = if (isReset) Icons.Filled.RestartAlt else Icons.AutoMirrored.Filled.Logout,
+                contentDescription = null,
+                tint = colors.red,
+                modifier = Modifier.size(34.dp),
+            )
+            Text(
+                text = title,
+                color = colors.text,
+                fontFamily = Manrope,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 10.dp),
+            )
+            Text(
+                text = message,
+                color = colors.text3,
+                fontFamily = Manrope,
+                fontSize = 12.5.sp,
+                lineHeight = 18.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 42.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(colors.surface2)
+                        .clickable(onClick = onCancel)
+                        .padding(horizontal = 10.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.cancel),
+                        color = colors.text,
+                        fontFamily = Manrope,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.width(9.dp))
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 42.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(colors.red)
+                        .clickable(onClick = onConfirm)
+                        .padding(horizontal = 10.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = title,
+                        color = Color.White,
+                        fontFamily = Manrope,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
 

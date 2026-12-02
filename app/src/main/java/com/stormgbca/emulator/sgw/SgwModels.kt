@@ -9,34 +9,38 @@ import ru.stormgames.gbca.NativeCore
 enum class SgwPlatform(val platformId: Int, val label: String) {
     GB(190, "Nintendo Game Boy"),
     GBC(192, "Nintendo Game Boy Color"),
-    GBA(191, "Nintendo Game Boy Advance");
+    GBA(191, "Nintendo Game Boy Advance"),
+    POKEMON_MINI(196, "Nintendo Pokemon Mini"),
+    POCKET(646, "Analogue Pocket"),
+    GB_STUDIO(847, "GB Studio");
 
     fun toConsoleSystem(): ConsoleSystem = when (this) {
         GB -> ConsoleSystem.GB
         GBC -> ConsoleSystem.GBC
         GBA -> ConsoleSystem.GBA
+        POKEMON_MINI -> ConsoleSystem.POKEMON_MINI
+        POCKET -> ConsoleSystem.POCKET
+        GB_STUDIO -> ConsoleSystem.GB_STUDIO
     }
 
     companion object {
-        fun fromPlatformId(id: Int): SgwPlatform? = when (id) {
-            190 -> GB
-            192 -> GBC
-            191 -> GBA
-            else -> null
-        }
+        fun fromPlatformId(id: Int): SgwPlatform? = entries.firstOrNull { it.platformId == id }
 
         fun fromConsoleSystem(system: ConsoleSystem): SgwPlatform = when (system) {
             ConsoleSystem.GB -> GB
             ConsoleSystem.GBC -> GBC
             ConsoleSystem.GBA -> GBA
-            ConsoleSystem.POKEMON_MINI -> GB
-            ConsoleSystem.POCKET -> GBC
-            ConsoleSystem.GB_STUDIO -> GBC
+            ConsoleSystem.POKEMON_MINI -> POKEMON_MINI
+            ConsoleSystem.POCKET -> POCKET
+            ConsoleSystem.GB_STUDIO -> GB_STUDIO
         }
 
         fun fromNativePlatform(platform: Int): SgwPlatform = when (platform) {
             NativeCore.PLATFORM_GBC -> GBC
             NativeCore.PLATFORM_GBA -> GBA
+            NativeCore.PLATFORM_POKEMON_MINI -> POKEMON_MINI
+            NativeCore.PLATFORM_POCKET -> POCKET
+            NativeCore.PLATFORM_GB_STUDIO -> GB_STUDIO
             else -> GB
         }
     }
@@ -117,11 +121,17 @@ data class SgwCatalogSnapshot(
     val gbGames: List<SgwGameEntry> = emptyList(),
     val gbcGames: List<SgwGameEntry> = emptyList(),
     val gbaGames: List<SgwGameEntry> = emptyList(),
+    val pokemonMiniGames: List<SgwGameEntry> = emptyList(),
+    val pocketGames: List<SgwGameEntry> = emptyList(),
+    val gbStudioGames: List<SgwGameEntry> = emptyList(),
     val translations: List<SgwGameEntry> = emptyList(),
     val updates: List<SgwUpdateCandidate> = emptyList(),
     val fetchedAtEpochMs: Long = 0L,
     val errorMessage: String? = null,
-)
+) {
+    val allMainGames: List<SgwGameEntry>
+        get() = gbGames + gbcGames + gbaGames + pokemonMiniGames + pocketGames + gbStudioGames
+}
 
 data class SgwDownloadProgress(
     val entryId: Int,

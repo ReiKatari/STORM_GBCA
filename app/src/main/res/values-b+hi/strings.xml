@@ -1266,4 +1266,7 @@
     <string name="filter_sharp_bilinear_desc">कम धुंधलेपन के साथ शार्प बाइलीनियर स्केलिंग</string>
     <string name="filter_fsr1_desc">AMD FidelityFX Super Resolution 1 (EASU + RCAS)</string>
     <string name="filter_fsr3_desc">YCoCg और RCAS के साथ AMD FSR 3 टेम्पोरल अपस्केलिंग</string>
+    <string name="sgw_tab_pokemon_mini">Nintendo Pokemon Mini</string>
+    <string name="sgw_tab_pocket">Analogue Pocket</string>
+    <string name="sgw_tab_gb_studio">GB Studio</string>
 </resources>

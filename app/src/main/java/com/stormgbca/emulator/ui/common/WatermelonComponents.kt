@@ -1029,6 +1029,8 @@ fun StormDsSeekBarPreferenceCard(
             title = title,
             subtitle = valueText,
             icon = icon ?: Icons.Filled.Tune,
+            maxWidth = 400.dp,
+            fillHeight = false,
         ) {
             Column(
                 modifier = Modifier
@@ -1093,11 +1095,13 @@ fun StormDsDialogScaffold(
     iconTint: Color? = null,
     maxWidth: Dp = 760.dp,
     maxHeightFraction: Float = 0.85f,
+    fillHeight: Boolean = true,
     showBottomBackButton: Boolean = true,
     headerAction: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = watermelon
+    val screenHeightDp = LocalConfiguration.current.screenHeightDp
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -1115,7 +1119,7 @@ fun StormDsDialogScaffold(
                     indication = null,
                     onClick = onDismiss,
                 ),
-            contentAlignment = Alignment.BottomCenter,
+            contentAlignment = if (fillHeight) Alignment.BottomCenter else Alignment.Center,
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -1132,11 +1136,16 @@ fun StormDsDialogScaffold(
                         onClick = {},
                     ),
             ) {
+                val cardHeightModifier = if (fillHeight) {
+                    Modifier.fillMaxHeight(maxHeightFraction)
+                } else {
+                    Modifier.heightIn(max = (screenHeightDp * maxHeightFraction).dp)
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f, fill = false)
-                        .fillMaxHeight(maxHeightFraction)
+                        .then(cardHeightModifier)
                         .padding(start = 14.dp, end = 14.dp, top = 20.dp, bottom = 12.dp)
                         .clip(RoundedCornerShape(20.dp))
                         .background(colors.surface)
@@ -1206,6 +1215,150 @@ fun StormDsDialogScaffold(
 
                 if (showBottomBackButton) {
                     UnifiedBackButton(onClick = onDismiss)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun StormDsCompactConfirmDialog(
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+    title: String,
+    message: String,
+    subtitle: String? = null,
+    icon: ImageVector = Icons.Filled.Tune,
+    iconTint: Color? = null,
+    cancelLabel: String = stringResource(R.string.cancel),
+    confirmLabel: String = stringResource(R.string.confirm),
+    confirmColor: Color? = null,
+    confirmTextColor: Color = Color.White,
+    maxWidth: Dp = 350.dp,
+    extraContent: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    val colors = watermelon
+    val accentTint = iconTint ?: colors.red
+    val confirmBg = confirmColor ?: colors.red
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        StormDialogImmersiveEffect()
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = if (colors.isDark) 0.68f else 0.55f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .padding(24.dp)
+                    .widthIn(max = maxWidth)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(colors.surface)
+                    .border(1.dp, colors.line, RoundedCornerShape(20.dp))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                    )
+                    .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 16.dp),
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = accentTint,
+                    modifier = Modifier.size(34.dp),
+                )
+                Text(
+                    text = title,
+                    color = colors.text,
+                    fontFamily = Manrope,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        color = colors.text2,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+                Text(
+                    text = message,
+                    color = colors.text3,
+                    fontFamily = Manrope,
+                    fontSize = 12.5.sp,
+                    lineHeight = 18.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+                if (extraContent != null) {
+                    Spacer(Modifier.height(10.dp))
+                    extraContent()
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(42.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.surface2)
+                            .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                            .clickable(onClick = onDismiss),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = cancelLabel,
+                            color = colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.width(9.dp))
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(42.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(confirmBg)
+                            .clickable(onClick = onConfirm),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = confirmLabel,
+                            color = confirmTextColor,
+                            fontFamily = SpaceGrotesk,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }

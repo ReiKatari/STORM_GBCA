@@ -418,31 +418,29 @@ public sealed class CatalogView : Grid
     private void UpdateChipLabelsAndStyles()
     {
         var allGames = StormGbcaUiState.Instance.CatalogGames;
-        bool hasPm = allGames.Any(g => g.Platform == StormPlatform.PokemonMini);
-        bool hasPocket = allGames.Any(g => g.Platform == StormPlatform.Pocket);
-        bool hasGbs = allGames.Any(g => g.Platform == StormPlatform.GbStudio);
+        int gbCount = allGames.Count(g => g.Platform is StormPlatform.Gb or StormPlatform.Sgb);
+        int gbcCount = allGames.Count(g => g.Platform == StormPlatform.Gbc);
+        int gbaCount = allGames.Count(g => g.Platform == StormPlatform.Gba);
+        int pmCount = allGames.Count(g => g.Platform == StormPlatform.PokemonMini);
+        int pocketCount = allGames.Count(g => g.Platform == StormPlatform.Pocket);
+        int gbsCount = allGames.Count(g => g.Platform == StormPlatform.GbStudio);
+        int transCount = allGames.Count(g => g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation);
         int updateCount = StormGbcaUiState.Instance.AvailableRomUpdates.Count;
         _headerUpdatesBadge.IsVisible = updateCount > 0;
         _headerUpdatesBadgeText.Text = updateCount > 99 ? "99+" : updateCount.ToString(CultureInfo.InvariantCulture);
 
         foreach (var (kind, accent, chip, label) in _chips)
         {
-            chip.IsVisible = kind switch
-            {
-                CatalogFilterKind.PokemonMini => hasPm,
-                CatalogFilterKind.Pocket => hasPocket,
-                CatalogFilterKind.GbStudio => hasGbs,
-                _ => true,
-            };
+            chip.IsVisible = true;
             label.Text = kind switch
             {
-                CatalogFilterKind.Gb => "Game Boy",
-                CatalogFilterKind.Gbc => "Game Boy Color",
-                CatalogFilterKind.Gba => "Game Boy Advance",
-                CatalogFilterKind.PokemonMini => "Pokemon Mini",
-                CatalogFilterKind.Pocket => "Analogue Pocket",
-                CatalogFilterKind.GbStudio => "GB Studio",
-                CatalogFilterKind.Translations => GbcaLoc.T("CatalogFilterTranslations"),
+                CatalogFilterKind.Gb => $"Nintendo Game Boy ({gbCount})",
+                CatalogFilterKind.Gbc => $"Nintendo Game Boy Color ({gbcCount})",
+                CatalogFilterKind.Gba => $"Nintendo Game Boy Advance ({gbaCount})",
+                CatalogFilterKind.PokemonMini => $"Nintendo Pokemon Mini ({pmCount})",
+                CatalogFilterKind.Pocket => $"Analogue Pocket ({pocketCount})",
+                CatalogFilterKind.GbStudio => $"GB Studio ({gbsCount})",
+                CatalogFilterKind.Translations => $"{GbcaLoc.T("CatalogFilterTranslations")} ({transCount})",
                 CatalogFilterKind.Updates => string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogFilterUpdatesFmt"), updateCount),
                 _ => label.Text
             };
