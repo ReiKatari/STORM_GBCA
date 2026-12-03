@@ -22,7 +22,8 @@ public enum AuroraLanguage
     Spanish,     // es
     Italian,     // it
     Portuguese,  // pt
-    Hindi        // hi
+    Hindi,       // hi
+    Indonesian   // id
 }
 
 /// <summary>
@@ -62,6 +63,7 @@ public sealed class AuroraLocalizationService
             "it" => AuroraLanguage.Italian,
             "pt" => AuroraLanguage.Portuguese,
             "hi" => AuroraLanguage.Hindi,
+            "id" or "in" => AuroraLanguage.Indonesian,
             _ => AuroraLanguage.English
         };
     }
@@ -91,6 +93,7 @@ public sealed class AuroraLocalizationService
             "it" => AuroraLanguage.Italian,
             "pt" => AuroraLanguage.Portuguese,
             "hi" => AuroraLanguage.Hindi,
+            "id" or "in" => AuroraLanguage.Indonesian,
             _ => AuroraLanguage.English
         };
         SetLanguage(lang);

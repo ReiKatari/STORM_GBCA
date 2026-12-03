@@ -26,6 +26,7 @@ struct PostProcessParams {
     float depth_3d_strength = 0.50f; // 0.25..1.0
     float depth_tilt_x = 0.0f;    // -1.0..1.0
     float depth_tilt_y = 0.0f;    // -1.0..1.0
+    bool  storm_compiler_enabled = true;
 };
 
 struct PostProcessState {
@@ -38,6 +39,7 @@ struct PostProcessState {
     std::atomic<float> depth_3d_strength{0.50f};
     std::atomic<float> depth_tilt_x{0.0f};
     std::atomic<float> depth_tilt_y{0.0f};
+    std::atomic<bool>  storm_compiler_enabled{true};
 };
 
 inline PostProcessState& post_process_state() {
@@ -57,6 +59,7 @@ inline PostProcessParams get_post_process_params() {
     p.depth_3d_strength = std::clamp(s.depth_3d_strength.load(std::memory_order_relaxed), 0.0f, 1.0f);
     p.depth_tilt_x = std::clamp(s.depth_tilt_x.load(std::memory_order_relaxed), -1.0f, 1.0f);
     p.depth_tilt_y = std::clamp(s.depth_tilt_y.load(std::memory_order_relaxed), -1.0f, 1.0f);
+    p.storm_compiler_enabled = s.storm_compiler_enabled.load(std::memory_order_relaxed);
     return p;
 }
 

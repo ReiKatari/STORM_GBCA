@@ -128,6 +128,7 @@ object GbcaPrefs {
         prefs = PreferenceManager.getDefaultSharedPreferences(appCtx)
 
         detectDeviceCapabilities(appCtx)
+        ensureBundledBiosExtracted(appCtx)
 
         var loaded = loadCoreConfig()
         // Auto-select optimal profile on first run for old vs modern devices
@@ -147,6 +148,26 @@ object GbcaPrefs {
                 loaded.copy(optimizationProfile = NativeCore.OPT_BALANCED)
             }
             prefs.edit().putString("core_config_json", json.encodeToString(loaded)).apply()
+        }
+        // Populate default turnkey BIOS paths if still unconfigured on first run (HLE fallback remains intact if cleared)
+        if (!prefs.getBoolean("bios_turnkey_seeded_v1", false)) {
+            val biosDir = bundledBiosDir(appCtx)
+            fun seed(cur: String, fileName: String): String {
+                if (cur.isNotBlank() && java.io.File(cur).isFile) return cur
+                val f = java.io.File(biosDir, fileName)
+                return if (f.isFile) f.absolutePath else cur
+            }
+            loaded = loaded.copy(
+                biosGbPath = seed(loaded.biosGbPath, "gb_bios.bin"),
+                biosGbcPath = seed(loaded.biosGbcPath, "gbc_bios.bin"),
+                biosGbaPath = seed(loaded.biosGbaPath, "gba_bios.bin"),
+                biosSgbPath = seed(loaded.biosSgbPath, "sgb_bios.bin"),
+                biosMinPath = seed(loaded.biosMinPath, "bios.min"),
+            )
+            prefs.edit()
+                .putString("core_config_json", json.encodeToString(loaded))
+                .putBoolean("bios_turnkey_seeded_v1", true)
+                .apply()
         }
         // One-time migration: enable informational badges by default (STORM DS parity)
         if (prefs.getInt("ui_badge_defaults_version", 0) < 1) {
@@ -191,6 +212,23 @@ object GbcaPrefs {
         installedVulkanDriversState.value = loadInstalledVulkanDrivers()
     }
 
+    private fun bundledBiosDir(context: Context): java.io.File =
+        java.io.File(context.filesDir, "bios").apply { mkdirs() }
+
+    fun ensureBundledBiosExtracted(context: Context) {
+        val dir = bundledBiosDir(context)
+        val files = arrayOf("gb_bios.bin", "gbc_bios.bin", "sgb_bios.bin", "gba_bios.bin", "bios.min")
+        for (name in files) {
+            val dst = java.io.File(dir, name)
+            if (dst.isFile && dst.length() > 0L) continue
+            runCatching {
+                context.assets.open("bios/$name").use { input ->
+                    dst.outputStream().use { output -> input.copyTo(output) }
+                }
+            }
+        }
+    }
+
     private fun detectDeviceCapabilities(context: Context) {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         val mi = ActivityManager.MemoryInfo()
@@ -199,8 +237,11 @@ object GbcaPrefs {
             detectedTotalRamMb = (mi.totalMem / (1024L * 1024L)).coerceAtLeast(512L)
         }
         detectedPrimaryAbi = Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64-v8a"
+        val profile = runCatching {
+            com.stormgbca.emulator.impl.DevicePerformanceProfiler.inspectDevice(context)
+        }.getOrNull()
         val is32BitOnly = Build.SUPPORTED_64_BIT_ABIS.isEmpty()
-        isLowEndDevice = is32BitOnly || detectedTotalRamMb < 3200L || (am?.isLowRamDevice == true)
+        isLowEndDevice = profile?.recommendsLiteMode ?: (is32BitOnly || detectedTotalRamMb < 3200L || (am?.isLowRamDevice == true))
     }
 
     fun applyAppLanguage(tag: String) {

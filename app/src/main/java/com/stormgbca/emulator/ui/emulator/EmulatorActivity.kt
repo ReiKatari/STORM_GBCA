@@ -141,6 +141,26 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     @Volatile private var activeCustomDriverPath: String = ""
 
     private val isPaused = AtomicBoolean(false)
+    private val isGamepadConnectedState = androidx.compose.runtime.mutableStateOf(false)
+    private var inputManagerRef: android.hardware.input.InputManager? = null
+    private var inputDeviceListener: android.hardware.input.InputManager.InputDeviceListener? = null
+
+    private fun refreshConnectedGamepadState() {
+        val im = inputManagerRef ?: getSystemService(android.hardware.input.InputManager::class.java) ?: return
+        var connected = false
+        for (id in im.inputDeviceIds) {
+            val dev = im.getInputDevice(id) ?: continue
+            if (dev.isVirtual) continue
+            val src = dev.sources
+            val isPad = (src and android.view.InputDevice.SOURCE_GAMEPAD) == android.view.InputDevice.SOURCE_GAMEPAD ||
+                (src and android.view.InputDevice.SOURCE_JOYSTICK) == android.view.InputDevice.SOURCE_JOYSTICK
+            if (isPad && dev.hasKeys(android.view.KeyEvent.KEYCODE_BUTTON_A, android.view.KeyEvent.KEYCODE_BUTTON_B)[0]) {
+                connected = true
+                break
+            }
+        }
+        isGamepadConnectedState.value = connected
+    }
     private val isRunning = AtomicBoolean(false)
     private val fastForward = AtomicBoolean(false)
     private val touchKeyMask = AtomicInteger(0)
@@ -231,6 +251,15 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         }
         AppThemeManager.applyEdgeToEdgeTheme(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        inputManagerRef = getSystemService(android.hardware.input.InputManager::class.java)
+        refreshConnectedGamepadState()
+        val devListener = object : android.hardware.input.InputManager.InputDeviceListener {
+            override fun onInputDeviceAdded(deviceId: Int) = refreshConnectedGamepadState()
+            override fun onInputDeviceRemoved(deviceId: Int) = refreshConnectedGamepadState()
+            override fun onInputDeviceChanged(deviceId: Int) = refreshConnectedGamepadState()
+        }
+        inputDeviceListener = devListener
+        inputManagerRef?.registerInputDeviceListener(devListener, android.os.Handler(android.os.Looper.getMainLooper()))
         AppThemeManager.applyImmersiveFullscreen(this)
 
         val rawJson = intent.getStringExtra(EXTRA_ROM_JSON)
@@ -437,6 +466,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         }
                     }
 
+                    val isGamepadConn = isGamepadConnectedState.value
+                    if (coreCfg.showTouchControls && !(coreCfg.hideTouchOnGamepad && isGamepadConn)) {
                     VirtualGamepadOverlay(
                         system = activeSystem,
                         profile = overlayProfile,
@@ -458,6 +489,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             touchTurboMask.set(mask)
                         },
                     )
+                    }
 
                     if (coreCfg.showFpsCounter) {
                         val fpsAlign = when (coreCfg.fpsCounterPosition) {
@@ -1877,6 +1909,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         glView?.queueEvent { NativeCore.nativeGlesDestroy() }
         RetroAchievementsClient.currentCoreName = null
         activityScope.cancel()
+        inputDeviceListener?.let { l -> inputManagerRef?.unregisterInputDeviceListener(l) }
         super.onDestroy()
     }
 
@@ -2095,9 +2128,30 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun handleHotkey(action: PhysicalAction, pressed: Boolean) {
+        val cfg = GbcaPrefs.coreConfigState.value
         when (action) {
             PhysicalAction.FAST_FORWARD -> {
-                applyFastForwardState(pressed)
+                if (cfg.fastForwardMode == com.stormgbca.emulator.model.FastForwardMode.HOLD.prefValue) {
+                    applyFastForwardState(pressed)
+                } else if (pressed) {
+                    val next = !fastForward.get()
+                    val mult = applyFastForwardState(next)
+                    showToast(if (next) getString(R.string.toast_ff_on_fmt, mult.toInt()) else getString(R.string.toast_ff_off))
+                }
+            }
+            PhysicalAction.HOLD_FAST_FORWARD -> applyFastForwardState(pressed)
+            PhysicalAction.OPEN_MENU, PhysicalAction.PAUSE_TOGGLE -> if (pressed) togglePauseMenu()
+            PhysicalAction.TOGGLE_SOFT_INPUT -> if (pressed) {
+                GbcaPrefs.updateCoreConfig { it.copy(showTouchControls = !it.showTouchControls) }
+            }
+            PhysicalAction.SCREEN_VIEW_LOCK -> if (pressed) {
+                GbcaPrefs.updateCoreConfig { it.copy(screenViewLocked = !it.screenViewLocked) }
+                showToast(getString(if (GbcaPrefs.coreConfigState.value.screenViewLocked) R.string.screen_view_locked_toast else R.string.screen_view_unlocked_toast))
+            }
+            PhysicalAction.TAKE_SCREENSHOT -> if (pressed) captureScreenshot()
+            PhysicalAction.RESET_ROM -> if (pressed) {
+                val h = nativeHandle
+                if (h != 0L) NativeCore.nativeReset(h)
             }
             PhysicalAction.REWIND -> {
                 rewindHeld.set(pressed)

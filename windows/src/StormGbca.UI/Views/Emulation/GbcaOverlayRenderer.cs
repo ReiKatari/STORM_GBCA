@@ -136,7 +136,8 @@ public static class GbcaOverlayRenderer
         StormPlatform platform,
         SystemOverlayProfile profile,
         uint pressedMask,
-        uint pressedTurboMask = 0)
+        uint pressedTurboMask = 0,
+        bool hideControlsDeck = false)
     {
         int w = Math.Max(64, width);
         int h = Math.Max(64, height);

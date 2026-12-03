@@ -6,8 +6,13 @@
 #include "storm_postprocess.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <fstream>
 #include <mutex>
 #include <string>
+#include <vector>
 
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "StormGbcaGLES3", __VA_ARGS__)
 
@@ -19,10 +24,42 @@ extern void librashader_reset_gl();
 
 static std::mutex g_gles_ver_mu;
 static std::string g_gles_version_str;
+static std::string g_gles_cache_dir;
+
+void gles_set_cache_dir(const std::string& cache_dir) {
+    std::lock_guard<std::mutex> lock(g_gles_ver_mu);
+    g_gles_cache_dir = cache_dir;
+}
 
 std::string gles_get_version_string() {
     std::lock_guard<std::mutex> lock(g_gles_ver_mu);
     return g_gles_version_str;
+}
+
+static uint64_t fnv1a_hash(const char* s, uint64_t seed = 14695981039346656037ULL) {
+    uint64_t h = seed;
+    if (!s) return h;
+    for (const unsigned char* p = reinterpret_cast<const unsigned char*>(s); *p; ++p) {
+        h ^= static_cast<uint64_t>(*p);
+        h *= 1099511628211ULL;
+    }
+    return h;
+}
+
+static std::string program_cache_path(const char* vs_src, const char* fs_src) {
+    std::string dir;
+    {
+        std::lock_guard<std::mutex> lock(g_gles_ver_mu);
+        dir = g_gles_cache_dir;
+    }
+    if (dir.empty()) return {};
+    const char* rend = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
+    uint64_t h = fnv1a_hash(rend ? rend : "");
+    h = fnv1a_hash(vs_src, h);
+    h = fnv1a_hash(fs_src, h);
+    char buf[96];
+    std::snprintf(buf, sizeof(buf), "/gles_prog_%016llx.bin", static_cast<unsigned long long>(h));
+    return dir + buf;
 }
 
 static std::string strip_version_directive(const std::string& src) {
@@ -52,6 +89,34 @@ static GLuint compile_shader(GLenum type, const char* src) {
 }
 
 static GLuint link_program(const char* vs_src, const char* fs_src) {
+    GLint num_fmts = 0;
+    glGetIntegerv(GL_NUM_PROGRAM_BINARY_FORMATS, &num_fmts);
+    const std::string cache_path = (num_fmts > 0) ? program_cache_path(vs_src, fs_src) : std::string();
+
+    if (!cache_path.empty()) {
+        std::ifstream is(cache_path, std::ios::binary | std::ios::ate);
+        if (is) {
+            const auto sz = is.tellg();
+            if (sz > static_cast<std::streamoff>(sizeof(GLenum)) && sz < static_cast<std::streamoff>(16 * 1024 * 1024)) {
+                std::vector<uint8_t> buf(static_cast<size_t>(sz));
+                is.seekg(0);
+                if (is.read(reinterpret_cast<char*>(buf.data()), sz)) {
+                    GLenum fmt = 0;
+                    std::memcpy(&fmt, buf.data(), sizeof(GLenum));
+                    GLuint cached_prog = glCreateProgram();
+                    glProgramBinary(cached_prog, fmt, buf.data() + sizeof(GLenum),
+                                    static_cast<GLsizei>(buf.size() - sizeof(GLenum)));
+                    GLint ok = 0;
+                    glGetProgramiv(cached_prog, GL_LINK_STATUS, &ok);
+                    if (ok) {
+                        return cached_prog;
+                    }
+                    glDeleteProgram(cached_prog);
+                }
+            }
+        }
+    }
+
     GLuint vs = compile_shader(GL_VERTEX_SHADER, vs_src);
     GLuint fs = compile_shader(GL_FRAGMENT_SHADER, fs_src);
     if (!vs || !fs) {
@@ -60,6 +125,9 @@ static GLuint link_program(const char* vs_src, const char* fs_src) {
         return 0;
     }
     GLuint prog = glCreateProgram();
+    if (!cache_path.empty()) {
+        glProgramParameteri(prog, GL_PROGRAM_BINARY_RETRIEVABLE_HINT, GL_TRUE);
+    }
     glAttachShader(prog, vs);
     glAttachShader(prog, fs);
     glLinkProgram(prog);
@@ -73,6 +141,32 @@ static GLuint link_program(const char* vs_src, const char* fs_src) {
         LOGE("Program link failed: %s", log);
         glDeleteProgram(prog);
         return 0;
+    }
+
+    if (!cache_path.empty()) {
+        GLint bin_len = 0;
+        glGetProgramiv(prog, GL_PROGRAM_BINARY_LENGTH, &bin_len);
+        if (bin_len > 0 && bin_len < 16 * 1024 * 1024) {
+            std::vector<uint8_t> out(sizeof(GLenum) + static_cast<size_t>(bin_len));
+            GLenum fmt = 0;
+            GLsizei written = 0;
+            glGetProgramBinary(prog, bin_len, &written, &fmt, out.data() + sizeof(GLenum));
+            if (written > 0) {
+                std::memcpy(out.data(), &fmt, sizeof(GLenum));
+                const std::string tmp = cache_path + ".tmp";
+                std::ofstream os(tmp, std::ios::binary | std::ios::trunc);
+                if (os) {
+                    os.write(reinterpret_cast<const char*>(out.data()),
+                             static_cast<std::streamsize>(sizeof(GLenum) + static_cast<size_t>(written)));
+                    os.close();
+                    if (os.good()) {
+                        std::rename(tmp.c_str(), cache_path.c_str());
+                    } else {
+                        std::remove(tmp.c_str());
+                    }
+                }
+            }
+        }
     }
     return prog;
 }

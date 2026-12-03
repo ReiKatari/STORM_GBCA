@@ -174,10 +174,14 @@ else()
 endif()
 
 # ------------------------------------------------------------------------------
-# 4. Oboe (Android only)
+# 4. Oboe & libadrenotools (Android only)
 # ------------------------------------------------------------------------------
 if(ANDROID)
+    option(STORM_ENABLE_ADRENOTOOLS "Enable libadrenotools custom Vulkan driver loader on arm64-v8a" ON)
     add_subdirectory(third_party/oboe EXCLUDE_FROM_ALL)
+    if(CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a" AND STORM_ENABLE_ADRENOTOOLS)
+        add_subdirectory(third_party/libadrenotools EXCLUDE_FROM_ALL)
+    endif()
 endif()
 
 # ------------------------------------------------------------------------------
@@ -205,6 +209,8 @@ if(ANDROID)
         jni/storm_librashader.cpp
         jni/storm_gles3_renderer.cpp
         jni/storm_vulkan_renderer.cpp
+        jni/storm_adpf.cpp
+        jni/storm_cpu_policy.cpp
     )
 endif()
 
@@ -214,6 +220,7 @@ target_include_directories(storm_gbca_core
     PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include"
     PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/src"
+        "${CMAKE_CURRENT_SOURCE_DIR}/jni"
         "${CMAKE_CURRENT_SOURCE_DIR}/third_party/mgba/include"
         "${CMAKE_CURRENT_SOURCE_DIR}/third_party/mgba/src"
         "${CMAKE_CURRENT_BINARY_DIR}/third_party/mgba/include"
@@ -237,6 +244,10 @@ target_link_libraries(storm_gbca_core PRIVATE mgba sameboy_core pokemini_core rc
 if(ANDROID)
     target_link_libraries(storm_gbca_core PRIVATE oboe GLESv3 EGL android log z dl)
     target_link_options(storm_gbca_core PRIVATE "-Wl,-z,max-page-size=16384")
+    if(CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a" AND STORM_ENABLE_ADRENOTOOLS)
+        target_link_libraries(storm_gbca_core PRIVATE adrenotools)
+        target_compile_definitions(storm_gbca_core PRIVATE STORM_HAS_ADRENOTOOLS=1 STORM_ENABLE_ADRENOTOOLS=1)
+    endif()
 elseif(WIN32)
     target_link_libraries(storm_gbca_core PRIVATE ws2_32 shlwapi)
     set_target_properties(storm_gbca_core PROPERTIES PREFIX "" OUTPUT_NAME "storm_gbca_core")

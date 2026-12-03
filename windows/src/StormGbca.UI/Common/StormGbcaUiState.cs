@@ -21,6 +21,7 @@ public enum NavSectionKind
     Settings = 5,
     Catalog = 6,
     Netplay = 7,
+    Stats = 8,
 }
 
 public enum GbcaViewMode

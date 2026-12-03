@@ -9,6 +9,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Storm.AuroraFluid.Kit.Controls;
 using Storm.AuroraFluid.Kit.Icons;
 using Storm.AuroraFluid.Kit.Services;
 using Storm.AuroraFluid.Kit.Themes;
@@ -34,6 +35,9 @@ public class BentoWorkspaceView : Grid
         Favorites = 7,
         RusTranslations = 8,
         WithAchievements = 9,
+        RecentlyPlayed = 10,
+        Unplayed = 11,
+        HasSaves = 12,
     }
 
     private readonly WrapPanel _chipsPanel;
@@ -87,6 +91,9 @@ public class BentoWorkspaceView : Grid
         AddChip(WorkspaceFilterKind.Pocket, AuroraIconKind.DsiWareBadge, GbcaLoc.T("FilterPocket"), Color.Parse("#64748B"));
         AddChip(WorkspaceFilterKind.GbStudio, AuroraIconKind.AiTranslatorSpark, GbcaLoc.T("FilterGbStudio"), Color.Parse("#EC4899"));
         AddChip(WorkspaceFilterKind.Favorites, AuroraIconKind.StarFavorite, GbcaLoc.T("FilterFavorites"), Color.Parse("#EF4444"));
+        AddChip(WorkspaceFilterKind.RecentlyPlayed, AuroraIconKind.RecentClock, GbcaLoc.T("FilterRecentPlayed"), Color.Parse("#38BDF8"));
+        AddChip(WorkspaceFilterKind.Unplayed, AuroraIconKind.FilterFunnel, GbcaLoc.T("FilterUnplayed"), Color.Parse("#A855F7"));
+        AddChip(WorkspaceFilterKind.HasSaves, AuroraIconKind.SaveSlotRibbon, GbcaLoc.T("FilterHasSaves"), Color.Parse("#10B981"));
         AddChip(WorkspaceFilterKind.RusTranslations, AuroraIconKind.AiTranslatorSpark, GbcaLoc.T("FilterRusTranslations"), Color.Parse("#10B981"));
         AddChip(WorkspaceFilterKind.WithAchievements, AuroraIconKind.SpeedGauge, GbcaLoc.T("FilterWithAchievements"), Color.Parse("#06B6D4"));
         controlsBar.Children.Add(_chipsPanel);
@@ -328,6 +335,9 @@ public class BentoWorkspaceView : Grid
             WorkspaceFilterKind.GbStudio => list.Where(r => r.Platform == StormPlatform.GbStudio || (r.HardwareFlags & StormHwFlags.GbStudio) != 0).ToList(),
             WorkspaceFilterKind.RusTranslations => list.Where(r => StormGbca.Core.Subsystems.SgwCatalogService.HasRussianTranslationMarker(r)).ToList(),
             WorkspaceFilterKind.WithAchievements => list.Where(r => !string.IsNullOrWhiteSpace(r.RaHash)).ToList(),
+            WorkspaceFilterKind.RecentlyPlayed => list.Where(r => r.PlayTimeSeconds > 0).ToList(),
+            WorkspaceFilterKind.Unplayed => list.Where(r => r.PlayTimeSeconds == 0).ToList(),
+            WorkspaceFilterKind.HasSaves => list.Where(r => r.PlayTimeSeconds > 0 || r.IsFavorite).ToList(),
             _ => list,
         };
     }
@@ -612,6 +622,34 @@ public class BentoWorkspaceView : Grid
             }
             _lastRenderKey = renderKey;
             _romsWrapPanel.Children.Clear();
+        if (roms.Count == 0 && _activeWorkspaceFilter == WorkspaceFilterKind.All && string.IsNullOrEmpty(StormGbcaUiState.Instance.SearchQuery))
+        {
+            var emptyCard = new AuroraGlassCard { Margin = new Thickness(16), Padding = new Thickness(20), MinWidth = 420 };
+            var es = new StackPanel { Spacing = 10, HorizontalAlignment = HorizontalAlignment.Center };
+            es.Children.Add(new TextBlock { Text = GbcaLoc.T("EmptyLibTitle"), FontSize = 15, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.BodyText, HorizontalAlignment = HorizontalAlignment.Center });
+            var addBtn = new AuroraVolumetricButton { IsHero = true, Height = 36, Padding = new Thickness(18, 0) };
+            addBtn.Content = new TextBlock { Text = GbcaLoc.T("BtnAddFolder"), FontWeight = FontWeight.Bold, Foreground = Brushes.White };
+            addBtn.Click += async (_, _) => await PickAndScanFolderAsync();
+            es.Children.Add(addBtn);
+            var drvRow = new WrapPanel { Orientation = Orientation.Horizontal };
+            foreach (var d in DriveInfo.GetDrives().Where(dr => dr.IsReady && (dr.DriveType == DriveType.Removable || dr.DriveType == DriveType.Fixed)))
+            {
+                string rootPath = d.RootDirectory.FullName;
+                var db = new AuroraVolumetricButton { Height = 30, Margin = new Thickness(4), Padding = new Thickness(10, 0) };
+                db.Content = new TextBlock { Text = $"{d.Name} ({d.DriveType})", FontSize = 11.5, Foreground = StormThemeBrushes.BodyText };
+                db.Click += async (_, _) =>
+                {
+                    if (!StormGbcaUiState.Instance.Settings.RomDirectories.Contains(rootPath, StringComparer.OrdinalIgnoreCase))
+                        StormGbcaUiState.Instance.Settings.RomDirectories.Add(rootPath);
+                    StormGbcaUiState.Instance.SaveSettings();
+                    await StormGbcaUiState.Instance.Library.ScanDirectoriesAsync(StormGbcaUiState.Instance.Settings.RomDirectories);
+                };
+                drvRow.Children.Add(db);
+            }
+            es.Children.Add(drvRow);
+            emptyCard.Content = es;
+            _romsWrapPanel.Children.Add(emptyCard);
+        }
             var cards = new List<BentoRomCard>();
             foreach (var rom in roms)
             {

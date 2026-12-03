@@ -277,10 +277,10 @@ static void fill_rom_info_from_buffer(const uint8_t* data, size_t size, const ch
         out->maker[2] = '\0';
 
         char rc = out->game_code[3];
-        if (rc == 'J') snprintf(out->region, sizeof(out->region), "Japan");
+        if (rc == 'J') snprintf(out->region, sizeof(out->region), "JPN");
         else if (rc == 'E') snprintf(out->region, sizeof(out->region), "USA");
-        else if (rc == 'P' || rc == 'D' || rc == 'F' || rc == 'I' || rc == 'S') snprintf(out->region, sizeof(out->region), "Europe");
-        else snprintf(out->region, sizeof(out->region), "World");
+        else if (rc == 'P' || rc == 'D' || rc == 'F' || rc == 'I' || rc == 'S') snprintf(out->region, sizeof(out->region), "EUR");
+        else snprintf(out->region, sizeof(out->region), "WW");
 
         // Detect special hardware from known GBA game codes
         if (std::strncmp(out->game_code, "U3I", 3) == 0 ||
@@ -316,10 +316,10 @@ static void fill_rom_info_from_buffer(const uint8_t* data, size_t size, const ch
         }
         out->game_code[4] = '\0';
         char rc = out->game_code[3];
-        if (rc == 'J') snprintf(out->region, sizeof(out->region), "Japan");
+        if (rc == 'J') snprintf(out->region, sizeof(out->region), "JPN");
         else if (rc == 'E') snprintf(out->region, sizeof(out->region), "USA");
-        else if (rc == 'P') snprintf(out->region, sizeof(out->region), "Europe");
-        else snprintf(out->region, sizeof(out->region), "World");
+        else if (rc == 'P') snprintf(out->region, sizeof(out->region), "EUR");
+        else snprintf(out->region, sizeof(out->region), "WW");
         out->hw_flags |= STORM_HW_RTC | STORM_HW_RUMBLE | STORM_HW_SHOCK;
     } else if (size >= 0x150) {
         size_t tlen = (data[0x143] & 0x80) ? 11 : 15;
@@ -347,7 +347,7 @@ static void fill_rom_info_from_buffer(const uint8_t* data, size_t size, const ch
         if (cart_type == 0x0F || cart_type == 0x10) out->hw_flags |= STORM_HW_RTC;
         if (cart_type == 0x1C || cart_type == 0x1D || cart_type == 0x1E) out->hw_flags |= STORM_HW_RUMBLE;
         if (cart_type == 0x22) out->hw_flags |= STORM_HW_TILT | STORM_HW_RUMBLE;
-        snprintf(out->region, sizeof(out->region), data[0x14A] == 0x00 ? "Japan" : "World");
+        snprintf(out->region, sizeof(out->region), data[0x14A] == 0x00 ? "JPN" : "WW");
     }
 }
 

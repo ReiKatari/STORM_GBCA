@@ -578,6 +578,10 @@ public class SettingsView : Grid
         p.Children.Add(rwCheck);
         p.Children.Add(CreateSlider(GbcaLoc.T("SetRewindBufLabel"), 8, 64, s.RewindBufferMb, GbcaLoc.T("UnitMb"), v => s.RewindBufferMb = (int)v));
         p.Children.Add(CreateSlider(GbcaLoc.T("SetFastForwardLabel"), 1, 8, s.FastForwardMultiplier, "x", v => s.FastForwardMultiplier = (float)v));
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetFfModeLabel"), [GbcaLoc.T("FfModeToggle"), GbcaLoc.T("FfModeHold")], string.Equals(s.FastForwardMode, "hold", StringComparison.OrdinalIgnoreCase) ? 1 : 0, i => s.FastForwardMode = i == 1 ? "hold" : "toggle"));
+        p.Children.Add(CreateCheck(GbcaLoc.T("SetShowTouchTitle"), s.ShowTouchControls, v => { s.ShowTouchControls = v; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCheck(GbcaLoc.T("SetHideTouchGamepadTitle"), s.HideTouchOnGamepad, v => { s.HideTouchOnGamepad = v; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
+        p.Children.Add(CreateCheck(GbcaLoc.T("KeyLockScreenView"), s.ScreenViewLocked, v => { s.ScreenViewLocked = v; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
         p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecCoreBios")));
         p.Children.Add(CreateCombo(GbcaLoc.T("SetGbHwModelLabel"), [GbcaLoc.T("SetHwAuto"), GbcaLoc.T("SetHwDmg"), GbcaLoc.T("SetHwMgb"), GbcaLoc.T("SetHwSgb"), "SGB2", "CGB (Color)", "AGB (GBA)"], (int)s.GbModel, i => s.GbModel = (StormGbModel)i));
         p.Children.Add(CreateCheck(GbcaLoc.T("SetSkipBios"), s.SkipBiosIntro, v => s.SkipBiosIntro = v));
@@ -1543,7 +1547,11 @@ public class SettingsView : Grid
             ("C", GbcaLoc.T("KeyCLabel")),
             ("Power", GbcaLoc.T("KeyPowerLabel")),
             ("Shake", GbcaLoc.T("KeyShakeLabel")),
+            ("OpenMenu", GbcaLoc.T("KeyOpenMenu")),
             ("FastForward", GbcaLoc.T("KeyFfLabel")),
+            ("HoldFastForward", GbcaLoc.T("KeyHoldFastForward")),
+            ("ToggleTouchControls", GbcaLoc.T("KeyToggleTouch")),
+            ("LockScreenView", GbcaLoc.T("KeyLockScreenView")),
             ("Rewind", GbcaLoc.T("KeyRewindLabel")),
             ("QuickSave", GbcaLoc.T("MenuQuickSave")),
             ("QuickLoad", GbcaLoc.T("MenuQuickLoad"))

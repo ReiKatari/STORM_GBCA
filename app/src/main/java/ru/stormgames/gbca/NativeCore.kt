@@ -268,9 +268,17 @@ object NativeCore {
     @JvmStatic external fun nativeGetLibrashaderStatus(): String
     @JvmStatic external fun nativeSetRetroArchShader(presetPath: String)
 
+    @JvmStatic external fun nativeSetCacheDir(cacheDir: String)
+    @JvmStatic external fun nativeSetEmulationThreadTuning(pinBigCores: Boolean, adpfEnabled: Boolean)
+
     @JvmStatic external fun nativeIsVulkanSupported(): Boolean
     @JvmStatic external fun nativeGetVulkanDeviceName(): String
-    @JvmStatic external fun nativeVkInit(surface: android.view.Surface, customDriverPath: String): Boolean
+    @JvmStatic external fun nativeVkInit(
+        surface: android.view.Surface,
+        customDriverPath: String,
+        nativeLibDir: String = "",
+        tmpDir: String = "",
+    ): Boolean
     @JvmStatic external fun nativeVkResize(width: Int, height: Int)
     @JvmStatic external fun nativeVkRender(handle: Long, vpX: Int, vpY: Int, vpW: Int, vpH: Int, linearFilter: Boolean, rotDeg: Int)
     @JvmStatic external fun nativeVkDestroy()

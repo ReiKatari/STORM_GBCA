@@ -222,6 +222,36 @@ public sealed partial class GbcaRomLibrary
         LibraryChanged?.Invoke();
     }
 
+    public static bool TryExtractRomFrom7z(string archivePath, out byte[] romBytes, out string innerEntryName)
+    {
+        romBytes = [];
+        innerEntryName = string.Empty;
+        if (string.IsNullOrWhiteSpace(archivePath) || !File.Exists(archivePath)) return false;
+        string? exe = new[] { @"C:\Program Files\7-Zip\7z.exe", @"C:\Program Files (x86)\7-Zip\7z.exe" }.FirstOrDefault(File.Exists);
+        if (exe == null) return false;
+        string tmp = Path.Combine(Path.GetTempPath(), "storm_gbca_7z_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(tmp);
+            var psi = new System.Diagnostics.ProcessStartInfo(exe, $"x -y \"-o{tmp}\" \"{archivePath}\"") { CreateNoWindow = true, UseShellExecute = false };
+            using var proc = System.Diagnostics.Process.Start(psi);
+            proc?.WaitForExit(15000);
+            foreach (var f in Directory.EnumerateFiles(tmp, "*.*", SearchOption.AllDirectories))
+            {
+                string ext = Path.GetExtension(f).ToLowerInvariant();
+                if (ext is ".gba" or ".gbc" or ".gb" or ".sgb" or ".min" or ".pocket")
+                {
+                    romBytes = File.ReadAllBytes(f);
+                    innerEntryName = Path.GetFileName(f);
+                    return true;
+                }
+            }
+        }
+        catch { }
+        finally { try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch { } }
+        return false;
+    }
+
     public static bool TryExtractRomFromZip(string zipPath, out byte[] romBytes, out string innerEntryName)
     {
         romBytes = [];
@@ -276,13 +306,14 @@ public sealed partial class GbcaRomLibrary
     {
         if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath)) return null;
 
-        bool isZip = string.Equals(Path.GetExtension(filePath), ".zip", StringComparison.OrdinalIgnoreCase);
+        bool isZip = string.Equals(Path.GetExtension(filePath), ".zip", StringComparison.OrdinalIgnoreCase) || string.Equals(Path.GetExtension(filePath), ".7z", StringComparison.OrdinalIgnoreCase);
         StormGbcaRomInfo info = default;
         string raHashFromZip = string.Empty;
 
         if (isZip)
         {
-            if (!TryExtractRomFromZip(filePath, out byte[] romBytes, out string innerName)) return null;
+            bool extOk = Path.GetExtension(filePath).Equals(".7z", StringComparison.OrdinalIgnoreCase) ? TryExtractRomFrom7z(filePath, out byte[] romBytes, out string innerName) : TryExtractRomFromZip(filePath, out romBytes, out innerName);
+            if (!extOk) return null;
 
             bool ok = false;
             if (NativeCoreBindings.IsAvailable)

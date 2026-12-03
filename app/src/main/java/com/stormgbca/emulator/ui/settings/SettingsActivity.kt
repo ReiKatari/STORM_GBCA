@@ -310,7 +310,7 @@ class SettingsActivity : AppCompatActivity() {
                     onStartBindKey = { action -> awaitingActionState.value = action },
                     onCancelBindKey = { awaitingActionState.value = null },
                     onExportBackup = { backupExportPicker.launch("storm_gbca_backup.json") },
-                    onAddRomFolder = { romFolderPicker.launch(null) },
+                    onAddRomFolder = { initialUri -> romFolderPicker.launch(initialUri) },
                 )
             }
         }
@@ -441,7 +441,7 @@ private fun SettingsScreen(
     onStartBindKey: (PhysicalAction) -> Unit,
     onCancelBindKey: () -> Unit,
     onExportBackup: () -> Unit,
-    onAddRomFolder: () -> Unit,
+    onAddRomFolder: (Uri?) -> Unit,
 ) {
     val colors = watermelon
     val context = LocalContext.current
@@ -1445,6 +1445,35 @@ private fun SettingsScreen(
                         onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(selectedSys) { it.copy(useAnalogStick = c) } },
                     )
 
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.ctrl_show_touch_title),
+                        summary = stringResource(R.string.ctrl_show_touch_sub),
+                        checked = cfg.showTouchControls,
+                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(showTouchControls = c) } },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.ctrl_hide_touch_gamepad_title),
+                        summary = stringResource(R.string.ctrl_hide_touch_gamepad_sub),
+                        checked = cfg.hideTouchOnGamepad,
+                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(hideTouchOnGamepad = c) } },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.screen_view_lock_title),
+                        summary = stringResource(R.string.screen_view_lock_summary),
+                        checked = cfg.screenViewLocked,
+                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(screenViewLocked = c) } },
+                    )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.ff_mode_hold_title),
+                        summary = stringResource(R.string.ff_mode_hold_sub),
+                        checked = cfg.fastForwardMode == com.stormgbca.emulator.model.FastForwardMode.HOLD.prefValue,
+                        onCheckedChange = { hold ->
+                            GbcaPrefs.updateCoreConfig {
+                                it.copy(fastForwardMode = if (hold) com.stormgbca.emulator.model.FastForwardMode.HOLD.prefValue else com.stormgbca.emulator.model.FastForwardMode.TOGGLE.prefValue)
+                            }
+                        },
+                    )
+
                     StormDsPreferenceCategory(stringResource(R.string.ctrl_gamepad))
                     StormDsPreferenceCard(
                         title = stringResource(R.string.ctrl_gamepad),
@@ -1539,8 +1568,39 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.add_rom_folder),
                         summary = if (romFolders.isEmpty()) stringResource(R.string.rom_folders_empty) else stringResource(R.string.rom_folders_count_fmt, romFolders.size),
-                        onClick = { onAddRomFolder() },
+                        onClick = { onAddRomFolder(null) },
                     )
+                    val storageVolumes = remember(context) {
+                        com.stormgbca.emulator.utils.RemovableStorageHelper.listStorageVolumes(context)
+                    }
+                    var showVolumeDialog by remember { mutableStateOf(false) }
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.storage_volumes_quick_title),
+                        summary = stringResource(R.string.storage_volumes_quick_summary),
+                        onClick = { showVolumeDialog = true },
+                    )
+                    if (showVolumeDialog) {
+                        val volOpts = storageVolumes.map { vol ->
+                            val kTitle = when (vol.kind) {
+                                com.stormgbca.emulator.utils.StorageVolumeKind.INTERNAL -> stringResource(R.string.storage_volume_internal)
+                                com.stormgbca.emulator.utils.StorageVolumeKind.MICRO_SD -> stringResource(R.string.storage_volume_microsd)
+                                com.stormgbca.emulator.utils.StorageVolumeKind.USB_OTG -> stringResource(R.string.storage_volume_usb)
+                            }
+                            StormChoiceOption(title = kTitle, subtitle = vol.path)
+                        }
+                        StormSettingsChoiceDialog(
+                            title = stringResource(R.string.storage_volumes_quick_title),
+                            subtitle = stringResource(R.string.storage_volumes_quick_summary),
+                            icon = Icons.Filled.Folder,
+                            options = volOpts,
+                            selectedIndex = -1,
+                            onSelect = { idx ->
+                                showVolumeDialog = false
+                                storageVolumes.getOrNull(idx)?.let { onAddRomFolder(it.rootTreeUri) }
+                            },
+                            onDismiss = { showVolumeDialog = false },
+                        )
+                    }
 
                     StormDsPreferenceCategory(stringResource(R.string.sec_covers))
                     StormDsSwitchPreferenceCard(
@@ -1616,6 +1676,7 @@ private fun SettingsScreen(
                         Triple("es", "\uD83C\uDDEA\uD83C\uDDF8", "Español"),
                         Triple("it", "\uD83C\uDDEE\uD83C\uDDF9", "Italiano"),
                         Triple("pt-BR", "\uD83C\uDDE7\uD83C\uDDF7", "Português (BR)"),
+                        Triple("id", "\uD83C\uDDEE\uD83C\uDDE9", "Bahasa Indonesia"),
                         Triple("ja", "\uD83C\uDDEF\uD83C\uDDF5", "日本語"),
                         Triple("zh-Hans", "\uD83C\uDDE8\uD83C\uDDF3", "简体中文"),
                         Triple("ko", "\uD83C\uDDF0\uD83C\uDDF7", "한국어"),
@@ -2069,24 +2130,69 @@ private fun SettingsChoiceDialogHost(
 
     if (kind == SettingsChoiceKind.SHADER_PRESET) {
         val activeShaderPath = GbcaPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
-        val selIdx = shaderPresets.indexOfFirst { it.path == activeShaderPath }.coerceAtLeast(0)
-        val opts = shaderPresets.map { preset ->
-            val label = if (preset.displayNameRes != 0) stringResource(preset.displayNameRes) else preset.displayName
-            StormChoiceOption(title = label)
+        var selectedCategoryKey by remember { mutableStateOf<String?>(null) }
+        val customPresets = remember(shaderPresets) { shaderPresets.filter { !it.isBuiltIn || it.category == "custom" } }
+        if (selectedCategoryKey == null) {
+            val catDefs = buildList {
+                add("off" to stringResource(R.string.off_label))
+                add("featured" to "${stringResource(R.string.shader_cat_featured)} (${shaderPresets.count { it.featured }})")
+                add("handheld" to "${stringResource(R.string.shader_cat_handheld)} (${shaderPresets.count { it.category == "handheld" }})")
+                add("crt" to "${stringResource(R.string.shader_cat_crt)} (${shaderPresets.count { it.category == "crt" }})")
+                add("pixel" to "${stringResource(R.string.shader_cat_pixel)} (${shaderPresets.count { it.category == "pixel" }})")
+                add("upscale_aa" to "${stringResource(R.string.shader_cat_upscale_aa)} (${shaderPresets.count { it.category == "upscale_aa" }})")
+                add("analog_fx" to "${stringResource(R.string.shader_cat_analog_fx)} (${shaderPresets.count { it.category == "analog_fx" }})")
+                if (customPresets.isNotEmpty()) {
+                    add("custom" to "${stringResource(R.string.shader_cat_custom)} (${customPresets.size})")
+                }
+            }
+            val activeLabel = shaderPresets.firstOrNull { it.path == activeShaderPath }?.let {
+                if (it.displayNameRes != 0) stringResource(it.displayNameRes) else it.displayName
+            } ?: stringResource(R.string.off_label)
+            StormSettingsChoiceDialog(
+                title = stringResource(R.string.video_shader_catalog_title),
+                subtitle = activeLabel,
+                icon = Icons.Filled.Tune,
+                options = catDefs.map { StormChoiceOption(title = it.second) },
+                selectedIndex = if (activeShaderPath.isBlank()) 0 else -1,
+                onSelect = { idx ->
+                    val chosenCat = catDefs.getOrNull(idx)?.first ?: return@StormSettingsChoiceDialog
+                    if (chosenCat == "off") {
+                        GbcaPrefs.updateOverlayProfile(shaderTabSystem) { it.copy(retroArchShaderPath = "") }
+                        runCatching { NativeCore.nativeSetRetroArchShader("") }
+                        onDismiss()
+                    } else {
+                        selectedCategoryKey = chosenCat
+                    }
+                },
+                onDismiss = onDismiss,
+            )
+        } else {
+            val catKey = selectedCategoryKey!!
+            val filtered = when (catKey) {
+                "featured" -> shaderPresets.filter { it.featured }
+                "custom" -> customPresets
+                else -> shaderPresets.filter { it.category == catKey }
+            }
+            val selIdx = filtered.indexOfFirst { it.path == activeShaderPath }.coerceAtLeast(-1)
+            val opts = filtered.map { preset ->
+                val label = if (preset.displayNameRes != 0) stringResource(preset.displayNameRes) else preset.displayName
+                StormChoiceOption(title = label)
+            }
+            StormSettingsChoiceDialog(
+                title = stringResource(R.string.vid_shader_preset),
+                subtitle = stringResource(R.string.video_shader_catalog_summary),
+                icon = Icons.Filled.Tune,
+                options = opts,
+                selectedIndex = selIdx,
+                onSelect = { idx ->
+                    val chosen = filtered.getOrNull(idx) ?: return@StormSettingsChoiceDialog
+                    GbcaPrefs.updateOverlayProfile(shaderTabSystem) { it.copy(retroArchShaderPath = chosen.path) }
+                    runCatching { NativeCore.nativeSetRetroArchShader(chosen.path) }
+                    onDismiss()
+                },
+                onDismiss = { selectedCategoryKey = null },
+            )
         }
-        StormSettingsChoiceDialog(
-            title = stringResource(R.string.vid_shader_preset),
-            subtitle = opts.getOrNull(selIdx)?.title,
-            icon = Icons.Filled.Tune,
-            options = opts,
-            selectedIndex = selIdx,
-            onSelect = { idx ->
-                val chosen = shaderPresets.getOrNull(idx) ?: return@StormSettingsChoiceDialog
-                GbcaPrefs.updateOverlayProfile(shaderTabSystem) { it.copy(retroArchShaderPath = chosen.path) }
-                runCatching { NativeCore.nativeSetRetroArchShader(chosen.path) }
-            },
-            onDismiss = onDismiss,
-        )
     }
 
     if (kind == SettingsChoiceKind.CONTROLS_SYSTEM) {
@@ -2631,6 +2737,7 @@ private fun SettingsChoiceDialogHost(
             "es" to "\uD83C\uDDEA\uD83C\uDDF8 Español",
             "it" to "\uD83C\uDDEE\uD83C\uDDF9 Italiano",
             "pt-BR" to "\uD83C\uDDE7\uD83C\uDDF7 Português (BR)",
+            "id" to "\uD83C\uDDEE\uD83C\uDDE9 Bahasa Indonesia",
             "ja" to "\uD83C\uDDEF\uD83C\uDDF5 日本語",
             "zh-Hans" to "\uD83C\uDDE8\uD83C\uDDF3 简体中文",
             "ko" to "\uD83C\uDDF0\uD83C\uDDF7 한국어",
@@ -2750,6 +2857,7 @@ private fun themeOptionLabel(theme: Theme): String = stringResource(
         Theme.SOLAR -> R.string.theme_opt_solar
         Theme.SAKURA -> R.string.theme_opt_sakura
         Theme.CLASSIC_OLED -> R.string.theme_opt_classic_oled
+        Theme.SYSTEM -> R.string.theme_sub_system
     },
 )
 
@@ -2922,6 +3030,18 @@ private fun actionLabelRes(action: PhysicalAction): Int = when (action) {
     PhysicalAction.C -> R.string.key_c
     PhysicalAction.POWER -> R.string.key_power
     PhysicalAction.SHAKE -> R.string.key_shake
+    PhysicalAction.HOLD_FAST_FORWARD -> R.string.hotkey_hold_fast_forward
+    PhysicalAction.SLOW_MOTION -> R.string.hotkey_slow_motion
+    PhysicalAction.FRAME_ADVANCE -> R.string.hotkey_frame_advance
+    PhysicalAction.SAVE_SLOT_PREV -> R.string.hotkey_slot_prev
+    PhysicalAction.SAVE_SLOT_NEXT -> R.string.hotkey_slot_next
+    PhysicalAction.TAKE_SCREENSHOT -> R.string.hotkey_screenshot
+    PhysicalAction.OPEN_MENU, PhysicalAction.PAUSE_TOGGLE -> R.string.hotkey_open_menu
+    PhysicalAction.TOGGLE_SOFT_INPUT -> R.string.hotkey_toggle_touch
+    PhysicalAction.SCREEN_VIEW_LOCK -> R.string.input_lock_screen_view
+    PhysicalAction.LOCK_ROTATION -> R.string.hotkey_lock_rotation
+    PhysicalAction.CYCLE_LAYOUT -> R.string.hotkey_cycle_layout
+    PhysicalAction.RESET_ROM -> R.string.hotkey_reset_rom
 }
 
 private fun formatSafFolderLabel(

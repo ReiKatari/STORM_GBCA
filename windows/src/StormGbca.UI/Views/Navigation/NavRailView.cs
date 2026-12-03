@@ -36,6 +36,7 @@ public class NavRailView : Border
         AddItem(topStack, NavSectionKind.Recent, AuroraIconKind.RecentClock, GbcaLoc.T("NavRecent"));
         AddItem(topStack, NavSectionKind.Achievements, AuroraIconKind.TrophyCrown, GbcaLoc.T("NavAchievements"));
         AddItem(topStack, NavSectionKind.Netplay, AuroraIconKind.WifiGlobe, GbcaLoc.T("NavNetplay"));
+        AddItem(topStack, NavSectionKind.Stats, AuroraIconKind.SpeedGauge, GbcaLoc.T("NavStats"));
         AddItem(topStack, NavSectionKind.Catalog, AuroraIconKind.ImportBox, GbcaLoc.T("NavCatalog"));
         AddItem(topStack, NavSectionKind.SkinsAndOverlays, AuroraIconKind.ShaderPrism, GbcaLoc.T("NavSkins"));
 
@@ -195,6 +196,7 @@ public class NavRailView : Border
                 NavSectionKind.Recent => GbcaLoc.T("NavRecent"),
                 NavSectionKind.Achievements => GbcaLoc.T("NavAchievements"),
                 NavSectionKind.Netplay => GbcaLoc.T("NavNetplay"),
+        NavSectionKind.Stats => GbcaLoc.T("NavStats"),
                 NavSectionKind.Catalog => GbcaLoc.T("NavCatalog"),
                 NavSectionKind.SkinsAndOverlays => GbcaLoc.T("NavSkins"),
                 NavSectionKind.Settings => GbcaLoc.T("NavSettings"),
@@ -265,6 +267,7 @@ public class NavDockView : Border
                 NavSectionKind.Recent => GbcaLoc.T("NavRecent"),
                 NavSectionKind.Achievements => GbcaLoc.T("NavAchievements"),
                 NavSectionKind.Netplay => GbcaLoc.T("NavNetplay"),
+        NavSectionKind.Stats => GbcaLoc.T("NavStats"),
                 NavSectionKind.Catalog => GbcaLoc.T("NavCatalog"),
                 NavSectionKind.SkinsAndOverlays => GbcaLoc.T("NavSkins"),
                 NavSectionKind.Settings => GbcaLoc.T("NavSettings"),

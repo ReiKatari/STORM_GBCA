@@ -265,7 +265,8 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
 
         int rc = -1;
         StormGbcaRomInfo info = default;
-        bool isZip = string.Equals(Path.GetExtension(rom.FilePath), ".zip", StringComparison.OrdinalIgnoreCase);
+        bool is7z = string.Equals(Path.GetExtension(rom.FilePath), ".7z", StringComparison.OrdinalIgnoreCase);
+        bool isZip = is7z || string.Equals(Path.GetExtension(rom.FilePath), ".zip", StringComparison.OrdinalIgnoreCase);
 
         lock (_coreLock)
         {
@@ -274,7 +275,8 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
 
             if (isZip)
             {
-                if (!GbcaRomLibrary.TryExtractRomFromZip(rom.FilePath, out byte[] zipRomBytes, out string innerEntryName))
+                bool okArch = is7z ? GbcaRomLibrary.TryExtractRomFrom7z(rom.FilePath, out byte[] zipRomBytes, out string innerEntryName) : GbcaRomLibrary.TryExtractRomFromZip(rom.FilePath, out zipRomBytes, out innerEntryName);
+                if (!okArch)
                 {
                     return false;
                 }

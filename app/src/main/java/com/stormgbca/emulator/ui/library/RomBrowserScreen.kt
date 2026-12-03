@@ -242,6 +242,8 @@ fun RomBrowserScreen(
     onOpenCatalog: (openUpdates: Boolean) -> Unit = {},
     onUpdateRomFromSgw: (SgwUpdateCandidate) -> Unit = {},
     onAddFolder: () -> Unit,
+    storageVolumes: List<com.stormgbca.emulator.utils.StorageVolumeDescriptor> = emptyList(),
+    onPickStorageVolume: (com.stormgbca.emulator.utils.StorageVolumeDescriptor) -> Unit = {},
     onOpenSingleFile: () -> Unit,
     onRefresh: () -> Unit,
     onCheckUpdates: () -> Unit = {},
@@ -593,6 +595,8 @@ fun RomBrowserScreen(
                 }
                 LibraryItemsArea(
                     roms = roms,
+                    storageVolumes = storageVolumes,
+                    onPickStorageVolume = onPickStorageVolume,
                     boxArtMap = boxArtMap,
                     installedMetaByUri = installedMetaByUri,
                     confirmedRaHashes = confirmedRaHashes,
@@ -706,6 +710,8 @@ fun RomBrowserScreen(
 @Composable
 private fun LibraryItemsArea(
     roms: List<RomEntry>,
+    storageVolumes: List<com.stormgbca.emulator.utils.StorageVolumeDescriptor> = emptyList(),
+    onPickStorageVolume: (com.stormgbca.emulator.utils.StorageVolumeDescriptor) -> Unit = {},
     boxArtMap: Map<String, String>,
     installedMetaByUri: Map<String, SgwInstalledMeta>,
     confirmedRaHashes: Set<String>,
@@ -766,6 +772,8 @@ private fun LibraryItemsArea(
                     onAddFolder = onAddFolder,
                     onOpenSingleFile = onOpenSingleFile,
                     onOpenCatalog = { onOpenCatalog(false) },
+                    storageVolumes = storageVolumes,
+                    onPickStorageVolume = onPickStorageVolume,
                 )
             }
         } else {
@@ -1261,7 +1269,7 @@ private fun FilterChipsRow(
     onFilterSelected: (RomFilter) -> Unit,
     modifier: Modifier = Modifier,
     hasActiveModFilter: Boolean = false,
-    contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp),
+    contentPadding: PaddingValues = PaddingValues(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 6.dp),
 ) {
     val items = remember {
         listOf(
@@ -1326,7 +1334,7 @@ private fun ModFilterChipsRow(
     options: List<RomModFilterOption>,
     onModFilterSelected: (RomModFilter) -> Unit,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
+    contentPadding: PaddingValues = PaddingValues(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 6.dp),
 ) {
     if (options.isEmpty()) return
     val rusSelectedBg = Color(0xFF059669)
@@ -2126,6 +2134,8 @@ private fun EmptyLibraryOnboarding(
     onAddFolder: () -> Unit,
     onOpenSingleFile: () -> Unit,
     onOpenCatalog: () -> Unit,
+    storageVolumes: List<com.stormgbca.emulator.utils.StorageVolumeDescriptor> = emptyList(),
+    onPickStorageVolume: (com.stormgbca.emulator.utils.StorageVolumeDescriptor) -> Unit = {},
 ) {
     val colors = watermelon
     Box(
@@ -2136,7 +2146,7 @@ private fun EmptyLibraryOnboarding(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            WatermelonMark(height = 54.dp)
+            WatermelonMark(height = 76.dp)
             Text(
                 text = if (isScanning) stringResource(R.string.scanning_library) else stringResource(R.string.empty_library_title),
                 color = colors.text,
@@ -2183,6 +2193,30 @@ private fun EmptyLibraryOnboarding(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     Icon(Icons.Filled.CloudDownload, contentDescription = null, tint = colors.green, modifier = Modifier.size(17.dp))
                     Text(stringResource(R.string.sgw_open_catalog_cta), color = colors.green, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+            }
+            if (storageVolumes.isNotEmpty()) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(top = 4.dp),
+                ) {
+                    storageVolumes.forEach { vol ->
+                        val volLabel = when (vol.kind) {
+                            com.stormgbca.emulator.utils.StorageVolumeKind.INTERNAL -> stringResource(R.string.storage_volume_internal)
+                            com.stormgbca.emulator.utils.StorageVolumeKind.MICRO_SD -> stringResource(R.string.storage_volume_microsd)
+                            com.stormgbca.emulator.utils.StorageVolumeKind.USB_OTG -> stringResource(R.string.storage_volume_usb)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(colors.surface2)
+                                .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+                                .clickable { onPickStorageVolume(vol) }
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                        ) {
+                            Text(volLabel, color = colors.text2, fontFamily = SpaceGrotesk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                 }
             }
         }

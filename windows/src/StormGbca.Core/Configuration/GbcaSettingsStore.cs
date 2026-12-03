@@ -243,6 +243,10 @@ public sealed class GbcaAppSettings
     public int RewindBufferMb { get; set; } = 16;
     public int RewindInterval { get; set; } = 1;
     public float FastForwardMultiplier { get; set; } = 3.0f;
+    public bool ShowTouchControls { get; set; } = true;
+    public bool HideTouchOnGamepad { get; set; } = true;
+    public string FastForwardMode { get; set; } = "toggle"; // "toggle" | "hold"
+    public bool ScreenViewLocked { get; set; } = false;
 
     // BIOS Files
     public string BiosGbPath { get; set; } = string.Empty;
@@ -391,6 +395,10 @@ public sealed class GbcaAppSettings
         ["Power"] = "Enter",
         ["Shake"] = "Space",
         ["FastForward"] = "Space",
+        ["HoldFastForward"] = "Tab",
+        ["OpenMenu"] = "F1",
+        ["ToggleTouchControls"] = "F2",
+        ["LockScreenView"] = "F3",
         ["Rewind"] = "R",
         ["QuickSave"] = "F5",
         ["QuickLoad"] = "F8",
@@ -448,6 +456,7 @@ public sealed class GbcaRomRecord
     public string? CoverLocalPath { get; set; }
     public bool IsFavorite { get; set; }
     public int PlayCount { get; set; }
+    public long PlayTimeSeconds { get; set; }
     public DateTime? LastPlayedUtc { get; set; }
 
     [JsonIgnore]

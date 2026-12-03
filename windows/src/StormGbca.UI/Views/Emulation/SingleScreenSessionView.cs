@@ -890,7 +890,7 @@ public class SingleScreenSessionView : Grid
         var vp = _lastViewportRect.Width > 0
             ? _lastViewportRect
             : new Rect(_lcdViewport.Margin.Left, _lcdViewport.Margin.Top, _lcdViewport.Width, _lcdViewport.Height);
-        _overlayImage.Source = GbcaOverlayRenderer.RenderOverlayBitmap(w, h, vp, plat, prof, pressedMask, _pointerOverlayTurboMask);
+        _overlayImage.Source = GbcaOverlayRenderer.RenderOverlayBitmap(w, h, vp, plat, prof, pressedMask, _pointerOverlayTurboMask, hideControlsDeck: !settings.ShowTouchControls);
     }
 
     private void OnOverlayPointerPressed(object? sender, PointerPressedEventArgs e)
@@ -1079,13 +1079,42 @@ public class SingleScreenSessionView : Grid
         bool isPmShakeKey = StormGbcaUiState.Instance.Emulator.ActivePlatform == StormPlatform.PokemonMini &&
                             MatchesBinding(e.Key, settings.KeyBindings, "Shake");
 
+        if (MatchesBinding(e.Key, settings.KeyBindings, "OpenMenu"))
+        {
+            TogglePauseMenu();
+            e.Handled = true;
+            return;
+        }
+        if (MatchesBinding(e.Key, settings.KeyBindings, "ToggleTouchControls"))
+        {
+            settings.ShowTouchControls = !settings.ShowTouchControls;
+            RefreshOverlayBitmapOnly(0);
+            e.Handled = true;
+            return;
+        }
+        if (MatchesBinding(e.Key, settings.KeyBindings, "LockScreenView"))
+        {
+            settings.ScreenViewLocked = !settings.ScreenViewLocked;
+            e.Handled = true;
+            return;
+        }
+        if (!isPmShakeKey && MatchesBinding(e.Key, settings.KeyBindings, "HoldFastForward"))
+        {
+            var emu = StormGbcaUiState.Instance.Emulator;
+            if (!emu.IsFastForward) { emu.SetFastForward(true, settings.FastForwardMultiplier); UpdateFastForwardLabel(); }
+            e.Handled = true;
+            return;
+        }
         if (!isPmShakeKey && MatchesBinding(e.Key, settings.KeyBindings, "FastForward"))
         {
             var emu = StormGbcaUiState.Instance.Emulator;
-            if (!emu.IsFastForward)
+            if (string.Equals(settings.FastForwardMode, "hold", StringComparison.OrdinalIgnoreCase))
             {
-                emu.SetFastForward(true, settings.FastForwardMultiplier);
-                UpdateFastForwardLabel();
+                if (!emu.IsFastForward) { emu.SetFastForward(true, settings.FastForwardMultiplier); UpdateFastForwardLabel(); }
+            }
+            else
+            {
+                ToggleFastForward();
             }
             e.Handled = true;
             return;
@@ -1118,7 +1147,15 @@ public class SingleScreenSessionView : Grid
         bool isPmShakeKey = StormGbcaUiState.Instance.Emulator.ActivePlatform == StormPlatform.PokemonMini &&
                             MatchesBinding(e.Key, settings.KeyBindings, "Shake");
 
-        if (!isPmShakeKey && MatchesBinding(e.Key, settings.KeyBindings, "FastForward"))
+        if (!isPmShakeKey && MatchesBinding(e.Key, settings.KeyBindings, "HoldFastForward"))
+        {
+            StormGbcaUiState.Instance.Emulator.SetFastForward(false, 1.0f);
+            UpdateFastForwardLabel();
+            e.Handled = true;
+            return;
+        }
+        if (!isPmShakeKey && MatchesBinding(e.Key, settings.KeyBindings, "FastForward") &&
+            string.Equals(settings.FastForwardMode, "hold", StringComparison.OrdinalIgnoreCase))
         {
             StormGbcaUiState.Instance.Emulator.SetFastForward(false, 1.0f);
             UpdateFastForwardLabel();

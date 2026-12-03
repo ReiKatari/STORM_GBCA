@@ -226,6 +226,11 @@ fun baseWatermelonColorsFor(theme: Theme): WatermelonColors {
         Theme.SAKURA -> SakuraWatermelonColors
         Theme.CLASSIC_OLED -> ClassicOledWatermelonColors
         Theme.STORM_NIGHT -> DarkWatermelonColors
+        Theme.SYSTEM -> {
+            val sysDark = (android.content.res.Resources.getSystem().configuration.uiMode and
+                android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+            if (sysDark) DarkWatermelonColors else LightWatermelonColors
+        }
     }
 }
 

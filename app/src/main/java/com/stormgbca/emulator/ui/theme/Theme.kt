@@ -22,7 +22,8 @@ enum class Theme(
     MATRIX(AppCompatDelegate.MODE_NIGHT_YES, "matrix", "STORM MATRIX", R.string.theme_sub_matrix),
     SOLAR(AppCompatDelegate.MODE_NIGHT_YES, "solar", "STORM SOLAR", R.string.theme_sub_solar),
     SAKURA(AppCompatDelegate.MODE_NIGHT_NO, "sakura", "STORM SAKURA", R.string.theme_sub_sakura),
-    CLASSIC_OLED(AppCompatDelegate.MODE_NIGHT_YES, "classic_oled", "CLASSIC OLED", R.string.theme_sub_classic);
+    CLASSIC_OLED(AppCompatDelegate.MODE_NIGHT_YES, "classic_oled", "CLASSIC OLED", R.string.theme_sub_classic),
+    SYSTEM(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM, "system", "STORM SYSTEM", R.string.theme_sub_system);
 
     val displayNameRu: String get() = displayName
     val displayNameEn: String get() = displayName
@@ -46,6 +47,11 @@ enum class Theme(
         SOLAR -> R.style.AppTheme_Solar
         SAKURA -> R.style.AppTheme_Sakura
         CLASSIC_OLED -> R.style.AppTheme_ClassicOled
+        SYSTEM -> {
+            val sysDark = (android.content.res.Resources.getSystem().configuration.uiMode and
+                android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+            if (sysDark) R.style.AppTheme_Dark else R.style.AppTheme_Light
+        }
     }
 
     companion object {
@@ -60,6 +66,7 @@ enum class Theme(
                 "solar" -> SOLAR
                 "sakura" -> SAKURA
                 "classic_oled", "oled" -> CLASSIC_OLED
+                "system", "auto" -> SYSTEM
                 else -> STORM_NIGHT
             }
         }

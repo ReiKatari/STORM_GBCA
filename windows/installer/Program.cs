@@ -77,7 +77,7 @@ public sealed class VolumetricButton : Button
 public sealed class InstallerForm : Form
 {
     private const string AppDisplayName = "STORM GBCA";
-    private static readonly string AppVersion = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "2.3.0";
+    private static readonly string AppVersion = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "2.8.0";
     private const string AppFolderName = "STORM GBCA";
     private const string ExeName = "STORM GBCA.exe";
     private const string IcoName = "app.ico";
@@ -136,6 +136,7 @@ public sealed class InstallerForm : Form
                 "it" => 8,
                 "pt" => 9,
                 "hi" => 10,
+            "id" => 11,
                 _ => 1 // default fallback -> "en"
             };
         }
@@ -147,7 +148,7 @@ public sealed class InstallerForm : Form
 
     private static string DetectDefaultLanguageCode()
     {
-        string[] langs = { "ru", "en", "de", "fr", "zh", "ko", "ja", "es", "it", "pt", "hi" };
+        string[] langs = { "ru", "en", "de", "fr", "zh", "ko", "ja", "es", "it", "pt", "hi", "id" };
         int idx = DetectDefaultLanguageIndex();
         return langs[Math.Clamp(idx, 0, langs.Length - 1)];
     }
@@ -229,6 +230,48 @@ public sealed class InstallerForm : Form
             "Нежно-розовый (#F43F5E)",
             "Маджента фуксия (#EC4899)",
             "Платиновое серебро (#E2E8F0)",
+            "GB / GBC / GBA / Pokemon Mini / Pocket (.pocket) / GB Studio"
+        },
+        ["id"] = new[] {
+            $"Panduan Instalasi - Versi {AppVersion}",
+            "Mode Instalasi:",
+            $"Instalasi standar ke C:\\Program Files\\{AppFolderName}",
+            "Mode portabel (membuat .portable dan folder data/, tanpa menulis ke registri)",
+            "Folder tujuan (seret dan lepas folder dari Explorer didukung):",
+            "Telusuri...",
+            "Seret dan lepas folder dari Windows Explorer langsung ke jendela ini",
+            "Opsi integrasi sistem:",
+            $"Buat pintasan di Desktop ({AppDisplayName}.lnk)",
+            "Tambahkan ke Menu Start Windows dan daftar aplikasi",
+            "Tambahkan pengecualian Windows Firewall (masuk dan keluar)",
+            "Instal sertifikat kepercayaan terpadu STORM SERTIFICATE (SIGNATURE)",
+            $"Jalankan {AppDisplayName} segera setelah instalasi selesai",
+            "Batal",
+            "Instal",
+            $"Menghentikan proses {AppDisplayName} yang berjalan...",
+            "Mendaftarkan sertifikat terpadu STORM SERTIFICATE (SIGNATURE)...",
+            $"Mengekstrak file {AppDisplayName} {AppVersion}...",
+            "Membuat pintasan dan mendaftarkan di Windows...",
+            "Mengonfigurasi aturan Windows Firewall (masuk dan keluar)...",
+            $"{AppDisplayName} {AppVersion} berhasil diinstal!",
+            "Selesai",
+            "Tutup",
+            "Kesalahan instalasi: ",
+            "STORM INSTALLER",
+            "Jalur arsip tidak aman diblokir: ",
+            "Ungu (#8B5CF6)",
+            "Sian (#06B6D4)",
+            "Biru Elektrik (#3B82F6)",
+            "Indigo Kerajaan (#6366F1)",
+            "Mint Kebiruan (#14B8A6)",
+            "Hijau Zamrud (#10B981)",
+            "Lime Neon (#84CC16)",
+            "Emas Amber (#F59E0B)",
+            "Oranye Surya (#F97316)",
+            "Merah Krimson (#EF4444)",
+            "Merah Muda Mawar (#F43F5E)",
+            "Magenta Fuchsia (#EC4899)",
+            "Perak Platinum (#E2E8F0)",
             "GB / GBC / GBA / Pokemon Mini / Pocket (.pocket) / GB Studio"
         },
         ["en"] = new[] {
@@ -846,7 +889,7 @@ public sealed class InstallerForm : Form
         cmbLang.Items.AddRange(new object[] {
             "Русский (ru)", "English (en)", "Deutsch (de)", "Français (fr)",
             "简体中文 (zh)", "한국어 (ko)", "日本語 (ja)", "Español (es)",
-            "Italiano (it)", "Português (pt)", "हिन्दी (hi)"
+            "Italiano (it)", "Português (pt)", "हिन्दी (hi)", "Bahasa Indonesia (id)"
         });
         cmbLang.SelectedIndex = 0;
         cmbLang.SelectedIndexChanged += (s, e) => ChangeLanguageByIndex(cmbLang.SelectedIndex);

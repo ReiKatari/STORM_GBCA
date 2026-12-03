@@ -183,6 +183,7 @@ class MainActivity : AppCompatActivity() {
         supportActionBar?.hide()
         AppThemeManager.applyEdgeToEdgeTheme(this)
 
+        checkAndRequestStoragePermission()
         lifecycleScope.launch(Dispatchers.IO) {
             ShaderRepository.ensureExtracted(this@MainActivity)
         }
@@ -376,6 +377,8 @@ class MainActivity : AppCompatActivity() {
                         )
                     },
                     onAddFolder = { folderPicker.launch(null) },
+                    storageVolumes = remember { com.stormgbca.emulator.utils.RemovableStorageHelper.listStorageVolumes(this@MainActivity) },
+                    onPickStorageVolume = { vol -> folderPicker.launch(vol.rootTreeUri) },
                     onOpenSingleFile = { singleFilePicker.launch(arrayOf("*/*")) },
                     onRefresh = { rescanLibrary(forceRescan = true) },
                     onCheckUpdates = { runManualUpdateCheck() },
@@ -594,6 +597,25 @@ class MainActivity : AppCompatActivity() {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
             AppThemeManager.applyImmersiveFullscreen(this)
+        }
+    }
+
+
+    private fun checkAndRequestStoragePermission() {
+        val prefs = getSharedPreferences("storm_storage_prefs", MODE_PRIVATE)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            if (!android.os.Environment.isExternalStorageManager()) {
+                val alreadyPrompted = prefs.getBoolean("storage_all_files_prompted", false)
+                if (!alreadyPrompted) {
+                    prefs.edit().putBoolean("storage_all_files_prompted", true).apply()
+                    val intent = Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
+                        data = Uri.parse("package:$packageName")
+                    }
+                    if (runCatching { startActivity(intent) }.isFailure) {
+                        runCatching { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
+                    }
+                }
+            }
         }
     }
 

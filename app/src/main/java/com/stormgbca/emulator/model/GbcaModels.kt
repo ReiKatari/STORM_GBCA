@@ -367,7 +367,22 @@ data class GbcaCoreConfig(
     val periodicAutoSaveMin: Int = 0,
     val consoleSkinEnabled: Boolean = false, // 3D console chassis shell OFF by default (shown only when enabled)
     val turboRateHz: Int = 15, // 5..30 Hz autofire frequency
+    // 2.8.0 N1 / N2 / N3 / ScreenViewLock parity with STORM DS
+    val showTouchControls: Boolean = true,
+    val hideTouchOnGamepad: Boolean = true,
+    val fastForwardMode: String = FastForwardMode.TOGGLE.prefValue, // "toggle" | "hold"
+    val screenViewLocked: Boolean = false,
 )
+
+enum class FastForwardMode(val prefValue: String) {
+    TOGGLE("toggle"),
+    HOLD("hold");
+
+    companion object {
+        fun fromPrefValue(value: String?): FastForwardMode =
+            entries.firstOrNull { it.prefValue.equals(value?.trim(), ignoreCase = true) } ?: TOGGLE
+    }
+}
 
 object GamepadAxisBinding {
     const val AXIS_FLAG: Int = 0x40000000
@@ -429,9 +444,22 @@ enum class PhysicalAction(val defaultKeyCode: Int, val coreKeyMask: Int = 0, val
     POWER(android.view.KeyEvent.KEYCODE_BUTTON_START, NativeCore.KEY_POWER),
     SHAKE(android.view.KeyEvent.KEYCODE_BUTTON_L1, NativeCore.KEY_SHAKE),
     FAST_FORWARD(android.view.KeyEvent.KEYCODE_BUTTON_R2),
+    HOLD_FAST_FORWARD(0),
     REWIND(android.view.KeyEvent.KEYCODE_BUTTON_L2),
+    SLOW_MOTION(0),
+    FRAME_ADVANCE(0),
     QUICK_SAVE(0),
     QUICK_LOAD(0),
+    SAVE_SLOT_PREV(0),
+    SAVE_SLOT_NEXT(0),
+    TAKE_SCREENSHOT(0),
+    OPEN_MENU(0),
+    PAUSE_TOGGLE(0),
+    TOGGLE_SOFT_INPUT(0),
+    SCREEN_VIEW_LOCK(0),
+    LOCK_ROTATION(0),
+    CYCLE_LAYOUT(0),
     SOLAR_UP(android.view.KeyEvent.KEYCODE_PLUS),
     SOLAR_DOWN(android.view.KeyEvent.KEYCODE_MINUS),
+    RESET_ROM(0),
 }

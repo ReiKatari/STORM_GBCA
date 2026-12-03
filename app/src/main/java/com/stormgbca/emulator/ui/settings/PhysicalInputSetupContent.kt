@@ -101,12 +101,24 @@ private val POKEMINI_ACTIONS = listOf(
 )
 
 private val HOTKEY_ACTIONS = listOf(
+    PhysicalAction.OPEN_MENU,
     PhysicalAction.FAST_FORWARD,
+    PhysicalAction.HOLD_FAST_FORWARD,
     PhysicalAction.REWIND,
+    PhysicalAction.SLOW_MOTION,
+    PhysicalAction.FRAME_ADVANCE,
     PhysicalAction.QUICK_SAVE,
     PhysicalAction.QUICK_LOAD,
+    PhysicalAction.SAVE_SLOT_PREV,
+    PhysicalAction.SAVE_SLOT_NEXT,
+    PhysicalAction.TAKE_SCREENSHOT,
+    PhysicalAction.TOGGLE_SOFT_INPUT,
+    PhysicalAction.SCREEN_VIEW_LOCK,
+    PhysicalAction.LOCK_ROTATION,
+    PhysicalAction.CYCLE_LAYOUT,
     PhysicalAction.SOLAR_UP,
     PhysicalAction.SOLAR_DOWN,
+    PhysicalAction.RESET_ROM,
 )
 
 @Composable
@@ -552,7 +564,10 @@ private fun ConsoleButtonCap3D(
         PhysicalAction.SELECT -> CapSpec(neutralTop to neutralBot, RoundedCornerShape(10.dp), "SE", null)
         PhysicalAction.POWER -> CapSpec(neutralTop to neutralBot, RoundedCornerShape(10.dp), null, Icons.Filled.PowerSettingsNew)
         PhysicalAction.SHAKE -> CapSpec(neutralTop to neutralBot, RoundedCornerShape(10.dp), null, Icons.Filled.Vibration)
-        PhysicalAction.FAST_FORWARD -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.FastForward)
+        PhysicalAction.FAST_FORWARD, PhysicalAction.HOLD_FAST_FORWARD -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.FastForward)
+        PhysicalAction.OPEN_MENU, PhysicalAction.PAUSE_TOGGLE -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.Gamepad)
+        PhysicalAction.SCREEN_VIEW_LOCK, PhysicalAction.LOCK_ROTATION, PhysicalAction.TOGGLE_SOFT_INPUT -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.Gamepad)
+        PhysicalAction.SLOW_MOTION, PhysicalAction.FRAME_ADVANCE, PhysicalAction.SAVE_SLOT_PREV, PhysicalAction.SAVE_SLOT_NEXT, PhysicalAction.TAKE_SCREENSHOT, PhysicalAction.CYCLE_LAYOUT, PhysicalAction.RESET_ROM -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.Gamepad)
         PhysicalAction.REWIND -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.FastRewind)
         PhysicalAction.QUICK_SAVE -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.Save)
         PhysicalAction.QUICK_LOAD -> CapSpec(colors.surface3 to colors.surface2, RoundedCornerShape(11.dp), null, Icons.Filled.FolderOpen)
@@ -829,4 +844,16 @@ private fun actionLabel(action: PhysicalAction): String = when (action) {
     PhysicalAction.QUICK_LOAD -> stringResource(R.string.key_qload)
     PhysicalAction.SOLAR_UP -> stringResource(R.string.key_solar_up)
     PhysicalAction.SOLAR_DOWN -> stringResource(R.string.key_solar_down)
+    PhysicalAction.HOLD_FAST_FORWARD -> stringResource(R.string.hotkey_hold_fast_forward)
+    PhysicalAction.OPEN_MENU, PhysicalAction.PAUSE_TOGGLE -> stringResource(R.string.hotkey_open_menu)
+    PhysicalAction.TOGGLE_SOFT_INPUT -> stringResource(R.string.hotkey_toggle_touch)
+    PhysicalAction.SCREEN_VIEW_LOCK -> stringResource(R.string.input_lock_screen_view)
+    PhysicalAction.LOCK_ROTATION -> stringResource(R.string.hotkey_lock_rotation)
+    PhysicalAction.CYCLE_LAYOUT -> stringResource(R.string.hotkey_cycle_layout)
+    PhysicalAction.SLOW_MOTION -> stringResource(R.string.hotkey_slow_motion)
+    PhysicalAction.FRAME_ADVANCE -> stringResource(R.string.hotkey_frame_advance)
+    PhysicalAction.SAVE_SLOT_PREV -> stringResource(R.string.hotkey_slot_prev)
+    PhysicalAction.SAVE_SLOT_NEXT -> stringResource(R.string.hotkey_slot_next)
+    PhysicalAction.TAKE_SCREENSHOT -> stringResource(R.string.hotkey_screenshot)
+    PhysicalAction.RESET_ROM -> stringResource(R.string.hotkey_reset_rom)
 }

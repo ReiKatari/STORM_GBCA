@@ -4,7 +4,11 @@
 #include <android/native_window_jni.h>
 #include "storm_gbca_core.h"
 #include "storm_postprocess.hpp"
+#include "storm_adpf.hpp"
+#include "storm_cpu_policy.hpp"
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -22,6 +26,7 @@ void gles_render(const uint32_t* rgba, int w, int h, int vp_x, int vp_y, int vp_
                  int display_mode, float ghosting, float cc_strength, bool is_grayscale, bool integer_scaling);
 void gles_destroy();
 std::string gles_get_version_string();
+void gles_set_cache_dir(const std::string& cache_dir);
 
 bool librashader_is_available();
 std::string librashader_status();
@@ -29,12 +34,20 @@ void librashader_set_preset(const std::string& path);
 
 bool vk_probe_info(std::string& out_device_name, std::string& out_device_api_ver, std::string& out_instance_api_ver);
 bool vk_probe_support(std::string& device_name);
-bool vk_init(ANativeWindow* window, const std::string& custom_driver_path);
+bool vk_init(ANativeWindow* window,
+             const std::string& custom_driver_path,
+             const std::string& native_lib_dir,
+             const std::string& tmp_dir);
 void vk_resize(int w, int h);
 void vk_render(const uint32_t* rgba, int w, int h, int vp_x, int vp_y, int vp_w, int vp_h, bool linear_filter, int rotation_deg);
 void vk_destroy();
 std::string vk_device_name();
+void vk_set_cache_dir(const std::string& cache_dir);
 }
+
+static std::atomic<bool> g_pin_big_cores{true};
+static std::atomic<bool> g_adpf_enabled{true};
+static std::atomic<uint32_t> g_thread_policy_gen{1};
 
 static jstring safe_new_string_utf(JNIEnv* env, const char* src) {
     if (!src) return env->NewStringUTF("");
@@ -318,9 +331,29 @@ Java_ru_stormgames_gbca_NativeCore_nativeSetKeys(JNIEnv*, jclass, jlong handle, 
 
 JNIEXPORT jint JNICALL
 Java_ru_stormgames_gbca_NativeCore_nativeRunFrame(JNIEnv*, jclass, jlong handle) {
+    static thread_local uint32_t tl_policy_gen = 0;
+    static thread_local storm::AdpfHintSession tl_adpf;
+    const uint32_t gen = g_thread_policy_gen.load(std::memory_order_relaxed);
+    if (tl_policy_gen != gen) {
+        tl_policy_gen = gen;
+        storm::pin_current_thread_to_big_cores(g_pin_big_cores.load(std::memory_order_relaxed));
+        if (g_adpf_enabled.load(std::memory_order_relaxed)) {
+            tl_adpf.begin_session(0, 16666667LL);
+        } else {
+            tl_adpf.close_session();
+        }
+    }
+
+    const bool do_adpf = g_adpf_enabled.load(std::memory_order_relaxed);
+    const auto t0 = do_adpf ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
     int rc = storm_gbca_run_frame(reinterpret_cast<StormGbcaContext*>(handle));
     if (rc == 0) {
         storm::pp_bump_frame_seq();
+        if (do_adpf) {
+            const auto dt = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now() - t0).count();
+            tl_adpf.report_actual_duration(dt);
+        }
     }
     return rc;
 }
@@ -733,20 +766,45 @@ Java_ru_stormgames_gbca_NativeCore_nativeSetDepth3dTilt(JNIEnv*, jclass, jfloat 
     st.depth_tilt_y.store(std::clamp(static_cast<float>(tiltY), -1.0f, 1.0f), std::memory_order_relaxed);
 }
 
+static std::string jstring_to_std(JNIEnv* env, jstring s) {
+    if (!s) return {};
+    const char* c = env->GetStringUTFChars(s, nullptr);
+    if (!c) return {};
+    std::string out(c);
+    env->ReleaseStringUTFChars(s, c);
+    return out;
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_gbca_NativeCore_nativeSetCacheDir(JNIEnv* env, jclass, jstring cacheDir) {
+    std::string dir = jstring_to_std(env, cacheDir);
+    storm::vk_set_cache_dir(dir);
+    storm::gles_set_cache_dir(dir);
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_gbca_NativeCore_nativeSetEmulationThreadTuning(JNIEnv*, jclass, jboolean pinBigCores, jboolean adpfEnabled) {
+    g_pin_big_cores.store(pinBigCores == JNI_TRUE, std::memory_order_relaxed);
+    g_adpf_enabled.store(adpfEnabled == JNI_TRUE, std::memory_order_relaxed);
+    g_thread_policy_gen.fetch_add(1, std::memory_order_relaxed);
+}
+
 JNIEXPORT jboolean JNICALL
-Java_ru_stormgames_gbca_NativeCore_nativeVkInit(JNIEnv* env, jclass, jobject surface, jstring customDriverPath) {
+Java_ru_stormgames_gbca_NativeCore_nativeVkInit(
+    JNIEnv* env, jclass, jobject surface,
+    jstring customDriverPath, jstring nativeLibDir, jstring tmpDir
+) {
     if (!surface) return JNI_FALSE;
     ANativeWindow* win = ANativeWindow_fromSurface(env, surface);
     if (!win) return JNI_FALSE;
-    std::string drv;
-    if (customDriverPath) {
-        const char* c = env->GetStringUTFChars(customDriverPath, nullptr);
-        if (c) {
-            drv = c;
-            env->ReleaseStringUTFChars(customDriverPath, c);
-        }
+    std::string drv = jstring_to_std(env, customDriverPath);
+    std::string natDir = jstring_to_std(env, nativeLibDir);
+    std::string tDir = jstring_to_std(env, tmpDir);
+    if (!tDir.empty()) {
+        storm::vk_set_cache_dir(tDir);
+        storm::gles_set_cache_dir(tDir);
     }
-    bool ok = storm::vk_init(win, drv);
+    bool ok = storm::vk_init(win, drv, natDir, tDir);
     ANativeWindow_release(win);
     return ok ? JNI_TRUE : JNI_FALSE;
 }
