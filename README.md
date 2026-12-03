@@ -6,12 +6,12 @@
 
 <p align="center">
   <strong>Флагманский кроссплатформенный эмулятор Nintendo Game Boy, Game Boy Color, Game Boy Advance, Nintendo Pokemon Mini, Analogue Pocket (.pocket) и GB Studio для Android и Windows x64 (единое оптимизированное ядро STORM CORE + STORM COMPILER + Vulkan 1.1 + RetroArch librashader + 54 аутентичных 3D-скина + 19 стилей кнопок + Link Cable / Wireless RFU / Dolphin JoyBus / GB Printer + интерфейс STORM DS Watermelon / AuroraFluid)</strong><br />
-  Версия <code>2.7.0</code> | Платформы: <code>Android (arm64-v8a, armeabi-v7a, x86_64)</code> и <code>Windows x64</code>
+  Версия <code>2.8.0</code> | Платформы: <code>Android (arm64-v8a, armeabi-v7a, x86_64)</code> и <code>Windows x64</code>
 </p>
 
 <p align="center">
   <a href="https://github.com/ReiKatari/STORM_GBCA">GitHub Repository</a> -
-  <a href="https://github.com/ReiKatari/STORM_GBCA/releases/tag/2.7.0">Релиз STORM GBCA 2.7.0</a> -
+  <a href="https://github.com/ReiKatari/STORM_GBCA/releases/tag/2.8.0">Релиз STORM GBCA 2.8.0</a> -
   <a href="https://stormgamesworld.ru/programs?repo=STORM_GBCA">Страница на STORM GAMES WORLD</a> -
   <a href="PRIVACY_POLICY.md">Политика конфиденциальности (Privacy Policy)</a> -
   <a href="THIRD_PARTY_LICENSES.md">Лицензии и компоненты (Third-Party Licenses)</a>
@@ -26,6 +26,13 @@
 Проект выполнен в фирменном визуальном стиле экосистемы **STORM** (единая дизайн-система **Watermelon** на Android и **AuroraFluid** на Windows, полностью повторяющая эргономику **STORM DS** и **STORM 3DS**), открывается мгновенно в истинно полноэкранном режиме без системных панелей и стартовой заставки, полностью очищен от элементов Nintendo DS / 3DS и работает на едином оптимизированном нативном ядре **STORM CORE** с ускорителем **STORM COMPILER**, поддержкой **Vulkan 1.1**, **шейдеров RetroArch (`.glsl` / `.glslp` / `.slang` / `.slangp`, включая `dot.glsl`)**, внутреннего **апскейлинга `1x..4x`**, **54 аутентичных 3D-корпусов консолей и 6 системных безелов с автоподстройкой + импортом PNG**, **19 стилей кнопок**, **классического 4-кнопочного блока `TB/TA` над `B/A`**, **полного сетевого и локального мультиплеера (Link Cable / Wireless RFU / IR / Dolphin JoyBus / GB Printer)** и **живого сканера читов в RAM**.
 
 ---
+
+## Что нового в версии 2.8.0
+
+- **Единая фирменная иконка без границ**: новая насыщенная неоновая иконка в едином стиле семейства STORM (Android Adaptive Icon `mipmap-anydpi-v26`, legacy/round и Windows x64).
+- **Унификация интерфейса по стандарту STORM DS**: единое оформление главного окна, папок/MicroSD/USB, фильтров, RetroAchievements, мультиплеера, статистики, окна обновлений, тем, акцентов и 12 языков (100% локализация).
+- **Управление, Fast-Forward и оверлеи**: отключение сенсорного управления и автоскрытие при подключении геймпада, два режима ускорения (удержание и переключение вкл/выкл), горячая кнопка вызова меню, объёмная 3D-анимация кнопок и 3D-скины/безелы.
+- **STORM CORE, STORM COMPILER и графика**: единый сгруппированный набор шейдеров, FSR1/FSR3, 3D-глубина, встроенные актуальные BIOS, поддержка новых драйверов ARM Mali PanVK (`malisx2`) и Qualcomm Adreno с менеджером драйверов.
 
 ## Что нового в версии 2.7.0
 
