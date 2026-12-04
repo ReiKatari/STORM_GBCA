@@ -540,6 +540,8 @@ fun RomBrowserScreen(
                             onOpenDetailsRom = onOpenRomDetails,
                             onUpdateRomFromSgw = onUpdateRomFromSgw,
                             onAddFolder = onAddFolder,
+                            storageVolumes = storageVolumes,
+                            onPickStorageVolume = onPickStorageVolume,
                             onOpenSingleFile = onOpenSingleFile,
                             onOpenCatalog = onOpenCatalog,
                             onJumpToIndex = { targetIdx ->

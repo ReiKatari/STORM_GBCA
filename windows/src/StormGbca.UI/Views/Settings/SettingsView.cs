@@ -1077,6 +1077,216 @@ public class SettingsView : Grid
             s.ShowFpsOverlay = v;
             StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
         }));
+
+        // Interactive Shader Gallery + Categories + Search + Before/After Live Skia Preview + Apply/Cancel
+        p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetVideoFilterLabel")));
+        var shaderPanel = new StackPanel { Spacing = 8 };
+        var shaderAccent = StormThemeBrushes.AccentPrimaryColor;
+        StormVideoFilter stagedFilter = s.VideoFilter;
+        string stagedCustomShader = activeShaderPath;
+        string activeCategory = "all";
+        string shaderQuery = string.Empty;
+
+        var previewControl = new StormShaderPreviewControl
+        {
+            Height = 165,
+            HorizontalAlignment = HorizontalAlignment.Stretch
+        };
+        var previewOverlayGrid = new Grid { Height = 165, HorizontalAlignment = HorizontalAlignment.Stretch };
+        previewOverlayGrid.Children.Add(previewControl);
+        static Border BuildPreviewTag(string text, HorizontalAlignment align) => new()
+        {
+            HorizontalAlignment = align,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(8),
+            Padding = new Thickness(7, 3),
+            CornerRadius = new CornerRadius(6),
+            IsHitTestVisible = false,
+            Background = new SolidColorBrush(Color.FromArgb(195, 7, 10, 18)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(90, 255, 255, 255)),
+            BorderThickness = new Thickness(1),
+            Child = new TextBlock { Text = text, FontSize = 10, FontWeight = FontWeight.Bold, Foreground = Brushes.White }
+        };
+        previewOverlayGrid.Children.Add(BuildPreviewTag(GbcaLoc.T("ShaderPreviewBefore"), HorizontalAlignment.Left));
+        previewOverlayGrid.Children.Add(BuildPreviewTag(GbcaLoc.T("ShaderPreviewAfter"), HorizontalAlignment.Right));
+        var previewBox = new Border
+        {
+            CornerRadius = new CornerRadius(12),
+            ClipToBounds = true,
+            BorderBrush = StormThemeBrushes.SubtleBorder,
+            BorderThickness = new Thickness(1),
+            Background = Brushes.Black,
+            Child = previewOverlayGrid
+        };
+
+        var activeShaderLabel = new TextBlock { FontSize = 11, Foreground = StormThemeBrushes.SecondaryText, TextWrapping = TextWrapping.Wrap };
+        var applyShaderBtn = new AuroraVolumetricButton { IsHero = true, Height = 32, Padding = new Thickness(14, 0) };
+        applyShaderBtn.Content = new TextBlock { Text = GbcaLoc.T("ShaderApplyBtn"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+        var cancelShaderBtn = new AuroraVolumetricButton { Height = 32, Padding = new Thickness(14, 0) };
+        cancelShaderBtn.Content = new TextBlock { Text = GbcaLoc.T("ActionCancel"), FontSize = 11.5, FontWeight = FontWeight.SemiBold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+
+        var catRow = new WrapPanel { Orientation = Orientation.Horizontal };
+        var shaderSearchBox = new AuroraSearchBox { PlaceholderText = GbcaLoc.T("ShaderSearchHint"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        var shaderCardsHost = new StackPanel { Spacing = 4 };
+        var shaderScroll = new ScrollViewer { MaxHeight = 160, Content = shaderCardsHost };
+
+        var catalogEntries = new List<(string Id, string Category, string Title, string Desc, StormVideoFilter Filter, string CustomPath)>
+        {
+            ("nearest", "pixel", GbcaLoc.T("FilterNearest"), GbcaLoc.T("FilterNearestDesc"), StormVideoFilter.Nearest, string.Empty),
+            ("bilinear", "upscale", GbcaLoc.T("FilterBilinear"), GbcaLoc.T("FilterBilinearDesc"), StormVideoFilter.Bilinear, string.Empty),
+            ("lcd_grid", "handheld", GbcaLoc.T("FilterLcdGrid"), GbcaLoc.T("FilterLcdGridDesc"), StormVideoFilter.LcdGrid, string.Empty),
+            ("rgb_subpixel", "handheld", GbcaLoc.T("FilterRgbSubpixel"), GbcaLoc.T("FilterRgbSubpixelDesc"), StormVideoFilter.RgbSubpixel, string.Empty),
+            ("xbrz_lite", "upscale", GbcaLoc.T("FilterXbrzLite"), GbcaLoc.T("FilterXbrzLiteDesc"), StormVideoFilter.XbrzLite, string.Empty),
+            ("crt_scanlines", "crt", GbcaLoc.T("FilterCrtScanlines"), GbcaLoc.T("FilterCrtScanlinesDesc"), StormVideoFilter.CrtScanlines, string.Empty),
+            ("sharp_bilinear", "pixel", GbcaLoc.T("FilterSharpBilinear"), GbcaLoc.T("FilterSharpBilinearDesc"), StormVideoFilter.SharpBilinear, string.Empty),
+            ("fsr1", "upscale", GbcaLoc.T("FilterFsr1"), GbcaLoc.T("FilterFsr1Desc"), StormVideoFilter.Fsr1, string.Empty),
+            ("fsr3", "upscale", GbcaLoc.T("FilterFsr3"), GbcaLoc.T("FilterFsr3Desc"), StormVideoFilter.Fsr3, string.Empty),
+        };
+        foreach (var shPath in RetroArchSkslShaderEngine.DiscoverAllShaders())
+        {
+            catalogEntries.Add((
+                "custom:" + shPath,
+                "custom",
+                Path.GetFileNameWithoutExtension(shPath),
+                Path.GetFileName(shPath),
+                StormVideoFilter.Nearest,
+                shPath));
+        }
+
+        void RefreshShaderGalleryUi()
+        {
+            string modeKey = StormShaderPreviewControl.ResolveModeFromPath(stagedCustomShader, stagedFilter.ToString());
+            previewControl.SetPreviewState(modeKey, stagedCustomShader, shaderAccent);
+            bool hasPending = stagedFilter != s.VideoFilter || !string.Equals(stagedCustomShader, activeShaderPath, StringComparison.OrdinalIgnoreCase);
+            applyShaderBtn.IsEnabled = hasPending;
+            applyShaderBtn.Opacity = hasPending ? 1.0 : 0.48;
+            cancelShaderBtn.IsEnabled = hasPending;
+            cancelShaderBtn.Opacity = hasPending ? 1.0 : 0.48;
+
+            string stagedName = !string.IsNullOrWhiteSpace(stagedCustomShader)
+                ? Path.GetFileName(stagedCustomShader)
+                : (catalogEntries.FirstOrDefault(e => string.IsNullOrEmpty(e.CustomPath) && e.Filter == stagedFilter).Title ?? stagedFilter.ToString());
+            activeShaderLabel.Text = $"{GbcaLoc.T("SetVideoFilterLabel")} {stagedName}";
+
+            catRow.Children.Clear();
+            (string Key, string Label)[] cats =
+            [
+                ("all", GbcaLoc.T("ShaderCatAll")),
+                ("handheld", GbcaLoc.T("ShaderCatHandheld")),
+                ("crt", GbcaLoc.T("ShaderCatCrt")),
+                ("pixel", GbcaLoc.T("ShaderCatPixel")),
+                ("upscale", GbcaLoc.T("ShaderCatUpscale")),
+                ("custom", GbcaLoc.T("ShaderCatCustom")),
+            ];
+            foreach (var (catKey, catLabel) in cats)
+            {
+                bool sel = string.Equals(activeCategory, catKey, StringComparison.Ordinal);
+                var pill = new Border
+                {
+                    Margin = new Thickness(0, 0, 6, 6),
+                    Padding = new Thickness(10, 4),
+                    CornerRadius = new CornerRadius(14),
+                    Cursor = new Cursor(StandardCursorType.Hand),
+                    Background = sel ? new SolidColorBrush(Color.FromArgb(48, shaderAccent.R, shaderAccent.G, shaderAccent.B)) : StormThemeBrushes.RowSurface,
+                    BorderBrush = sel ? new SolidColorBrush(shaderAccent) : StormThemeBrushes.SubtleBorder,
+                    BorderThickness = new Thickness(1),
+                    Child = new TextBlock { Text = catLabel, FontSize = 11, FontWeight = sel ? FontWeight.Bold : FontWeight.Medium, Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.SecondaryText }
+                };
+                pill.PointerPressed += (_, _) => { activeCategory = catKey; RefreshShaderGalleryUi(); };
+                catRow.Children.Add(pill);
+            }
+
+            shaderCardsHost.Children.Clear();
+            string q = shaderQuery.Trim();
+            foreach (var entry in catalogEntries)
+            {
+                if (activeCategory != "all" && !string.Equals(entry.Category, activeCategory, StringComparison.Ordinal)) continue;
+                if (!string.IsNullOrEmpty(q) && !entry.Title.Contains(q, StringComparison.OrdinalIgnoreCase) && !entry.Desc.Contains(q, StringComparison.OrdinalIgnoreCase)) continue;
+                bool selected = !string.IsNullOrWhiteSpace(entry.CustomPath)
+                    ? string.Equals(stagedCustomShader, entry.CustomPath, StringComparison.OrdinalIgnoreCase)
+                    : (string.IsNullOrWhiteSpace(stagedCustomShader) && stagedFilter == entry.Filter);
+                var card = new Border
+                {
+                    Padding = new Thickness(10, 6),
+                    CornerRadius = new CornerRadius(8),
+                    Cursor = new Cursor(StandardCursorType.Hand),
+                    Background = selected ? new SolidColorBrush(Color.FromArgb(36, shaderAccent.R, shaderAccent.G, shaderAccent.B)) : StormThemeBrushes.RowSurface,
+                    BorderBrush = selected ? new SolidColorBrush(shaderAccent) : StormThemeBrushes.SubtleBorder,
+                    BorderThickness = new Thickness(1),
+                    Child = new StackPanel
+                    {
+                        Spacing = 2,
+                        Children =
+                        {
+                            new TextBlock { Text = entry.Title, FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = selected ? new SolidColorBrush(shaderAccent) : StormThemeBrushes.PrimaryText },
+                            new TextBlock { Text = entry.Desc, FontSize = 10.5, Foreground = StormThemeBrushes.SecondaryText, TextTrimming = TextTrimming.CharacterEllipsis }
+                        }
+                    }
+                };
+                card.PointerPressed += (_, _) =>
+                {
+                    stagedCustomShader = entry.CustomPath;
+                    stagedFilter = entry.Filter;
+                    RefreshShaderGalleryUi();
+                };
+                shaderCardsHost.Children.Add(card);
+            }
+        }
+
+        applyShaderBtn.Click += (_, _) =>
+        {
+            if (!applyShaderBtn.IsEnabled) return;
+            var filterToApply = stagedFilter;
+            if (s.OptimizationProfile == StormOptimizationProfile.Lite && filterToApply == StormVideoFilter.Fsr3)
+            {
+                filterToApply = StormVideoFilter.Bilinear;
+                _fsr3BlockedNotice = true;
+            }
+            else
+            {
+                _fsr3BlockedNotice = false;
+            }
+            s.VideoFilter = filterToApply;
+            s.GbOverlayProfile.LcdFilter = filterToApply;
+            s.GbcOverlayProfile.LcdFilter = filterToApply;
+            s.GbaOverlayProfile.LcdFilter = filterToApply;
+            s.PokemonMiniOverlayProfile.LcdFilter = filterToApply;
+            s.PocketOverlayProfile.LcdFilter = filterToApply;
+            s.GbStudioOverlayProfile.LcdFilter = filterToApply;
+            s.GbOverlayProfile.RetroArchShaderPath = stagedCustomShader;
+            s.GbcOverlayProfile.RetroArchShaderPath = stagedCustomShader;
+            s.GbaOverlayProfile.RetroArchShaderPath = stagedCustomShader;
+            s.PokemonMiniOverlayProfile.RetroArchShaderPath = stagedCustomShader;
+            s.PocketOverlayProfile.RetroArchShaderPath = stagedCustomShader;
+            s.GbStudioOverlayProfile.RetroArchShaderPath = stagedCustomShader;
+            StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
+            CommitSave();
+            Dispatcher.UIThread.Post(ReloadActiveTabPreservingScroll);
+        };
+        cancelShaderBtn.Click += (_, _) =>
+        {
+            if (!cancelShaderBtn.IsEnabled) return;
+            stagedFilter = s.VideoFilter;
+            stagedCustomShader = activeShaderPath;
+            RefreshShaderGalleryUi();
+        };
+        shaderSearchBox.TextChanged += (_, _) =>
+        {
+            shaderQuery = shaderSearchBox.Text ?? string.Empty;
+            RefreshShaderGalleryUi();
+        };
+
+        var applyRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        applyRow.Children.Add(applyShaderBtn);
+        applyRow.Children.Add(cancelShaderBtn);
+        shaderPanel.Children.Add(catRow);
+        shaderPanel.Children.Add(shaderSearchBox);
+        shaderPanel.Children.Add(shaderScroll);
+        shaderPanel.Children.Add(previewBox);
+        shaderPanel.Children.Add(activeShaderLabel);
+        shaderPanel.Children.Add(applyRow);
+        RefreshShaderGalleryUi();
+        p.Children.Add(shaderPanel);
     }
 
     private static string GetActiveRetroArchShaderPath(GbcaAppSettings s)

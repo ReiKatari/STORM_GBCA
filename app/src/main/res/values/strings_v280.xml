@@ -44,4 +44,27 @@
     <string name="video_shader_catalog_title">Shader Catalog (6 Categories)</string>
     <string name="shader_cat_custom">Custom Imported Shaders</string>
     <string name="theme_sub_system">Follow system day/night theme</string>
+    <string name="shader_cat_all">All</string>
+    <string name="shader_cat_builtin">Built-in</string>
+    <string name="shader_cat_custom_short">Custom</string>
+    <string name="shader_cat_handheld_short">Handheld (LCD)</string>
+    <string name="shader_cat_crt_short">CRT</string>
+    <string name="shader_cat_pixel_short">Pixel Art</string>
+    <string name="shader_cat_upscale_short">Upscale</string>
+    <string name="shader_cat_analog_short">Analog</string>
+    <string name="shader_preview_original">Original</string>
+    <string name="shader_preview_after">Preview</string>
+    <string name="shader_preview_split">Split</string>
+    <string name="shader_preview_mode_after">After</string>
+    <string name="shader_preview_mode_before">Before</string>
+    <string name="shader_import_folder">.slangp Folder</string>
+    <string name="shader_search_hint">Search shaders...</string>
+    <string name="shader_gallery_empty">No matching shaders</string>
+    <string name="shader_gallery_title">Shader &amp; Filter Gallery</string>
+    <string name="apply">Apply</string>
+    <string name="manage_rom_directories">Manage ROM directories</string>
+    <string name="add_directory">Add directory</string>
+    <string name="remove_rom_directory_title">Remove directory?</string>
+    <string name="remove_rom_directory_message">Remove %1$s from the ROM search directories?</string>
+    <string name="action_remove">Remove</string>
 </resources>

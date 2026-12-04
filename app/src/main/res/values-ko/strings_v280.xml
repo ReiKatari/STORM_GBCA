@@ -44,4 +44,27 @@
     <string name="video_shader_catalog_title">셰이더 카탈로그 (6개 카테고리)</string>
     <string name="shader_cat_custom">사용자 지정 가져온 셰이더</string>
     <string name="theme_sub_system">시스템 낮/밤 테마 따르기</string>
+    <string name="shader_cat_all">전체</string>
+    <string name="shader_cat_builtin">내장</string>
+    <string name="shader_cat_custom_short">사용자 지정</string>
+    <string name="shader_cat_handheld_short">휴대용 (LCD)</string>
+    <string name="shader_cat_crt_short">CRT</string>
+    <string name="shader_cat_pixel_short">픽셀 아트</string>
+    <string name="shader_cat_upscale_short">업스케일</string>
+    <string name="shader_cat_analog_short">아날로그</string>
+    <string name="shader_preview_original">원본</string>
+    <string name="shader_preview_after">미리보기</string>
+    <string name="shader_preview_split">분할</string>
+    <string name="shader_preview_mode_after">적용 후</string>
+    <string name="shader_preview_mode_before">적용 전</string>
+    <string name="shader_import_folder">.slangp 폴더</string>
+    <string name="shader_search_hint">셰이더 검색...</string>
+    <string name="shader_gallery_empty">일치하는 셰이더가 없습니다</string>
+    <string name="shader_gallery_title">셰이더 및 필터 갤러리</string>
+    <string name="apply">적용</string>
+    <string name="manage_rom_directories">ROM 디렉터리 관리</string>
+    <string name="add_directory">디렉터리 추가</string>
+    <string name="remove_rom_directory_title">디렉터리를 제거할까요?</string>
+    <string name="remove_rom_directory_message">ROM 검색 디렉터리에서 %1$s을(를) 제거할까요?</string>
+    <string name="action_remove">제거</string>
 </resources>

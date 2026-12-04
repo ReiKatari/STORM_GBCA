@@ -280,7 +280,7 @@ object NativeCore {
         tmpDir: String = "",
     ): Boolean
     @JvmStatic external fun nativeVkResize(width: Int, height: Int)
-    @JvmStatic external fun nativeVkRender(handle: Long, vpX: Int, vpY: Int, vpW: Int, vpH: Int, linearFilter: Boolean, rotDeg: Int)
+    @JvmStatic external fun nativeVkRender(handle: Long, vpX: Int, vpY: Int, vpW: Int, vpH: Int, displayMode: Int, rotDeg: Int): Boolean
     @JvmStatic external fun nativeVkDestroy()
 
     // 1.2.0 Device Optimization & Full Multiplayer / Link Cable / Wireless / JoyBus / GB Printer
@@ -366,6 +366,7 @@ object NativeCore {
     const val DEPTH_3D_SBS_XR = 3
 
     @JvmStatic external fun nativeGetVulkanInfo(): String
+    @JvmStatic external fun nativeGetVulkanInfoWithDriver(customDriverPath: String, nativeLibDir: String, tmpDir: String): String
     @JvmStatic external fun nativeGetGlesVersion(): String
     @JvmStatic external fun nativeSetPostProcess(fsrMode: Int, rcasSharpness: Float, fsrQuality: Int, frameGenEnabled: Boolean)
     @JvmStatic external fun nativeSetFrameGenAlpha(alpha: Float)

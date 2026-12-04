@@ -115,6 +115,7 @@ import com.stormgbca.emulator.model.ConsoleSystem
 import com.stormgbca.emulator.model.GamepadAxisBinding
 import com.stormgbca.emulator.model.PhysicalAction
 import com.stormgbca.emulator.ui.common.POKEMINI_PALETTE_RES_IDS
+import com.stormgbca.emulator.ui.common.ShaderGalleryCategory
 import com.stormgbca.emulator.ui.common.StormBottomBackBar
 import com.stormgbca.emulator.ui.common.StormChoiceOption
 import com.stormgbca.emulator.ui.common.StormDsCompactConfirmDialog
@@ -124,6 +125,7 @@ import com.stormgbca.emulator.ui.common.StormDsPreferenceCategory
 import com.stormgbca.emulator.ui.common.StormDsSeekBarPreferenceCard
 import com.stormgbca.emulator.ui.common.StormDsSwitchPreferenceCard
 import com.stormgbca.emulator.ui.common.StormSettingsChoiceDialog
+import com.stormgbca.emulator.ui.common.StormShaderGalleryDialog
 import com.stormgbca.emulator.ui.common.stormHorizontalSafePadding
 import com.stormgbca.emulator.ui.common.stormTopSystemBarPadding
 import com.stormgbca.emulator.ui.emulator.MultiplayerPanelContent
@@ -224,6 +226,8 @@ class SettingsActivity : AppCompatActivity() {
                 val imported = ShaderRepository.importCustomShader(this@SettingsActivity, uri, docName)
                 if (imported != null) {
                     GbcaPrefs.updateOverlayProfile(pendingShaderSystem) { it.copy(retroArchShaderPath = imported.path) }
+                    val playable = ShaderRepository.resolvePlayableSlangpPath(this@SettingsActivity, imported.path)
+                    runCatching { NativeCore.nativeSetRetroArchShader(playable) }
                     shaderRefreshTick.intValue++
                     Toast.makeText(this@SettingsActivity, "${pendingShaderSystem.label}: ${imported.name}", Toast.LENGTH_SHORT).show()
                 }
@@ -255,14 +259,14 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    private val romFolderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+    private val romFolderPicker = registerForActivityResult(
+        com.stormgbca.emulator.utils.DirectoryPickerContract()
+    ) { uri ->
         if (uri != null) {
-            runCatching {
-                contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-                )
-            }
+            com.stormgbca.emulator.utils.DirectoryPickerContract.takePersistableUriPermissionSafe(
+                contentResolver,
+                uri,
+            )
             GbcaPrefs.addRomFolder(uri.toString())
             lifecycleScope.launch {
                 RomRepository.scanFolders(this@SettingsActivity)
@@ -2129,70 +2133,13 @@ private fun SettingsChoiceDialogHost(
     }
 
     if (kind == SettingsChoiceKind.SHADER_PRESET) {
-        val activeShaderPath = GbcaPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
-        var selectedCategoryKey by remember { mutableStateOf<String?>(null) }
-        val customPresets = remember(shaderPresets) { shaderPresets.filter { !it.isBuiltIn || it.category == "custom" } }
-        if (selectedCategoryKey == null) {
-            val catDefs = buildList {
-                add("off" to stringResource(R.string.off_label))
-                add("featured" to "${stringResource(R.string.shader_cat_featured)} (${shaderPresets.count { it.featured }})")
-                add("handheld" to "${stringResource(R.string.shader_cat_handheld)} (${shaderPresets.count { it.category == "handheld" }})")
-                add("crt" to "${stringResource(R.string.shader_cat_crt)} (${shaderPresets.count { it.category == "crt" }})")
-                add("pixel" to "${stringResource(R.string.shader_cat_pixel)} (${shaderPresets.count { it.category == "pixel" }})")
-                add("upscale_aa" to "${stringResource(R.string.shader_cat_upscale_aa)} (${shaderPresets.count { it.category == "upscale_aa" }})")
-                add("analog_fx" to "${stringResource(R.string.shader_cat_analog_fx)} (${shaderPresets.count { it.category == "analog_fx" }})")
-                if (customPresets.isNotEmpty()) {
-                    add("custom" to "${stringResource(R.string.shader_cat_custom)} (${customPresets.size})")
-                }
-            }
-            val activeLabel = shaderPresets.firstOrNull { it.path == activeShaderPath }?.let {
-                if (it.displayNameRes != 0) stringResource(it.displayNameRes) else it.displayName
-            } ?: stringResource(R.string.off_label)
-            StormSettingsChoiceDialog(
-                title = stringResource(R.string.video_shader_catalog_title),
-                subtitle = activeLabel,
-                icon = Icons.Filled.Tune,
-                options = catDefs.map { StormChoiceOption(title = it.second) },
-                selectedIndex = if (activeShaderPath.isBlank()) 0 else -1,
-                onSelect = { idx ->
-                    val chosenCat = catDefs.getOrNull(idx)?.first ?: return@StormSettingsChoiceDialog
-                    if (chosenCat == "off") {
-                        GbcaPrefs.updateOverlayProfile(shaderTabSystem) { it.copy(retroArchShaderPath = "") }
-                        runCatching { NativeCore.nativeSetRetroArchShader("") }
-                        onDismiss()
-                    } else {
-                        selectedCategoryKey = chosenCat
-                    }
-                },
-                onDismiss = onDismiss,
-            )
-        } else {
-            val catKey = selectedCategoryKey!!
-            val filtered = when (catKey) {
-                "featured" -> shaderPresets.filter { it.featured }
-                "custom" -> customPresets
-                else -> shaderPresets.filter { it.category == catKey }
-            }
-            val selIdx = filtered.indexOfFirst { it.path == activeShaderPath }.coerceAtLeast(-1)
-            val opts = filtered.map { preset ->
-                val label = if (preset.displayNameRes != 0) stringResource(preset.displayNameRes) else preset.displayName
-                StormChoiceOption(title = label)
-            }
-            StormSettingsChoiceDialog(
-                title = stringResource(R.string.vid_shader_preset),
-                subtitle = stringResource(R.string.video_shader_catalog_summary),
-                icon = Icons.Filled.Tune,
-                options = opts,
-                selectedIndex = selIdx,
-                onSelect = { idx ->
-                    val chosen = filtered.getOrNull(idx) ?: return@StormSettingsChoiceDialog
-                    GbcaPrefs.updateOverlayProfile(shaderTabSystem) { it.copy(retroArchShaderPath = chosen.path) }
-                    runCatching { NativeCore.nativeSetRetroArchShader(chosen.path) }
-                    onDismiss()
-                },
-                onDismiss = { selectedCategoryKey = null },
-            )
-        }
+        StormShaderGalleryDialog(
+            initialSystem = shaderTabSystem,
+            showSystemTabs = true,
+            initialCategory = ShaderGalleryCategory.ALL,
+            onApplied = { _, _, _ -> onDismiss() },
+            onDismiss = onDismiss,
+        )
     }
 
     if (kind == SettingsChoiceKind.CONTROLS_SYSTEM) {
@@ -2523,40 +2470,19 @@ private fun SettingsChoiceDialogHost(
     }
 
     if (kind == SettingsChoiceKind.VIDEO_FILTER) {
-        val builtinFilters = listOf(
-            Triple(NativeCore.FILTER_RGB_SUBPIXEL, R.string.filter_rgb_subpixel, R.string.filter_rgb_subpixel_desc),
-            Triple(NativeCore.FILTER_LCD_GRID, R.string.filter_lcd_grid, R.string.filter_lcd_grid_desc),
-            Triple(NativeCore.FILTER_SHARP_BILINEAR, R.string.filter_sharp_bilinear, R.string.filter_sharp_bilinear_desc),
-            Triple(NativeCore.FILTER_CRT_SCANLINES, R.string.filter_crt_scanlines, R.string.filter_crt_scanlines_desc),
-            Triple(NativeCore.FILTER_XBRZ_LITE, R.string.filter_xbrz_lite, R.string.filter_xbrz_lite_desc),
-            Triple(NativeCore.FILTER_NEAREST, R.string.filter_nearest, R.string.filter_nearest_desc),
-            Triple(NativeCore.FILTER_BILINEAR, R.string.filter_bilinear, R.string.filter_bilinear_desc),
-            Triple(NativeCore.FILTER_FSR1, R.string.filter_fsr1, R.string.filter_fsr1_desc),
-            Triple(NativeCore.FILTER_FSR3, R.string.filter_fsr3, R.string.filter_fsr3_desc),
-        )
-        val isMaxPerf = GbcaPrefs.getEffectiveOptimizationProfile() == NativeCore.OPT_PERFORMANCE
-        val selIdx = builtinFilters.indexOfFirst { it.first == cfg.videoFilter }.coerceAtLeast(0)
-        val opts = builtinFilters.map { (id, titleRes, descRes) ->
-            val disabled = id == NativeCore.FILTER_FSR3 && isMaxPerf
-            StormChoiceOption(
-                title = stringResource(titleRes),
-                subtitle = if (disabled) stringResource(R.string.video_interlock_locked_by_max_perf_tag) else stringResource(descRes),
-                enabled = !disabled,
-            )
-        }
-        StormSettingsChoiceDialog(
-            title = stringResource(R.string.vid_builtin_filter),
-            subtitle = opts[selIdx].title,
-            icon = Icons.Filled.Tune,
-            options = opts,
-            selectedIndex = selIdx,
-            onSelect = { idx ->
-                val filterId = builtinFilters.getOrElse(idx) { builtinFilters.first() }.first
-                GbcaPrefs.updateCoreConfig { it.copy(videoFilter = filterId) }
-                ConsoleSystem.entries.forEach { sys ->
-                    GbcaPrefs.updateOverlayProfile(sys) { it.copy(shaderOverlay = filterId, retroArchShaderPath = "") }
+        StormShaderGalleryDialog(
+            initialSystem = shaderTabSystem,
+            showSystemTabs = true,
+            initialCategory = ShaderGalleryCategory.BUILTIN,
+            onApplied = { _, filterId, slangpPath ->
+                if (slangpPath.isBlank()) {
+                    GbcaPrefs.updateCoreConfig { it.copy(videoFilter = filterId) }
+                    ConsoleSystem.entries.forEach { sys ->
+                        GbcaPrefs.updateOverlayProfile(sys) { it.copy(shaderOverlay = filterId, retroArchShaderPath = "") }
+                    }
+                    runCatching { NativeCore.nativeSetRetroArchShader("") }
                 }
-                runCatching { NativeCore.nativeSetRetroArchShader("") }
+                onDismiss()
             },
             onDismiss = onDismiss,
         )

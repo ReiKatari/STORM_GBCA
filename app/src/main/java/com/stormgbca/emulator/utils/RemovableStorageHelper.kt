@@ -70,10 +70,18 @@ object RemovableStorageHelper {
         val storageManager = context.getSystemService(Context.STORAGE_SERVICE) as? StorageManager
         val result = mutableListOf<StorageVolumeDescriptor>()
         val internalDir = Environment.getExternalStorageDirectory()
-        val primaryUri = DocumentsContract.buildTreeDocumentUri(
-            "com.android.externalstorage.documents",
-            "primary:",
-        )
+        val primaryUri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            runCatching {
+                val intent = storageManager?.primaryStorageVolume?.createOpenDocumentTreeIntent()
+                @Suppress("DEPRECATION")
+                intent?.getParcelableExtra<Uri>(DocumentsContract.EXTRA_INITIAL_URI)
+            }.getOrNull()
+        } else {
+            DocumentsContract.buildTreeDocumentUri(
+                "com.android.externalstorage.documents",
+                "primary:",
+            )
+        }
         result += StorageVolumeDescriptor(
             kind = StorageVolumeKind.INTERNAL,
             label = "Internal Storage",
@@ -105,10 +113,18 @@ object RemovableStorageHelper {
                 } else {
                     StorageVolumeKind.MICRO_SD
                 }
-                val treeUri = DocumentsContract.buildTreeDocumentUri(
-                    "com.android.externalstorage.documents",
-                    "$uuid:",
-                )
+                val treeUri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    runCatching {
+                        val intent = volume.createOpenDocumentTreeIntent()
+                        @Suppress("DEPRECATION")
+                        intent.getParcelableExtra<Uri>(DocumentsContract.EXTRA_INITIAL_URI)
+                    }.getOrNull()
+                } else {
+                    DocumentsContract.buildTreeDocumentUri(
+                        "com.android.externalstorage.documents",
+                        "$uuid:",
+                    )
+                }
                 result += StorageVolumeDescriptor(
                     kind = kind,
                     label = desc.ifBlank { if (kind == StorageVolumeKind.USB_OTG) "USB OTG" else "MicroSD" },

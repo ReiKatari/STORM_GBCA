@@ -45,6 +45,7 @@ public sealed class StormUpdateModal : AuroraGlassCard
 
     private CancellationTokenSource? _downloadCts;
     private bool _isDownloading;
+    private bool _hiddenToBackground;
     private ProgressBar? _progressBar;
     private TextBlock? _progressLeftText;
     private TextBlock? _progressSpeedText;
@@ -120,12 +121,23 @@ public sealed class StormUpdateModal : AuroraGlassCard
         _bodyHost = new StackPanel { Margin = new Thickness(18, 14, 18, 16), Spacing = 12 };
         _rootStack.Children.Add(_bodyHost);
         Content = _rootStack;
-        DetachedFromVisualTree += (_, _) => CancelInFlightDownload();
+        DetachedFromVisualTree += (_, _) => { if (!_hiddenToBackground) CancelInFlightDownload(); };
 
         RenderState(mode, result);
     }
 
-    public void UpdateState(UpdateModalMode mode, AuroraUpdateCheckResult? result = null) => RenderState(mode, result);
+    public void UpdateState(UpdateModalMode mode, AuroraUpdateCheckResult? result = null)
+    {
+        _hiddenToBackground = false;
+        RenderState(mode, result);
+    }
+
+    public void MoveToBackground()
+    {
+        _hiddenToBackground = true;
+        StormGbcaUiState.Instance.NotifyStatus(GbcaLoc.T("UpdateHideBackground"));
+        CloseRequested?.Invoke();
+    }
 
     public void CancelInFlightDownload()
     {
@@ -507,7 +519,17 @@ public sealed class StormUpdateModal : AuroraGlassCard
             progStats.Children.Add(_progressPercentText);
             Grid.SetColumn(_progressPercentText, 2);
             progStack.Children.Add(progStats);
-            progStack.Children.Add(CreateSecondaryButton(GbcaLoc.T("ActionCancel"), theme, () => _downloadCts?.Cancel()));
+            var dlBtnRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), ColumnSpacing = 8 };
+            var hideBgBtn = CreateSecondaryButton(GbcaLoc.T("UpdateHideBackground"), theme, MoveToBackground);
+            var cancelDlBtn = CreateSecondaryButton(GbcaLoc.T("ActionCancel"), theme, () =>
+            {
+                _hiddenToBackground = false;
+                CancelInFlightDownload();
+            });
+            dlBtnRow.Children.Add(hideBgBtn);
+            dlBtnRow.Children.Add(cancelDlBtn);
+            Grid.SetColumn(cancelDlBtn, 1);
+            progStack.Children.Add(dlBtnRow);
             _progressCard.Child = progStack;
             _bodyHost.Children.Add(_progressCard);
 

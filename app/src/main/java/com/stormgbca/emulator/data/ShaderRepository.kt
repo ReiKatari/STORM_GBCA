@@ -343,9 +343,65 @@ object ShaderRepository {
                             isBuiltIn = false,
                             displayNameRes = 0,
                             descriptionRes = R.string.shader_imported_preset,
+                            category = "custom",
                         )
                     }
                 }
             }.getOrNull()
         }
+
+    suspend fun importCustomShaderFolder(
+        context: Context,
+        treeUri: Uri,
+    ): List<RetroArchShaderPreset> = withContext(Dispatchers.IO) {
+        ensureExtracted(context)
+        val rootDoc = androidx.documentfile.provider.DocumentFile.fromTreeUri(context, treeUri)
+            ?: return@withContext emptyList()
+        val customRoot = customShadersDir(context)
+        val folderName = (rootDoc.name ?: "folder").replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val targetBase = File(customRoot, folderName).apply { mkdirs() }
+        val imported = ArrayList<RetroArchShaderPreset>()
+
+        fun copyTree(doc: androidx.documentfile.provider.DocumentFile, dstDir: File, depth: Int) {
+            if (depth > 4) return
+            for (child in doc.listFiles()) {
+                val rawName = child.name ?: continue
+                val safeName = rawName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+                if (child.isDirectory) {
+                    val subDir = File(dstDir, safeName).apply { mkdirs() }
+                    copyTree(child, subDir, depth + 1)
+                } else if (child.isFile) {
+                    val lower = rawName.lowercase()
+                    val allowed = lower.endsWith(".slangp") || lower.endsWith(".slang") ||
+                        lower.endsWith(".glslp") || lower.endsWith(".glsl") ||
+                        lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".lut")
+                    if (!allowed) continue
+                    val dst = File(dstDir, safeName)
+                    runCatching {
+                        context.contentResolver.openInputStream(child.uri)?.use { input ->
+                            FileOutputStream(dst).use { output -> input.copyTo(output) }
+                        }
+                    }
+                    if (dst.isFile && lower.endsWith(".slangp")) {
+                        val rel = dst.relativeTo(customRoot).path.replace('\\', '/')
+                        imported.add(
+                            RetroArchShaderPreset(
+                                id = "custom/$rel",
+                                name = dst.nameWithoutExtension,
+                                description = StormGbcaApplication.appString(R.string.shader_custom_desc),
+                                path = dst.absolutePath,
+                                isBuiltIn = false,
+                                displayNameRes = 0,
+                                descriptionRes = R.string.shader_custom_desc,
+                                category = "custom",
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+
+        copyTree(rootDoc, targetBase, 0)
+        imported
+    }
 }

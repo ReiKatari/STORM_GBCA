@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">STORM DS</string>
+    <string name="app_name">STORM GBCA</string>
     <string name="back">Kembali</string>
     <string name="close">Tutup</string>
     <string name="cancel">Batal</string>
@@ -1011,7 +1011,7 @@
     <string name="about_copy_diagnostics_sub">Copy app, device, GPU and renderer diagnostics to clipboard</string>
     <string name="about_credits_title">Kredit dan ucapan terima kasih</string>
     <string name="about_diagnostics_copied">Diagnostics copied to clipboard</string>
-    <string name="about_github_title">STORM DS Repository</string>
+    <string name="about_github_title">STORM GBCA Repository</string>
     <string name="about_sgw_sub">Official portal, ROM catalog and Russian translations</string>
     <string name="about_sgw_title">STORM GAMES WORLD</string>
     <string name="aud_interp_hermite">Cubic Hermite (High Quality)</string>
@@ -1099,7 +1099,7 @@
     <string name="settings_return_to_game">Return to Game</string>
     <string name="settings_search_empty">No matching settings found</string>
     <string name="settings_search_hint">Search settings...</string>
-    <string name="settings_sub_about">Tentang proyek STORM DS dan pengembang</string>
+    <string name="settings_sub_about">Tentang proyek STORM GBCA dan pengembang</string>
     <string name="settings_sub_audio">Efek audio, volume, dan mikrofon</string>
     <string name="settings_sub_controls">Per-system screens, 3D skins &amp; overlay profiles</string>
     <string name="settings_sub_gamepad">Physical gamepad &amp; keyboard key mapping</string>

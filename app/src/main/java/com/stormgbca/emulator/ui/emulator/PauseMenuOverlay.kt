@@ -49,10 +49,12 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.BatteryStd
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DashboardCustomize
 import androidx.compose.material.icons.filled.Delete
@@ -129,6 +131,8 @@ import com.stormgbca.emulator.data.RomRepository
 import com.stormgbca.emulator.model.CheatItem
 import com.stormgbca.emulator.model.ConsoleSystem
 import com.stormgbca.emulator.model.RomEntry
+import com.stormgbca.emulator.ui.common.ShaderGalleryCategory
+import com.stormgbca.emulator.ui.common.StormShaderGalleryDialog
 import com.stormgbca.emulator.ui.common.UnifiedBackButton
 import com.stormgbca.emulator.ui.common.WatermelonSwitch
 import com.stormgbca.emulator.ui.common.bouncingClickable
@@ -228,6 +232,7 @@ fun PauseMenuOverlay(
     onReset: () -> Unit,
     onExit: () -> Unit,
     onTriggerShake: (() -> Unit)? = null,
+    liveFrameBitmap: Bitmap? = null,
 ) {
     val colors = watermelon
     val context = LocalContext.current
@@ -852,6 +857,7 @@ fun PauseMenuOverlay(
         PauseSubDialog.VIDEO -> VideoSettingsDialog(
             system = system,
             isVulkanActive = activeBackendLabel.startsWith("Vulkan", ignoreCase = true) || cfg.graphicsBackend == 1,
+            liveFrameBitmap = liveFrameBitmap,
             onConfigApplied = onConfigApplied,
             onDismiss = { subDialog = PauseSubDialog.NONE },
         )
@@ -1449,6 +1455,7 @@ private fun SaveSlotsDialog(
 private fun VideoSettingsDialog(
     system: ConsoleSystem,
     isVulkanActive: Boolean,
+    liveFrameBitmap: Bitmap? = null,
     onConfigApplied: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -1472,6 +1479,7 @@ private fun VideoSettingsDialog(
         runCatching { NativeCore.nativeSetRetroArchShader("") }
         onConfigApplied()
     }
+    var showShaderGalleryCat by remember { mutableStateOf<ShaderGalleryCategory?>(null) }
     val paletteCount = remember { NativeCore.nativeGetDmgPaletteCount().coerceAtLeast(1) }
     val upscaleModes = listOf(
         NativeCore.UPSCALE_NONE to R.string.upscaler_nearest,
@@ -1683,7 +1691,63 @@ private fun VideoSettingsDialog(
                     )
                 }
 
-                Text(stringResource(R.string.vid_builtin_filter), color = colors.text, fontFamily = WatermelonMono, fontSize = 11.5.sp)
+                // RetroArch .slangp Shader Selector & Live Preview Gallery
+                val activeSlangpLabel = remember(overlayProf.retroArchShaderPath) {
+                    if (overlayProf.retroArchShaderPath.isBlank()) {
+                        ""
+                    } else {
+                        overlayProf.retroArchShaderPath.substringAfterLast('/').substringAfterLast('\\')
+                    }
+                }
+                Text(stringResource(R.string.vid_shader_preset), color = colors.text, fontFamily = WatermelonMono, fontSize = 11.5.sp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (interlock.hasActiveSlangp) colors.greenDim else colors.surface2)
+                        .border(1.dp, if (interlock.hasActiveSlangp) colors.green else colors.line, RoundedCornerShape(10.dp))
+                        .clickable { showShaderGalleryCat = ShaderGalleryCategory.ALL }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                ) {
+                    Icon(Icons.Filled.AutoFixHigh, contentDescription = null, tint = colors.green, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (activeSlangpLabel.isNotBlank()) activeSlangpLabel else stringResource(R.string.off_label),
+                            color = if (interlock.hasActiveSlangp) colors.green else colors.text,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = stringResource(R.string.shader_gallery_title),
+                            color = colors.text2,
+                            fontSize = 10.5.sp,
+                            maxLines = 1,
+                        )
+                    }
+                    Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = colors.text3, modifier = Modifier.size(18.dp))
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(stringResource(R.string.vid_builtin_filter), color = colors.text, fontFamily = WatermelonMono, fontSize = 11.5.sp)
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(colors.greenDim)
+                            .border(1.dp, colors.green.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                            .clickable { showShaderGalleryCat = ShaderGalleryCategory.BUILTIN }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                    ) {
+                        Text(stringResource(R.string.shader_preview_mode_after), color = colors.green, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
                 if (interlock.builtinFiltersLocked) {
                     InterlockInlineHint(
                         message = stringResource(R.string.video_interlock_locked_by_slangp),
@@ -1873,6 +1937,17 @@ private fun VideoSettingsDialog(
                 onConfigApplied()
             },
             onDismiss = { showPokeMiniPaletteChoice = false },
+        )
+    }
+
+    showShaderGalleryCat?.let { galleryCat ->
+        StormShaderGalleryDialog(
+            initialSystem = system,
+            showSystemTabs = false,
+            initialCategory = galleryCat,
+            liveFrameBitmap = liveFrameBitmap,
+            onApplied = { _, _, _ -> onConfigApplied() },
+            onDismiss = { showShaderGalleryCat = null },
         )
     }
 

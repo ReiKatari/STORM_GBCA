@@ -44,4 +44,27 @@
     <string name="video_shader_catalog_title">Catalogue de shaders (6 catégories)</string>
     <string name="shader_cat_custom">Shaders personnalisés importés</string>
     <string name="theme_sub_system">Suivre le thème du système</string>
+    <string name="shader_cat_all">Tous</string>
+    <string name="shader_cat_builtin">Intégrés</string>
+    <string name="shader_cat_custom_short">Personnalisés</string>
+    <string name="shader_cat_handheld_short">Portables (LCD)</string>
+    <string name="shader_cat_crt_short">CRT</string>
+    <string name="shader_cat_pixel_short">Pixel Art</string>
+    <string name="shader_cat_upscale_short">Mise à l\'échelle</string>
+    <string name="shader_cat_analog_short">Analogique</string>
+    <string name="shader_preview_original">Original</string>
+    <string name="shader_preview_after">Aperçu</string>
+    <string name="shader_preview_split">Divisé</string>
+    <string name="shader_preview_mode_after">Après</string>
+    <string name="shader_preview_mode_before">Avant</string>
+    <string name="shader_import_folder">Dossier .slangp</string>
+    <string name="shader_search_hint">Rechercher des shaders...</string>
+    <string name="shader_gallery_empty">Aucun shader trouvé</string>
+    <string name="shader_gallery_title">Galerie de shaders et filtres</string>
+    <string name="apply">Appliquer</string>
+    <string name="manage_rom_directories">Gérer les répertoires ROM</string>
+    <string name="add_directory">Ajouter un répertoire</string>
+    <string name="remove_rom_directory_title">Supprimer le répertoire ?</string>
+    <string name="remove_rom_directory_message">Supprimer %1$s des répertoires de recherche de ROM ?</string>
+    <string name="action_remove">Supprimer</string>
 </resources>

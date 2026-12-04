@@ -135,6 +135,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private val useVulkanState = androidx.compose.runtime.mutableStateOf(false)
     private val vulkanReady = AtomicBoolean(false)
     private val pendingVkRender = AtomicBoolean(false)
+    private val vkRenderFailures = java.util.concurrent.atomic.AtomicInteger(0)
     @Volatile private var displayRefreshHz: Float = 60f
     @Volatile private var targetFrameDurationNs: Long = FRAME_DURATION_NS
     @Volatile private var activeGraphicsBackend: Int = 0
@@ -200,6 +201,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private val showPauseMenuState = androidx.compose.runtime.mutableStateOf(false)
     private val showSkinPickerState = androidx.compose.runtime.mutableStateOf(false)
     private val showOverlayPickerState = androidx.compose.runtime.mutableStateOf(false)
+    private val livePauseFrameState = androidx.compose.runtime.mutableStateOf<Bitmap?>(null)
     private val showRamFinderState = androidx.compose.runtime.mutableStateOf(false)
     private val showMultiplayerState = androidx.compose.runtime.mutableStateOf(false)
     private val showRaAccountState = androidx.compose.runtime.mutableStateOf(false)
@@ -288,7 +290,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
         // Apply active per-system RetroArch .slangp shader immediately before renderer creation
         val initOverlay = GbcaPrefs.getOverlayProfile(activeSystem)
-        NativeCore.nativeSetRetroArchShader(initOverlay.retroArchShaderPath)
+        NativeCore.nativeSetRetroArchShader(
+            ShaderRepository.resolvePlayableSlangpPath(this, initOverlay.retroArchShaderPath),
+        )
 
         refreshDisplayHz()
         val initCfg = GbcaPrefs.coreConfigState.value
@@ -367,6 +371,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         overlayProfile.retroArchShaderPath,
                     )
                     NativeCore.nativeSetRetroArchShader(playable)
+                    requestVideoRender()
                 }
 
                 LaunchedEffect(
@@ -705,6 +710,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                                 flushSram()
                                 finish()
                             },
+                            liveFrameBitmap = livePauseFrameState.value,
                         )
                     }
 
@@ -746,6 +752,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     if (showOverlayPickerState.value) {
                         OverlayPickerDialog(
                             initialSystem = activeSystem,
+                            liveFrameBitmap = livePauseFrameState.value,
                             onShaderChanged = { sys, path ->
                                 if (sys == activeSystem) {
                                     NativeCore.nativeSetRetroArchShader(path)
@@ -874,19 +881,31 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             override fun surfaceCreated(holder: SurfaceHolder) {
                 val driverPath = GbcaPrefs.coreConfigState.value.customVulkanDriverPath
                 val ok = vkLock.withLock {
-                    NativeCore.nativeVkInit(holder.surface, driverPath)
+                    NativeCore.nativeVkInit(
+                        holder.surface,
+                        driverPath,
+                        applicationInfo.nativeLibraryDir,
+                        cacheDir.absolutePath,
+                    )
                 }
                 if (ok) {
+                    vkRenderFailures.set(0)
                     vulkanReady.set(true)
                     activeBackendLabelState.value = "Vulkan"
-                    NativeCore.nativeSetRetroArchShader(GbcaPrefs.getOverlayProfile(activeSystem).retroArchShaderPath)
+                    val playable = ShaderRepository.resolvePlayableSlangpPath(
+                        this@EmulatorActivity,
+                        GbcaPrefs.getOverlayProfile(activeSystem).retroArchShaderPath,
+                    )
+                    NativeCore.nativeSetRetroArchShader(playable)
                     syncPostProcessConfig()
                     pendingVkRender.set(true)
                     refreshTelemetryAsync(true)
                 } else {
+                    vkRenderFailures.set(0)
                     vulkanReady.set(false)
                     useVulkanState.value = false
                     activeBackendLabelState.value = "GLES"
+                    glView?.onResume()
                     showToast(getString(R.string.toast_vulkan_fallback))
                     refreshTelemetryAsync(false)
                 }
@@ -923,7 +942,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         return hz
     }
 
-    private fun refreshTelemetryAsync(expectVulkan: Boolean) {
+    private fun refreshTelemetryAsync(@Suppress("UNUSED_PARAMETER") expectVulkan: Boolean) {
         activityScope.launch(Dispatchers.IO) {
             val tel = com.stormgbca.emulator.vulkandriver.VulkanDriverRepository.readGraphicsTelemetry(this@EmulatorActivity)
             val vkLabel = tel.vulkanDeviceApi.ifBlank { tel.vulkanInstanceApi }.let { ver ->
@@ -931,12 +950,22 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             }
             val glesLabel = if (tel.glesVersion.isNotBlank()) "GLES ${tel.glesVersion}" else "GLES"
             withContext(Dispatchers.Main) {
-                if (expectVulkan && !tel.vulkanSupported) {
-                    useVulkanState.value = false
-                    activeBackendLabelState.value = glesLabel
-                } else {
-                    activeBackendLabelState.value = if (useVulkanState.value) vkLabel else glesLabel
-                }
+                activeBackendLabelState.value = if (useVulkanState.value) vkLabel else glesLabel
+            }
+        }
+    }
+
+    private fun fallbackToOpenGlFromVulkan() {
+        vulkanReady.set(false)
+        vkRenderFailures.set(0)
+        vkLock.withLock { NativeCore.nativeVkDestroy() }
+        runOnUiThread {
+            if (useVulkanState.value) {
+                useVulkanState.value = false
+                activeBackendLabelState.value = "GLES"
+                glView?.onResume()
+                showToast(getString(R.string.toast_vulkan_fallback))
+                refreshTelemetryAsync(false)
             }
         }
     }
@@ -944,15 +973,29 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private fun renderVulkanFrame() {
         if (!vulkanReady.get() || nativeHandle == 0L) return
         val overlayProf = GbcaPrefs.getOverlayProfile(activeSystem)
-        val linear = overlayProf.shaderOverlay != NativeCore.FILTER_NEAREST
+        val displayMode = overlayProf.shaderOverlay
+        var rendered = true
         vkLock.withLock {
             if (vulkanReady.get()) {
                 coreLock.withLock {
                     if (nativeHandle != 0L) {
-                        NativeCore.nativeVkRender(nativeHandle, glVpX, vkVpY, glVpW, glVpH, linear, activeRotationDeg)
+                        rendered = NativeCore.nativeVkRender(
+                            nativeHandle,
+                            glVpX,
+                            vkVpY,
+                            glVpW,
+                            glVpH,
+                            displayMode,
+                            activeRotationDeg,
+                        )
                     }
                 }
             }
+        }
+        if (rendered) {
+            vkRenderFailures.set(0)
+        } else if (vkRenderFailures.incrementAndGet() >= 3) {
+            fallbackToOpenGlFromVulkan()
         }
     }
 
@@ -1531,6 +1574,32 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         }
     }
 
+    private fun captureLiveFrameBitmap(): Bitmap? {
+        return coreLock.withLock {
+            if (nativeHandle == 0L) return@withLock null
+            val wh = IntArray(2)
+            NativeCore.nativeGetVideoInfo(nativeHandle, wh)
+            val w = wh[0].coerceAtLeast(160)
+            val h = wh[1].coerceAtLeast(144)
+            val px = IntArray(w * h)
+            if (NativeCore.nativeCopyFrame(nativeHandle, px, w, NativeCore.PIXEL_FORMAT_RGBA8888) != 0) {
+                return@withLock null
+            }
+            for (i in px.indices) {
+                val v = px[i]
+                val r = v and 0xFF
+                val g = (v ushr 8) and 0xFF
+                val b = (v ushr 16) and 0xFF
+                px[i] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+            }
+            runCatching {
+                Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply {
+                    setPixels(px, 0, w, 0, 0, w, h)
+                }
+            }.getOrNull()
+        }
+    }
+
     private fun captureScreenshot() {
         val rom = romEntry ?: return
         coreLock.withLock {
@@ -1674,7 +1743,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     rewindFramesState.intValue = NativeCore.nativeRewindAvailableFrames(nativeHandle)
                 }
             }
+            livePauseFrameState.value = captureLiveFrameBitmap()
             flushSramIfDirty()
+        } else if (!showOverlayPickerState.value) {
+            livePauseFrameState.value = null
         }
     }
 
@@ -1808,8 +1880,14 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     if (surface != null && surface.isValid) {
                         val ok = vkLock.withLock {
                             NativeCore.nativeVkDestroy()
-                            NativeCore.nativeVkInit(surface, resumeCfg.customVulkanDriverPath)
+                            NativeCore.nativeVkInit(
+                                surface,
+                                resumeCfg.customVulkanDriverPath,
+                                applicationInfo.nativeLibraryDir,
+                                cacheDir.absolutePath,
+                            )
                         }
+                        vkRenderFailures.set(0)
                         vulkanReady.set(ok)
                         if (ok) {
                             vkLock.withLock { NativeCore.nativeVkResize(glSurfaceW, glSurfaceH) }
@@ -1850,8 +1928,13 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             refreshRaSessionAsync()
         }
         lastRaLoggedInState = isLoggedInNow
+        val playableResumeShader = ShaderRepository.resolvePlayableSlangpPath(
+            this,
+            GbcaPrefs.getOverlayProfile(activeSystem).retroArchShaderPath,
+        )
+        NativeCore.nativeSetRetroArchShader(playableResumeShader)
         applyCoreConfig()
-        NativeCore.nativeSetRetroArchShader(GbcaPrefs.getOverlayProfile(activeSystem).retroArchShaderPath)
+        requestVideoRender()
         if (!showPauseMenuState.value) {
             isPaused.set(false)
             NativeCore.nativeAudioPause(shouldMuteAudio())

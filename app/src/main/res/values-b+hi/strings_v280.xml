@@ -44,4 +44,27 @@
     <string name="video_shader_catalog_title">शेडर कैटलॉग (6 श्रेणियाँ)</string>
     <string name="shader_cat_custom">कस्टम आयातित शेडर</string>
     <string name="theme_sub_system">सिस्टम दिन/रात थीम का पालन करें</string>
+    <string name="shader_cat_all">सभी</string>
+    <string name="shader_cat_builtin">बिल्ट-इन</string>
+    <string name="shader_cat_custom_short">कस्टम</string>
+    <string name="shader_cat_handheld_short">हैंडहेल्ड (LCD)</string>
+    <string name="shader_cat_crt_short">CRT</string>
+    <string name="shader_cat_pixel_short">पिक्सेल आर्ट</string>
+    <string name="shader_cat_upscale_short">अपस्केल</string>
+    <string name="shader_cat_analog_short">एनालॉग</string>
+    <string name="shader_preview_original">मूल</string>
+    <string name="shader_preview_after">पूर्वावलोकन</string>
+    <string name="shader_preview_split">स्प्लिट</string>
+    <string name="shader_preview_mode_after">बाद में</string>
+    <string name="shader_preview_mode_before">पहले</string>
+    <string name="shader_import_folder">.slangp फ़ोल्डर</string>
+    <string name="shader_search_hint">शेडर खोजें...</string>
+    <string name="shader_gallery_empty">कोई मिलान शेडर नहीं</string>
+    <string name="shader_gallery_title">शेडर और फ़िल्टर गैलरी</string>
+    <string name="apply">लागू करें</string>
+    <string name="manage_rom_directories">ROM निर्देशिकाएँ प्रबंधित करें</string>
+    <string name="add_directory">निर्देशिका जोड़ें</string>
+    <string name="remove_rom_directory_title">निर्देशिका हटाएँ?</string>
+    <string name="remove_rom_directory_message">ROM खोज निर्देशिकाओं से %1$s को हटाएँ?</string>
+    <string name="action_remove">हटाएँ</string>
 </resources>

@@ -640,6 +640,7 @@ fun StormSettingsChoiceDialog(
     icon: ImageVector = Icons.Filled.Tune,
     options: List<StormChoiceOption>,
     selectedIndex: Int,
+    dismissOnSelect: Boolean = true,
     onSelect: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -677,7 +678,7 @@ fun StormSettingsChoiceDialog(
                         )
                         .clickable(enabled = opt.enabled) {
                             onSelect(idx)
-                            onDismiss()
+                            if (dismissOnSelect) onDismiss()
                         }
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
@@ -744,13 +745,13 @@ fun StormDsSwitch(
         label = "ds_switch_thumb",
     )
     val thumbOffset by animateDpAsState(
-        targetValue = if (checked) 18.dp else 0.dp,
+        targetValue = if (checked) 22.dp else 0.dp,
         animationSpec = tween(180),
         label = "ds_switch_offset",
     )
     Box(
         modifier = modifier
-            .size(width = 38.dp, height = 20.dp)
+            .size(width = 44.dp, height = 22.dp)
             .alpha(if (enabled) 1f else 0.38f)
             .let { base ->
                 if (onCheckedChange != null && enabled) {
@@ -774,7 +775,7 @@ fun StormDsSwitch(
         Box(
             modifier = Modifier
                 .offset(x = thumbOffset)
-                .size(20.dp)
+                .size(22.dp)
                 .shadow(2.dp, CircleShape)
                 .clip(CircleShape)
                 .background(thumbColor),
@@ -1040,14 +1041,60 @@ fun StormDsSeekBarPreferenceCard(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(
-                    text = formatValue(sliderValue),
-                    color = colors.green,
-                    fontFamily = SpaceGrotesk,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                )
+                val span = (valueRange.endInclusive - valueRange.start).coerceAtLeast(1f)
+                val stepDelta = if (steps > 0) span / (steps + 1).toFloat() else (span / 20f).coerceAtLeast(1f)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.surface2)
+                            .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                            .clickable {
+                                sliderValue = (sliderValue - stepDelta).coerceIn(valueRange.start, valueRange.endInclusive)
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "-",
+                            color = colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    Text(
+                        text = formatValue(sliderValue),
+                        color = colors.green,
+                        fontFamily = SpaceGrotesk,
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.widthIn(min = 84.dp),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.surface2)
+                            .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                            .clickable {
+                                sliderValue = (sliderValue + stepDelta).coerceIn(valueRange.start, valueRange.endInclusive)
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "+",
+                            color = colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
                 Slider(
                     value = sliderValue,
                     onValueChange = { sliderValue = it },

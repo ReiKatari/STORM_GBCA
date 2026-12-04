@@ -32,14 +32,19 @@ bool librashader_is_available();
 std::string librashader_status();
 void librashader_set_preset(const std::string& path);
 
-bool vk_probe_info(std::string& out_device_name, std::string& out_device_api_ver, std::string& out_instance_api_ver);
+bool vk_probe_info(std::string& out_device_name,
+                   std::string& out_device_api_ver,
+                   std::string& out_instance_api_ver,
+                   const std::string& custom_driver_path = "",
+                   const std::string& native_lib_dir = "",
+                   const std::string& tmp_dir = "");
 bool vk_probe_support(std::string& device_name);
 bool vk_init(ANativeWindow* window,
              const std::string& custom_driver_path,
              const std::string& native_lib_dir,
              const std::string& tmp_dir);
 void vk_resize(int w, int h);
-void vk_render(const uint32_t* rgba, int w, int h, int vp_x, int vp_y, int vp_w, int vp_h, bool linear_filter, int rotation_deg);
+bool vk_render(const uint32_t* rgba, int w, int h, int vp_x, int vp_y, int vp_w, int vp_h, int display_mode, int rotation_deg);
 void vk_destroy();
 std::string vk_device_name();
 void vk_set_cache_dir(const std::string& cache_dir);
@@ -731,6 +736,26 @@ Java_ru_stormgames_gbca_NativeCore_nativeGetVulkanInfo(JNIEnv* env, jclass) {
 }
 
 JNIEXPORT jstring JNICALL
+Java_ru_stormgames_gbca_NativeCore_nativeGetVulkanInfoWithDriver(
+    JNIEnv* env, jclass, jstring customDriverPath, jstring nativeLibDir, jstring tmpDir
+) {
+    auto to_str = [&](jstring s) -> std::string {
+        if (!s) return {};
+        const char* c = env->GetStringUTFChars(s, nullptr);
+        if (!c) return {};
+        std::string out(c);
+        env->ReleaseStringUTFChars(s, c);
+        return out;
+    };
+    std::string dev, dev_ver, inst_ver;
+    if (!storm::vk_probe_info(dev, dev_ver, inst_ver, to_str(customDriverPath), to_str(nativeLibDir), to_str(tmpDir))) {
+        return safe_new_string_utf(env, "||");
+    }
+    std::string out = dev + "|" + dev_ver + "|" + inst_ver;
+    return safe_new_string_utf(env, out.c_str());
+}
+
+JNIEXPORT jstring JNICALL
 Java_ru_stormgames_gbca_NativeCore_nativeGetGlesVersion(JNIEnv* env, jclass) {
     return safe_new_string_utf(env, storm::gles_get_version_string().c_str());
 }
@@ -814,15 +839,16 @@ Java_ru_stormgames_gbca_NativeCore_nativeVkResize(JNIEnv*, jclass, jint width, j
     storm::vk_resize(width, height);
 }
 
-JNIEXPORT void JNICALL
+JNIEXPORT jboolean JNICALL
 Java_ru_stormgames_gbca_NativeCore_nativeVkRender(
     JNIEnv*, jclass, jlong handle,
     jint vpX, jint vpY, jint vpW, jint vpH,
-    jboolean linearFilter, jint rotDeg
+    jint displayMode, jint rotDeg
 ) {
     auto* ctx = reinterpret_cast<StormGbcaContext*>(handle);
-    if (!ctx) return;
-    const bool bypass_cpu_upscale = (storm::pp_get_fsr_mode() != 0) || storm::pp_get_frame_gen();
+    if (!ctx) return JNI_FALSE;
+    const bool bypass_cpu_upscale = (storm::pp_get_fsr_mode() != 0) || storm::pp_get_frame_gen() ||
+                                    (displayMode == STORM_VIDEO_FILTER_FSR1) || (displayMode == STORM_VIDEO_FILTER_FSR3);
     if (!bypass_cpu_upscale) {
         int uw = 0, uh = 0;
         if (storm_gbca_get_upscaled_size(ctx, &uw, &uh) == 0 && uw > 0 && uh > 0) {
@@ -833,8 +859,8 @@ Java_ru_stormgames_gbca_NativeCore_nativeVkRender(
                 vk_buf.resize(static_cast<size_t>(uw) * static_cast<size_t>(uh));
                 int out_w = uw, out_h = uh;
                 if (storm_gbca_copy_upscaled_frame(ctx, vk_buf.data(), uw, STORM_PIXEL_FORMAT_RGBA8888, &out_w, &out_h) == 0) {
-                    storm::vk_render(vk_buf.data(), out_w, out_h, vpX, vpY, vpW, vpH, linearFilter == JNI_TRUE, rotDeg);
-                    return;
+                    return storm::vk_render(vk_buf.data(), out_w, out_h, vpX, vpY, vpW, vpH, displayMode, rotDeg)
+                        ? JNI_TRUE : JNI_FALSE;
                 }
             }
         }
@@ -842,8 +868,10 @@ Java_ru_stormgames_gbca_NativeCore_nativeVkRender(
     const uint32_t* raw = nullptr;
     int w = 0, h = 0;
     if (storm_gbca_get_raw_frame_rgba(ctx, &raw, &w, &h) == 0 && raw) {
-        storm::vk_render(raw, w, h, vpX, vpY, vpW, vpH, linearFilter == JNI_TRUE, rotDeg);
+        return storm::vk_render(raw, w, h, vpX, vpY, vpW, vpH, displayMode, rotDeg)
+            ? JNI_TRUE : JNI_FALSE;
     }
+    return JNI_TRUE;
 }
 
 JNIEXPORT void JNICALL

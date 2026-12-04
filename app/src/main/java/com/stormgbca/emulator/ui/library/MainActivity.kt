@@ -121,14 +121,14 @@ class MainActivity : AppCompatActivity() {
     private val quickResumeHasSaveState = mutableStateOf(false)
     private val quickResumeTimestampState = mutableStateOf<Long?>(null)
 
-    private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+    private val folderPicker = registerForActivityResult(
+        com.stormgbca.emulator.utils.DirectoryPickerContract()
+    ) { uri ->
         if (uri != null) {
-            runCatching {
-                contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-                )
-            }
+            com.stormgbca.emulator.utils.DirectoryPickerContract.takePersistableUriPermissionSafe(
+                contentResolver,
+                uri,
+            )
             GbcaPrefs.addRomFolder(uri.toString())
             rescanLibrary()
         }

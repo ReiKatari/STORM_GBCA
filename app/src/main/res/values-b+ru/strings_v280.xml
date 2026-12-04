@@ -44,4 +44,27 @@
     <string name="video_shader_catalog_title">Каталог шейдеров (6 категорий)</string>
     <string name="shader_cat_custom">Пользовательские импортированные шейдеры</string>
     <string name="theme_sub_system">Системная тема (как в Android)</string>
+    <string name="shader_cat_all">Все</string>
+    <string name="shader_cat_builtin">Встроенные</string>
+    <string name="shader_cat_custom_short">Пользовательские</string>
+    <string name="shader_cat_handheld_short">Портативные (LCD)</string>
+    <string name="shader_cat_crt_short">ЭЛТ (CRT)</string>
+    <string name="shader_cat_pixel_short">Пиксель-арт</string>
+    <string name="shader_cat_upscale_short">Апскейл</string>
+    <string name="shader_cat_analog_short">Аналоговые</string>
+    <string name="shader_preview_original">Оригинал</string>
+    <string name="shader_preview_after">Предпросмотр</string>
+    <string name="shader_preview_split">Раздельно</string>
+    <string name="shader_preview_mode_after">После</string>
+    <string name="shader_preview_mode_before">До</string>
+    <string name="shader_import_folder">Папка .slangp</string>
+    <string name="shader_search_hint">Поиск шейдеров...</string>
+    <string name="shader_gallery_empty">Шейдеры не найдены</string>
+    <string name="shader_gallery_title">Галерея шейдеров и фильтров</string>
+    <string name="apply">Применить</string>
+    <string name="manage_rom_directories">Управление папками игр</string>
+    <string name="add_directory">Добавить папку</string>
+    <string name="remove_rom_directory_title">Удалить каталог</string>
+    <string name="remove_rom_directory_message">Удалить %1$s из каталогов поиска игр?</string>
+    <string name="action_remove">Удалить</string>
 </resources>

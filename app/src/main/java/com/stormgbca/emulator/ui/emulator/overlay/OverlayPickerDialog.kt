@@ -1,6 +1,7 @@
 package com.stormgbca.emulator.ui.emulator.overlay
 
 import android.content.Intent
+import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -56,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import androidx.documentfile.provider.DocumentFile
 import com.stormgbca.emulator.R
 import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
+import com.stormgbca.emulator.ui.common.StormShaderGalleryInlineContent
 import com.stormgbca.emulator.data.GbcaPrefs
 import com.stormgbca.emulator.data.RetroArchShaderPreset
 import com.stormgbca.emulator.data.ShaderRepository
@@ -75,18 +77,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.stormgames.gbca.NativeCore
 
-private val SHADER_OPTIONS = listOf(
-    NativeCore.FILTER_RGB_SUBPIXEL to R.string.filter_rgb_subpixel,
-    NativeCore.FILTER_LCD_GRID to R.string.filter_lcd_grid,
-    NativeCore.FILTER_SHARP_BILINEAR to R.string.filter_sharp_bilinear,
-    NativeCore.FILTER_CRT_SCANLINES to R.string.filter_crt_scanlines,
-    NativeCore.FILTER_XBRZ_LITE to R.string.filter_xbrz_lite,
-    NativeCore.FILTER_NEAREST to R.string.filter_nearest,
-    NativeCore.FILTER_BILINEAR to R.string.filter_bilinear,
-    NativeCore.FILTER_FSR1 to R.string.filter_fsr1,
-    NativeCore.FILTER_FSR3 to R.string.filter_fsr3,
-)
-
 private fun OverlayLayoutPreset.labelRes(): Int = when (this) {
     OverlayLayoutPreset.CLASSIC_HANDHELD -> R.string.preset_classic_handheld
     OverlayLayoutPreset.WIDE_GRIP -> R.string.preset_wide_grip
@@ -98,6 +88,7 @@ private fun OverlayLayoutPreset.labelRes(): Int = when (this) {
 @Composable
 fun OverlayPickerDialog(
     initialSystem: ConsoleSystem,
+    liveFrameBitmap: Bitmap? = null,
     onShaderChanged: ((ConsoleSystem, String) -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
@@ -105,7 +96,6 @@ fun OverlayPickerDialog(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var activeTab by remember { mutableStateOf(initialSystem) }
-    var shaderListTick by remember { mutableIntStateOf(0) }
     var showBezelDialog by remember { mutableStateOf(false) }
     val bezelImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -120,35 +110,11 @@ fun OverlayPickerDialog(
         }
     }
 
-    var raPresets by remember { mutableStateOf<List<RetroArchShaderPreset>>(emptyList()) }
     var librashaderReady by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         librashaderReady = withContext(Dispatchers.IO) {
             runCatching { NativeCore.nativeIsLibrashaderAvailable() }.getOrDefault(false)
-        }
-    }
-
-    LaunchedEffect(shaderListTick) {
-        raPresets = withContext(Dispatchers.IO) {
-            ShaderRepository.listPresets(context)
-        }
-    }
-
-    val shaderImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            scope.launch {
-                val docName = runCatching { DocumentFile.fromSingleUri(context, uri)?.name }.getOrNull()
-                val imported = ShaderRepository.importCustomShader(context, uri, docName)
-                if (imported != null) {
-                    GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(retroArchShaderPath = imported.path) }
-                    onShaderChanged?.invoke(activeTab, imported.path)
-                    shaderListTick++
-                    Toast.makeText(context, context.getString(R.string.overlay_shader_added_fmt, imported.name), Toast.LENGTH_SHORT).show()
-                } else {
-                    Toast.makeText(context, context.getString(R.string.overlay_shader_import_fail), Toast.LENGTH_SHORT).show()
-                }
-            }
         }
     }
 
@@ -324,60 +290,82 @@ fun OverlayPickerDialog(
                         )
                     }
 
-                    // RetroArch .slangp Shader Selector (librashader)
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                stringResource(R.string.overlay_ra_shader_fmt, activeTab.label),
-                                color = colors.text2,
-                                fontFamily = WatermelonMono,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                                if (librashaderReady) stringResource(R.string.overlay_librashader_active) else stringResource(R.string.overlay_builtin_fallback),
-                                color = if (librashaderReady) Color(0xFF22C55E) else colors.text2,
-                                fontSize = 10.sp,
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(colors.greenDim)
-                                .border(1.dp, colors.green.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
-                                .clickable { shaderImportLauncher.launch(arrayOf("*/*")) }
-                                .padding(horizontal = 9.dp, vertical = 5.dp),
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Filled.Add, contentDescription = null, tint = colors.green, modifier = Modifier.size(14.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(stringResource(R.string.vid_import_shader), color = colors.green, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
+                    // RetroArch .slangp & Built-in Shader Gallery with Categories + Search + Live Preview
+                    val isMaxPerfGallery = GbcaPrefs.getEffectiveOptimizationProfile() == NativeCore.OPT_PERFORMANCE ||
+                        GbcaPrefs.coreConfigState.value.optimizationProfile == NativeCore.OPT_PERFORMANCE
+                    var stagedFilter by remember(activeTab, profile.shaderOverlay) { mutableIntStateOf(profile.shaderOverlay) }
+                    var stagedSlangp by remember(activeTab, profile.retroArchShaderPath) { mutableStateOf(profile.retroArchShaderPath) }
+                    val hasPendingShader = stagedFilter != profile.shaderOverlay || stagedSlangp != profile.retroArchShaderPath
+
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            stringResource(R.string.overlay_ra_shader_fmt, activeTab.label),
+                            color = colors.text2,
+                            fontFamily = WatermelonMono,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            if (librashaderReady) stringResource(R.string.overlay_librashader_active) else stringResource(R.string.overlay_builtin_fallback),
+                            color = if (librashaderReady) Color(0xFF22C55E) else colors.text2,
+                            fontSize = 10.sp,
+                        )
                     }
 
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        raPresets.forEach { preset ->
-                            val selected = profile.retroArchShaderPath == preset.path
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
+                    StormShaderGalleryInlineContent(
+                        stagedFilter = stagedFilter,
+                        stagedSlangpPath = stagedSlangp,
+                        isMaxPerformance = isMaxPerfGallery,
+                        liveFrameBitmap = liveFrameBitmap,
+                        onSelectBuiltinFilter = { mode ->
+                            stagedFilter = mode
+                            stagedSlangp = ""
+                        },
+                        onSelectSlangpPreset = { preset ->
+                            stagedSlangp = preset.path
+                        },
+                    )
+
+                    if (hasPendingShader) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
+                                    .weight(1f)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(if (selected) colors.greenDim else colors.surface2)
-                                    .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
+                                    .background(colors.surface2)
+                                    .border(1.dp, colors.line, RoundedCornerShape(10.dp))
                                     .clickable {
-                                        GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(retroArchShaderPath = preset.path) }
-                                        runCatching { NativeCore.nativeSetRetroArchShader(preset.path) }
-                                        onShaderChanged?.invoke(activeTab, preset.path)
+                                        stagedFilter = profile.shaderOverlay
+                                        stagedSlangp = profile.retroArchShaderPath
                                     }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    .padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center,
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(preset.name, color = if (selected) colors.green else colors.text, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                                    Text(preset.description, color = colors.text2, fontSize = 10.sp)
-                                }
-                                if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = colors.green, modifier = Modifier.size(16.dp))
+                                Text(stringResource(R.string.cancel), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.green)
+                                    .clickable {
+                                        GbcaPrefs.updateOverlayProfile(activeTab) {
+                                            it.copy(shaderOverlay = stagedFilter, retroArchShaderPath = stagedSlangp)
+                                        }
+                                        if (stagedSlangp.isBlank()) {
+                                            GbcaPrefs.updateCoreConfig { it.copy(videoFilter = stagedFilter) }
+                                        }
+                                        val playable = ShaderRepository.resolvePlayableSlangpPath(context, stagedSlangp)
+                                        runCatching { NativeCore.nativeSetRetroArchShader(playable) }
+                                        onShaderChanged?.invoke(activeTab, playable)
+                                    }
+                                    .padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(stringResource(R.string.apply), color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -445,11 +433,8 @@ fun OverlayPickerDialog(
                         }
                     }
 
-                    // Built-in GLSL Shader Overlay
+                    // Clear active .slangp quick action (built-in filters & .slangp presets live in the unified gallery above)
                     val slangpActive = profile.retroArchShaderPath.isNotBlank()
-                    val isMaxPerf = GbcaPrefs.getEffectiveOptimizationProfile() == NativeCore.OPT_PERFORMANCE ||
-                        GbcaPrefs.coreConfigState.value.optimizationProfile == NativeCore.OPT_PERFORMANCE
-                    Text(stringResource(R.string.overlay_builtin_filter_fmt, activeTab.label), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     if (slangpActive) {
                         InterlockInlineHint(
                             message = stringResource(R.string.video_interlock_locked_by_slangp),
@@ -461,53 +446,6 @@ fun OverlayPickerDialog(
                                 onShaderChanged?.invoke(activeTab, "")
                             },
                         )
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        SHADER_OPTIONS.forEach { (mode, titleRes) ->
-                            val selected = profile.shaderOverlay == mode
-                            val lockedByMaxPerf = mode == NativeCore.FILTER_FSR3 && isMaxPerf
-                            val rowEnabled = !slangpActive && !lockedByMaxPerf
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .alpha(if (rowEnabled) 1f else 0.48f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(if (selected) colors.greenDim else colors.surface2)
-                                    .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
-                                    .clickable(enabled = rowEnabled) {
-                                        GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(shaderOverlay = mode, retroArchShaderPath = "") }
-                                        GbcaPrefs.updateCoreConfig { it.copy(videoFilter = mode) }
-                                        runCatching { NativeCore.nativeSetRetroArchShader("") }
-                                        onShaderChanged?.invoke(activeTab, "")
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                            ) {
-                                Text(stringResource(titleRes), color = if (selected) colors.green else colors.text, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
-                                if (lockedByMaxPerf && !slangpActive) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(5.dp))
-                                            .background(Color(0xFFF59E0B).copy(alpha = 0.2f))
-                                            .padding(horizontal = 5.dp, vertical = 2.dp),
-                                    ) {
-                                        Icon(Icons.Filled.Lock, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(10.dp))
-                                        Text(
-                                            text = stringResource(R.string.video_interlock_locked_by_max_perf_tag),
-                                            color = Color(0xFFF59E0B),
-                                            fontSize = 9.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                        )
-                                    }
-                                } else if (selected) {
-                                    Icon(Icons.Filled.Check, contentDescription = null, tint = colors.green, modifier = Modifier.size(16.dp))
-                                }
-                            }
-                        }
                     }
 
                     // Sliders & Toggles
