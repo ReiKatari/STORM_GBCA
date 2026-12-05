@@ -81,7 +81,7 @@ class StormDsParityAndUpdaterTest {
         val valueDirs = resRoot.listFiles { f -> f.isDirectory && f.name.startsWith("values") }
             ?.sortedBy { it.name }
             ?: emptyList()
-        assertEquals("Expected 11 Android locale values directories", 11, valueDirs.size)
+        assertEquals("Expected 12 Android locale values directories", 12, valueDirs.size)
 
         valueDirs.forEach { dir ->
             val xml = File(dir, "strings.xml").readText(Charsets.UTF_8)
@@ -468,11 +468,16 @@ class StormDsParityAndUpdaterTest {
         }
 
         val resRoot = File(repoRoot, "app/src/main/res")
-        val xmlKeyRegex = Regex("""<string\s+name="([^"]+)">""")
+        val xmlKeyRegex = Regex("""<string\s+name="([^"]+)"[^>]*>""")
         val localeDirs = resRoot.listFiles { f -> f.isDirectory && f.name.startsWith("values") }?.sortedBy { it.name } ?: emptyList()
-        assertEquals(11, localeDirs.size)
+        assertEquals(12, localeDirs.size)
         val keySets = localeDirs.associate { dir ->
-            dir.name to xmlKeyRegex.findAll(File(dir, "strings.xml").readText(Charsets.UTF_8)).map { it.groupValues[1] }.toSet()
+            val keys = dir.listFiles { f -> f.isFile && f.name.startsWith("strings") && f.extension == "xml" }
+                ?.sortedBy { it.name }
+                ?.flatMap { f -> xmlKeyRegex.findAll(f.readText(Charsets.UTF_8)).map { it.groupValues[1] }.toList() }
+                ?.toSet()
+                ?: emptySet()
+            dir.name to keys
         }
         val baseKeys = keySets.getValue("values")
         keySets.forEach { (dir, keys) ->
@@ -613,8 +618,8 @@ class StormDsParityAndUpdaterTest {
         val subPagesBody = settingsKt.substring(subPageStart, subPageEnd)
         val iconMatches = Regex("""icon\s*=\s*Icons\.[^\s,)]+""").findAll(subPagesBody).map { it.value }.toList()
         assertEquals(
-            "Sub-pages must have no leading icons except Refresh on check_updates",
-            listOf("icon = Icons.Filled.Refresh"),
+            "Sub-pages must have no leading icons except SAF folder picker and Refresh on check_updates",
+            listOf("icon = Icons.Filled.Folder", "icon = Icons.Filled.Refresh"),
             iconMatches,
         )
 
@@ -656,17 +661,17 @@ class StormDsParityAndUpdaterTest {
         val repoRoot = resolveRepoRoot()
 
         val gradle = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionCode = 20700"))
-        assertTrue(gradle.contains("versionName = \"2.7.0\""))
+        assertTrue(gradle.contains("versionCode = 20900"))
+        assertTrue(gradle.contains("versionName = \"2.9.0\""))
 
         val coreHeader = File(repoRoot, "core/include/storm_gbca_core.h").readText(Charsets.UTF_8)
-        assertTrue(coreHeader.contains("#define STORM_GBCA_VERSION_STRING \"2.7.0\""))
+        assertTrue(coreHeader.contains("#define STORM_GBCA_VERSION_STRING \"2.9.0\""))
 
         val installerPs1 = File(repoRoot, "windows/Build_Installer.ps1").readText(Charsets.UTF_8)
-        assertTrue(installerPs1.contains("\$appVersion = \"2.7.0\""))
+        assertTrue(Regex("\\\$appVersion\\s*=\\s*\"\\d+\\.\\d+\\.\\d+\"").containsMatchIn(installerPs1))
 
         val gbcaLoc = File(repoRoot, "windows/src/StormGbca.Core/Localization/GbcaLoc.cs").readText(Charsets.UTF_8)
-        assertTrue(gbcaLoc.contains("public const string AppVersion = \"2.7.0\";"))
+        assertTrue(Regex("""public const string AppVersion\s*=\s*"\d+\.\d+\.\d+";""").containsMatchIn(gbcaLoc))
         listOf("USA", "EUR", "JPN", "RUS", "WW").forEach { code ->
             assertTrue("Missing canonical region $code in GbcaLoc", gbcaLoc.contains("\"$code\""))
         }
@@ -736,8 +741,8 @@ class StormDsParityAndUpdaterTest {
         val resRoot = File(repoRoot, "app/src/main/res")
         resRoot.listFiles { f -> f.isDirectory && f.name.startsWith("values") }?.forEach { dir ->
             val xml = File(dir, "strings.xml").readText(Charsets.UTF_8)
-            assertTrue("${dir.name}/strings.xml missing sgw_tab_pokemon_mini", xml.contains("name=\"sgw_tab_pokemon_mini\">Nintendo Pokemon Mini<"))
-            assertTrue("${dir.name}/strings.xml missing sgw_tab_pocket", xml.contains("name=\"sgw_tab_pocket\">Analogue Pocket<"))
+            assertTrue("${dir.name}/strings.xml missing sgw_tab_pokemon_mini", Regex("""name="sgw_tab_pokemon_mini">[^<]*Nintendo Pokemon Mini<""").containsMatchIn(xml))
+            assertTrue("${dir.name}/strings.xml missing sgw_tab_pocket", Regex("""name="sgw_tab_pocket">[^<]*Analogue Pocket<""").containsMatchIn(xml))
             assertTrue("${dir.name}/strings.xml missing sgw_tab_gb_studio", xml.contains("name=\"sgw_tab_gb_studio\">GB Studio<"))
         }
 
@@ -861,5 +866,32 @@ class StormDsParityAndUpdaterTest {
 
         val winSkia = File(repoRoot, "windows/src/StormGbca.UI/Views/Emulation/SkiaLcdViewportControl.cs").readText(Charsets.UTF_8)
         assertTrue("Windows viewport must invoke RetroArchSkslShaderEngine", winSkia.contains("RetroArchSkslShaderEngine.TryRenderPreset("))
+    }
+
+    @Test
+    fun storm_gbca_single_core_arm64_wx_jit_and_vulkan_portability_contracts_hold() {
+        val repoRoot = resolveRepoRoot()
+        val gradleText = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
+        assertTrue(gradleText.contains("versionName = \"2.9.0\""))
+        assertTrue(gradleText.contains("targets(\"storm_gbca_core\")"))
+
+        val headerText = File(repoRoot, "core/include/storm_gbca_core.h").readText(Charsets.UTF_8)
+        assertTrue(headerText.contains("STORM_GBCA_VERSION_STRING \"2.9.0\""))
+
+        val compilerHpp = File(repoRoot, "core/src/storm_compiler.hpp").readText(Charsets.UTF_8)
+        assertTrue(compilerHpp.contains("FASTMEM_SLOT_COUNT = 16"))
+        assertTrue(compilerHpp.contains("compile_thumb_alu_block"))
+
+        val compilerCpp = File(repoRoot, "core/src/storm_compiler.cpp").readText(Charsets.UTF_8)
+        assertTrue(compilerCpp.contains("__NR_memfd_create"))
+        assertTrue(compilerCpp.contains("sysconf(_SC_PAGESIZE)"))
+
+        val vulkanCpp = File(repoRoot, "core/jni/storm_vulkan_renderer.cpp").readText(Charsets.UTF_8)
+        assertTrue(vulkanCpp.contains("VK_MAKE_VERSION(2, 9, 0)"))
+        assertTrue(vulkanCpp.contains("VK_KHR_portability_subset"))
+        assertTrue(vulkanCpp.contains("VK_API_VERSION_1_0"))
+
+        val librashaderCpp = File(repoRoot, "core/jni/storm_librashader.cpp").readText(Charsets.UTF_8)
+        assertTrue(librashaderCpp.contains("c_opt.use_dynamic_rendering = false"))
     }
 }

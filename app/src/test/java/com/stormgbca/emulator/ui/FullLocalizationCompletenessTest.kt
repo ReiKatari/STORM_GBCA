@@ -19,6 +19,7 @@ class FullLocalizationCompletenessTest {
         "values-b+es",
         "values-b+fr",
         "values-b+hi",
+        "values-b+id",
         "values-b+it",
         "values-b+pt+BR",
         "values-b+ru",
@@ -27,7 +28,7 @@ class FullLocalizationCompletenessTest {
         "values-ja",
         "values-ko",
     )
-    private val expectedWindowsLangs = listOf("ru", "en", "de", "fr", "es", "it", "pt", "ja", "zh", "ko", "hi")
+    private val expectedWindowsLangs = listOf("ru", "en", "de", "fr", "es", "it", "pt", "ja", "zh", "ko", "hi", "id")
 
     private fun resolveRepoRoot(): File {
         var cur: File? = File(".").canonicalFile
@@ -38,6 +39,25 @@ class FullLocalizationCompletenessTest {
             cur = cur.parentFile
         }
         error("Could not locate STORM GBCA repository root from ${File(".").canonicalPath}")
+    }
+
+    private fun parseStringsDir(dir: File): Map<String, String> {
+        val map = LinkedHashMap<String, String>()
+        val files = dir.listFiles { f -> f.isFile && f.name.startsWith("strings") && f.extension == "xml" }
+            ?.sortedBy { it.name }
+            ?: emptyList()
+        files.forEach { file ->
+            val raw = file.readText(Charsets.UTF_8)
+            forbiddenDashes.forEach { ch ->
+                assertFalse("Forbidden dash in ${dir.name}/${file.name}", raw.contains(ch))
+            }
+            val part = parseStringsXml(file)
+            part.forEach { (k, v) ->
+                assertFalse("Duplicate XML string key '$k' across ${dir.name}/${file.name}", map.containsKey(k))
+                map[k] = v
+            }
+        }
+        return map
     }
 
     private fun parseStringsXml(file: File): Map<String, String> {
@@ -64,14 +84,14 @@ class FullLocalizationCompletenessTest {
         val localeConfig = File(root, "app/src/main/res/xml/locales_config.xml")
         assertTrue("Missing res/xml/locales_config.xml", localeConfig.isFile)
         val lcXml = localeConfig.readText(Charsets.UTF_8)
-        listOf("en", "ru", "de", "fr", "es", "it", "pt-BR", "ja", "zh-Hans", "ko", "hi").forEach { tag ->
+        listOf("en", "ru", "de", "fr", "es", "it", "pt-BR", "ja", "zh-Hans", "ko", "hi", "id").forEach { tag ->
             assertTrue("Missing <locale android:name=\"$tag\"/> in locales_config.xml", lcXml.contains("android:name=\"$tag\""))
         }
 
         val manifest = File(root, "app/src/main/AndroidManifest.xml").readText(Charsets.UTF_8)
         assertTrue("Manifest must declare android:localeConfig", manifest.contains("android:localeConfig=\"@xml/locales_config\""))
 
-        val baseMap = parseStringsXml(File(resDir, "values/strings.xml"))
+        val baseMap = parseStringsDir(File(resDir, "values"))
         assertTrue("Expected >= 1000 Android base strings", baseMap.size >= 1000)
 
         val usedKeys = mutableSetOf<String>()
@@ -85,12 +105,7 @@ class FullLocalizationCompletenessTest {
             }
 
         dirs.forEach { dirName ->
-            val file = File(resDir, "$dirName/strings.xml")
-            val raw = file.readText(Charsets.UTF_8)
-            forbiddenDashes.forEach { ch ->
-                assertFalse("Forbidden dash in $dirName/strings.xml", raw.contains(ch))
-            }
-            val map = parseStringsXml(file)
+            val map = parseStringsDir(File(resDir, dirName))
             assertEquals("Key parity mismatch in $dirName", baseMap.keys, map.keys)
             map.forEach { (k, v) ->
                 assertTrue("Empty string '$k' in $dirName", v.isNotBlank())

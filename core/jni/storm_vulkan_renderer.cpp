@@ -607,8 +607,8 @@ struct VkFuncs {
                cmdBindPipeline && cmdBindDescriptorSets && cmdPushConstants && cmdDraw;
     }
 
-    bool supports_device_swapchain(VkPhysicalDevice phys) const {
-        if (!enumerateDeviceExtensionProperties) return true;
+    bool supports_device_extension(VkPhysicalDevice phys, const char* ext_name) const {
+        if (!enumerateDeviceExtensionProperties) return std::strcmp(ext_name, VK_KHR_SWAPCHAIN_EXTENSION_NAME) == 0;
         uint32_t cnt = 0;
         if (enumerateDeviceExtensionProperties(phys, nullptr, &cnt, nullptr) != VK_SUCCESS || cnt == 0) {
             return false;
@@ -618,11 +618,15 @@ struct VkFuncs {
             return false;
         }
         for (const auto& e : exts) {
-            if (std::strcmp(e.extensionName, VK_KHR_SWAPCHAIN_EXTENSION_NAME) == 0) {
+            if (std::strcmp(e.extensionName, ext_name) == 0) {
                 return true;
             }
         }
         return false;
+    }
+
+    bool supports_device_swapchain(VkPhysicalDevice phys) const {
+        return supports_device_extension(phys, VK_KHR_SWAPCHAIN_EXTENSION_NAME);
     }
 
 private:
@@ -765,8 +769,9 @@ public:
         VkApplicationInfo app{};
         app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
         app.pApplicationName = "STORM GBCA";
-        app.applicationVersion = VK_MAKE_VERSION(2, 8, 0);
+        app.applicationVersion = VK_MAKE_VERSION(2, 9, 0);
         app.pEngineName = "STORM GBCA Core";
+        app.engineVersion = VK_MAKE_VERSION(2, 9, 0);
         app.apiVersion = req_api;
 
         const char* inst_exts[] = { VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_ANDROID_SURFACE_EXTENSION_NAME };
@@ -814,7 +819,6 @@ public:
         }
 
         // Iterate ALL physical devices and retry next GPU if vkCreateDevice or load_device fails
-        const char* dev_exts[] = { VK_KHR_SWAPCHAIN_EXTENSION_NAME };
         for (VkPhysicalDevice candidate : devs) {
             if (!vk_.supports_device_swapchain(candidate)) {
                 continue;
@@ -835,6 +839,11 @@ public:
             }
             if (cand_qf == UINT32_MAX) continue;
 
+            std::vector<const char*> enabled_dev_exts = { VK_KHR_SWAPCHAIN_EXTENSION_NAME };
+            if (vk_.supports_device_extension(candidate, "VK_KHR_portability_subset")) {
+                enabled_dev_exts.push_back("VK_KHR_portability_subset");
+            }
+
             float prio = 1.0f;
             VkDeviceQueueCreateInfo qci{};
             qci.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
@@ -846,8 +855,8 @@ public:
             dci.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
             dci.queueCreateInfoCount = 1;
             dci.pQueueCreateInfos = &qci;
-            dci.enabledExtensionCount = 1;
-            dci.ppEnabledExtensionNames = dev_exts;
+            dci.enabledExtensionCount = static_cast<uint32_t>(enabled_dev_exts.size());
+            dci.ppEnabledExtensionNames = enabled_dev_exts.data();
 
             VkDevice cand_dev = VK_NULL_HANDLE;
             if (vk_.createDevice(candidate, &dci, nullptr, &cand_dev) != VK_SUCCESS || cand_dev == VK_NULL_HANDLE) {

@@ -626,7 +626,7 @@ public class BentoWorkspaceView : Grid
         {
             var emptyCard = new AuroraGlassCard { Margin = new Thickness(16), Padding = new Thickness(20), MinWidth = 420 };
             var es = new StackPanel { Spacing = 10, HorizontalAlignment = HorizontalAlignment.Center };
-            es.Children.Add(new TextBlock { Text = GbcaLoc.T("EmptyLibTitle"), FontSize = 15, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.BodyText, HorizontalAlignment = HorizontalAlignment.Center });
+            es.Children.Add(new TextBlock { Text = GbcaLoc.T("RaUiNoGames"), FontSize = 15, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.BodyText, HorizontalAlignment = HorizontalAlignment.Center });
             var addBtn = new AuroraVolumetricButton { IsHero = true, Height = 36, Padding = new Thickness(18, 0) };
             addBtn.Content = new TextBlock { Text = GbcaLoc.T("BtnAddFolder"), FontWeight = FontWeight.Bold, Foreground = Brushes.White };
             addBtn.Click += async (_, _) => await PickAndScanFolderAsync();

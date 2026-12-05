@@ -1169,7 +1169,6 @@ fun StormShaderGalleryDialog(
         title = stringResource(R.string.shader_gallery_title),
         subtitle = activeSystem.label,
         icon = Icons.Filled.AutoFixHigh,
-        showBottomBackButton = false,
     ) {
         Column(
             modifier = Modifier
