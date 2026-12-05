@@ -1333,4 +1333,6 @@
     <string name="screen_view_locked_toast">Tampilan layar dikunci</string>
     <string name="screen_view_unlocked_toast">Tampilan layar dibuka</string>
     <string name="input_lock_screen_view">Kunci Tampilan Layar</string>
+    <string name="keep_hotkeys_on_gamepad_title">Tampilkan tombol pintas</string>
+    <string name="keep_hotkeys_on_gamepad_sub">Tetap tampilkan tombol jeda dan aksi cepat di layar saat tombol sentuh disembunyikan karena gamepad</string>
 </resources>

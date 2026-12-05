@@ -1316,4 +1316,6 @@
     <string name="shader_desc_crt_geom">वक्र CRT डिस्प्ले शेडर</string>
     <string name="shader_name_crt_lottes">CRT-Lottes</string>
     <string name="shader_desc_crt_lottes">शैडो मास्क और स्कैनलाइन CRT शेडर</string>
+    <string name="keep_hotkeys_on_gamepad_title">हॉटककी स्क्रीन पर रखें</string>
+    <string name="keep_hotkeys_on_gamepad_sub">गेमपैड से टच बटन छिपाते समय पॉज और क्विक एक्शन बटन स्क्रीन पर बनाए रखें</string>
 </resources>

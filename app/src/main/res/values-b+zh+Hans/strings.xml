@@ -1320,4 +1320,6 @@
     <string name="shader_desc_crt_geom">带有轻微曲面的 RetroArch CRT 滤镜</string>
     <string name="shader_name_crt_lottes">CRT-Lottes</string>
     <string name="shader_desc_crt_lottes">经典荫罩与扫描线 CRT 滤镜</string>
+    <string name="keep_hotkeys_on_gamepad_title">保留快捷键显示</string>
+    <string name="keep_hotkeys_on_gamepad_sub">连接实体手柄隐藏虚拟按键时，仍在屏幕上保留暂停与快捷操作按钮</string>
 </resources>

@@ -155,7 +155,15 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             val src = dev.sources
             val isPad = (src and android.view.InputDevice.SOURCE_GAMEPAD) == android.view.InputDevice.SOURCE_GAMEPAD ||
                 (src and android.view.InputDevice.SOURCE_JOYSTICK) == android.view.InputDevice.SOURCE_JOYSTICK
-            if (isPad && dev.hasKeys(android.view.KeyEvent.KEYCODE_BUTTON_A, android.view.KeyEvent.KEYCODE_BUTTON_B)[0]) {
+            val hasButton = dev.hasKeys(
+                android.view.KeyEvent.KEYCODE_BUTTON_A,
+                android.view.KeyEvent.KEYCODE_BUTTON_B,
+                android.view.KeyEvent.KEYCODE_BUTTON_X,
+                android.view.KeyEvent.KEYCODE_BUTTON_Y,
+                android.view.KeyEvent.KEYCODE_BUTTON_START,
+                android.view.KeyEvent.KEYCODE_DPAD_CENTER,
+            ).any { it } || (src and android.view.InputDevice.SOURCE_GAMEPAD) == android.view.InputDevice.SOURCE_GAMEPAD
+            if (isPad && hasButton) {
                 connected = true
                 break
             }
@@ -472,7 +480,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     }
 
                     val isGamepadConn = isGamepadConnectedState.value
-                    if (coreCfg.showTouchControls && !(coreCfg.hideTouchOnGamepad && isGamepadConn)) {
+                    val hideGameplayForGamepad = coreCfg.hideTouchOnGamepad && isGamepadConn
+                    if (coreCfg.showTouchControls && (!hideGameplayForGamepad || coreCfg.keepHotkeysOnGamepad)) {
                     VirtualGamepadOverlay(
                         system = activeSystem,
                         profile = overlayProfile,
@@ -493,6 +502,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         onTurboMaskChanged = { mask ->
                             touchTurboMask.set(mask)
                         },
+                        hideGameplayControls = hideGameplayForGamepad,
                     )
                     }
 
@@ -844,7 +854,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         setRenderer(object : GLSurfaceView.Renderer {
             override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
                 NativeCore.nativeGlesInit(shaderSource)
-                NativeCore.nativeSetRetroArchShader(GbcaPrefs.getOverlayProfile(activeSystem).retroArchShaderPath)
+                val playable = ShaderRepository.resolvePlayableSlangpPath(
+                    this@EmulatorActivity,
+                    GbcaPrefs.getOverlayProfile(activeSystem).retroArchShaderPath,
+                )
+                NativeCore.nativeSetRetroArchShader(playable)
                 syncPostProcessConfig()
             }
 
@@ -972,8 +986,13 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
     private fun renderVulkanFrame() {
         if (!vulkanReady.get() || nativeHandle == 0L) return
+        val cfg = GbcaPrefs.coreConfigState.value
         val overlayProf = GbcaPrefs.getOverlayProfile(activeSystem)
         val displayMode = overlayProf.shaderOverlay
+        val ghosting = if (isThermalThrottled.get()) 0f else cfg.lcdGhosting / 100f
+        val ccStrength = if (cfg.colorCorrectionMode == NativeCore.CC_DISABLED) 0f else 1f
+        val isGray = activeSystem == ConsoleSystem.GB
+        val intScale = cfg.aspectMode == 1
         var rendered = true
         vkLock.withLock {
             if (vulkanReady.get()) {
@@ -987,6 +1006,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             glVpH,
                             displayMode,
                             activeRotationDeg,
+                            ghosting,
+                            ccStrength,
+                            isGray,
+                            intScale,
                         )
                     }
                 }

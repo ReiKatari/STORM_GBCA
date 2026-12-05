@@ -1320,4 +1320,6 @@
     <string name="shader_desc_crt_geom">湾曲ブラウン管 CRT シェーダー</string>
     <string name="shader_name_crt_lottes">CRT-Lottes</string>
     <string name="shader_desc_crt_lottes">シャドウマスク &amp; スキャンライン CRT</string>
+    <string name="keep_hotkeys_on_gamepad_title">ホットキーを表示したままにする</string>
+    <string name="keep_hotkeys_on_gamepad_sub">物理ゲームパッド接続時にタッチボタンを隠してもポーズやクイック操作ボタンを画面に残します</string>
 </resources>

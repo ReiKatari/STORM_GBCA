@@ -1320,4 +1320,6 @@
     <string name="shader_desc_crt_geom">Monitor CRT curvo RetroArch</string>
     <string name="shader_name_crt_lottes">CRT-Lottes</string>
     <string name="shader_desc_crt_lottes">Máscara de sombra y scanlines CRT</string>
+    <string name="keep_hotkeys_on_gamepad_title">Mantener atajos visibles</string>
+    <string name="keep_hotkeys_on_gamepad_sub">Mantener en pantalla los botones de pausa y acciones rapidas al ocultar los controles tactiles con un mando</string>
 </resources>

@@ -1320,4 +1320,6 @@
     <string name="shader_desc_crt_geom">Shader CRT curvo RetroArch</string>
     <string name="shader_name_crt_lottes">CRT-Lottes</string>
     <string name="shader_desc_crt_lottes">Maschera a triadi RGB e scanline CRT</string>
+    <string name="keep_hotkeys_on_gamepad_title">Mantieni scorciatoie visibili</string>
+    <string name="keep_hotkeys_on_gamepad_sub">Mantieni visibili sullo schermo i tasti di pausa e azioni rapide quando nascondi i controlli touch con il gamepad</string>
 </resources>

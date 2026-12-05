@@ -661,11 +661,11 @@ class StormDsParityAndUpdaterTest {
         val repoRoot = resolveRepoRoot()
 
         val gradle = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionCode = 20900"))
-        assertTrue(gradle.contains("versionName = \"2.9.0\""))
+        assertTrue(gradle.contains("versionCode = 20901"))
+        assertTrue(gradle.contains("versionName = \"2.9.1\""))
 
         val coreHeader = File(repoRoot, "core/include/storm_gbca_core.h").readText(Charsets.UTF_8)
-        assertTrue(coreHeader.contains("#define STORM_GBCA_VERSION_STRING \"2.9.0\""))
+        assertTrue(coreHeader.contains("#define STORM_GBCA_VERSION_STRING \"2.9.1\""))
 
         val installerPs1 = File(repoRoot, "windows/Build_Installer.ps1").readText(Charsets.UTF_8)
         assertTrue(Regex("\\\$appVersion\\s*=\\s*\"\\d+\\.\\d+\\.\\d+\"").containsMatchIn(installerPs1))
@@ -872,11 +872,11 @@ class StormDsParityAndUpdaterTest {
     fun storm_gbca_single_core_arm64_wx_jit_and_vulkan_portability_contracts_hold() {
         val repoRoot = resolveRepoRoot()
         val gradleText = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradleText.contains("versionName = \"2.9.0\""))
+        assertTrue(gradleText.contains("versionName = \"2.9.1\""))
         assertTrue(gradleText.contains("targets(\"storm_gbca_core\")"))
 
         val headerText = File(repoRoot, "core/include/storm_gbca_core.h").readText(Charsets.UTF_8)
-        assertTrue(headerText.contains("STORM_GBCA_VERSION_STRING \"2.9.0\""))
+        assertTrue(headerText.contains("STORM_GBCA_VERSION_STRING \"2.9.1\""))
 
         val compilerHpp = File(repoRoot, "core/src/storm_compiler.hpp").readText(Charsets.UTF_8)
         assertTrue(compilerHpp.contains("FASTMEM_SLOT_COUNT = 16"))
@@ -887,9 +887,17 @@ class StormDsParityAndUpdaterTest {
         assertTrue(compilerCpp.contains("sysconf(_SC_PAGESIZE)"))
 
         val vulkanCpp = File(repoRoot, "core/jni/storm_vulkan_renderer.cpp").readText(Charsets.UTF_8)
-        assertTrue(vulkanCpp.contains("VK_MAKE_VERSION(2, 9, 0)"))
+        assertTrue(vulkanCpp.contains("VK_MAKE_VERSION(2, 9, 1)"))
         assertTrue(vulkanCpp.contains("VK_KHR_portability_subset"))
         assertTrue(vulkanCpp.contains("VK_API_VERSION_1_0"))
+        assertTrue(vulkanCpp.contains("is_srgb_swapchain_format"))
+        assertTrue(vulkanCpp.contains("present_samp"))
+
+        val modelsText = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/model/GbcaModels.kt").readText(Charsets.UTF_8)
+        assertTrue(modelsText.contains("val keepHotkeysOnGamepad: Boolean = false"))
+        val activityText = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/emulator/EmulatorActivity.kt").readText(Charsets.UTF_8)
+        assertTrue(activityText.contains("hideGameplayControls = hideGameplayForGamepad"))
+        assertTrue(activityText.contains("resolvePlayableSlangpPath"))
 
         val librashaderCpp = File(repoRoot, "core/jni/storm_librashader.cpp").readText(Charsets.UTF_8)
         assertTrue(librashaderCpp.contains("c_opt.use_dynamic_rendering = false"))

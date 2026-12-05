@@ -156,6 +156,7 @@ fun VirtualGamepadOverlay(
     onOpenMenu: () -> Unit,
     modifier: Modifier = Modifier,
     onTurboMaskChanged: (Int) -> Unit = {},
+    hideGameplayControls: Boolean = false,
 ) {
     val context = LocalContext.current
     val vibrator = remember(context) { resolveVibrator(context) }
@@ -482,23 +483,25 @@ fun VirtualGamepadOverlay(
                             val quickId = dispatchQuickActionAt(pt)
                             if (quickId != null) {
                                 pointerQuickButtons[pid] = quickId
-                            } else if (stickPointerId == -1 && isInsideDpadArea(pt, 1.25f)) {
-                                stickPointerId = pid
-                                val dx = pt.x - rects.dpadCenter.x
-                                val dy = pt.y - rects.dpadCenter.y
-                                updateStickDisplacement(dx, dy)
-                                pointerButtons[pid] = resolveDirectionalMask(dx, dy)
-                                changed = true
-                            } else {
-                                val mask = resolveNonDpadMaskAt(pt)
-                                if (mask != 0) {
-                                    pointerButtons[pid] = mask
+                            } else if (!hideGameplayControls) {
+                                if (stickPointerId == -1 && isInsideDpadArea(pt, 1.25f)) {
+                                    stickPointerId = pid
+                                    val dx = pt.x - rects.dpadCenter.x
+                                    val dy = pt.y - rects.dpadCenter.y
+                                    updateStickDisplacement(dx, dy)
+                                    pointerButtons[pid] = resolveDirectionalMask(dx, dy)
                                     changed = true
                                 } else {
-                                    val tMask = resolveTurboMaskAt(pt)
-                                    if (tMask != 0) {
-                                        pointerTurboButtons[pid] = tMask
+                                    val mask = resolveNonDpadMaskAt(pt)
+                                    if (mask != 0) {
+                                        pointerButtons[pid] = mask
                                         changed = true
+                                    } else {
+                                        val tMask = resolveTurboMaskAt(pt)
+                                        if (tMask != 0) {
+                                            pointerTurboButtons[pid] = tMask
+                                            changed = true
+                                        }
                                     }
                                 }
                             }
@@ -608,6 +611,7 @@ fun VirtualGamepadOverlay(
                     pointerButtons.isNotEmpty() || pointerTurboButtons.isNotEmpty() || stickPointerId != -1 || pointerQuickButtons.isNotEmpty()
                 },
         ) {
+            if (!hideGameplayControls) {
             if (profile.useAnalogStick) {
                 ModernAnalogStick(
                     center = rects.dpadCenter,
@@ -764,6 +768,7 @@ fun VirtualGamepadOverlay(
                         touchMaskProvider = touchMaskProvider,
                     )
                 }
+            }
             }
         }
 

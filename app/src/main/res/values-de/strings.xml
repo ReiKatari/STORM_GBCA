@@ -1320,4 +1320,6 @@
     <string name="shader_desc_crt_geom">RetroArch CRT-Röhre mit leichter Krümmung</string>
     <string name="shader_name_crt_lottes">CRT-Lottes</string>
     <string name="shader_desc_crt_lottes">Klassische CRT-Lochmaske mit Scanlines</string>
+    <string name="keep_hotkeys_on_gamepad_title">Hotkeys sichtbar lassen</string>
+    <string name="keep_hotkeys_on_gamepad_sub">Pausen- und Schnellzugriffs-Hotkeys eingeblendet lassen, wenn Touch-Tasten fur ein Gamepad ausgeblendet werden</string>
 </resources>

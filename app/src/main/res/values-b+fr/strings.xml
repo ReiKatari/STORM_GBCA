@@ -1320,4 +1320,6 @@
     <string name="shader_desc_crt_geom">Tubes CRT RetroArch avec courbure douce</string>
     <string name="shader_name_crt_lottes">CRT-Lottes</string>
     <string name="shader_desc_crt_lottes">Masque d\'ombre et lignes de balayage CRT</string>
+    <string name="keep_hotkeys_on_gamepad_title">Garder les raccourcis visibles</string>
+    <string name="keep_hotkeys_on_gamepad_sub">Conserver la pause et les actions rapides a l\'ecran lorsque les touches tactiles sont masquees pour une manette</string>
 </resources>

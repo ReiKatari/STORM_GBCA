@@ -370,6 +370,7 @@ data class GbcaCoreConfig(
     // 2.8.0 N1 / N2 / N3 / ScreenViewLock parity with STORM DS
     val showTouchControls: Boolean = true,
     val hideTouchOnGamepad: Boolean = true,
+    val keepHotkeysOnGamepad: Boolean = false,
     val fastForwardMode: String = FastForwardMode.TOGGLE.prefValue, // "toggle" | "hold"
     val screenViewLocked: Boolean = false,
 )

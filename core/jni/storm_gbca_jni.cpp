@@ -44,7 +44,10 @@ bool vk_init(ANativeWindow* window,
              const std::string& native_lib_dir,
              const std::string& tmp_dir);
 void vk_resize(int w, int h);
-bool vk_render(const uint32_t* rgba, int w, int h, int vp_x, int vp_y, int vp_w, int vp_h, int display_mode, int rotation_deg);
+bool vk_render(const uint32_t* rgba, int w, int h, int vp_x, int vp_y, int vp_w, int vp_h,
+               int display_mode, int rotation_deg,
+               float ghosting = 0.0f, float cc_strength = 0.0f,
+               bool is_grayscale = false, bool integer_scaling = false);
 void vk_destroy();
 std::string vk_device_name();
 void vk_set_cache_dir(const std::string& cache_dir);
@@ -843,10 +846,14 @@ JNIEXPORT jboolean JNICALL
 Java_ru_stormgames_gbca_NativeCore_nativeVkRender(
     JNIEnv*, jclass, jlong handle,
     jint vpX, jint vpY, jint vpW, jint vpH,
-    jint displayMode, jint rotDeg
+    jint displayMode, jint rotDeg,
+    jfloat ghosting, jfloat ccStrength,
+    jboolean isGrayscale, jboolean integerScaling
 ) {
     auto* ctx = reinterpret_cast<StormGbcaContext*>(handle);
     if (!ctx) return JNI_FALSE;
+    const bool g_gray = (isGrayscale == JNI_TRUE);
+    const bool g_int = (integerScaling == JNI_TRUE);
     const bool bypass_cpu_upscale = (storm::pp_get_fsr_mode() != 0) || storm::pp_get_frame_gen() ||
                                     (displayMode == STORM_VIDEO_FILTER_FSR1) || (displayMode == STORM_VIDEO_FILTER_FSR3);
     if (!bypass_cpu_upscale) {
@@ -859,7 +866,8 @@ Java_ru_stormgames_gbca_NativeCore_nativeVkRender(
                 vk_buf.resize(static_cast<size_t>(uw) * static_cast<size_t>(uh));
                 int out_w = uw, out_h = uh;
                 if (storm_gbca_copy_upscaled_frame(ctx, vk_buf.data(), uw, STORM_PIXEL_FORMAT_RGBA8888, &out_w, &out_h) == 0) {
-                    return storm::vk_render(vk_buf.data(), out_w, out_h, vpX, vpY, vpW, vpH, displayMode, rotDeg)
+                    return storm::vk_render(vk_buf.data(), out_w, out_h, vpX, vpY, vpW, vpH,
+                                            displayMode, rotDeg, ghosting, ccStrength, g_gray, g_int)
                         ? JNI_TRUE : JNI_FALSE;
                 }
             }
@@ -868,7 +876,8 @@ Java_ru_stormgames_gbca_NativeCore_nativeVkRender(
     const uint32_t* raw = nullptr;
     int w = 0, h = 0;
     if (storm_gbca_get_raw_frame_rgba(ctx, &raw, &w, &h) == 0 && raw) {
-        return storm::vk_render(raw, w, h, vpX, vpY, vpW, vpH, displayMode, rotDeg)
+        return storm::vk_render(raw, w, h, vpX, vpY, vpW, vpH,
+                                displayMode, rotDeg, ghosting, ccStrength, g_gray, g_int)
             ? JNI_TRUE : JNI_FALSE;
     }
     return JNI_TRUE;

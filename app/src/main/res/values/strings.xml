@@ -1320,4 +1320,6 @@
     <string name="shader_desc_crt_geom">RetroArch CRT aperture grille with subtle curvature</string>
     <string name="shader_name_crt_lottes">CRT-Lottes (Shadow Mask)</string>
     <string name="shader_desc_crt_lottes">Classic triad shadow-mask CRT scanline shader</string>
+    <string name="keep_hotkeys_on_gamepad_title">Keep Hotkeys Visible</string>
+    <string name="keep_hotkeys_on_gamepad_sub">Keep pause and quick-action hotkeys on screen when hiding touch buttons for a physical gamepad</string>
 </resources>

@@ -1320,4 +1320,6 @@
     <string name="shader_desc_crt_geom">Классический ЭЛТ-шейдер RetroArch с изгибом</string>
     <string name="shader_name_crt_lottes">CRT-Lottes (Триады ЭЛТ)</string>
     <string name="shader_desc_crt_lottes">Теневая RGB-маска и сканлайны Тимоти Лоттеса</string>
+    <string name="keep_hotkeys_on_gamepad_title">Оставлять горячие клавиши</string>
+    <string name="keep_hotkeys_on_gamepad_sub">Показывать кнопки паузы и быстрых действий на экране при скрытии сенсорных кнопок геймпадом</string>
 </resources>

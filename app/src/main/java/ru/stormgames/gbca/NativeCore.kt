@@ -280,7 +280,19 @@ object NativeCore {
         tmpDir: String = "",
     ): Boolean
     @JvmStatic external fun nativeVkResize(width: Int, height: Int)
-    @JvmStatic external fun nativeVkRender(handle: Long, vpX: Int, vpY: Int, vpW: Int, vpH: Int, displayMode: Int, rotDeg: Int): Boolean
+    @JvmStatic external fun nativeVkRender(
+        handle: Long,
+        vpX: Int,
+        vpY: Int,
+        vpW: Int,
+        vpH: Int,
+        displayMode: Int,
+        rotDeg: Int,
+        ghosting: Float,
+        ccStrength: Float,
+        isGrayscale: Boolean,
+        integerScaling: Boolean,
+    ): Boolean
     @JvmStatic external fun nativeVkDestroy()
 
     // 1.2.0 Device Optimization & Full Multiplayer / Link Cable / Wireless / JoyBus / GB Printer

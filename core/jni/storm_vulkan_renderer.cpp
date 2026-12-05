@@ -111,13 +111,19 @@ static bool is_a8b8g8r8_pack32(VkFormat fmt) {
            fmt == VK_FORMAT_A8B8G8R8_SRGB_PACK32;
 }
 
+static bool is_srgb_swapchain_format(VkFormat fmt) {
+    return fmt == VK_FORMAT_R8G8B8A8_SRGB ||
+           fmt == VK_FORMAT_B8G8R8A8_SRGB ||
+           fmt == VK_FORMAT_A8B8G8R8_SRGB_PACK32;
+}
+
 static int rank_surface_format(VkFormat fmt) {
     switch (fmt) {
         case VK_FORMAT_R8G8B8A8_UNORM: return 0;
         case VK_FORMAT_B8G8R8A8_UNORM: return 1;
-        case VK_FORMAT_R8G8B8A8_SRGB: return 2;
-        case VK_FORMAT_B8G8R8A8_SRGB: return 3;
-        case VK_FORMAT_R5G6B5_UNORM_PACK16: return 4;
+        case VK_FORMAT_R5G6B5_UNORM_PACK16: return 2;
+        case VK_FORMAT_R8G8B8A8_SRGB: return 5;
+        case VK_FORMAT_B8G8R8A8_SRGB: return 6;
         default: return is_a8b8g8r8_pack32(fmt) ? 100 : 10;
     }
 }
@@ -138,9 +144,13 @@ struct PresentPushConstants {
     float vp_w;
     float vp_h;
     float display_mode;
+    float ghosting;
+    float cc_strength;
+    float is_grayscale;
+    float integer_scaling;
+    float is_srgb_swapchain;
+    float pad0;
     float pad1;
-    float pad2;
-    float pad3;
 };
 
 struct VkFuncs {
@@ -769,9 +779,9 @@ public:
         VkApplicationInfo app{};
         app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
         app.pApplicationName = "STORM GBCA";
-        app.applicationVersion = VK_MAKE_VERSION(2, 9, 0);
+        app.applicationVersion = VK_MAKE_VERSION(2, 9, 1);
         app.pEngineName = "STORM GBCA Core";
-        app.engineVersion = VK_MAKE_VERSION(2, 9, 0);
+        app.engineVersion = VK_MAKE_VERSION(2, 9, 1);
         app.apiVersion = req_api;
 
         const char* inst_exts[] = { VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_ANDROID_SURFACE_EXTENSION_NAME };
@@ -957,7 +967,9 @@ public:
 
     bool render(const uint32_t* rgba, int w, int h,
                 int vp_x, int vp_y, int vp_w, int vp_h,
-                int display_mode, int rotation_deg) {
+                int display_mode, int rotation_deg,
+                float ghosting = 0.0f, float cc_strength = 0.0f,
+                bool is_grayscale = false, bool integer_scaling = false) {
         std::lock_guard<std::mutex> lock(mu_);
         if (!ready_ || !rgba || w <= 0 || h <= 0 || vp_w <= 0 || vp_h <= 0) return false;
 
@@ -1091,8 +1103,13 @@ public:
         const bool want_fg = can_gpu_post && fg_midpoint && fg_pipe_ != VK_NULL_HANDLE &&
                              ensure_offscreen_locked(fg_target_, static_cast<uint32_t>(w), static_cast<uint32_t>(h));
 
-        const int eff_fsr = (!librashader_has_preset() && can_gpu_post && (post.fsr_mode == 1 || post.fsr_mode == 2))
-            ? post.fsr_mode : 0;
+        int raw_fsr = post.fsr_mode;
+        if (raw_fsr == 0) {
+            if (display_mode == 7) raw_fsr = 1;
+            else if (display_mode == 8) raw_fsr = 2;
+        }
+        const int eff_fsr = (!librashader_has_preset() && can_gpu_post && (raw_fsr == 1 || raw_fsr == 2))
+            ? raw_fsr : 0;
 
         uint32_t fsr_st_w = static_cast<uint32_t>(w);
         uint32_t fsr_st_h = static_cast<uint32_t>(h);
@@ -1292,7 +1309,7 @@ public:
             rpc.v0[0] = 1.0f / static_cast<float>(fsr_st_w);
             rpc.v0[1] = 1.0f / static_cast<float>(fsr_st_h);
             rpc.v0[2] = sharp;
-            rpc.v0[3] = 0.0f;
+            rpc.v0[3] = std::clamp(cc_strength, 0.0f, 1.0f);
             rpc.v1[0] = 0.82f; rpc.v1[1] = 0.24f; rpc.v1[2] = -0.06f; rpc.v1[3] = 2.2f;
             rpc.v2[0] = 0.125f; rpc.v2[1] = 0.665f; rpc.v2[2] = 0.21f;
             rpc.v3[0] = 0.195f; rpc.v3[1] = 0.075f; rpc.v3[2] = 0.73f;
@@ -1337,18 +1354,28 @@ public:
         // 4. Final Swapchain Present RenderPass (clears full swapchain to black, draws filtered viewport, transitions to PRESENT_SRC_KHR)
         ensure_layout(*final_img, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                       VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+        ensure_layout(raw_targets_[prev_raw], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                      VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
 
         const int present_mode = force_linear_present ? 1 : std::clamp(display_mode, 0, 6);
+        const bool use_linear_present_sampler = force_linear_present || (present_mode == 1);
+        VkSampler present_samp = use_linear_present_sampler ? linear_sampler_ : nearest_sampler_;
+        VkImageView prev_view = force_linear_present ? final_img->view : raw_targets_[prev_raw].view;
         VkDescriptorSet present_ds = present_ds_sets_[frame_idx_];
-        VkDescriptorImageInfo p_img_info{ linear_sampler_, final_img->view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
-        VkWriteDescriptorSet p_write{};
-        p_write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-        p_write.dstSet = present_ds;
-        p_write.dstBinding = 0;
-        p_write.descriptorCount = 1;
-        p_write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-        p_write.pImageInfo = &p_img_info;
-        vk_.updateDescriptorSets(device_, 1, &p_write, 0, nullptr);
+        VkDescriptorImageInfo p_img_infos[2]{
+            { present_samp, final_img->view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
+            { present_samp, prev_view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
+        };
+        VkWriteDescriptorSet p_writes[2]{};
+        for (uint32_t i = 0; i < 2; ++i) {
+            p_writes[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+            p_writes[i].dstSet = present_ds;
+            p_writes[i].dstBinding = i;
+            p_writes[i].descriptorCount = 1;
+            p_writes[i].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+            p_writes[i].pImageInfo = &p_img_infos[i];
+        }
+        vk_.updateDescriptorSets(device_, 2, p_writes, 0, nullptr);
 
         VkClearValue clear_black{};
         clear_black.color = {{0.0f, 0.0f, 0.0f, 1.0f}};
@@ -1370,6 +1397,11 @@ public:
         ppc.vp_w = static_cast<float>(std::max(1u, dst_w));
         ppc.vp_h = static_cast<float>(std::max(1u, dst_h));
         ppc.display_mode = static_cast<float>(present_mode);
+        ppc.ghosting = force_linear_present ? 0.0f : std::clamp(ghosting, 0.0f, 1.0f);
+        ppc.cc_strength = (run_fsr_gpu || shaded) ? 0.0f : std::clamp(cc_strength, 0.0f, 1.0f);
+        ppc.is_grayscale = (is_grayscale && !shaded) ? 1.0f : 0.0f;
+        ppc.integer_scaling = integer_scaling ? 1.0f : 0.0f;
+        ppc.is_srgb_swapchain = is_srgb_swapchain_format(swap_format_) ? 1.0f : 0.0f;
         vk_.cmdPushConstants(slot.cmd, present_pipe_layout_, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(PresentPushConstants), &ppc);
 
         VkViewport vp{ static_cast<float>(dx0), static_cast<float>(dy0),
@@ -1562,16 +1594,18 @@ private:
             return false;
         }
 
-        // Present Descriptor Set Layout (1 combined image sampler at binding 0)
-        VkDescriptorSetLayoutBinding pbinding{};
-        pbinding.binding = 0;
-        pbinding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-        pbinding.descriptorCount = 1;
-        pbinding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+        // Present Descriptor Set Layout (2 combined image samplers: current at 0, prev at 1)
+        VkDescriptorSetLayoutBinding pbindings[2]{};
+        for (uint32_t i = 0; i < 2; ++i) {
+            pbindings[i].binding = i;
+            pbindings[i].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+            pbindings[i].descriptorCount = 1;
+            pbindings[i].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+        }
         VkDescriptorSetLayoutCreateInfo pdslci{};
         pdslci.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-        pdslci.bindingCount = 1;
-        pdslci.pBindings = &pbinding;
+        pdslci.bindingCount = 2;
+        pdslci.pBindings = pbindings;
         if (vk_.createDescriptorSetLayout(device_, &pdslci, nullptr, &present_ds_layout_) != VK_SUCCESS) {
             return false;
         }
@@ -1580,7 +1614,7 @@ private:
         constexpr uint32_t kOffscreenSetCount = kFramesInFlight * 4u;
         constexpr uint32_t kPresentSetCount = kFramesInFlight;
         constexpr uint32_t kTotalSets = kOffscreenSetCount + kPresentSetCount;
-        constexpr uint32_t kTotalSamplers = kOffscreenSetCount * 3u + kPresentSetCount;
+        constexpr uint32_t kTotalSamplers = kOffscreenSetCount * 3u + kPresentSetCount * 2u;
 
         VkDescriptorPoolSize pool_size{ VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, kTotalSamplers };
         VkDescriptorPoolCreateInfo dpci{};
@@ -2470,8 +2504,13 @@ bool vk_init(ANativeWindow* window,
 
 void vk_resize(int w, int h) { g_vk.resize(w, h); }
 
-bool vk_render(const uint32_t* rgba, int w, int h, int vp_x, int vp_y, int vp_w, int vp_h, int display_mode, int rotation_deg) {
-    return g_vk.render(rgba, w, h, vp_x, vp_y, vp_w, vp_h, display_mode, rotation_deg);
+bool vk_render(const uint32_t* rgba, int w, int h,
+               int vp_x, int vp_y, int vp_w, int vp_h,
+               int display_mode, int rotation_deg,
+               float ghosting, float cc_strength,
+               bool is_grayscale, bool integer_scaling) {
+    return g_vk.render(rgba, w, h, vp_x, vp_y, vp_w, vp_h, display_mode, rotation_deg,
+                       ghosting, cc_strength, is_grayscale, integer_scaling);
 }
 
 void vk_destroy() { g_vk.destroy(); }
