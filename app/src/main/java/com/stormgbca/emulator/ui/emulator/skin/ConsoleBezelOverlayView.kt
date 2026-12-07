@@ -149,82 +149,82 @@ object BezelRepository {
 
 private data class BezelSystemThemeColors(
     val title: String,
-    val subtitle: String,
+    @StringRes val subtitleRes: Int,
     val primary: Color,
     val secondary: Color,
     val accent: Color,
     val shellTint: Color,
     val stripeA: Color,
     val stripeB: Color,
-    val chipCode: String,
+    @StringRes val chipCodeRes: Int,
 )
 
 private fun bezelThemeFor(system: ConsoleSystem): BezelSystemThemeColors = when (system) {
     ConsoleSystem.GB -> BezelSystemThemeColors(
         title = "GAME BOY",
-        subtitle = "DOT MATRIX 1989",
+        subtitleRes = R.string.bezel_sub_gb,
         primary = Color(0xFFD4D0C4),
         secondary = Color(0xFF4B5568),
         accent = Color(0xFF9E1F54),
         shellTint = Color(0xFFBDB8AB),
         stripeA = Color(0xFF8F1D4E),
         stripeB = Color(0xFF28346B),
-        chipCode = "8-BIT DMG",
+        chipCodeRes = R.string.bezel_chip_gb,
     )
     ConsoleSystem.GBC -> BezelSystemThemeColors(
         title = "GAME BOY COLOR",
-        subtitle = "ATOMIC CHROMA 1998",
+        subtitleRes = R.string.bezel_sub_gbc,
         primary = Color(0xFF7B4EF2),
         secondary = Color(0xFF1F1638),
         accent = Color(0xFFFFC72C),
         shellTint = Color(0xFF5D35C9),
         stripeA = Color(0xFFE11D6C),
         stripeB = Color(0xFF06B6D4),
-        chipCode = "COLOR 8MHz",
+        chipCodeRes = R.string.bezel_chip_gbc,
     )
     ConsoleSystem.GBA -> BezelSystemThemeColors(
         title = "GAME BOY ADVANCE",
-        subtitle = "32-BIT PORTABLE",
+        subtitleRes = R.string.bezel_sub_gba,
         primary = Color(0xFF4F46E5),
         secondary = Color(0xFF181C3A),
         accent = Color(0xFF38BDF8),
         shellTint = Color(0xFF3B359F),
         stripeA = Color(0xFF6366F1),
         stripeB = Color(0xFFF97316),
-        chipCode = "32-BIT ARM7",
+        chipCodeRes = R.string.bezel_chip_gba,
     )
     ConsoleSystem.POKEMON_MINI -> BezelSystemThemeColors(
         title = "POKEMON MINI",
-        subtitle = "ULTRA POCKET SYSTEM",
+        subtitleRes = R.string.bezel_sub_pm,
         primary = Color(0xFF2563EB),
         secondary = Color(0xFF102247),
         accent = Color(0xFFFACC15),
         shellTint = Color(0xFF1D4ED8),
         stripeA = Color(0xFF3B82F6),
         stripeB = Color(0xFFFACC15),
-        chipCode = "S1C88 4MHz",
+        chipCodeRes = R.string.bezel_chip_pm,
     )
     ConsoleSystem.POCKET -> BezelSystemThemeColors(
         title = "ANALOGUE POCKET",
-        subtitle = "FPGA REFERENCE",
+        subtitleRes = R.string.bezel_sub_pocket,
         primary = Color(0xFF2B313C),
         secondary = Color(0xFF0E1117),
         accent = Color(0xFFF8FAFC),
         shellTint = Color(0xFF1E222A),
         stripeA = Color(0xFF94A3B8),
         stripeB = Color(0xFF38BDF8),
-        chipCode = "DUAL FPGA",
+        chipCodeRes = R.string.bezel_chip_pocket,
     )
     ConsoleSystem.GB_STUDIO -> BezelSystemThemeColors(
         title = "GB STUDIO",
-        subtitle = "INDIE CARTRIDGE LAB",
+        subtitleRes = R.string.bezel_sub_gbs,
         primary = Color(0xFF0EA5E9),
         secondary = Color(0xFF0B1C2C),
         accent = Color(0xFF2DD4BF),
         shellTint = Color(0xFF0F2942),
         stripeA = Color(0xFF06B6D4),
         stripeB = Color(0xFFA855F7),
-        chipCode = "HOMEBREW DEV",
+        chipCodeRes = R.string.bezel_chip_gbs,
     )
 }
 
@@ -725,7 +725,7 @@ fun BezelMiniPreview(
             drawImage(previewBitmap)
         }
         Text(
-            text = theme.chipCode,
+            text = stringResource(theme.chipCodeRes),
             color = Color.White.copy(alpha = 0.75f),
             fontFamily = WatermelonMono,
             fontSize = 8.sp,

@@ -57,7 +57,7 @@
     <string name="toast_unsupported_rom">असमर्थित ROM फ़ाइल</string>
     <string name="toast_covers_cleared">कवर कैश साफ़ किया गया (%d फ़ाइलें)</string>
     <string name="cat_emulation_hardware">इम्यूलेशन और हार्डवेयर</string>
-    <string name="cat_features_tools">नेटवर्क और उपलब्धियां</string>
+    <string name="cat_features_tools">अनुवादक, चीट्स और उपलब्धियां</string>
     <string name="cat_library_data">लाइब्रेरी और डेटा</string>
     <string name="cat_app_system">ऐप और सिस्टम</string>
     <string name="set_system_title">सिस्टम</string>
@@ -737,7 +737,7 @@
     <string name="v870_rom_header_view_cover">कवर देखें</string>
     <string name="rom_filter_mods_all">सभी MOD</string>
     <string name="rom_filter_mod_empty">चयनित MOD फ़िल्टर से कोई गेम मेल नहीं खाता।</string>
-    <string name="update_dialog_update_now">अभी अपडेट करें</string>
+    <string name="update_dialog_update_now">अपडेट करें</string>
     <string name="update_dialog_preparing">डाउनलोड की तैयारी...</string>
     <string name="update_dialog_speed_fmt">%1$.1f MB/s</string>
     <string name="update_dialog_unit_mb">MB</string>
@@ -1356,4 +1356,16 @@
     <string name="cc_low_contrast_desc">मूल रिफ्लेक्टिव हैंडहेल्ड स्क्रीन का प्रामाणिक कंट्रास्ट</string>
     <string name="cc_modern_accurate_desc">भौतिक AGB/CGB LCD पैनल के लिए कैलिब्रेटेड संदर्भ रंग मैट्रिक्स</string>
     <string name="cc_gba_agb_ags_desc">क्लासिक GBA AGB/AGS बैकलिट स्क्रीन रंग प्रोफ़ाइल</string>
+    <string name="bezel_sub_gb">डॉट मैट्रिक्स 1989</string>
+    <string name="bezel_sub_gbc">एटॉमिक क्रोमा 1998</string>
+    <string name="bezel_sub_gba">32-बिट पोर्टेबल</string>
+    <string name="bezel_sub_pm">अल्ट्रा पॉकेट सिस्टम</string>
+    <string name="bezel_sub_pocket">FPGA रेफरेंस</string>
+    <string name="bezel_sub_gbs">इंडी कार्ट्रिज लैब</string>
+    <string name="bezel_chip_gb">8-बिट DMG</string>
+    <string name="bezel_chip_gbc">कलर 8MHz</string>
+    <string name="bezel_chip_gba">32-बिट ARM7</string>
+    <string name="bezel_chip_pm">S1C88 4MHz</string>
+    <string name="bezel_chip_pocket">डुअल FPGA</string>
+    <string name="bezel_chip_gbs">होमब्रू देव</string>
 </resources>

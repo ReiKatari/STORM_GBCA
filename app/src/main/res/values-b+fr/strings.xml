@@ -57,7 +57,7 @@
     <string name="toast_unsupported_rom">Fichier ROM non pris en charge</string>
     <string name="toast_covers_cleared">Cache des jaquettes vidé (%d fichiers)</string>
     <string name="cat_emulation_hardware">Émulation et matériel</string>
-    <string name="cat_features_tools">Réseau et succès</string>
+    <string name="cat_features_tools">Traducteur, codes et succès</string>
     <string name="cat_library_data">Bibliothèque et données</string>
     <string name="cat_app_system">Application et système</string>
     <string name="set_system_title">Système</string>
@@ -741,7 +741,7 @@
     <string name="v870_rom_header_view_cover">Voir la pochette</string>
     <string name="rom_filter_mods_all">Tous les MOD</string>
     <string name="rom_filter_mod_empty">Aucun jeu ne correspond au filtre MOD sélectionné.</string>
-    <string name="update_dialog_update_now">Mettre à jour maintenant</string>
+    <string name="update_dialog_update_now">Mettre à jour</string>
     <string name="update_dialog_preparing">Préparation du téléchargement...</string>
     <string name="update_dialog_speed_fmt">%1$.1f Mo/s</string>
     <string name="update_dialog_unit_mb">Mo</string>
@@ -1360,4 +1360,16 @@
     <string name="cc_low_contrast_desc">Profil authentique d\'ecran reflectif d\'origine</string>
     <string name="cc_modern_accurate_desc">Matrice de reference calibree sur les dalles LCD AGB/CGB</string>
     <string name="cc_gba_agb_ags_desc">Profil de couleur classique pour ecrans GBA AGB/AGS</string>
+    <string name="bezel_sub_gb">MATRICE DE POINTS 1989</string>
+    <string name="bezel_sub_gbc">CHROMA ATOMIQUE 1998</string>
+    <string name="bezel_sub_gba">PORTABLE 32 BITS</string>
+    <string name="bezel_sub_pm">SYSTÈME ULTRA POCKET</string>
+    <string name="bezel_sub_pocket">RÉFÉRENCE FPGA</string>
+    <string name="bezel_sub_gbs">LABO CARTOUCHE INDÉ</string>
+    <string name="bezel_chip_gb">8 BITS DMG</string>
+    <string name="bezel_chip_gbc">COULEUR 8 MHz</string>
+    <string name="bezel_chip_gba">32 BITS ARM7</string>
+    <string name="bezel_chip_pm">S1C88 4 MHz</string>
+    <string name="bezel_chip_pocket">DOUBLE FPGA</string>
+    <string name="bezel_chip_gbs">DÉV HOMEBREW</string>
 </resources>

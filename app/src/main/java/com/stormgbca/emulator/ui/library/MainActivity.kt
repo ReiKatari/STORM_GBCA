@@ -567,10 +567,11 @@ class MainActivity : AppCompatActivity() {
         StormUpdateSession.retryPendingInstallIfPermitted(this)
         installedMetaByUriState.value = GbcaPrefs.getSgwInstalledMeta()
         if (GbcaPrefs.consumeRomFoldersDirty()) {
-            if (GbcaPrefs.getRomFolders().isEmpty() && !RomRepository.hasLocalFallbackRoms(this)) {
+            if (!RomRepository.hasAnyScanSource(this)) {
                 GbcaPrefs.saveCachedRoms(emptyList())
                 romsState.value = emptyList()
-                lifecycleScope.launch { SgwCatalogRepository.recomputeUpdates(emptyList()) }
+                sgwUpdateCheckJob?.cancel()
+                sgwUpdateCheckJob = lifecycleScope.launch { SgwCatalogRepository.recomputeUpdates(emptyList()) }
             } else {
                 rescanLibrary()
             }
@@ -580,7 +581,8 @@ class MainActivity : AppCompatActivity() {
             val cfg = GbcaPrefs.coreConfigState.value
             preloadCovers(cached, cfg.showLibretroCovers, cfg.showRaCovers)
             if (cfg.autoCheckGameUpdates && cached.isNotEmpty()) {
-                lifecycleScope.launch {
+                sgwUpdateCheckJob?.cancel()
+                sgwUpdateCheckJob = lifecycleScope.launch {
                     if (SgwCatalogRepository.snapshot.value.fetchedAtEpochMs == 0L) {
                         SgwCatalogRepository.refreshCatalog(cached, forceRefresh = false)
                     } else {
@@ -588,7 +590,8 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             } else if (cfg.autoCheckGameUpdates) {
-                lifecycleScope.launch { SgwCatalogRepository.recomputeUpdates(emptyList()) }
+                sgwUpdateCheckJob?.cancel()
+                sgwUpdateCheckJob = lifecycleScope.launch { SgwCatalogRepository.recomputeUpdates(emptyList()) }
             }
         }
     }
@@ -641,10 +644,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun rescanLibrary(forceRescan: Boolean = false) {
-        if (GbcaPrefs.getRomFolders().isEmpty() && !RomRepository.hasLocalFallbackRoms(this)) {
+        if (!RomRepository.hasAnyScanSource(this)) {
             GbcaPrefs.saveCachedRoms(emptyList())
             romsState.value = emptyList()
-            lifecycleScope.launch { SgwCatalogRepository.recomputeUpdates(emptyList()) }
+            sgwUpdateCheckJob?.cancel()
+            sgwUpdateCheckJob = lifecycleScope.launch { SgwCatalogRepository.recomputeUpdates(emptyList()) }
             isScanningState.value = false
             return
         }

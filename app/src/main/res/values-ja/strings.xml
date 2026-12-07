@@ -57,7 +57,7 @@
     <string name="toast_unsupported_rom">非対応のROMファイル</string>
     <string name="toast_covers_cleared">カバーキャッシュを削除しました (%d件)</string>
     <string name="cat_emulation_hardware">エミュレーションとハードウェア</string>
-    <string name="cat_features_tools">ネットワークと実績</string>
+    <string name="cat_features_tools">翻訳、チート、実績</string>
     <string name="cat_library_data">ライブラリとデータ</string>
     <string name="cat_app_system">アプリとシステム</string>
     <string name="set_system_title">システム</string>
@@ -741,7 +741,7 @@
     <string name="v870_rom_header_view_cover">カバーを表示</string>
     <string name="rom_filter_mods_all">すべてのMOD</string>
     <string name="rom_filter_mod_empty">選択したMODフィルターに一致するゲームが見つかりません。</string>
-    <string name="update_dialog_update_now">今すぐ更新</string>
+    <string name="update_dialog_update_now">更新</string>
     <string name="update_dialog_preparing">ダウンロードを準備中...</string>
     <string name="update_dialog_speed_fmt">%1$.1f MB/秒</string>
     <string name="update_dialog_unit_mb">MB</string>
@@ -1360,4 +1360,16 @@
     <string name="cc_low_contrast_desc">実機反射型液晶特有の淡いコントラストを再現</string>
     <string name="cc_modern_accurate_desc">実機 AGB / CGB 液晶パネルに準拠したリファレンス色補正</string>
     <string name="cc_gba_agb_ags_desc">クラシック GBA AGB / AGS バックライト液晶カラープロファイル</string>
+    <string name="bezel_sub_gb">ドットマトリクス 1989</string>
+    <string name="bezel_sub_gbc">アトミックカラー 1998</string>
+    <string name="bezel_sub_gba">32ビット携帯機</string>
+    <string name="bezel_sub_pm">ウルトラポケットシステム</string>
+    <string name="bezel_sub_pocket">FPGA リファレンス</string>
+    <string name="bezel_sub_gbs">インディーズカートリッジ研究所</string>
+    <string name="bezel_chip_gb">8ビット DMG</string>
+    <string name="bezel_chip_gbc">カラー 8MHz</string>
+    <string name="bezel_chip_gba">32ビット ARM7</string>
+    <string name="bezel_chip_pm">S1C88 4MHz</string>
+    <string name="bezel_chip_pocket">デュアル FPGA</string>
+    <string name="bezel_chip_gbs">自作開発</string>
 </resources>

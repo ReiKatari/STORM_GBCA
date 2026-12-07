@@ -57,7 +57,7 @@
     <string name="toast_unsupported_rom">不支持的 ROM 文件</string>
     <string name="toast_covers_cleared">已清理封面缓存（%d 个文件）</string>
     <string name="cat_emulation_hardware">模拟与硬件</string>
-    <string name="cat_features_tools">网络与成就</string>
+    <string name="cat_features_tools">翻译、金手指与成就</string>
     <string name="cat_library_data">游戏库与数据</string>
     <string name="cat_app_system">应用与系统</string>
     <string name="set_system_title">系统</string>
@@ -741,7 +741,7 @@
     <string name="v870_rom_header_view_cover">查看封面</string>
     <string name="rom_filter_mods_all">全部 MOD</string>
     <string name="rom_filter_mod_empty">未找到符合所选 MOD 筛选条件的游戏。</string>
-    <string name="update_dialog_update_now">立即更新</string>
+    <string name="update_dialog_update_now">更新</string>
     <string name="update_dialog_preparing">正在准备下载...</string>
     <string name="update_dialog_speed_fmt">%1$.1f MB/s</string>
     <string name="update_dialog_unit_mb">MB</string>
@@ -1360,4 +1360,16 @@
     <string name="cc_low_contrast_desc">还原初代反射屏低对比度观感</string>
     <string name="cc_modern_accurate_desc">严格校准至实体 AGB/CGB 液晶面板的参考色域矩阵</string>
     <string name="cc_gba_agb_ags_desc">经典 GBA AGB/AGS 背光屏幕色彩配置文件</string>
+    <string name="bezel_sub_gb">点阵屏幕 1989</string>
+    <string name="bezel_sub_gbc">原子色彩 1998</string>
+    <string name="bezel_sub_gba">32位掌上主机</string>
+    <string name="bezel_sub_pm">超便携迷你系统</string>
+    <string name="bezel_sub_pocket">FPGA 硬件基准</string>
+    <string name="bezel_sub_gbs">独立卡带实验室</string>
+    <string name="bezel_chip_gb">8位 DMG</string>
+    <string name="bezel_chip_gbc">彩色 8MHz</string>
+    <string name="bezel_chip_gba">32位 ARM7</string>
+    <string name="bezel_chip_pm">S1C88 4MHz</string>
+    <string name="bezel_chip_pocket">双核 FPGA</string>
+    <string name="bezel_chip_gbs">自制开发</string>
 </resources>

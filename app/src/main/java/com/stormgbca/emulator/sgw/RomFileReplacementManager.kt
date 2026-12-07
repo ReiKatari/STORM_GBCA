@@ -104,7 +104,7 @@ object RomFileReplacementManager {
 
             partFile.delete()
             extractedTempFile?.delete()
-            RomRepository.scanFolders(context)
+            RomRepository.scanFolders(context, forceRescan = true)
 
             SgwReplaceResult(
                 success = true,
@@ -196,14 +196,18 @@ object RomFileReplacementManager {
             }
 
             // 5. Delete oldRom AND any pre-existing file matching cleanTargetName BEFORE calling createFile
+            var oldDeleted = true
             if (oldUri != null) {
-                var oldDeleted = deleteDocumentSafely(context, oldUri)
+                oldDeleted = deleteDocumentSafely(context, oldUri)
                 if (!oldDeleted && oldRom.fileName.equals(cleanTargetName, ignoreCase = true)) {
                     Log.w(TAG, "Primary delete failed for ${oldRom.uriString}, retrying via deleteMatchingFilesIgnoreCase")
                     deleteMatchingFilesIgnoreCase(context, parentDirDoc, cleanTargetName)
                     oldDeleted = parentDirDoc.listFiles().none {
                         !it.isDirectory && it.name?.equals(cleanTargetName, ignoreCase = true) == true
                     }
+                }
+                if (!oldDeleted) {
+                    oldDeleted = tryDirectFileDeleteFallback(oldUri, parentDirDoc, oldRom.fileName)
                 }
                 if (!oldDeleted) {
                     Log.w(TAG, "Failed to delete old ROM before replacement: ${oldRom.uriString}")
@@ -247,7 +251,20 @@ object RomFileReplacementManager {
 
             partFile.delete()
             extractedTempFile?.delete()
-            RomRepository.scanFolders(context)
+            val rescanned = RomRepository.scanFolders(context, forceRescan = true)
+            if (!oldDeleted) {
+                val cleaned = rescanned.filterNot { candidate ->
+                    candidate.uriString == oldRom.uriString ||
+                        (oldRom.fileName != resolvedNewName &&
+                            candidate.uriString != finalRom.uriString &&
+                            candidate.fileName == oldRom.fileName &&
+                            candidate.md5 == oldRom.md5 &&
+                            candidate.platform == oldRom.platform)
+                }
+                if (cleaned.size != rescanned.size) {
+                    GbcaPrefs.saveCachedRoms(cleaned)
+                }
+            }
 
             SgwReplaceResult(
                 success = true,
@@ -273,6 +290,7 @@ object RomFileReplacementManager {
         } else {
             entry.crc?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotBlank() }
         }
+        val isTranslated = SgwVersionMatcher.isTranslatedCatalogEntry(entry)
         GbcaPrefs.saveSgwInstalledMeta(
             SgwInstalledMeta(
                 uriString = rom.uriString,
@@ -284,8 +302,8 @@ object RomFileReplacementManager {
                 internalBuild = 0,
                 md5 = rom.md5.ifBlank { entry.md5.orEmpty() }.takeIf { it.isNotBlank() },
                 crc32 = crcHex,
-                isRussian = entry.hasTranslation,
-                isTranslated = entry.hasTranslation,
+                isRussian = isTranslated,
+                isTranslated = isTranslated,
                 isStormTeam = entry.isStormTeam,
                 translatorTeam = entry.translatorTeam?.takeIf { it.isNotBlank() },
                 fileName = fileName,
@@ -783,6 +801,39 @@ object RomFileReplacementManager {
         return migratedSaves to migratedStates
     }
 
+    private fun resolveLocalFileFromUri(uri: Uri?): File? {
+        if (uri == null) return null
+        if (uri.scheme == "file") {
+            return uri.path?.let(::File)
+        }
+        if (uri.scheme == "content" && uri.authority == "com.android.externalstorage.documents") {
+            val docId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
+                ?: runCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull()
+            if (docId != null && docId.startsWith("primary:")) {
+                val rel = docId.removePrefix("primary:").trimStart('/')
+                return File("/storage/emulated/0", rel)
+            }
+        }
+        return null
+    }
+
+    private fun tryDirectFileDeleteFallback(oldUri: Uri, parentDirDoc: DocumentFile, oldFileName: String): Boolean {
+        return runCatching {
+            val directFile = resolveLocalFileFromUri(oldUri)
+            if (directFile != null && (!directFile.exists() || directFile.delete())) {
+                return@runCatching true
+            }
+            val parentDir = resolveLocalFileFromUri(parentDirDoc.uri)
+            if (parentDir != null && parentDir.isDirectory && oldFileName.isNotBlank()) {
+                val sibling = File(parentDir, oldFileName)
+                if (!sibling.exists() || sibling.delete()) {
+                    return@runCatching true
+                }
+            }
+            false
+        }.getOrDefault(false)
+    }
+
     private fun deleteDocumentSafely(context: Context, uri: Uri): Boolean {
         return runCatching {
             if (uri.scheme == "file") {
@@ -800,6 +851,8 @@ object RomFileReplacementManager {
                 c.uri == uri || (targetId != null && runCatching { DocumentsContract.getDocumentId(c.uri) }.getOrNull() == targetId)
             }
             if (matchedChild?.delete() == true) return true
+            val localFile = resolveLocalFileFromUri(uri)
+            if (localFile != null && (!localFile.exists() || localFile.delete())) return true
             DocumentFile.fromSingleUri(context, uri)?.exists() != true
         }.getOrDefault(false)
     }

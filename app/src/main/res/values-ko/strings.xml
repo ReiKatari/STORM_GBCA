@@ -57,7 +57,7 @@
     <string name="toast_unsupported_rom">지원되지 않는 ROM 파일</string>
     <string name="toast_covers_cleared">표지 캐시가 삭제됨 (%d개 파일)</string>
     <string name="cat_emulation_hardware">에뮬레이션 및 하드웨어</string>
-    <string name="cat_features_tools">네트워크 및 도전 과제</string>
+    <string name="cat_features_tools">번역기, 치트 및 도전 과제</string>
     <string name="cat_library_data">라이브러리 및 데이터</string>
     <string name="cat_app_system">앱 및 시스템</string>
     <string name="set_system_title">시스템</string>
@@ -741,7 +741,7 @@
     <string name="v870_rom_header_view_cover">커버 보기</string>
     <string name="rom_filter_mods_all">모든 MOD</string>
     <string name="rom_filter_mod_empty">선택한 MOD 필터와 일치하는 게임이 없습니다.</string>
-    <string name="update_dialog_update_now">지금 업데이트</string>
+    <string name="update_dialog_update_now">업데이트</string>
     <string name="update_dialog_preparing">다운로드 준비 중...</string>
     <string name="update_dialog_speed_fmt">%1$.1f MB/s</string>
     <string name="update_dialog_unit_mb">MB</string>
@@ -1360,4 +1360,16 @@
     <string name="cc_low_contrast_desc">원본 반사형 휴대용 LCD의 낮은 명암비 프로필</string>
     <string name="cc_modern_accurate_desc">실제 AGB/CGB LCD 패널에 맞춘 기준 색상 매트릭스</string>
     <string name="cc_gba_agb_ags_desc">클래식 GBA AGB/AGS 백라이트 화면 색상 프로필</string>
+    <string name="bezel_sub_gb">도트 매트릭스 1989</string>
+    <string name="bezel_sub_gbc">아토믹 크로마 1998</string>
+    <string name="bezel_sub_gba">32비트 휴대용</string>
+    <string name="bezel_sub_pm">울트라 포켓 시스템</string>
+    <string name="bezel_sub_pocket">FPGA 레퍼런스</string>
+    <string name="bezel_sub_gbs">인디 카트리지 랩</string>
+    <string name="bezel_chip_gb">8비트 DMG</string>
+    <string name="bezel_chip_gbc">컬러 8MHz</string>
+    <string name="bezel_chip_gba">32비트 ARM7</string>
+    <string name="bezel_chip_pm">S1C88 4MHz</string>
+    <string name="bezel_chip_pocket">듀얼 FPGA</string>
+    <string name="bezel_chip_gbs">홈브류 개발</string>
 </resources>

@@ -57,7 +57,7 @@
     <string name="toast_unsupported_rom">File ROM non supportato</string>
     <string name="toast_covers_cleared">Cache copertine svuotata (%d file)</string>
     <string name="cat_emulation_hardware">Emulazione e hardware</string>
-    <string name="cat_features_tools">Rete e obiettivi</string>
+    <string name="cat_features_tools">Traduttore, trucchi e obiettivi</string>
     <string name="cat_library_data">Libreria e dati</string>
     <string name="cat_app_system">App e sistema</string>
     <string name="set_system_title">Sistema</string>
@@ -741,7 +741,7 @@
     <string name="v870_rom_header_view_cover">Apri copertina</string>
     <string name="rom_filter_mods_all">Tutti i MOD</string>
     <string name="rom_filter_mod_empty">Nessun gioco corrisponde al filtro MOD selezionato.</string>
-    <string name="update_dialog_update_now">Aggiorna ora</string>
+    <string name="update_dialog_update_now">Aggiorna</string>
     <string name="update_dialog_preparing">Preparazione download...</string>
     <string name="update_dialog_speed_fmt">%1$.1f MB/s</string>
     <string name="update_dialog_unit_mb">MB</string>
@@ -1360,4 +1360,16 @@
     <string name="cc_low_contrast_desc">Profilo autentico dello schermo riflettente originale</string>
     <string name="cc_modern_accurate_desc">Matrice colore calibrata sui pannelli LCD AGB/CGB fisici</string>
     <string name="cc_gba_agb_ags_desc">Profilo colore classico per schermi GBA AGB/AGS</string>
+    <string name="bezel_sub_gb">MATRICE DI PUNTI 1989</string>
+    <string name="bezel_sub_gbc">CROMA ATOMICA 1998</string>
+    <string name="bezel_sub_gba">PORTATILE 32 BIT</string>
+    <string name="bezel_sub_pm">SISTEMA ULTRA POCKET</string>
+    <string name="bezel_sub_pocket">RIFERIMENTO FPGA</string>
+    <string name="bezel_sub_gbs">LAB CARTUCCE INDIE</string>
+    <string name="bezel_chip_gb">8 BIT DMG</string>
+    <string name="bezel_chip_gbc">COLORE 8MHz</string>
+    <string name="bezel_chip_gba">32 BIT ARM7</string>
+    <string name="bezel_chip_pm">S1C88 4MHz</string>
+    <string name="bezel_chip_pocket">DOPPIO FPGA</string>
+    <string name="bezel_chip_gbs">SVILUPPO HOMEBREW</string>
 </resources>

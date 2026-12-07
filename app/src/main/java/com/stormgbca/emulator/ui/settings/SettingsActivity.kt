@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.DocumentsContract
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -314,7 +315,13 @@ class SettingsActivity : AppCompatActivity() {
                     onStartBindKey = { action -> awaitingActionState.value = action },
                     onCancelBindKey = { awaitingActionState.value = null },
                     onExportBackup = { backupExportPicker.launch("storm_gbca_backup.json") },
-                    onAddRomFolder = { initialUri -> romFolderPicker.launch(initialUri) },
+                    onAddRomFolder = { initialUri ->
+                        val resolvedInitial = initialUri ?: DocumentsContract.buildDocumentUri(
+                            "com.android.externalstorage.documents",
+                            "primary:GAMES",
+                        )
+                        romFolderPicker.launch(resolvedInitial)
+                    },
                 )
             }
         }

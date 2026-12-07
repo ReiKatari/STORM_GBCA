@@ -2,6 +2,8 @@ package com.stormgbca.emulator.data
 
 import android.content.Context
 import android.net.Uri
+import android.os.Environment
+import android.provider.DocumentsContract
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -21,6 +23,15 @@ import java.util.zip.ZipInputStream
 object RomRepository {
     private val ROM_EXTENSIONS = setOf("gb", "gbc", "gba", "sgb", "min", "pocket")
     private val ARCHIVE_EXTENSIONS = setOf("zip", "7z")
+    private val AUTO_DISCOVERY_SUBDIRS = listOf(
+        "HANDHELDS/Nintendo Game Boy",
+        "HANDHELDS/Nintendo Game Boy Color",
+        "HANDHELDS/Nintendo Game Boy Advance",
+        "HANDHELDS/Nintendo Pokemon Mini",
+        "HANDHELDS/Analogue Pocket",
+        "GAME ENGINES/GB Studio",
+    )
+    private val GB_STUDIO_DIR_REGEX = Regex("""(?:^|[/\\:])gb[\s_-]*studio(?:[/\\]|$)""", RegexOption.IGNORE_CASE)
 
     fun getDefaultFallbackRomsDir(context: Context): File =
         File(context.getExternalFilesDir(null) ?: context.filesDir, "roms").apply { mkdirs() }
@@ -33,31 +44,140 @@ object RomRepository {
         } == true
     }
 
+    fun getAutoDiscoveredDirs(): List<File> {
+        val gamesRoots = buildList {
+            add(File("/storage/emulated/0/GAMES"))
+            runCatching { Environment.getExternalStorageDirectory() }.getOrNull()?.let { ext ->
+                add(File(ext, "GAMES"))
+            }
+        }.distinctBy { runCatching { it.canonicalPath }.getOrDefault(it.absolutePath) }
+
+        val out = mutableListOf<File>()
+        val seenPaths = HashSet<String>()
+        for (root in gamesRoots) {
+            if (!root.isDirectory || !root.canRead()) continue
+            for (rel in AUTO_DISCOVERY_SUBDIRS) {
+                val dir = File(root, rel)
+                if (dir.isDirectory && dir.canRead()) {
+                    val key = runCatching { dir.canonicalPath }.getOrDefault(dir.absolutePath)
+                    if (seenPaths.add(key)) {
+                        out.add(dir)
+                    }
+                }
+            }
+        }
+        return out
+    }
+
+    fun hasAnyScanSource(context: Context): Boolean =
+        GbcaPrefs.getRomFolders().isNotEmpty() ||
+            hasLocalFallbackRoms(context) ||
+            getAutoDiscoveredDirs().isNotEmpty()
+
     suspend fun scanFolders(context: Context, forceRescan: Boolean = false): List<RomEntry> = withContext(Dispatchers.IO) {
         val existingByUri = GbcaPrefs.getCachedRoms().associateBy { it.uriString }
         val result = mutableListOf<RomEntry>()
         val folders = GbcaPrefs.getRomFolders()
+        val scannedLocalDirKeys = HashSet<String>()
 
         for (folderStr in folders) {
             val treeUri = runCatching { Uri.parse(folderStr) }.getOrNull() ?: continue
             if (treeUri.scheme == "file") {
                 val dir = treeUri.path?.let { File(it) } ?: continue
-                if (dir.isDirectory) scanLocalDir(context, dir, existingByUri, result, depth = 0, forceRescan = forceRescan)
+                if (dir.isDirectory && dir.canRead()) {
+                    val canonical = runCatching { dir.canonicalPath }.getOrDefault(dir.absolutePath)
+                    if (scannedLocalDirKeys.add(canonical)) {
+                        scanLocalDir(context, dir, existingByUri, result, depth = 0, forceRescan = forceRescan)
+                    }
+                }
                 continue
             }
             val rootDoc = DocumentFile.fromTreeUri(context, treeUri) ?: continue
             if (!rootDoc.exists() || !rootDoc.isDirectory) continue
-            scanDocumentDir(context, rootDoc, existingByUri, result, depth = 0, forceRescan = forceRescan)
+            scanDocumentDir(
+                context = context,
+                dir = rootDoc,
+                existingByUri = existingByUri,
+                out = result,
+                depth = 0,
+                forceRescan = forceRescan,
+                pathHint = rootDoc.name ?: Uri.decode(treeUri.toString()),
+            )
         }
 
         val fallbackDir = File(context.getExternalFilesDir(null) ?: context.filesDir, "roms")
-        if (fallbackDir.isDirectory) {
-            scanLocalDir(context, fallbackDir, existingByUri, result, depth = 0, forceRescan = forceRescan)
+        if (fallbackDir.isDirectory && fallbackDir.canRead()) {
+            val canonical = runCatching { fallbackDir.canonicalPath }.getOrDefault(fallbackDir.absolutePath)
+            if (scannedLocalDirKeys.add(canonical)) {
+                scanLocalDir(context, fallbackDir, existingByUri, result, depth = 0, forceRescan = forceRescan)
+            }
         }
 
-        val deduped = result.distinctBy { it.uriString }
+        for (autoDir in getAutoDiscoveredDirs()) {
+            val canonical = runCatching { autoDir.canonicalPath }.getOrDefault(autoDir.absolutePath)
+            if (scannedLocalDirKeys.add(canonical)) {
+                scanLocalDir(context, autoDir, existingByUri, result, depth = 0, forceRescan = forceRescan)
+            }
+        }
+
+        val seenUris = HashSet<String>(result.size)
+        val seenPhysicalKeys = HashSet<String>(result.size)
+        val deduped = ArrayList<RomEntry>(result.size)
+        for (entry in result) {
+            if (!seenUris.add(entry.uriString)) continue
+            val physicalKey = resolvePhysicalPathKey(entry.uriString)
+            if (physicalKey != null && !seenPhysicalKeys.add(physicalKey)) continue
+            deduped.add(entry)
+        }
         GbcaPrefs.saveCachedRoms(deduped)
         deduped
+    }
+
+    private fun resolvePhysicalPathKey(uriString: String): String? {
+        val uri = runCatching { Uri.parse(uriString) }.getOrNull() ?: return null
+        if (uri.scheme == "file") {
+            val p = uri.path ?: return null
+            return runCatching { File(p).canonicalPath }.getOrDefault(p)
+        }
+        if (uri.scheme == "content" && uri.authority == "com.android.externalstorage.documents") {
+            val docId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull() ?: return null
+            if (docId.startsWith("primary:")) {
+                val rel = docId.removePrefix("primary:").trimStart('/')
+                val f = File("/storage/emulated/0", rel)
+                return runCatching { f.canonicalPath }.getOrDefault(f.absolutePath)
+            }
+        }
+        return null
+    }
+
+    private fun isGbStudioPathHint(uri: Uri, folderPathHint: String? = null): Boolean {
+        val candidates = listOfNotNull(
+            folderPathHint,
+            uri.path,
+            runCatching { Uri.decode(uri.toString()) }.getOrNull(),
+        )
+        return candidates.any { GB_STUDIO_DIR_REGEX.containsMatchIn(it) }
+    }
+
+    private fun applyGbStudioHint(entry: RomEntry, gbStudioHint: Boolean): RomEntry {
+        if (!gbStudioHint) return entry
+        if (entry.platform !in setOf(
+                NativeCore.PLATFORM_GB,
+                NativeCore.PLATFORM_GBC,
+                NativeCore.PLATFORM_SGB,
+                NativeCore.PLATFORM_GB_STUDIO,
+            )
+        ) {
+            return entry
+        }
+        return if (entry.platform == NativeCore.PLATFORM_GB_STUDIO && entry.isGbStudio) {
+            entry
+        } else {
+            entry.copy(
+                platform = NativeCore.PLATFORM_GB_STUDIO,
+                hwFlags = entry.hwFlags or NativeCore.HW_GB_STUDIO,
+            )
+        }
     }
 
     private fun scanLocalDir(
@@ -70,6 +190,7 @@ object RomRepository {
     ) {
         if (depth > 8) return
         val children = dir.listFiles() ?: return
+        val dirHint = dir.absolutePath
         for (child in children) {
             if (child.isDirectory) {
                 scanLocalDir(context, child, existingByUri, out, depth + 1, forceRescan)
@@ -82,12 +203,13 @@ object RomRepository {
             val uriStr = uri.toString()
             val isArchive = ext in ARCHIVE_EXTENSIONS
             val childSize = child.length()
+            val gbStudioHint = isGbStudioPathHint(uri, dirHint)
             val prev = existingByUri[uriStr]
             if (!forceRescan && prev != null && prev.md5.isNotBlank() && (isArchive || childSize <= 0L || prev.romSize == childSize)) {
-                out.add(prev)
+                out.add(applyGbStudioHint(prev, gbStudioHint))
                 continue
             }
-            val inspected = inspectUri(context, uri, name)?.let { fresh ->
+            val inspected = inspectUri(context, uri, name, dirHint)?.let { fresh ->
                 if (prev != null) {
                     fresh.copy(
                         isFavorite = prev.isFavorite,
@@ -114,28 +236,31 @@ object RomRepository {
         out: MutableList<RomEntry>,
         depth: Int,
         forceRescan: Boolean,
+        pathHint: String? = dir.name,
     ) {
         if (depth > 8) return
         val children = dir.listFiles()
         for (child in children) {
+            val childName = child.name ?: continue
             if (child.isDirectory) {
-                scanDocumentDir(context, child, existingByUri, out, depth + 1, forceRescan)
+                val subHint = if (pathHint.isNullOrBlank()) childName else "$pathHint/$childName"
+                scanDocumentDir(context, child, existingByUri, out, depth + 1, forceRescan, subHint)
                 continue
             }
-            val name = child.name ?: continue
-            val ext = name.substringAfterLast('.', "").lowercase()
+            val ext = childName.substringAfterLast('.', "").lowercase()
             if (ext !in ROM_EXTENSIONS && ext !in ARCHIVE_EXTENSIONS) continue
 
             val uriStr = child.uri.toString()
             val isArchive = ext in ARCHIVE_EXTENSIONS
             val childSize = child.length()
+            val gbStudioHint = isGbStudioPathHint(child.uri, pathHint)
             val prev = existingByUri[uriStr]
             if (!forceRescan && prev != null && prev.md5.isNotBlank() && (isArchive || childSize <= 0L || prev.romSize == childSize)) {
-                out.add(prev)
+                out.add(applyGbStudioHint(prev, gbStudioHint))
                 continue
             }
 
-            val inspected = inspectUri(context, child.uri, name)?.let { fresh ->
+            val inspected = inspectUri(context, child.uri, childName, pathHint)?.let { fresh ->
                 if (prev != null) {
                     fresh.copy(
                         isFavorite = prev.isFavorite,
@@ -155,7 +280,12 @@ object RomRepository {
         }
     }
 
-    fun inspectUri(context: Context, uri: Uri, fileNameHint: String? = null): RomEntry? {
+    fun inspectUri(
+        context: Context,
+        uri: Uri,
+        fileNameHint: String? = null,
+        folderPathHint: String? = null,
+    ): RomEntry? {
         val name = fileNameHint ?: resolveFileName(context, uri)
         val ext = name.substringAfterLast('.', "").lowercase()
         val romBytesPair = runCatching { extractRomBytes(context, uri, name, ext) }.getOrNull() ?: return null
@@ -163,7 +293,8 @@ object RomRepository {
         val info = NativeCore.inspectRomBuffer(bytes, innerName) ?: return null
         if (info.platform == NativeCore.PLATFORM_NONE) return null
 
-        return RomEntry(
+        val gbStudioHint = isGbStudioPathHint(uri, folderPathHint)
+        val rawEntry = RomEntry(
             uriString = uri.toString(),
             fileName = name,
             internalTitle = info.title.ifBlank { name.substringBeforeLast('.') },
@@ -175,6 +306,7 @@ object RomRepository {
             romSize = info.romSize,
             hwFlags = info.hwFlags,
         )
+        return applyGbStudioHint(rawEntry, gbStudioHint)
     }
 
     fun resolveFileName(context: Context, uri: Uri): String {

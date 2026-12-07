@@ -57,7 +57,7 @@
     <string name="toast_unsupported_rom">Unsupported ROM file</string>
     <string name="toast_covers_cleared">Cover cache cleared (%d files)</string>
     <string name="cat_emulation_hardware">Emulation and Hardware</string>
-    <string name="cat_features_tools">Network and Achievements</string>
+    <string name="cat_features_tools">Penerjemah, Cheat, dan Pencapaian</string>
     <string name="cat_library_data">Library &amp; Data</string>
     <string name="cat_app_system">App &amp; System</string>
     <string name="set_system_title">System</string>
@@ -737,7 +737,7 @@
     <string name="v870_rom_header_view_cover">Lihat Sampul</string>
     <string name="rom_filter_mods_all">Semua MOD</string>
     <string name="rom_filter_mod_empty">Tidak ada game yang cocok dengan filter MOD yang dipilih.</string>
-    <string name="update_dialog_update_now">Perbarui Sekarang</string>
+    <string name="update_dialog_update_now">Perbarui</string>
     <string name="update_dialog_preparing">Menyiapkan unduhan...</string>
     <string name="update_dialog_speed_fmt">%1$.1f MB/s</string>
     <string name="update_dialog_unit_mb">MB</string>
@@ -1373,4 +1373,16 @@
     <string name="cc_low_contrast_desc">Profil kontras layar reflektif asli</string>
     <string name="cc_modern_accurate_desc">Matriks warna referensi yang dikalibrasi ke panel LCD AGB/CGB</string>
     <string name="cc_gba_agb_ags_desc">Profil warna klasik untuk layar GBA AGB/AGS</string>
+    <string name="bezel_sub_gb">MATRIKS TITIK 1989</string>
+    <string name="bezel_sub_gbc">KROMA ATOMIK 1998</string>
+    <string name="bezel_sub_gba">PORTABEL 32-BIT</string>
+    <string name="bezel_sub_pm">SISTEM ULTRA POCKET</string>
+    <string name="bezel_sub_pocket">REFERENSI FPGA</string>
+    <string name="bezel_sub_gbs">LAB KARTRID INDIE</string>
+    <string name="bezel_chip_gb">8-BIT DMG</string>
+    <string name="bezel_chip_gbc">WARNA 8MHz</string>
+    <string name="bezel_chip_gba">32-BIT ARM7</string>
+    <string name="bezel_chip_pm">S1C88 4MHz</string>
+    <string name="bezel_chip_pocket">FPGA GANDA</string>
+    <string name="bezel_chip_gbs">PENGEMBANG INDIE</string>
 </resources>

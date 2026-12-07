@@ -1095,7 +1095,7 @@ private fun WatermelonLibraryHeader(
                             }
                             withStyle(
                                 SpanStyle(
-                                    color = if (!colors.isDark) colors.green else Color(0xFF00E5FF),
+                                    color = Color(0xFF00E5FF),
                                     fontWeight = FontWeight.Bold,
                                 ),
                             ) {
@@ -1310,7 +1310,7 @@ private fun FilterChipsRow(
                 RomFilter.POCKET -> "⬛ ${stringResource(R.string.filter_pocket)}"
                 RomFilter.GB_STUDIO -> "🧪 ${stringResource(R.string.filter_gb_studio)}"
                 RomFilter.RUS_TRANSLATIONS -> "🇷🇺 ${stringResource(R.string.library_filter_rus)}"
-                RomFilter.RETRO_ACHIEVEMENTS -> "🏆 RA"
+                RomFilter.RETRO_ACHIEVEMENTS -> "🏆 ${stringResource(R.string.library_filter_ra)}"
             }
             val isSelected = if (filter == RomFilter.ALL) {
                 selected == RomFilter.ALL && !hasActiveModFilter

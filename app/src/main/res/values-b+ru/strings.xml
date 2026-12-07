@@ -57,7 +57,7 @@
     <string name="toast_unsupported_rom">Неподдерживаемый файл ROM</string>
     <string name="toast_covers_cleared">Кэш обложек очищен (%d файлов)</string>
     <string name="cat_emulation_hardware">Эмуляция и оборудование</string>
-    <string name="cat_features_tools">Сеть и достижения</string>
+    <string name="cat_features_tools">Переводчик, читы и достижения</string>
     <string name="cat_library_data">Библиотека и данные</string>
     <string name="cat_app_system">Приложение и система</string>
     <string name="set_system_title">Система и BIOS</string>
@@ -566,7 +566,7 @@
     <string name="video_interlock_banner_builtin">Встроенный фильтр активен. Для настройки резкости и пресетов выберите AMD FSR 1 или AMD FSR 3</string>
     <string name="video_interlock_locked_by_slangp">Заблокировано активным пресетом .slangp</string>
     <string name="video_interlock_locked_by_max_perf_tag">Заблокировано в «Максимальной производительности»</string>
-    <string name="video_interlock_frame_gen_locked_max_perf">Заблокировано в режиме «Максимальная производительность». Переключите профиль оптимизации на «Сбалансированный» или «Макс. точность»</string>
+    <string name="video_interlock_frame_gen_locked_max_perf">Заблокировано в режиме «Максимальная производительность». Переключите профиль оптимизации на «Сбалансированный» или «Максимальная точность»</string>
     <string name="fsr_interlock_requires_fsr">Доступно только при выборе фильтра AMD FSR 1 или AMD FSR 3</string>
     <string name="video_interlock_frame_gen_vulkan_hz_warn">На Vulkan требуется экран 90+ Гц; на 60 Гц используйте OpenGL ES 3.2</string>
     <string name="sgw_trans_type_text_and_textures">Текст и текстуры</string>
@@ -741,7 +741,7 @@
     <string name="v870_rom_header_view_cover">Открыть обложку</string>
     <string name="rom_filter_mods_all">Все MOD</string>
     <string name="rom_filter_mod_empty">Игры с выбранным MOD не найдены.</string>
-    <string name="update_dialog_update_now">Обновить сейчас</string>
+    <string name="update_dialog_update_now">Обновить</string>
     <string name="update_dialog_preparing">Подготовка загрузки...</string>
     <string name="update_dialog_speed_fmt">%1$.1f МБ/с</string>
     <string name="update_dialog_unit_mb">МБ</string>
@@ -1360,4 +1360,16 @@
     <string name="cc_low_contrast_desc">Аутентичная пониженная контрастность оригинального рефлективного экрана</string>
     <string name="cc_modern_accurate_desc">Эталонная матрица цветов, калиброванная под физические панели AGB и CGB</string>
     <string name="cc_gba_agb_ags_desc">Классический цветовой профиль экранов GBA AGB и AGS с подсветкой</string>
+    <string name="bezel_sub_gb">МАТРИЦА ТОЧЕК 1989</string>
+    <string name="bezel_sub_gbc">ЦВЕТОВАЯ ПЛАТФОРМА 1998</string>
+    <string name="bezel_sub_gba">32-БИТНАЯ ПОРТАТИВНАЯ</string>
+    <string name="bezel_sub_pm">УЛЬТРАКОМПАКТНАЯ КОНСОЛЬ</string>
+    <string name="bezel_sub_pocket">ЭТАЛОН FPGA</string>
+    <string name="bezel_sub_gbs">ИНДИ-ЛАБОРАТОРИЯ КАРТРИДЖЕЙ</string>
+    <string name="bezel_chip_gb">8-БИТ DMG</string>
+    <string name="bezel_chip_gbc">ЦВЕТ 8 МГц</string>
+    <string name="bezel_chip_gba">32-БИТ ARM7</string>
+    <string name="bezel_chip_pm">S1C88 4 МГц</string>
+    <string name="bezel_chip_pocket">ДВОЙНАЯ FPGA</string>
+    <string name="bezel_chip_gbs">СВОБОДНАЯ СРЕДА</string>
 </resources>

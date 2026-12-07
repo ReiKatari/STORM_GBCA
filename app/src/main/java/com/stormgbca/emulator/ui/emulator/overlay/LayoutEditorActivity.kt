@@ -435,8 +435,8 @@ private fun LayoutEditorScreen(
                 EditorElement.SHOULDER_L -> "L"
                 EditorElement.SHOULDER_R -> "R"
                 EditorElement.BTN_C -> "C"
-                EditorElement.POWER -> "PWR"
-                EditorElement.SHAKE -> "SHAKE"
+                EditorElement.POWER -> stringResource(R.string.key_power)
+                EditorElement.SHAKE -> stringResource(R.string.key_shake)
                 EditorElement.REWIND -> stringResource(R.string.qbtn_rewind)
                 EditorElement.FAST_FORWARD -> stringResource(R.string.qbtn_ff)
                 EditorElement.QUICK_SAVE -> stringResource(R.string.qbtn_qsave)
@@ -913,8 +913,10 @@ private fun LayoutEditorScreen(
                 )
             }
             if (profile.showStartSelect) {
+                val powerLabel = stringResource(R.string.key_power)
+                val shakeLabel = stringResource(R.string.key_shake)
                 DraggableNode(
-                    label = "PWR",
+                    label = powerLabel,
                     pos = currentControls.powerPos,
                     containerW = w,
                     containerH = h,
@@ -923,14 +925,14 @@ private fun LayoutEditorScreen(
                     snapToGrid = snapToGrid,
                     liveTestMode = liveTestMode,
                     isSelected = selectedElement == EditorElement.POWER,
-                    isLivePressed = livePressedLabel == "PWR",
+                    isLivePressed = livePressedLabel == powerLabel,
                     onSelect = { selectedElement = EditorElement.POWER },
-                    onLivePressChange = { pressed -> livePressedLabel = if (pressed) "PWR" else if (livePressedLabel == "PWR") null else livePressedLabel },
+                    onLivePressChange = { pressed -> livePressedLabel = if (pressed) powerLabel else if (livePressedLabel == powerLabel) null else livePressedLabel },
                     onDragStart = { selectedElement = EditorElement.POWER; pushUndoSnapshot() },
                     onMove = { next -> updateControls(false) { it.copy(powerPos = next) } },
                 )
                 DraggableNode(
-                    label = "SHAKE",
+                    label = shakeLabel,
                     pos = currentControls.shakePos,
                     containerW = w,
                     containerH = h,
@@ -939,9 +941,9 @@ private fun LayoutEditorScreen(
                     snapToGrid = snapToGrid,
                     liveTestMode = liveTestMode,
                     isSelected = selectedElement == EditorElement.SHAKE,
-                    isLivePressed = livePressedLabel == "SHAKE",
+                    isLivePressed = livePressedLabel == shakeLabel,
                     onSelect = { selectedElement = EditorElement.SHAKE },
-                    onLivePressChange = { pressed -> livePressedLabel = if (pressed) "SHAKE" else if (livePressedLabel == "SHAKE") null else livePressedLabel },
+                    onLivePressChange = { pressed -> livePressedLabel = if (pressed) shakeLabel else if (livePressedLabel == shakeLabel) null else livePressedLabel },
                     onDragStart = { selectedElement = EditorElement.SHAKE; pushUndoSnapshot() },
                     onMove = { next -> updateControls(false) { it.copy(shakePos = next) } },
                 )
@@ -1020,9 +1022,10 @@ private fun LayoutEditorScreen(
 
         // 5 SEPARATELY DRAGGABLE & RESIZABLE QUICK ACTION BUTTONS
         if (profile.showQuickStrip && profile.showRewindBtn) {
+            val rewindLabel = stringResource(R.string.qbtn_rewind)
             DraggableIconNode(
                 icon = Icons.Filled.History,
-                label = "REWIND",
+                label = rewindLabel,
                 pos = currentControls.rewindBtnPos,
                 containerW = w,
                 containerH = h,
@@ -1030,17 +1033,18 @@ private fun LayoutEditorScreen(
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
                 isSelected = selectedElement == EditorElement.REWIND,
-                isLivePressed = livePressedLabel == "REWIND",
+                isLivePressed = livePressedLabel == rewindLabel,
                 onSelect = { selectedElement = EditorElement.REWIND },
-                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "REWIND" else if (livePressedLabel == "REWIND") null else livePressedLabel },
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) rewindLabel else if (livePressedLabel == rewindLabel) null else livePressedLabel },
                 onDragStart = { selectedElement = EditorElement.REWIND; pushUndoSnapshot() },
                 onMove = { next -> updateControls(false) { it.copy(rewindBtnPos = next) } },
             )
         }
         if (profile.showQuickStrip && profile.showFastForwardBtn) {
+            val ffLabel = stringResource(R.string.qbtn_ff)
             DraggableIconNode(
                 icon = Icons.Filled.FastForward,
-                label = "FF",
+                label = ffLabel,
                 pos = currentControls.fastForwardBtnPos,
                 containerW = w,
                 containerH = h,
@@ -1048,17 +1052,18 @@ private fun LayoutEditorScreen(
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
                 isSelected = selectedElement == EditorElement.FAST_FORWARD,
-                isLivePressed = livePressedLabel == "FF",
+                isLivePressed = livePressedLabel == ffLabel,
                 onSelect = { selectedElement = EditorElement.FAST_FORWARD },
-                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "FF" else if (livePressedLabel == "FF") null else livePressedLabel },
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) ffLabel else if (livePressedLabel == ffLabel) null else livePressedLabel },
                 onDragStart = { selectedElement = EditorElement.FAST_FORWARD; pushUndoSnapshot() },
                 onMove = { next -> updateControls(false) { it.copy(fastForwardBtnPos = next) } },
             )
         }
         if (profile.showQuickStrip && profile.showQuickSaveBtn) {
+            val qsaveLabel = stringResource(R.string.qbtn_qsave)
             DraggableIconNode(
                 icon = Icons.Filled.Save,
-                label = "QSAVE",
+                label = qsaveLabel,
                 pos = currentControls.quickSaveBtnPos,
                 containerW = w,
                 containerH = h,
@@ -1066,17 +1071,18 @@ private fun LayoutEditorScreen(
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
                 isSelected = selectedElement == EditorElement.QUICK_SAVE,
-                isLivePressed = livePressedLabel == "QSAVE",
+                isLivePressed = livePressedLabel == qsaveLabel,
                 onSelect = { selectedElement = EditorElement.QUICK_SAVE },
-                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "QSAVE" else if (livePressedLabel == "QSAVE") null else livePressedLabel },
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) qsaveLabel else if (livePressedLabel == qsaveLabel) null else livePressedLabel },
                 onDragStart = { selectedElement = EditorElement.QUICK_SAVE; pushUndoSnapshot() },
                 onMove = { next -> updateControls(false) { it.copy(quickSaveBtnPos = next) } },
             )
         }
         if (profile.showQuickStrip && profile.showQuickLoadBtn) {
+            val qloadLabel = stringResource(R.string.qbtn_qload)
             DraggableIconNode(
                 icon = Icons.Filled.Upload,
-                label = "QLOAD",
+                label = qloadLabel,
                 pos = currentControls.quickLoadBtnPos,
                 containerW = w,
                 containerH = h,
@@ -1084,17 +1090,18 @@ private fun LayoutEditorScreen(
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
                 isSelected = selectedElement == EditorElement.QUICK_LOAD,
-                isLivePressed = livePressedLabel == "QLOAD",
+                isLivePressed = livePressedLabel == qloadLabel,
                 onSelect = { selectedElement = EditorElement.QUICK_LOAD },
-                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "QLOAD" else if (livePressedLabel == "QLOAD") null else livePressedLabel },
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) qloadLabel else if (livePressedLabel == qloadLabel) null else livePressedLabel },
                 onDragStart = { selectedElement = EditorElement.QUICK_LOAD; pushUndoSnapshot() },
                 onMove = { next -> updateControls(false) { it.copy(quickLoadBtnPos = next) } },
             )
         }
         if (profile.showMenuBtn || !profile.showQuickStrip) {
+            val menuLabel = stringResource(R.string.qbtn_menu)
             DraggableIconNode(
                 icon = Icons.Filled.Menu,
-                label = "MENU",
+                label = menuLabel,
                 pos = currentControls.menuBtnPos,
                 containerW = w,
                 containerH = h,
@@ -1102,9 +1109,9 @@ private fun LayoutEditorScreen(
                 snapToGrid = snapToGrid,
                 liveTestMode = liveTestMode,
                 isSelected = selectedElement == EditorElement.MENU,
-                isLivePressed = livePressedLabel == "MENU",
+                isLivePressed = livePressedLabel == menuLabel,
                 onSelect = { selectedElement = EditorElement.MENU },
-                onLivePressChange = { pressed -> livePressedLabel = if (pressed) "MENU" else if (livePressedLabel == "MENU") null else livePressedLabel },
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) menuLabel else if (livePressedLabel == menuLabel) null else livePressedLabel },
                 onDragStart = { selectedElement = EditorElement.MENU; pushUndoSnapshot() },
                 onMove = { next -> updateControls(false) { it.copy(menuBtnPos = next) } },
             )
@@ -1854,6 +1861,9 @@ private fun DraggableNode(
             fontFamily = SpaceGrotesk,
             fontWeight = FontWeight.Bold,
             fontSize = 10.5.sp,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
