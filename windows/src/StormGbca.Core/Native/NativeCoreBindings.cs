@@ -33,8 +33,6 @@ public enum StormPlatform : int
     Gba = 3,
     Sgb = 4,
     PokemonMini = 5,
-    Pocket = 6,
-    GbStudio = 7,
 }
 
 public enum StormCoreBackend : int
@@ -112,8 +110,6 @@ public enum StormHwFlags : uint
     Sgb = 1u << 5,
     Cgb = 1u << 6,
     Shock = 1u << 7,
-    GbStudio = 1u << 8,
-    AnaloguePocket = 1u << 9,
 }
 
 public enum StormMemoryRegion : int

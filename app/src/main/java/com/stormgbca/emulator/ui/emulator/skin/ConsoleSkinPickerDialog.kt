@@ -76,16 +76,12 @@ fun ConsoleSkinPickerDialog(
         ConsoleSystem.GBC -> GbcaPrefs.gbcSkinState.value
         ConsoleSystem.GBA -> GbcaPrefs.gbaSkinState.value
         ConsoleSystem.POKEMON_MINI -> GbcaPrefs.pmSkinState.value
-        ConsoleSystem.POCKET -> GbcaPrefs.pocketSkinState.value
-        ConsoleSystem.GB_STUDIO -> GbcaPrefs.gbsSkinState.value
     }
     val dimming = when (activeTab) {
         ConsoleSystem.GB -> GbcaPrefs.gbSkinDimmingState.intValue
         ConsoleSystem.GBC -> GbcaPrefs.gbcSkinDimmingState.intValue
         ConsoleSystem.GBA -> GbcaPrefs.gbaSkinDimmingState.intValue
         ConsoleSystem.POKEMON_MINI -> GbcaPrefs.pmSkinDimmingState.intValue
-        ConsoleSystem.POCKET -> GbcaPrefs.pocketSkinDimmingState.intValue
-        ConsoleSystem.GB_STUDIO -> GbcaPrefs.gbsSkinDimmingState.intValue
     }
     val skinEnabled = GbcaPrefs.coreConfigState.value.consoleSkinEnabled
     val skins = remember(activeTab) { GbcaSkinId.forSystem(activeTab) }
@@ -136,7 +132,7 @@ fun ConsoleSkinPickerDialog(
 
         Spacer(Modifier.height(8.dp))
 
-        // Scrollable [GB] [GBC] [GBA] [MINI] [POCKET] [GB STUDIO] Tabs
+        // Scrollable [GB] [GBC] [GBA] [MINI] Tabs
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier

@@ -1284,8 +1284,6 @@ private fun FilterChipsRow(
             RomFilter.GBC,
             RomFilter.GBA,
             RomFilter.POKEMON_MINI,
-            RomFilter.POCKET,
-            RomFilter.GB_STUDIO,
             RomFilter.RUS_TRANSLATIONS,
             RomFilter.RETRO_ACHIEVEMENTS,
         )
@@ -1307,8 +1305,6 @@ private fun FilterChipsRow(
                 RomFilter.GBC -> "🎨 ${stringResource(R.string.sgw_tab_gbc)}"
                 RomFilter.GBA -> "🕹️ ${stringResource(R.string.sgw_tab_gba)}"
                 RomFilter.POKEMON_MINI -> "👾 ${stringResource(R.string.filter_pokemon_mini)}"
-                RomFilter.POCKET -> "⬛ ${stringResource(R.string.filter_pocket)}"
-                RomFilter.GB_STUDIO -> "🧪 ${stringResource(R.string.filter_gb_studio)}"
                 RomFilter.RUS_TRANSLATIONS -> "🇷🇺 ${stringResource(R.string.library_filter_rus)}"
                 RomFilter.RETRO_ACHIEVEMENTS -> "🏆 ${stringResource(R.string.library_filter_ra)}"
             }
@@ -2974,8 +2970,6 @@ private fun PlayerStatsDialog(
         Triple(stringResource(R.string.sgw_tab_gbc), NativeCore.PLATFORM_GBC, roms.filter { it.platform == NativeCore.PLATFORM_GBC }),
         Triple(stringResource(R.string.sgw_tab_gba), NativeCore.PLATFORM_GBA, roms.filter { it.platform == NativeCore.PLATFORM_GBA }),
         Triple(stringResource(R.string.filter_pokemon_mini), NativeCore.PLATFORM_POKEMON_MINI, roms.filter { it.platform == NativeCore.PLATFORM_POKEMON_MINI }),
-        Triple(stringResource(R.string.filter_pocket), NativeCore.PLATFORM_POCKET, roms.filter { it.platform == NativeCore.PLATFORM_POCKET || it.isAnaloguePocket }),
-        Triple(stringResource(R.string.filter_gb_studio), NativeCore.PLATFORM_GB_STUDIO, roms.filter { it.platform == NativeCore.PLATFORM_GB_STUDIO || it.isGbStudio }),
     )
     val sortedByPlayTime = remember(roms, useHeaderTitle) {
         roms.sortedWith(

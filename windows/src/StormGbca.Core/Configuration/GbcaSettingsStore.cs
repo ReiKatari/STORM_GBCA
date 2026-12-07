@@ -73,26 +73,6 @@ public enum PokemonMiniConsoleSkin
     StormAurora = 4,
 }
 
-public enum PocketConsoleSkin
-{
-    None = 0,
-    ObsidianBlack = 1,
-    ClassicWhite = 2,
-    GlowDark = 3,
-    TransparentSmoke = 4,
-    AluminumSilver = 5,
-    StormAurora = 6,
-}
-
-public enum GbStudioConsoleSkin
-{
-    None = 0,
-    DevKitClassic = 1,
-    DarkStudio = 2,
-    CartridgeTeal = 3,
-    StormAurora = 4,
-}
-
 public enum OverlayBezelStyle
 {
     None = 0,
@@ -291,8 +271,6 @@ public sealed class GbcaAppSettings
     public GbcConsoleSkin GbcConsoleSkin { get; set; } = GbcConsoleSkin.AtomicPurple;
     public GbaConsoleSkin GbaConsoleSkin { get; set; } = GbaConsoleSkin.GbaIndigo;
     public PokemonMiniConsoleSkin PokemonMiniConsoleSkin { get; set; } = PokemonMiniConsoleSkin.WooperBlue;
-    public PocketConsoleSkin PocketConsoleSkin { get; set; } = PocketConsoleSkin.ObsidianBlack;
-    public GbStudioConsoleSkin GbStudioConsoleSkin { get; set; } = GbStudioConsoleSkin.DevKitClassic;
     public bool SkinNightDimming { get; set; } = false;
 
     // Independent Per-System Overlay Profiles
@@ -335,28 +313,6 @@ public sealed class GbcaAppSettings
         ButtonStyle = OverlayButtonStyle.PmWooperBlue,
         LcdFilter = StormVideoFilter.LcdGrid,
         Opacity = 0.92f,
-        Scale = 1.0f,
-        ShowControlsDeck = true,
-        ShowLR = false,
-    };
-
-    public SystemOverlayProfile PocketOverlayProfile { get; set; } = new()
-    {
-        OverlayLayout = OverlayBezelStyle.MinimalFrame,
-        ButtonStyle = OverlayButtonStyle.PocketMinimalBlack,
-        LcdFilter = StormVideoFilter.LcdGrid,
-        Opacity = 0.90f,
-        Scale = 1.0f,
-        ShowControlsDeck = true,
-        ShowLR = false,
-    };
-
-    public SystemOverlayProfile GbStudioOverlayProfile { get; set; } = new()
-    {
-        OverlayLayout = OverlayBezelStyle.GlassDeck,
-        ButtonStyle = OverlayButtonStyle.GbsStudioCyan,
-        LcdFilter = StormVideoFilter.SharpBilinear,
-        Opacity = 0.90f,
         Scale = 1.0f,
         ShowControlsDeck = true,
         ShowLR = false,
@@ -431,8 +387,6 @@ public sealed class GbcaAppSettings
         StormPlatform.Gb or StormPlatform.Sgb => GbOverlayProfile,
         StormPlatform.Gbc => GbcOverlayProfile,
         StormPlatform.PokemonMini => PokemonMiniOverlayProfile,
-        StormPlatform.Pocket => PocketOverlayProfile,
-        StormPlatform.GbStudio => GbStudioOverlayProfile,
         _ => GbaOverlayProfile,
     };
 }
@@ -470,8 +424,6 @@ public sealed class GbcaRomRecord
         StormPlatform.Gba => "GBA",
         StormPlatform.Sgb => "SGB",
         StormPlatform.PokemonMini => "MINI",
-        StormPlatform.Pocket => "POCKET",
-        StormPlatform.GbStudio => "GB STUDIO",
         _ => "ROM",
     };
 
@@ -541,8 +493,6 @@ public sealed class RetroAchievementsQueueItem
 [JsonSerializable(typeof(SystemOverlayProfile))]
 [JsonSerializable(typeof(ScreenRectSettings))]
 [JsonSerializable(typeof(PokemonMiniConsoleSkin))]
-[JsonSerializable(typeof(PocketConsoleSkin))]
-[JsonSerializable(typeof(GbStudioConsoleSkin))]
 [JsonSerializable(typeof(OverlayButtonStyle))]
 [JsonSerializable(typeof(List<GbcaRomRecord>))]
 [JsonSerializable(typeof(List<GbcaCheatEntry>))]
@@ -624,14 +574,10 @@ public static class GbcaSettingsStore
         s.GbcOverlayProfile ??= new SystemOverlayProfile { ButtonStyle = OverlayButtonStyle.GbcAtomicPurple, ShowLR = false };
         s.GbaOverlayProfile ??= new SystemOverlayProfile { ButtonStyle = OverlayButtonStyle.GbaIndigo, ShowLR = true };
         s.PokemonMiniOverlayProfile ??= new SystemOverlayProfile { OverlayLayout = OverlayBezelStyle.PocketMono, ButtonStyle = OverlayButtonStyle.PmWooperBlue, ShowLR = false };
-        s.PocketOverlayProfile ??= new SystemOverlayProfile { OverlayLayout = OverlayBezelStyle.MinimalFrame, ButtonStyle = OverlayButtonStyle.PocketMinimalBlack, ShowLR = false };
-        s.GbStudioOverlayProfile ??= new SystemOverlayProfile { OverlayLayout = OverlayBezelStyle.GlassDeck, ButtonStyle = OverlayButtonStyle.GbsStudioCyan, ShowLR = false };
         s.GbOverlayProfile.ScreenRect ??= new ScreenRectSettings();
         s.GbcOverlayProfile.ScreenRect ??= new ScreenRectSettings();
         s.GbaOverlayProfile.ScreenRect ??= new ScreenRectSettings();
         s.PokemonMiniOverlayProfile.ScreenRect ??= new ScreenRectSettings();
-        s.PocketOverlayProfile.ScreenRect ??= new ScreenRectSettings();
-        s.GbStudioOverlayProfile.ScreenRect ??= new ScreenRectSettings();
         s.GraphicsBackend = Math.Clamp(s.GraphicsBackend, 0, 1);
         s.PokeminiPaletteIndex = Math.Clamp(s.PokeminiPaletteIndex, 0, 13);
         s.ResolutionScale = Math.Clamp(s.ResolutionScale, 1, 4);

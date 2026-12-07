@@ -535,8 +535,6 @@ public class SettingsView : Grid
                 if (s.GbcOverlayProfile.LcdFilter == StormVideoFilter.Fsr3) s.GbcOverlayProfile.LcdFilter = StormVideoFilter.Bilinear;
                 if (s.GbaOverlayProfile.LcdFilter == StormVideoFilter.Fsr3) s.GbaOverlayProfile.LcdFilter = StormVideoFilter.Bilinear;
                 if (s.PokemonMiniOverlayProfile.LcdFilter == StormVideoFilter.Fsr3) s.PokemonMiniOverlayProfile.LcdFilter = StormVideoFilter.Bilinear;
-                if (s.PocketOverlayProfile.LcdFilter == StormVideoFilter.Fsr3) s.PocketOverlayProfile.LcdFilter = StormVideoFilter.Bilinear;
-                if (s.GbStudioOverlayProfile.LcdFilter == StormVideoFilter.Fsr3) s.GbStudioOverlayProfile.LcdFilter = StormVideoFilter.Bilinear;
             }
             else if (s.OptimizationProfile == StormOptimizationProfile.Balanced)
             {
@@ -861,8 +859,6 @@ public class SettingsView : Grid
                 s.GbcOverlayProfile.LcdFilter = StormVideoFilter.Bilinear;
                 s.GbaOverlayProfile.LcdFilter = StormVideoFilter.Bilinear;
                 s.PokemonMiniOverlayProfile.LcdFilter = StormVideoFilter.Bilinear;
-                s.PocketOverlayProfile.LcdFilter = StormVideoFilter.Bilinear;
-                s.GbStudioOverlayProfile.LcdFilter = StormVideoFilter.Bilinear;
             }
         }
         string activeShaderPath = GetActiveRetroArchShaderPath(s);
@@ -916,8 +912,6 @@ public class SettingsView : Grid
             s.GbcOverlayProfile.LcdFilter = filter;
             s.GbaOverlayProfile.LcdFilter = filter;
             s.PokemonMiniOverlayProfile.LcdFilter = filter;
-            s.PocketOverlayProfile.LcdFilter = filter;
-            s.GbStudioOverlayProfile.LcdFilter = filter;
             StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
         }, reloadAfter: true));
 
@@ -1251,14 +1245,10 @@ public class SettingsView : Grid
             s.GbcOverlayProfile.LcdFilter = filterToApply;
             s.GbaOverlayProfile.LcdFilter = filterToApply;
             s.PokemonMiniOverlayProfile.LcdFilter = filterToApply;
-            s.PocketOverlayProfile.LcdFilter = filterToApply;
-            s.GbStudioOverlayProfile.LcdFilter = filterToApply;
             s.GbOverlayProfile.RetroArchShaderPath = stagedCustomShader;
             s.GbcOverlayProfile.RetroArchShaderPath = stagedCustomShader;
             s.GbaOverlayProfile.RetroArchShaderPath = stagedCustomShader;
             s.PokemonMiniOverlayProfile.RetroArchShaderPath = stagedCustomShader;
-            s.PocketOverlayProfile.RetroArchShaderPath = stagedCustomShader;
-            s.GbStudioOverlayProfile.RetroArchShaderPath = stagedCustomShader;
             StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
             CommitSave();
             Dispatcher.UIThread.Post(ReloadActiveTabPreservingScroll);
@@ -1299,8 +1289,6 @@ public class SettingsView : Grid
         if (!string.IsNullOrWhiteSpace(s.GbcOverlayProfile.RetroArchShaderPath)) return s.GbcOverlayProfile.RetroArchShaderPath;
         if (!string.IsNullOrWhiteSpace(s.GbOverlayProfile.RetroArchShaderPath)) return s.GbOverlayProfile.RetroArchShaderPath;
         if (!string.IsNullOrWhiteSpace(s.PokemonMiniOverlayProfile.RetroArchShaderPath)) return s.PokemonMiniOverlayProfile.RetroArchShaderPath;
-        if (!string.IsNullOrWhiteSpace(s.PocketOverlayProfile.RetroArchShaderPath)) return s.PocketOverlayProfile.RetroArchShaderPath;
-        if (!string.IsNullOrWhiteSpace(s.GbStudioOverlayProfile.RetroArchShaderPath)) return s.GbStudioOverlayProfile.RetroArchShaderPath;
         return string.Empty;
     }
 
@@ -1363,8 +1351,6 @@ public class SettingsView : Grid
                     s.GbcOverlayProfile.RetroArchShaderPath = string.Empty;
                     s.GbaOverlayProfile.RetroArchShaderPath = string.Empty;
                     s.PokemonMiniOverlayProfile.RetroArchShaderPath = string.Empty;
-                    s.PocketOverlayProfile.RetroArchShaderPath = string.Empty;
-                    s.GbStudioOverlayProfile.RetroArchShaderPath = string.Empty;
                 }
                 StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
                 CommitSave();
@@ -1698,8 +1684,6 @@ public class SettingsView : Grid
         p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbcLabel"), Enum.GetNames<GbcConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.GbcConsoleSkin, i => { s.GbcConsoleSkin = (GbcConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
         p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbaLabel"), Enum.GetNames<GbaConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.GbaConsoleSkin, i => { s.GbaConsoleSkin = (GbaConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
         p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinPmLabel"), Enum.GetNames<PokemonMiniConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.PokemonMiniConsoleSkin, i => { s.PokemonMiniConsoleSkin = (PokemonMiniConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinPocketLabel"), Enum.GetNames<PocketConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.PocketConsoleSkin, i => { s.PocketConsoleSkin = (PocketConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbStudioLabel"), Enum.GetNames<GbStudioConsoleSkin>().Select(n => n == "None" ? GbcaLoc.T("SkinNoneLabel") : n).ToArray(), (int)s.GbStudioConsoleSkin, i => { s.GbStudioConsoleSkin = (GbStudioConsoleSkin)i; if (i != 0) s.ConsoleSkinEnabled = true; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
         p.Children.Add(CreateCheck(GbcaLoc.T("SetSkinDimLabel"), s.SkinNightDimming, v => { s.SkinNightDimming = v; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
 
         p.Children.Add(CreateSectionTitle(GbcaLoc.T("BezelSectionTitle")));
@@ -1718,7 +1702,7 @@ public class SettingsView : Grid
         p.Children.Add(CreateCombo(GbcaLoc.T("BezelThemeLabel"), bezelNames, (int)activeProf.BezelTheme, i =>
         {
             var theme = (SystemBezelTheme)i;
-            foreach (var plat in new[] { StormPlatform.Gb, StormPlatform.Gbc, StormPlatform.Gba, StormPlatform.PokemonMini, StormPlatform.Pocket, StormPlatform.GbStudio })
+            foreach (var plat in new[] { StormPlatform.Gb, StormPlatform.Gbc, StormPlatform.Gba, StormPlatform.PokemonMini })
             {
                 s.GetOverlayProfileForPlatform(plat).BezelTheme = theme;
             }

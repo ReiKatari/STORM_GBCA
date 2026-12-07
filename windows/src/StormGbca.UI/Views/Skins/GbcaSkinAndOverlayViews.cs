@@ -33,7 +33,7 @@ public class GbcaSkinAndOverlayViews : Grid
     private Image? _overlayLivePreview;
     private Grid? _ovGrid;
     private Border? _previewFrame;
-    private int _selectedSystemTab; // 0 = GB, 1 = GBC, 2 = GBA, 3 = Pokemon Mini, 4 = Analogue Pocket, 5 = GB Studio
+    private int _selectedSystemTab; // 0 = GB, 1 = GBC, 2 = GBA, 3 = Pokemon Mini
 
     public GbcaSkinAndOverlayViews()
     {
@@ -54,8 +54,6 @@ public class GbcaSkinAndOverlayViews : Grid
         AddSystemTab(1, "GBC", Color.Parse("#7B42F6"));
         AddSystemTab(2, "GBA", Color.Parse("#4F46E5"));
         AddSystemTab(3, "Pokemon Mini", Color.Parse("#3B82F6"));
-        AddSystemTab(4, "Analogue Pocket", Color.Parse("#10B981"));
-        AddSystemTab(5, "GB Studio", Color.Parse("#06B6D4"));
         hGrid.Children.Add(_tabsRow);
         Grid.SetColumn(_tabsRow, 1);
 
@@ -155,9 +153,7 @@ public class GbcaSkinAndOverlayViews : Grid
             Color.Parse("#8BAC0F"),
             Color.Parse("#7B42F6"),
             Color.Parse("#4F46E5"),
-            Color.Parse("#3B82F6"),
-            Color.Parse("#10B981"),
-            Color.Parse("#06B6D4")
+            Color.Parse("#3B82F6")
         ];
         for (int i = 0; i < _tabsRow.Children.Count; i++)
         {
@@ -178,9 +174,7 @@ public class GbcaSkinAndOverlayViews : Grid
             0 => StormPlatform.Gb,
             1 => StormPlatform.Gbc,
             2 => StormPlatform.Gba,
-            3 => StormPlatform.PokemonMini,
-            4 => StormPlatform.Pocket,
-            _ => StormPlatform.GbStudio,
+            _ => StormPlatform.PokemonMini,
         };
 
         // 1. 3D Console Skins Catalog with Live SkiaSharp Mini-Renders
@@ -249,7 +243,7 @@ public class GbcaSkinAndOverlayViews : Grid
                 }));
             }
         }
-        else if (_selectedSystemTab == 3)
+        else
         {
             foreach (var skin in Enum.GetValues<PokemonMiniConsoleSkin>())
             {
@@ -259,36 +253,6 @@ public class GbcaSkinAndOverlayViews : Grid
                 {
                     s.PokemonMiniConsoleSkin = skin;
                     s.ConsoleSkinEnabled = skin != PokemonMiniConsoleSkin.None;
-                    StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
-                    RefreshBody();
-                }));
-            }
-        }
-        else if (_selectedSystemTab == 4)
-        {
-            foreach (var skin in Enum.GetValues<PocketConsoleSkin>())
-            {
-                var pal = GbcaConsoleSkinRenderer.GetPocketPalette(skin);
-                bool active = skin == PocketConsoleSkin.None ? !s.ConsoleSkinEnabled : (s.ConsoleSkinEnabled && s.PocketConsoleSkin == skin);
-                skinsWrap.Children.Add(CreateSkinTile(plat, pal, active, () =>
-                {
-                    s.PocketConsoleSkin = skin;
-                    s.ConsoleSkinEnabled = skin != PocketConsoleSkin.None;
-                    StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
-                    RefreshBody();
-                }));
-            }
-        }
-        else
-        {
-            foreach (var skin in Enum.GetValues<GbStudioConsoleSkin>())
-            {
-                var pal = GbcaConsoleSkinRenderer.GetGbStudioPalette(skin);
-                bool active = skin == GbStudioConsoleSkin.None ? !s.ConsoleSkinEnabled : (s.ConsoleSkinEnabled && s.GbStudioConsoleSkin == skin);
-                skinsWrap.Children.Add(CreateSkinTile(plat, pal, active, () =>
-                {
-                    s.GbStudioConsoleSkin = skin;
-                    s.ConsoleSkinEnabled = skin != GbStudioConsoleSkin.None;
                     StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
                     RefreshBody();
                 }));

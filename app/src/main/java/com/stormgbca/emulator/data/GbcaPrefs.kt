@@ -37,21 +37,15 @@ object GbcaPrefs {
     val gbcSkinState = mutableStateOf("gbc_atomic_purple")
     val gbaSkinState = mutableStateOf("gba_indigo")
     val pmSkinState = mutableStateOf("pm_wooper_blue")
-    val pocketSkinState = mutableStateOf("pocket_obsidian_black")
-    val gbsSkinState = mutableStateOf("gbs_devkit_classic")
     val gbSkinDimmingState = mutableIntStateOf(100)
     val gbcSkinDimmingState = mutableIntStateOf(100)
     val gbaSkinDimmingState = mutableIntStateOf(100)
     val pmSkinDimmingState = mutableIntStateOf(100)
-    val pocketSkinDimmingState = mutableIntStateOf(100)
-    val gbsSkinDimmingState = mutableIntStateOf(100)
 
     val gbOverlayState = mutableStateOf(defaultOverlayFor(ConsoleSystem.GB))
     val gbcOverlayState = mutableStateOf(defaultOverlayFor(ConsoleSystem.GBC))
     val gbaOverlayState = mutableStateOf(defaultOverlayFor(ConsoleSystem.GBA))
     val pmOverlayState = mutableStateOf(defaultOverlayFor(ConsoleSystem.POKEMON_MINI))
-    val pocketOverlayState = mutableStateOf(defaultOverlayFor(ConsoleSystem.POCKET))
-    val gbsOverlayState = mutableStateOf(defaultOverlayFor(ConsoleSystem.GB_STUDIO))
     val romFoldersState = mutableStateOf<List<String>>(emptyList())
     val raHardcoreState = mutableStateOf(false)
     val installedVulkanDriversState = mutableStateOf<List<InstalledVulkanDriver>>(emptyList())
@@ -100,22 +94,6 @@ object GbcaPrefs {
             layoutVersion = 7,
             buttonStyle = "pm_wooper_blue",
             shaderOverlay = NativeCore.FILTER_LCD_GRID,
-            showShoulders = false,
-            portraitControls = OrientationControlsLayout.defaultPortrait(hasShoulders = false),
-            landscapeControls = OrientationControlsLayout.defaultLandscape(),
-        )
-        ConsoleSystem.POCKET -> SystemOverlayProfile(
-            layoutVersion = 7,
-            buttonStyle = "pocket_minimal_black",
-            shaderOverlay = NativeCore.FILTER_RGB_SUBPIXEL,
-            showShoulders = false,
-            portraitControls = OrientationControlsLayout.defaultPortrait(hasShoulders = false),
-            landscapeControls = OrientationControlsLayout.defaultLandscape(),
-        )
-        ConsoleSystem.GB_STUDIO -> SystemOverlayProfile(
-            layoutVersion = 7,
-            buttonStyle = "gbs_studio_cyan",
-            shaderOverlay = NativeCore.FILTER_RGB_SUBPIXEL,
             showShoulders = false,
             portraitControls = OrientationControlsLayout.defaultPortrait(hasShoulders = false),
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
@@ -191,22 +169,16 @@ object GbcaPrefs {
         gbcSkinState.value = prefs.getString("gbc_console_skin", "gbc_atomic_purple") ?: "gbc_atomic_purple"
         gbaSkinState.value = prefs.getString("gba_console_skin", "gba_indigo") ?: "gba_indigo"
         pmSkinState.value = prefs.getString("pm_console_skin", "pm_wooper_blue") ?: "pm_wooper_blue"
-        pocketSkinState.value = prefs.getString("pocket_console_skin", "pocket_obsidian_black") ?: "pocket_obsidian_black"
-        gbsSkinState.value = prefs.getString("gbs_console_skin", "gbs_devkit_classic") ?: "gbs_devkit_classic"
 
         gbSkinDimmingState.intValue = prefs.getInt("gb_skin_dimming", 100).coerceIn(30, 100)
         gbcSkinDimmingState.intValue = prefs.getInt("gbc_skin_dimming", 100).coerceIn(30, 100)
         gbaSkinDimmingState.intValue = prefs.getInt("gba_skin_dimming", 100).coerceIn(30, 100)
         pmSkinDimmingState.intValue = prefs.getInt("pm_skin_dimming", 100).coerceIn(30, 100)
-        pocketSkinDimmingState.intValue = prefs.getInt("pocket_skin_dimming", 100).coerceIn(30, 100)
-        gbsSkinDimmingState.intValue = prefs.getInt("gbs_skin_dimming", 100).coerceIn(30, 100)
 
         gbOverlayState.value = loadOverlayProfile(ConsoleSystem.GB)
         gbcOverlayState.value = loadOverlayProfile(ConsoleSystem.GBC)
         gbaOverlayState.value = loadOverlayProfile(ConsoleSystem.GBA)
         pmOverlayState.value = loadOverlayProfile(ConsoleSystem.POKEMON_MINI)
-        pocketOverlayState.value = loadOverlayProfile(ConsoleSystem.POCKET)
-        gbsOverlayState.value = loadOverlayProfile(ConsoleSystem.GB_STUDIO)
         romFoldersState.value = loadRomFolders()
         raHardcoreState.value = prefs.getBoolean("ra_hardcore", false)
         installedVulkanDriversState.value = loadInstalledVulkanDrivers()
@@ -313,8 +285,6 @@ object GbcaPrefs {
         ConsoleSystem.GBC -> gbcSkinState.value
         ConsoleSystem.GBA -> gbaSkinState.value
         ConsoleSystem.POKEMON_MINI -> pmSkinState.value
-        ConsoleSystem.POCKET -> pocketSkinState.value
-        ConsoleSystem.GB_STUDIO -> gbsSkinState.value
     }
 
     fun setSkinKey(system: ConsoleSystem, key: String) {
@@ -335,14 +305,6 @@ object GbcaPrefs {
                 pmSkinState.value = key
                 prefs.edit().putString("pm_console_skin", key).apply()
             }
-            ConsoleSystem.POCKET -> {
-                pocketSkinState.value = key
-                prefs.edit().putString("pocket_console_skin", key).apply()
-            }
-            ConsoleSystem.GB_STUDIO -> {
-                gbsSkinState.value = key
-                prefs.edit().putString("gbs_console_skin", key).apply()
-            }
         }
     }
 
@@ -351,8 +313,6 @@ object GbcaPrefs {
         ConsoleSystem.GBC -> gbcSkinDimmingState.intValue
         ConsoleSystem.GBA -> gbaSkinDimmingState.intValue
         ConsoleSystem.POKEMON_MINI -> pmSkinDimmingState.intValue
-        ConsoleSystem.POCKET -> pocketSkinDimmingState.intValue
-        ConsoleSystem.GB_STUDIO -> gbsSkinDimmingState.intValue
     }
 
     fun setSkinDimming(system: ConsoleSystem, percent: Int) {
@@ -374,14 +334,6 @@ object GbcaPrefs {
                 pmSkinDimmingState.intValue = clamped
                 prefs.edit().putInt("pm_skin_dimming", clamped).apply()
             }
-            ConsoleSystem.POCKET -> {
-                pocketSkinDimmingState.intValue = clamped
-                prefs.edit().putInt("pocket_skin_dimming", clamped).apply()
-            }
-            ConsoleSystem.GB_STUDIO -> {
-                gbsSkinDimmingState.intValue = clamped
-                prefs.edit().putInt("gbs_skin_dimming", clamped).apply()
-            }
         }
     }
 
@@ -390,8 +342,6 @@ object GbcaPrefs {
         ConsoleSystem.GBC -> "gbc_overlay_profile_v1"
         ConsoleSystem.GBA -> "gba_overlay_profile_v1"
         ConsoleSystem.POKEMON_MINI -> "pm_overlay_profile_v1"
-        ConsoleSystem.POCKET -> "pocket_overlay_profile_v1"
-        ConsoleSystem.GB_STUDIO -> "gbs_overlay_profile_v1"
     }
 
     fun loadOverlayProfile(system: ConsoleSystem): SystemOverlayProfile {
@@ -477,8 +427,6 @@ object GbcaPrefs {
         ConsoleSystem.GBC -> gbcOverlayState.value
         ConsoleSystem.GBA -> gbaOverlayState.value
         ConsoleSystem.POKEMON_MINI -> pmOverlayState.value
-        ConsoleSystem.POCKET -> pocketOverlayState.value
-        ConsoleSystem.GB_STUDIO -> gbsOverlayState.value
     }
 
     fun saveOverlayProfile(system: ConsoleSystem, profile: SystemOverlayProfile) {
@@ -487,8 +435,6 @@ object GbcaPrefs {
             ConsoleSystem.GBC -> gbcOverlayState.value = profile
             ConsoleSystem.GBA -> gbaOverlayState.value = profile
             ConsoleSystem.POKEMON_MINI -> pmOverlayState.value = profile
-            ConsoleSystem.POCKET -> pocketOverlayState.value = profile
-            ConsoleSystem.GB_STUDIO -> gbsOverlayState.value = profile
         }
         prefs.edit().putString(overlayPrefKey(system), json.encodeToString(profile)).apply()
     }
@@ -511,8 +457,6 @@ object GbcaPrefs {
         setSkinKey(ConsoleSystem.GBC, "gbc_atomic_purple")
         setSkinKey(ConsoleSystem.GBA, "gba_indigo")
         setSkinKey(ConsoleSystem.POKEMON_MINI, "pm_wooper_blue")
-        setSkinKey(ConsoleSystem.POCKET, "pocket_obsidian_black")
-        setSkinKey(ConsoleSystem.GB_STUDIO, "gbs_devkit_classic")
         ConsoleSystem.entries.forEach { sys ->
             setSkinDimming(sys, 100)
             saveOverlayProfile(sys, defaultOverlayFor(sys))
@@ -809,15 +753,11 @@ object GbcaPrefs {
         appendLine("  \"gbcSkin\": \"${gbcSkinState.value}\",")
         appendLine("  \"gbaSkin\": \"${gbaSkinState.value}\",")
         appendLine("  \"pmSkin\": \"${pmSkinState.value}\",")
-        appendLine("  \"pocketSkin\": \"${pocketSkinState.value}\",")
-        appendLine("  \"gbsSkin\": \"${gbsSkinState.value}\",")
         appendLine("  \"coreConfig\": ${json.encodeToString(coreConfigState.value)},")
         appendLine("  \"gbOverlay\": ${json.encodeToString(gbOverlayState.value)},")
         appendLine("  \"gbcOverlay\": ${json.encodeToString(gbcOverlayState.value)},")
         appendLine("  \"gbaOverlay\": ${json.encodeToString(gbaOverlayState.value)},")
-        appendLine("  \"pmOverlay\": ${json.encodeToString(pmOverlayState.value)},")
-        appendLine("  \"pocketOverlay\": ${json.encodeToString(pocketOverlayState.value)},")
-        appendLine("  \"gbsOverlay\": ${json.encodeToString(gbsOverlayState.value)}")
+        appendLine("  \"pmOverlay\": ${json.encodeToString(pmOverlayState.value)}")
         append("}")
     }
 }

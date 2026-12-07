@@ -249,8 +249,6 @@ class MainActivity : AppCompatActivity() {
                                 RomFilter.GBC -> rom.platform == NativeCore.PLATFORM_GBC
                                 RomFilter.GBA -> rom.platform == NativeCore.PLATFORM_GBA
                                 RomFilter.POKEMON_MINI -> rom.platform == NativeCore.PLATFORM_POKEMON_MINI
-                                RomFilter.POCKET -> rom.platform == NativeCore.PLATFORM_POCKET
-                                RomFilter.GB_STUDIO -> rom.platform == NativeCore.PLATFORM_GB_STUDIO || rom.isGbStudio
                                 RomFilter.RUS_TRANSLATIONS -> SgwVersionMatcher.hasTranslationMarker(rom.fileName) ||
                                     installedMetaByUriState.value[rom.uriString]?.isRussian == true
                                 RomFilter.RETRO_ACHIEVEMENTS -> rom.md5.lowercase() in confirmedRaHashesState.value

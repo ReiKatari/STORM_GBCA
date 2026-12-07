@@ -191,35 +191,18 @@ static bool is_pokemon_mini_header(const uint8_t* data, size_t size) {
     return size > 0x21B8 && data[0x2100] == 'M' && data[0x2101] == 'N';
 }
 
-static bool is_gb_studio_rom(const uint8_t* data, size_t size) {
-    if (size < 0x4000) return false;
-    if (std::memcmp(data + 0x0104, kNintendoLogoHeader, sizeof(kNintendoLogoHeader)) != 0) return false;
-    if (std::memcmp(data + 0x0134, "GBSTUDIO", 8) == 0) return true;
-    uint8_t cart = data[0x0147];
-    bool gbs_mbc = (cart == 0x10 || cart == 0x13 || cart == 0x19 || cart == 0x1B || cart == 0x1E);
-    if (!gbs_mbc) return false;
-    size_t scan_end = std::min<size_t>(size, 0x0300);
-    for (size_t i = 0x0100; i + 2 < scan_end; ++i) {
-        if (data[i] == 0x31 && data[i + 1] == 0x00 && data[i + 2] == 0xDF) {
-            return true;
-        }
-    }
-    return false;
-}
-
 static int detect_platform_from_buffer(const uint8_t* data, size_t size, const char* name_hint) {
     std::string ext = to_lower_ext(name_hint);
     if (ext == ".min" || is_pokemon_mini_header(data, size)) return STORM_PLATFORM_POKEMON_MINI;
-    if (ext == ".pocket" || is_analogue_pocket_header(data, size)) return STORM_PLATFORM_POCKET;
+    if (ext == ".pocket" || is_analogue_pocket_header(data, size)) {
+        if (size >= 0x150 && (data[0x143] & 0x80)) return STORM_PLATFORM_GBC;
+        return STORM_PLATFORM_GB;
+    }
     if (ext == ".gba") return STORM_PLATFORM_GBA;
 
     // Check GBA header: ARM branch at 0x00 (byte 3 == 0xEA) and fixed 0x96 at 0xB2
     if (size >= 0xC0 && data[0xB2] == 0x96 && data[3] == 0xEA) {
         return STORM_PLATFORM_GBA;
-    }
-
-    if (size >= 0x150 && (ext == ".gb" || ext == ".gbc" || ext.empty())) {
-        if (is_gb_studio_rom(data, size)) return STORM_PLATFORM_GB_STUDIO;
     }
 
     if (ext == ".gbc") return STORM_PLATFORM_GBC;
@@ -338,10 +321,8 @@ static void fill_rom_info_from_buffer(const uint8_t* data, size_t size, const ch
         if (data[0x146] == 0x03 && data[0x14B] == 0x33) {
             out->hw_flags |= STORM_HW_SGB;
         }
-        if (plat == STORM_PLATFORM_POCKET) {
-            out->hw_flags |= STORM_HW_ANALOGUE_POCKET | STORM_HW_GB_STUDIO;
-        } else if (plat == STORM_PLATFORM_GB_STUDIO) {
-            out->hw_flags |= STORM_HW_GB_STUDIO;
+        if (to_lower_ext(name_hint) == ".pocket" || is_analogue_pocket_header(data, size)) {
+            out->hw_flags |= STORM_HW_ANALOGUE_POCKET;
         }
         uint8_t cart_type = data[0x147];
         if (cart_type == 0x0F || cart_type == 0x10) out->hw_flags |= STORM_HW_RTC;
@@ -447,7 +428,7 @@ struct StormGbcaContext {
     bool mgba_sram_dirty = false;
     std::vector<uint8_t> mgba_last_sram;
 
-    // Analogue Pocket hardware sub-pipeline (.pocket bit-reversed regs)
+    // .pocket hardware sub-pipeline (.pocket bit-reversed regs)
     StormSameboyHandle* sb = nullptr;
 
     // Nintendo Pokemon Mini hardware sub-pipeline (.min)
@@ -777,18 +758,19 @@ static int init_core_with_loaded_rom(StormGbcaContext* ctx) {
 
     const bool header_is_cgb = (ctx->rom_data.size() >= 0x150) && ((ctx->rom_data[0x143] & 0x80) != 0);
     const bool header_is_sgb = (ctx->rom_data.size() >= 0x150) && (ctx->rom_data[0x146] == 0x03 && ctx->rom_data[0x14B] == 0x33);
-    const bool is_pocket = (plat == STORM_PLATFORM_POCKET);
+    const bool is_pocket = (to_lower_ext(ctx->rom_virtual_name.c_str()) == ".pocket") ||
+                           is_analogue_pocket_header(ctx->rom_data.data(), ctx->rom_data.size());
 
-    // Unified STORM CORE pipeline: Analogue Pocket bit-reversed hardware uses the Pocket sub-pipeline;
-    // all GB/GBC/SGB/GB Studio/GBA run through the unified STORM CORE pipeline.
+    // Unified STORM CORE pipeline: .pocket bit-reversed hardware uses the Pocket sub-pipeline;
+    // all GB/GBC/SGB/GBA run through the unified STORM CORE pipeline.
     const bool want_sameboy = is_pocket;
 
     if (want_sameboy) {
         int model = ctx->cfg.gb_model;
         if (model == STORM_GB_MODEL_AUTO) {
-            if (plat == STORM_PLATFORM_GBC || ((is_pocket || plat == STORM_PLATFORM_GB_STUDIO) && header_is_cgb)) {
+            if (plat == STORM_PLATFORM_GBC || (is_pocket && header_is_cgb)) {
                 model = STORM_GB_MODEL_CGB;
-            } else if (plat == STORM_PLATFORM_SGB || (plat == STORM_PLATFORM_GB_STUDIO && header_is_sgb)) {
+            } else if (plat == STORM_PLATFORM_SGB || (is_pocket && header_is_sgb)) {
                 model = STORM_GB_MODEL_SGB;
             } else {
                 model = STORM_GB_MODEL_DMG;
@@ -1746,12 +1728,6 @@ static uint32_t map_ra_console(int platform, const uint8_t* data = nullptr, size
             return RC_CONSOLE_GAMEBOY_ADVANCE;
         case STORM_PLATFORM_POKEMON_MINI:
             return RC_CONSOLE_POKEMON_MINI;
-        case STORM_PLATFORM_POCKET:
-        case STORM_PLATFORM_GB_STUDIO:
-            if (data && size >= 0x150 && (data[0x143] & 0x80)) {
-                return RC_CONSOLE_GAMEBOY_COLOR;
-            }
-            return RC_CONSOLE_GAMEBOY;
         default:
             return RC_CONSOLE_UNKNOWN;
     }
@@ -2218,7 +2194,7 @@ uint32_t ra_peek_core_memory(const StormGbcaContext* ctx, uint32_t address, uint
         return num_bytes;
     }
 
-    // GB / SGB / GBC / Pocket / GB Studio memory layout matching rcheevos rc_consoleinfo.c
+    // GB / SGB / GBC memory layout matching rcheevos rc_consoleinfo.c
     const bool is_gbc = (ctx->rom_info.platform == STORM_PLATFORM_GBC) ||
                         ((ctx->rom_info.hw_flags & STORM_HW_CGB) != 0);
     if (ctx->using_sameboy && ctx->sb) {

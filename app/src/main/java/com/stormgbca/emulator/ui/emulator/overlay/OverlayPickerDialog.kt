@@ -124,8 +124,6 @@ fun OverlayPickerDialog(
         ConsoleSystem.GBC -> GbcaPrefs.gbcOverlayState.value
         ConsoleSystem.GBA -> GbcaPrefs.gbaOverlayState.value
         ConsoleSystem.POKEMON_MINI -> GbcaPrefs.pmOverlayState.value
-        ConsoleSystem.POCKET -> GbcaPrefs.pocketOverlayState.value
-        ConsoleSystem.GB_STUDIO -> GbcaPrefs.gbsOverlayState.value
     }
 
     StormDsDialogScaffold(
@@ -140,7 +138,7 @@ fun OverlayPickerDialog(
     ) {
         Spacer(Modifier.height(10.dp))
 
-        // Scrollable [GB] [GBC] [GBA] [MINI] [POCKET] [GB STUDIO] Tabs
+        // Scrollable [GB] [GBC] [GBA] [MINI] Tabs
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier

@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_GBCA_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_GBCA_VERSION_STRING "2.9.3"
+#define STORM_GBCA_VERSION_STRING "2.9.4"
 
 /* Key bitmask */
 enum {
@@ -47,8 +47,6 @@ enum {
     STORM_PLATFORM_GBA          = 3,
     STORM_PLATFORM_SGB          = 4,
     STORM_PLATFORM_POKEMON_MINI = 5,
-    STORM_PLATFORM_POCKET       = 6,
-    STORM_PLATFORM_GB_STUDIO    = 7,
 };
 
 /* Unified core routing (legacy aliases kept for C ABI binary compatibility) */
@@ -133,7 +131,6 @@ enum {
     STORM_HW_SGB             = 1u << 5,
     STORM_HW_CGB             = 1u << 6,
     STORM_HW_SHOCK           = 1u << 7,
-    STORM_HW_GB_STUDIO       = 1u << 8,
     STORM_HW_ANALOGUE_POCKET = 1u << 9,
 };
 

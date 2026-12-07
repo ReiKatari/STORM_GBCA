@@ -1230,10 +1230,6 @@ public class SingleScreenSessionView : Grid
                 s.GbcConsoleSkin = GbcConsoleSkin.AtomicPurple;
             else if (plat == StormPlatform.PokemonMini && s.PokemonMiniConsoleSkin == PokemonMiniConsoleSkin.None)
                 s.PokemonMiniConsoleSkin = PokemonMiniConsoleSkin.WooperBlue;
-            else if (plat == StormPlatform.Pocket && s.PocketConsoleSkin == PocketConsoleSkin.None)
-                s.PocketConsoleSkin = PocketConsoleSkin.ObsidianBlack;
-            else if (plat == StormPlatform.GbStudio && s.GbStudioConsoleSkin == GbStudioConsoleSkin.None)
-                s.GbStudioConsoleSkin = GbStudioConsoleSkin.DevKitClassic;
             else if (plat == StormPlatform.Gba && s.GbaConsoleSkin == GbaConsoleSkin.None)
                 s.GbaConsoleSkin = GbaConsoleSkin.GbaIndigo;
             StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
@@ -1259,18 +1255,6 @@ public class SingleScreenSessionView : Grid
             int n = Enum.GetValues<PokemonMiniConsoleSkin>().Length;
             s.PokemonMiniConsoleSkin = (PokemonMiniConsoleSkin)(((int)s.PokemonMiniConsoleSkin + 1) % n);
             turnedOff = s.PokemonMiniConsoleSkin == PokemonMiniConsoleSkin.None;
-        }
-        else if (plat == StormPlatform.Pocket)
-        {
-            int n = Enum.GetValues<PocketConsoleSkin>().Length;
-            s.PocketConsoleSkin = (PocketConsoleSkin)(((int)s.PocketConsoleSkin + 1) % n);
-            turnedOff = s.PocketConsoleSkin == PocketConsoleSkin.None;
-        }
-        else if (plat == StormPlatform.GbStudio)
-        {
-            int n = Enum.GetValues<GbStudioConsoleSkin>().Length;
-            s.GbStudioConsoleSkin = (GbStudioConsoleSkin)(((int)s.GbStudioConsoleSkin + 1) % n);
-            turnedOff = s.GbStudioConsoleSkin == GbStudioConsoleSkin.None;
         }
         else
         {

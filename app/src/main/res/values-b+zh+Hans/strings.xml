@@ -34,7 +34,7 @@
     <string name="refresh_library">刷新 ROM 列表</string>
     <string name="scanning_library">正在扫描游戏库...</string>
     <string name="empty_library_title">游戏库为空</string>
-    <string name="empty_library_desc">请选择包含 GB、GBC、GBA、SGB、Pokemon Mini、Pocket 或 GB Studio 游戏（支持 ZIP 和 7Z）的文件夹，或打开单个 ROM 文件。</string>
+    <string name="empty_library_desc">请选择包含 GB、GBC、GBA、SGB 或 Pokemon Mini 游戏（支持 ZIP 和 7Z）的文件夹，或打开单个 ROM 文件。</string>
     <string name="ctx_launch">启动游戏</string>
     <string name="ctx_fav_add">添加到收藏</string>
     <string name="ctx_fav_remove">取消收藏</string>
@@ -83,7 +83,7 @@
     <string name="toggle_libretro_covers_sub">从内置 9,132 款 GB/GBC/GBA 索引下载官方封面</string>
     <string name="toggle_ra_covers">RetroAchievements 封面</string>
     <string name="toggle_ra_covers_sub">按 ROM 哈希从 RetroAchievements 下载封面</string>
-    <string name="toggle_platform_badge">平台角标 (GB / GBC / GBA / Mini / Pocket / Studio)</string>
+    <string name="toggle_platform_badge">平台角标 (GB / GBC / GBA / Mini)</string>
     <string name="toggle_region_badge">地区角标 (USA / EUR / JPN / RUS)</string>
     <string name="toggle_hw_badges">硬件特性角标 (RTC / SOLAR / RUMBLE / GYRO)</string>
     <string name="toggle_ra_badge">RetroAchievements 奖杯角标</string>
@@ -277,7 +277,7 @@
     <string name="toast_rewind_empty">没有可倒带的帧</string>
     <string name="toast_solar_fmt">光照强度: %d/10</string>
     <string name="overlay_title">屏幕、按键与着色器</string>
-    <string name="overlay_subtitle">GB、GBC、GBA、Pokemon Mini、Pocket 与 GB Studio 各自独立配置</string>
+    <string name="overlay_subtitle">GB、GBC、GBA 与 Pokemon Mini 各自独立配置</string>
     <string name="overlay_editor_btn_fmt">屏幕与按键布局编辑器 (%s)</string>
     <string name="overlay_ra_shader_fmt">RetroArch .slangp 着色器 (%s)</string>
     <string name="overlay_librashader_active">librashader 已激活 (GLES3 + Vulkan)</string>
@@ -345,7 +345,7 @@
     <string name="ram_written_fmt">已将 %1$d 写入 %2$s</string>
     <string name="ram_cheat_added_fmt">已添加金手指: %s</string>
     <string name="skin_title">主机外壳 (3D 机身)</string>
-    <string name="skin_subtitle">GB、GBC、GBA、Pokemon Mini、Pocket 与 GB Studio 各自独立配置</string>
+    <string name="skin_subtitle">GB、GBC、GBA 与 Pokemon Mini 各自独立配置</string>
     <string name="skin_brightness_fmt">机身亮度 (%s)</string>
     <string name="skin_none">无外壳（全屏）</string>
     <string name="boot_initializing">正在初始化 STORM GBCA...</string>
@@ -1033,11 +1033,7 @@
     <string name="btn_style_pm_wooper_blue">PM 乌波蓝</string>
     <string name="btn_style_pocket_minimal_black">Pocket 极简黑</string>
     <string name="btn_style_pocket_smoked_glass">Pocket 烟熏玻璃</string>
-    <string name="ctrl_section_gb_studio">GB Studio</string>
-    <string name="ctrl_section_pocket">Analogue Pocket</string>
     <string name="ctrl_section_pokemini">Pokemon Mini</string>
-    <string name="filter_gb_studio">GB Studio</string>
-    <string name="filter_pocket">Analogue Pocket</string>
     <string name="filter_pokemon_mini">Nintendo Pokemon Mini</string>
     <string name="fps_counter_sub">在游戏画面上方显示实时 FPS 与帧时间</string>
     <string name="fps_counter_title">显示 FPS 计数器</string>
@@ -1118,20 +1114,10 @@
     <string name="settings_sub_video">Vulkan、着色器、AMD FSR 与 3D 景深</string>
     <string name="sgw_sort_installed_first">已安装优先</string>
     <string name="sgw_sort_size_asc">大小（最小优先）</string>
-    <string name="skin_gbs_cartridge_teal">卡带青绿</string>
-    <string name="skin_gbs_dark_studio">暗夜工作室</string>
-    <string name="skin_gbs_devkit_classic">DevKit 经典版</string>
-    <string name="skin_gbs_storm_aurora">STORM AURORA STUDIO</string>
     <string name="skin_pm_chikorita_green">菊草叶绿</string>
     <string name="skin_pm_smoochum_purple">迷唇娃紫</string>
     <string name="skin_pm_storm_aurora">STORM AURORA MINI</string>
     <string name="skin_pm_wooper_blue">乌波蓝</string>
-    <string name="skin_pocket_aluminum_silver">铝合金银</string>
-    <string name="skin_pocket_classic_white">经典白</string>
-    <string name="skin_pocket_glow_dark">夜光版</string>
-    <string name="skin_pocket_obsidian_black">黑曜石黑</string>
-    <string name="skin_pocket_storm_aurora">STORM AURORA POCKET</string>
-    <string name="skin_pocket_transparent_smoke">透明烟灰</string>
     <string name="stats_favorites">收藏游戏</string>
     <string name="stats_systems">按主机平台</string>
     <string name="stats_total_games">游戏总数</string>
@@ -1139,7 +1125,7 @@
     <string name="update_source_github">GitHub Releases</string>
     <string name="use_global_setting">使用全局设置</string>
     <!-- 2.1.0 STORM DS 1:1 Parity -->
-    <string name="about_app_desc">旗舰级 GB / GBC / GBA / Pokemon Mini / Pocket / GB Studio 模拟器</string>
+    <string name="about_app_desc">旗舰级 GB / GBC / GBA / Pokemon Mini 模拟器</string>
     <string name="about_cat_credits">致谢与鸣谢</string>
     <string name="about_device_info_title">设备与硬件</string>
     <string name="about_version_title">版本</string>
@@ -1271,8 +1257,6 @@
     <string name="filter_fsr1_desc">AMD FidelityFX Super Resolution 1 (EASU + RCAS 锐化)</string>
     <string name="filter_fsr3_desc">AMD FSR 3 时域累积与 YCoCg + RCAS 锐化</string>
     <string name="sgw_tab_pokemon_mini">Nintendo Pokemon Mini</string>
-    <string name="sgw_tab_pocket">Analogue Pocket</string>
-    <string name="sgw_tab_gb_studio">GB Studio</string>
     <string name="ctrl_skin_enabled">3D 主机外壳</string>
     <string name="ctrl_skin_enabled_sub">在屏幕周围显示 3D 掌机外壳 (默认关闭)</string>
     <string name="ctrl_turbo_section">连发 Turbo</string>
@@ -1364,12 +1348,8 @@
     <string name="bezel_sub_gbc">原子色彩 1998</string>
     <string name="bezel_sub_gba">32位掌上主机</string>
     <string name="bezel_sub_pm">超便携迷你系统</string>
-    <string name="bezel_sub_pocket">FPGA 硬件基准</string>
-    <string name="bezel_sub_gbs">独立卡带实验室</string>
     <string name="bezel_chip_gb">8位 DMG</string>
     <string name="bezel_chip_gbc">彩色 8MHz</string>
     <string name="bezel_chip_gba">32位 ARM7</string>
     <string name="bezel_chip_pm">S1C88 4MHz</string>
-    <string name="bezel_chip_pocket">双核 FPGA</string>
-    <string name="bezel_chip_gbs">自制开发</string>
 </resources>

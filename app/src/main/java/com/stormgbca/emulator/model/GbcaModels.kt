@@ -7,17 +7,13 @@ enum class ConsoleSystem(val label: String) {
     GB("GB"),
     GBC("GBC"),
     GBA("GBA"),
-    POKEMON_MINI("MINI"),
-    POCKET("POCKET"),
-    GB_STUDIO("GB STUDIO");
+    POKEMON_MINI("MINI");
 
     companion object {
         fun fromPlatform(platform: Int): ConsoleSystem = when (platform) {
             NativeCore.PLATFORM_GBC -> GBC
             NativeCore.PLATFORM_GBA -> GBA
             NativeCore.PLATFORM_POKEMON_MINI -> POKEMON_MINI
-            NativeCore.PLATFORM_POCKET -> POCKET
-            NativeCore.PLATFORM_GB_STUDIO -> GB_STUDIO
             else -> GB
         }
     }
@@ -33,8 +29,6 @@ enum class RomFilter {
     GBC,
     GBA,
     POKEMON_MINI,
-    POCKET,
-    GB_STUDIO,
     RUS_TRANSLATIONS,
     RETRO_ACHIEVEMENTS,
 }
@@ -257,8 +251,6 @@ data class RomEntry(
         NativeCore.PLATFORM_GBA -> "GBA"
         NativeCore.PLATFORM_SGB -> "SGB"
         NativeCore.PLATFORM_POKEMON_MINI -> "MINI"
-        NativeCore.PLATFORM_POCKET -> "POCKET"
-        NativeCore.PLATFORM_GB_STUDIO -> "GB STUDIO"
         else -> "GB"
     }
 
@@ -294,8 +286,6 @@ data class RomEntry(
     val hasSolar: Boolean get() = (hwFlags and NativeCore.HW_SOLAR) != 0
     val hasGyro: Boolean get() = (hwFlags and NativeCore.HW_GYRO) != 0
     val hasTilt: Boolean get() = (hwFlags and NativeCore.HW_TILT) != 0
-    val isGbStudio: Boolean get() = (hwFlags and NativeCore.HW_GB_STUDIO) != 0
-    val isAnaloguePocket: Boolean get() = (hwFlags and NativeCore.HW_ANALOGUE_POCKET) != 0
 }
 
 @Serializable

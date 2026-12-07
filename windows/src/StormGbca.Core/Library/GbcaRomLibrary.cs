@@ -397,7 +397,7 @@ public sealed partial class GbcaRomLibrary
             ".sgb" => StormPlatform.Sgb,
             ".gb" => StormPlatform.Gb,
             ".min" => StormPlatform.PokemonMini,
-            ".pocket" => StormPlatform.Pocket,
+            ".pocket" => (data.Length >= 0x150 && (data[0x143] & 0x80) != 0) ? StormPlatform.Gbc : StormPlatform.Gb,
             _ => StormPlatform.None,
         };
 
@@ -740,7 +740,6 @@ public sealed partial class GbcaRomLibrary
                 StormPlatform.Gb or StormPlatform.Sgb => new[] { "gb", "gbc" },
                 StormPlatform.Gbc => new[] { "gbc", "gb" },
                 StormPlatform.PokemonMini => new[] { "pokemini" },
-                StormPlatform.Pocket or StormPlatform.GbStudio => new[] { "gbc", "gb" },
                 _ => new[] { "gba" },
             };
 
@@ -992,7 +991,6 @@ public sealed partial class GbcaRomLibrary
             StormPlatform.Gb or StormPlatform.Sgb => new[] { "gb", "gbc" },
             StormPlatform.Gbc => new[] { "gbc", "gb" },
             StormPlatform.PokemonMini => new[] { "pokemini" },
-            StormPlatform.Pocket or StormPlatform.GbStudio => new[] { "gbc", "gb" },
             _ => new[] { "gba" },
         };
 

@@ -458,8 +458,6 @@ public class BentoRomCard : AuroraGlassCard
     public static Color GetPlatformBadgeColor(StormPlatform platform) => platform switch
     {
         StormPlatform.PokemonMini => Color.Parse("#0EA5E9"),
-        StormPlatform.Pocket => Color.Parse("#475569"),
-        StormPlatform.GbStudio => Color.Parse("#EC4899"),
         _ => StormGbcaUiState.GetPlatformBadgeColor(platform),
     };
 
@@ -472,8 +470,6 @@ public class BentoRomCard : AuroraGlassCard
         if (flags.HasFlag(StormHwFlags.Tilt)) host.Children.Add(CreateTagBadge("TILT", Color.Parse("#8B5CF6"), false));
         if (flags.HasFlag(StormHwFlags.Sgb)) host.Children.Add(CreateTagBadge("SGB", Color.Parse("#F59E0B"), false));
         if (flags.HasFlag(StormHwFlags.Shock)) host.Children.Add(CreateTagBadge("SHOCK", Color.Parse("#EF4444"), false));
-        if (flags.HasFlag(StormHwFlags.GbStudio)) host.Children.Add(CreateTagBadge("GB STUDIO", Color.Parse("#EC4899"), false));
-        if (flags.HasFlag(StormHwFlags.AnaloguePocket)) host.Children.Add(CreateTagBadge("POCKET", Color.Parse("#475569"), false));
     }
 
     public static Border CreateTagBadge(string text, Color color, bool isSolid)

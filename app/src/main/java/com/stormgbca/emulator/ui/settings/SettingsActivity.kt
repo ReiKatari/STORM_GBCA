@@ -1409,8 +1409,6 @@ private fun SettingsScreen(
                         ConsoleSystem.GBC -> R.string.ctrl_section_gbc
                         ConsoleSystem.GBA -> R.string.ctrl_section_gba
                         ConsoleSystem.POKEMON_MINI -> R.string.ctrl_section_pokemini
-                        ConsoleSystem.POCKET -> R.string.ctrl_section_pocket
-                        ConsoleSystem.GB_STUDIO -> R.string.ctrl_section_gb_studio
                     }
                     StormDsPreferenceCategory(stringResource(R.string.ctrl_select_console))
                     StormDsPreferenceCard(

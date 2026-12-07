@@ -86,8 +86,6 @@ object SgwCatalogRepository {
                         val gbc = buildPlatformEntries(SgwPlatform.GBC)
                         val gba = buildPlatformEntries(SgwPlatform.GBA)
                         val pokemonMini = buildPlatformEntries(SgwPlatform.POKEMON_MINI)
-                        val pocket = buildPlatformEntries(SgwPlatform.POCKET)
-                        val gbStudio = buildPlatformEntries(SgwPlatform.GB_STUDIO)
                         val translations = deduplicateCatalogEntries(
                             rawTranslations.map { trans ->
                                 val main = mainByPlatformId[trans.platform to trans.id] ?: mainById[trans.id]
@@ -98,12 +96,12 @@ object SgwCatalogRepository {
                         val errors = mainResults.values.mapNotNull { it.exceptionOrNull()?.message } +
                             transResults.values.mapNotNull { it.exceptionOrNull()?.message }
                         val allEmpty = gb.isEmpty() && gbc.isEmpty() && gba.isEmpty() &&
-                            pokemonMini.isEmpty() && pocket.isEmpty() && gbStudio.isEmpty() &&
+                            pokemonMini.isEmpty() &&
                             translations.isEmpty()
                         val err = errors.takeIf { allEmpty }?.firstOrNull()
 
                         val installedMeta = GbcaPrefs.getSgwInstalledMeta()
-                        val allMainEntries = gb + gbc + gba + pokemonMini + pocket + gbStudio
+                        val allMainEntries = gb + gbc + gba + pokemonMini
                         val updates = withContext(Dispatchers.Default) {
                             SgwVersionMatcher.findUpdates(
                                 localRoms = localRoms,
@@ -117,8 +115,6 @@ object SgwCatalogRepository {
                             gbcGames = gbc,
                             gbaGames = gba,
                             pokemonMiniGames = pokemonMini,
-                            pocketGames = pocket,
-                            gbStudioGames = gbStudio,
                             translations = translations,
                             updates = updates,
                             fetchedAtEpochMs = if (errors.isEmpty()) System.currentTimeMillis() else 0L,

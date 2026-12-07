@@ -20,8 +20,6 @@ data class RomInfo(
     val hasSgb: Boolean get() = (hwFlags and NativeCore.HW_SGB) != 0
     val hasCgb: Boolean get() = (hwFlags and NativeCore.HW_CGB) != 0
     val hasShock: Boolean get() = (hwFlags and NativeCore.HW_SHOCK) != 0
-    val isGbStudio: Boolean get() = (hwFlags and NativeCore.HW_GB_STUDIO) != 0
-    val isAnaloguePocket: Boolean get() = (hwFlags and NativeCore.HW_ANALOGUE_POCKET) != 0
 }
 
 object NativeCore {
@@ -51,8 +49,6 @@ object NativeCore {
     const val PLATFORM_GBA = 3
     const val PLATFORM_SGB = 4
     const val PLATFORM_POKEMON_MINI = 5
-    const val PLATFORM_POCKET = 6
-    const val PLATFORM_GB_STUDIO = 7
 
     // Core backend IDs (unified STORM GBCA pipeline; legacy constants retained for ABI compatibility)
     const val CORE_UNIFIED = 0
@@ -110,8 +106,6 @@ object NativeCore {
     const val HW_SGB = 1 shl 5
     const val HW_CGB = 1 shl 6
     const val HW_SHOCK = 1 shl 7
-    const val HW_GB_STUDIO = 1 shl 8
-    const val HW_ANALOGUE_POCKET = 1 shl 9
 
     // Memory regions
     const val MEM_CART_ROM = 0

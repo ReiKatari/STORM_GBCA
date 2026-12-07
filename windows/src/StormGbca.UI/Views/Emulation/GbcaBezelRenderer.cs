@@ -31,8 +31,6 @@ public static class GbcaBezelRenderer
         StormPlatform.Gb or StormPlatform.Sgb => new("8-BIT DMG", SKColor.Parse("#D4D0C4"), SKColor.Parse("#4B5568"), SKColor.Parse("#9E1F54"), SKColor.Parse("#BDB8AB"), SKColor.Parse("#8F1D4E"), SKColor.Parse("#28346B")),
         StormPlatform.Gbc => new("COLOR 8MHz", SKColor.Parse("#7B4EF2"), SKColor.Parse("#1F1638"), SKColor.Parse("#FFC72C"), SKColor.Parse("#5D35C9"), SKColor.Parse("#E11D6C"), SKColor.Parse("#06B6D4")),
         StormPlatform.PokemonMini => new("S1C88 4MHz", SKColor.Parse("#2563EB"), SKColor.Parse("#102247"), SKColor.Parse("#FACC15"), SKColor.Parse("#1D4ED8"), SKColor.Parse("#3B82F6"), SKColor.Parse("#FACC15")),
-        StormPlatform.Pocket => new("DUAL FPGA", SKColor.Parse("#2B313C"), SKColor.Parse("#0E1117"), SKColor.Parse("#F8FAFC"), SKColor.Parse("#1E222A"), SKColor.Parse("#94A3B8"), SKColor.Parse("#38BDF8")),
-        StormPlatform.GbStudio => new("HOMEBREW DEV", SKColor.Parse("#0EA5E9"), SKColor.Parse("#0B1C2C"), SKColor.Parse("#2DD4BF"), SKColor.Parse("#0F2942"), SKColor.Parse("#06B6D4"), SKColor.Parse("#A855F7")),
         _ => new("32-BIT ARM7", SKColor.Parse("#4F46E5"), SKColor.Parse("#181C3A"), SKColor.Parse("#38BDF8"), SKColor.Parse("#3B359F"), SKColor.Parse("#6366F1"), SKColor.Parse("#F97316")),
     };
 

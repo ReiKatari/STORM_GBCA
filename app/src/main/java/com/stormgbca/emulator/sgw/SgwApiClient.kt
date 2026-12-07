@@ -1016,8 +1016,6 @@ object SgwApiClient {
             SgwPlatform.GBC -> "gbc"
             SgwPlatform.GBA -> "gba"
             SgwPlatform.POKEMON_MINI -> "min"
-            SgwPlatform.POCKET -> "pocket"
-            SgwPlatform.GB_STUDIO -> "gb"
         }
         return "$safeBase.$ext"
     }

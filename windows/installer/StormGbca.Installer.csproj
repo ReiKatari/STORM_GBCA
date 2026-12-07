@@ -13,13 +13,13 @@
     <RootNamespace>StormGbca.Installer</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>2.8.0</Version>
-    <AssemblyVersion>2.8.0.0</AssemblyVersion>
-    <FileVersion>2.8.0.0</FileVersion>
+    <Version>2.9.4</Version>
+    <AssemblyVersion>2.9.4.0</AssemblyVersion>
+    <FileVersion>2.9.4.0</FileVersion>
     <Product>STORM GBCA</Product>
     <Company>STORM TEAM</Company>
     <Copyright>Copyright (c) 2026 STORM TEAM. All rights reserved.</Copyright>
-    <Description>STORM GBCA - Game Boy, Game Boy Color, Game Boy Advance, Pokemon Mini, Analogue Pocket (.pocket) and GB Studio Emulator</Description>
+    <Description>STORM GBCA - Game Boy, Game Boy Color, Game Boy Advance and Pokemon Mini Emulator</Description>
     <NoWarn>$(NoWarn);WFO1000;SYSLIB0057</NoWarn>
   </PropertyGroup>
 

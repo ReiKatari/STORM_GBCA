@@ -10,17 +10,13 @@ enum class SgwPlatform(val platformId: Int, val label: String) {
     GB(190, "Nintendo Game Boy"),
     GBC(192, "Nintendo Game Boy Color"),
     GBA(191, "Nintendo Game Boy Advance"),
-    POKEMON_MINI(196, "Nintendo Pokemon Mini"),
-    POCKET(646, "Analogue Pocket"),
-    GB_STUDIO(847, "GB Studio");
+    POKEMON_MINI(196, "Nintendo Pokemon Mini");
 
     fun toConsoleSystem(): ConsoleSystem = when (this) {
         GB -> ConsoleSystem.GB
         GBC -> ConsoleSystem.GBC
         GBA -> ConsoleSystem.GBA
         POKEMON_MINI -> ConsoleSystem.POKEMON_MINI
-        POCKET -> ConsoleSystem.POCKET
-        GB_STUDIO -> ConsoleSystem.GB_STUDIO
     }
 
     companion object {
@@ -31,16 +27,12 @@ enum class SgwPlatform(val platformId: Int, val label: String) {
             ConsoleSystem.GBC -> GBC
             ConsoleSystem.GBA -> GBA
             ConsoleSystem.POKEMON_MINI -> POKEMON_MINI
-            ConsoleSystem.POCKET -> POCKET
-            ConsoleSystem.GB_STUDIO -> GB_STUDIO
         }
 
         fun fromNativePlatform(platform: Int): SgwPlatform = when (platform) {
             NativeCore.PLATFORM_GBC -> GBC
             NativeCore.PLATFORM_GBA -> GBA
             NativeCore.PLATFORM_POKEMON_MINI -> POKEMON_MINI
-            NativeCore.PLATFORM_POCKET -> POCKET
-            NativeCore.PLATFORM_GB_STUDIO -> GB_STUDIO
             else -> GB
         }
     }
@@ -122,15 +114,13 @@ data class SgwCatalogSnapshot(
     val gbcGames: List<SgwGameEntry> = emptyList(),
     val gbaGames: List<SgwGameEntry> = emptyList(),
     val pokemonMiniGames: List<SgwGameEntry> = emptyList(),
-    val pocketGames: List<SgwGameEntry> = emptyList(),
-    val gbStudioGames: List<SgwGameEntry> = emptyList(),
     val translations: List<SgwGameEntry> = emptyList(),
     val updates: List<SgwUpdateCandidate> = emptyList(),
     val fetchedAtEpochMs: Long = 0L,
     val errorMessage: String? = null,
 ) {
     val allMainGames: List<SgwGameEntry>
-        get() = gbGames + gbcGames + gbaGames + pokemonMiniGames + pocketGames + gbStudioGames
+        get() = gbGames + gbcGames + gbaGames + pokemonMiniGames
 }
 
 data class SgwDownloadProgress(

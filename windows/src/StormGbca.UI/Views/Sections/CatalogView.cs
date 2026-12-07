@@ -31,8 +31,6 @@ public sealed class CatalogView : Grid
         Gbc = 1,
         Gba = 2,
         PokemonMini = 3,
-        Pocket = 4,
-        GbStudio = 5,
         Translations = 6,
         Updates = 7,
     }
@@ -185,8 +183,6 @@ public sealed class CatalogView : Grid
         AddFilterChip(CatalogFilterKind.Gbc, AuroraIconKind.ThemePalette, "Nintendo Game Boy Color", Color.Parse("#7B42F6"));
         AddFilterChip(CatalogFilterKind.Gba, AuroraIconKind.GamepadController, "Nintendo Game Boy Advance", Color.Parse("#4F46E5"));
         AddFilterChip(CatalogFilterKind.PokemonMini, AuroraIconKind.BatteryPower, "Nintendo Pokemon Mini", Color.Parse("#0EA5E9"));
-        AddFilterChip(CatalogFilterKind.Pocket, AuroraIconKind.DsiWareBadge, "Analogue Pocket", Color.Parse("#64748B"));
-        AddFilterChip(CatalogFilterKind.GbStudio, AuroraIconKind.AiTranslatorSpark, "GB Studio", Color.Parse("#EC4899"));
         AddFilterChip(CatalogFilterKind.Translations, AuroraIconKind.AiTranslatorSpark, GbcaLoc.T("CatalogFilterTranslations"), Color.Parse("#EC4899"));
         AddFilterChip(CatalogFilterKind.Updates, AuroraIconKind.UpdateRocket, string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogFilterUpdatesFmt"), 0), Color.Parse("#10B981"));
         Children.Add(_chipsPanel);
@@ -422,8 +418,6 @@ public sealed class CatalogView : Grid
         int gbcCount = allGames.Count(g => g.Platform == StormPlatform.Gbc);
         int gbaCount = allGames.Count(g => g.Platform == StormPlatform.Gba);
         int pmCount = allGames.Count(g => g.Platform == StormPlatform.PokemonMini);
-        int pocketCount = allGames.Count(g => g.Platform == StormPlatform.Pocket);
-        int gbsCount = allGames.Count(g => g.Platform == StormPlatform.GbStudio);
         int transCount = allGames.Count(g => g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation);
         int updateCount = StormGbcaUiState.Instance.AvailableRomUpdates.Count;
         _headerUpdatesBadge.IsVisible = updateCount > 0;
@@ -438,8 +432,6 @@ public sealed class CatalogView : Grid
                 CatalogFilterKind.Gbc => $"Nintendo Game Boy Color ({gbcCount})",
                 CatalogFilterKind.Gba => $"Nintendo Game Boy Advance ({gbaCount})",
                 CatalogFilterKind.PokemonMini => $"Nintendo Pokemon Mini ({pmCount})",
-                CatalogFilterKind.Pocket => $"Analogue Pocket ({pocketCount})",
-                CatalogFilterKind.GbStudio => $"GB Studio ({gbsCount})",
                 CatalogFilterKind.Translations => $"{GbcaLoc.T("CatalogFilterTranslations")} ({transCount})",
                 CatalogFilterKind.Updates => string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogFilterUpdatesFmt"), updateCount),
                 _ => label.Text
@@ -480,8 +472,6 @@ public sealed class CatalogView : Grid
             CatalogFilterKind.Gbc => allGames.Where(g => g.Platform == StormPlatform.Gbc),
             CatalogFilterKind.Gba => allGames.Where(g => g.Platform == StormPlatform.Gba),
             CatalogFilterKind.PokemonMini => allGames.Where(g => g.Platform == StormPlatform.PokemonMini),
-            CatalogFilterKind.Pocket => allGames.Where(g => g.Platform == StormPlatform.Pocket),
-            CatalogFilterKind.GbStudio => allGames.Where(g => g.Platform == StormPlatform.GbStudio),
             CatalogFilterKind.Translations => allGames.Where(g => g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation),
             CatalogFilterKind.Updates => updatesList.Select(u => u.RemoteGame).Distinct(),
             _ => allGames

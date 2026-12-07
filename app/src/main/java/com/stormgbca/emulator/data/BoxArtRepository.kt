@@ -76,8 +76,6 @@ object BoxArtRepository {
         ConsoleSystem.GBC to Mutex(),
         ConsoleSystem.GBA to Mutex(),
         ConsoleSystem.POKEMON_MINI to Mutex(),
-        ConsoleSystem.POCKET to Mutex(),
-        ConsoleSystem.GB_STUDIO to Mutex(),
     )
     private val indexCache = ConcurrentHashMap<ConsoleSystem, List<IndexEntry>>()
     private val exactIndexMultiMap = ConcurrentHashMap<ConsoleSystem, Map<String, MutableList<IndexEntry>>>()
@@ -109,7 +107,6 @@ object BoxArtRepository {
         ConsoleSystem.GBC -> REPO_GBC
         ConsoleSystem.GBA -> REPO_GBA
         ConsoleSystem.POKEMON_MINI -> REPO_POKEMON_MINI
-        ConsoleSystem.POCKET, ConsoleSystem.GB_STUDIO -> REPO_GBC
     }
 
     private fun assetNameFor(system: ConsoleSystem): String = when (system) {
@@ -117,7 +114,6 @@ object BoxArtRepository {
         ConsoleSystem.GBC -> "boxart_index/gbc.txt"
         ConsoleSystem.GBA -> "boxart_index/gba.txt"
         ConsoleSystem.POKEMON_MINI -> "boxart_index/pokemini.txt"
-        ConsoleSystem.POCKET, ConsoleSystem.GB_STUDIO -> "boxart_index/gbc.txt"
     }
 
     private fun buildImageUrls(system: ConsoleSystem, fileName: String, folder: String = "Named_Boxarts"): List<String> {
@@ -245,8 +241,6 @@ object BoxArtRepository {
         ConsoleSystem.GBC -> listOf(ConsoleSystem.GBC, ConsoleSystem.GB)
         ConsoleSystem.GBA -> listOf(ConsoleSystem.GBA)
         ConsoleSystem.POKEMON_MINI -> listOf(ConsoleSystem.POKEMON_MINI)
-        ConsoleSystem.POCKET -> listOf(ConsoleSystem.GBC, ConsoleSystem.GB)
-        ConsoleSystem.GB_STUDIO -> listOf(ConsoleSystem.GBC, ConsoleSystem.GB)
     }
 
     /**

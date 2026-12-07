@@ -335,8 +335,6 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 ConsoleSystem.GBC -> GbcaPrefs.gbcOverlayState.value
                 ConsoleSystem.GBA -> GbcaPrefs.gbaOverlayState.value
                 ConsoleSystem.POKEMON_MINI -> GbcaPrefs.pmOverlayState.value
-                ConsoleSystem.POCKET -> GbcaPrefs.pocketOverlayState.value
-                ConsoleSystem.GB_STUDIO -> GbcaPrefs.gbsOverlayState.value
             }
             val systemThemeOverride = remember(initOverlayForTheme.uiThemeKey) {
                 initOverlayForTheme.uiThemeKey.takeIf { it.isNotBlank() }?.let { Theme.fromPreference(it) }
@@ -347,24 +345,18 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     ConsoleSystem.GBC -> GbcaPrefs.gbcSkinState.value
                     ConsoleSystem.GBA -> GbcaPrefs.gbaSkinState.value
                     ConsoleSystem.POKEMON_MINI -> GbcaPrefs.pmSkinState.value
-                    ConsoleSystem.POCKET -> GbcaPrefs.pocketSkinState.value
-                    ConsoleSystem.GB_STUDIO -> GbcaPrefs.gbsSkinState.value
                 }
                 val skinDim = when (activeSystem) {
                     ConsoleSystem.GB -> GbcaPrefs.gbSkinDimmingState.intValue
                     ConsoleSystem.GBC -> GbcaPrefs.gbcSkinDimmingState.intValue
                     ConsoleSystem.GBA -> GbcaPrefs.gbaSkinDimmingState.intValue
                     ConsoleSystem.POKEMON_MINI -> GbcaPrefs.pmSkinDimmingState.intValue
-                    ConsoleSystem.POCKET -> GbcaPrefs.pocketSkinDimmingState.intValue
-                    ConsoleSystem.GB_STUDIO -> GbcaPrefs.gbsSkinDimmingState.intValue
                 }
                 val overlayProfile = when (activeSystem) {
                     ConsoleSystem.GB -> GbcaPrefs.gbOverlayState.value
                     ConsoleSystem.GBC -> GbcaPrefs.gbcOverlayState.value
                     ConsoleSystem.GBA -> GbcaPrefs.gbaOverlayState.value
                     ConsoleSystem.POKEMON_MINI -> GbcaPrefs.pmOverlayState.value
-                    ConsoleSystem.POCKET -> GbcaPrefs.pocketOverlayState.value
-                    ConsoleSystem.GB_STUDIO -> GbcaPrefs.gbsOverlayState.value
                 }
                 val coreCfg = GbcaPrefs.coreConfigState.value
                 val skinId = remember(skinKey, activeSystem, coreCfg.consoleSkinEnabled) {

@@ -89,7 +89,7 @@ public class BentoHeroCard : AuroraGlassCard
 
         _metaText = new TextBlock
         {
-            Text = "GB / GBC / GBA / SGB / Pocket / Mini | STORM CORE",
+            Text = "GB / GBC / GBA / SGB / Mini | STORM CORE",
             FontSize = 11.5,
             Foreground = StormThemeBrushes.SecondaryText,
             TextTrimming = TextTrimming.CharacterEllipsis
@@ -273,8 +273,6 @@ public class BentoHeroCard : AuroraGlassCard
                 _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("GBC", BentoRomCard.GetPlatformBadgeColor(StormPlatform.Gbc), true));
                 _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("GBA", BentoRomCard.GetPlatformBadgeColor(StormPlatform.Gba), true));
                 _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("MINI", BentoRomCard.GetPlatformBadgeColor(StormPlatform.PokemonMini), true));
-                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("POCKET", BentoRomCard.GetPlatformBadgeColor(StormPlatform.Pocket), true));
-                _badgesRow.Children.Add(BentoRomCard.CreateTagBadge("GB STUDIO", BentoRomCard.GetPlatformBadgeColor(StormPlatform.GbStudio), true));
             }
             _badgesRow.IsVisible = _badgesRow.Children.Count > 0;
             _titleText.Text = GbcaLoc.Format("HeroReadyBannerFmt", GbcaLoc.AppVersion);

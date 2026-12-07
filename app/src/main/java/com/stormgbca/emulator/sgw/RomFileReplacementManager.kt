@@ -419,8 +419,6 @@ object RomFileReplacementManager {
         SgwPlatform.GBC -> "gbc"
         SgwPlatform.GBA -> "gba"
         SgwPlatform.POKEMON_MINI -> "min"
-        SgwPlatform.POCKET -> "pocket"
-        SgwPlatform.GB_STUDIO -> "gb"
     }
 
     private fun sanitizeArchiveRomEntryName(rawEntryName: String): String? {

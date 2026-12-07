@@ -285,8 +285,8 @@ int main() {
                 storm_gbca_version(),
                 storm_gbca_get_dmg_palette_count(),
                 storm_gbca_get_dmg_palette_name(0));
-    if (std::strcmp(storm_gbca_version(), "2.9.3") != 0) {
-        std::printf("[FAIL] Expected core version 2.9.3, got %s\n", storm_gbca_version());
+    if (std::strcmp(storm_gbca_version(), "2.9.4") != 0) {
+        std::printf("[FAIL] Expected core version 2.9.4, got %s\n", storm_gbca_version());
         return 1;
     }
 
@@ -685,7 +685,7 @@ int main() {
         }
     }
 
-    // Test 13: Analogue Pocket (.pocket) bit-reversed LCDC (0xFF4E) & STAT (0xFF41) hardware verification
+    // Test 13: .pocket bit-reversed LCDC (0xFF4E) & STAT (0xFF41) mapped to GB/GBC hardware verification
     {
         auto ap_rom = make_synthetic_pocket_rom();
         StormGbcaContext* ap_ctx = storm_gbca_create();
@@ -695,7 +695,7 @@ int main() {
                      (storm_gbca_load_rom_buffer(ap_ctx, ap_rom.data(), ap_rom.size(), "test_game.pocket") == 0);
         StormGbcaRomInfo ap_info{};
         ap_ok &= ap_ok && (storm_gbca_get_rom_info(ap_ctx, &ap_info) == 0) &&
-                 (ap_info.platform == STORM_PLATFORM_POCKET) &&
+                 (ap_info.platform == STORM_PLATFORM_GB) &&
                  (std::strcmp(ap_info.active_core, STORM_CORE_BRAND_NAME) == 0) &&
                  ((ap_info.hw_flags & STORM_HW_ANALOGUE_POCKET) != 0);
         for (int f = 0; f < 5 && ap_ok; ++f) {
@@ -709,11 +709,11 @@ int main() {
             std::printf("[FAIL] Pocket (.pocket) | FF4E=0x%02X FF41=0x%02X (expected 0x89, bit0=1)\n", wram_regs[0], wram_regs[1]);
             ok = false;
         } else {
-            std::printf("[PASS] Pocket (.pocket) | FF4E=0x%02X FF41=0x%02X (bit-reversed LCDC/STAT OK)\n", wram_regs[0], wram_regs[1]);
+            std::printf("[PASS] Pocket (.pocket) | FF4E=0x%02X FF41=0x%02X (mapped to GB + bit-reversed LCDC/STAT OK)\n", wram_regs[0], wram_regs[1]);
         }
     }
 
-    // Test 14: GB Studio ROM detection & execution
+    // Test 14: Standard GBC ROM with homebrew header detection & execution
     {
         auto gbs_rom = make_synthetic_gbstudio_rom();
         StormGbcaContext* gbs_ctx = storm_gbca_create();
@@ -724,9 +724,8 @@ int main() {
                       (storm_gbca_load_rom_buffer(gbs_ctx, gbs_rom.data(), gbs_rom.size(), "studio_demo.gbc") == 0);
         StormGbcaRomInfo gbs_info{};
         gbs_ok &= gbs_ok && (storm_gbca_get_rom_info(gbs_ctx, &gbs_info) == 0) &&
-                  (gbs_info.platform == STORM_PLATFORM_GB_STUDIO) &&
-                  (std::strcmp(gbs_info.active_core, STORM_CORE_BRAND_NAME) == 0) &&
-                  ((gbs_info.hw_flags & STORM_HW_GB_STUDIO) != 0);
+                  (gbs_info.platform == STORM_PLATFORM_GBC) &&
+                  (std::strcmp(gbs_info.active_core, STORM_CORE_BRAND_NAME) == 0);
         for (int f = 0; f < 5 && gbs_ok; ++f) {
             gbs_ok &= (storm_gbca_run_frame(gbs_ctx) == 0);
         }
@@ -734,10 +733,10 @@ int main() {
         gbs_ok &= gbs_ok && (storm_gbca_read_memory(gbs_ctx, STORM_MEM_WRAM, 0x0000, &marker, 1) == 1) && (marker == 0x77);
         if (gbs_ctx) storm_gbca_destroy(gbs_ctx);
         if (!gbs_ok) {
-            std::printf("[FAIL] GB Studio     | Detection/execution failed (marker=0x%02X)\n", marker);
+            std::printf("[FAIL] GBC Homebrew  | Detection/execution failed (marker=0x%02X)\n", marker);
             ok = false;
         } else {
-            std::printf("[PASS] GB Studio     | Detected STORM_PLATFORM_GB_STUDIO, marker=0x%02X OK\n", marker);
+            std::printf("[PASS] GBC Homebrew  | Detected STORM_PLATFORM_GBC, marker=0x%02X OK\n", marker);
         }
     }
 

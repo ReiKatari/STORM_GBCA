@@ -30,8 +30,6 @@ public class BentoWorkspaceView : Grid
         Gbc = 2,
         Gba = 3,
         Mini = 4,
-        Pocket = 5,
-        GbStudio = 6,
         Favorites = 7,
         RusTranslations = 8,
         WithAchievements = 9,
@@ -88,8 +86,6 @@ public class BentoWorkspaceView : Grid
         AddChip(WorkspaceFilterKind.Gbc, AuroraIconKind.ThemePalette, "GBC", Color.Parse("#7B42F6"));
         AddChip(WorkspaceFilterKind.Gba, AuroraIconKind.GamepadController, "GBA", Color.Parse("#4F46E5"));
         AddChip(WorkspaceFilterKind.Mini, AuroraIconKind.BatteryPower, GbcaLoc.T("FilterMini"), Color.Parse("#0EA5E9"));
-        AddChip(WorkspaceFilterKind.Pocket, AuroraIconKind.DsiWareBadge, GbcaLoc.T("FilterPocket"), Color.Parse("#64748B"));
-        AddChip(WorkspaceFilterKind.GbStudio, AuroraIconKind.AiTranslatorSpark, GbcaLoc.T("FilterGbStudio"), Color.Parse("#EC4899"));
         AddChip(WorkspaceFilterKind.Favorites, AuroraIconKind.StarFavorite, GbcaLoc.T("FilterFavorites"), Color.Parse("#EF4444"));
         AddChip(WorkspaceFilterKind.RecentlyPlayed, AuroraIconKind.RecentClock, GbcaLoc.T("FilterRecentPlayed"), Color.Parse("#38BDF8"));
         AddChip(WorkspaceFilterKind.Unplayed, AuroraIconKind.FilterFunnel, GbcaLoc.T("FilterUnplayed"), Color.Parse("#A855F7"));
@@ -331,8 +327,6 @@ public class BentoWorkspaceView : Grid
         return _activeWorkspaceFilter switch
         {
             WorkspaceFilterKind.Mini => list.Where(r => r.Platform == StormPlatform.PokemonMini).ToList(),
-            WorkspaceFilterKind.Pocket => list.Where(r => r.Platform == StormPlatform.Pocket || (r.HardwareFlags & StormHwFlags.AnaloguePocket) != 0).ToList(),
-            WorkspaceFilterKind.GbStudio => list.Where(r => r.Platform == StormPlatform.GbStudio || (r.HardwareFlags & StormHwFlags.GbStudio) != 0).ToList(),
             WorkspaceFilterKind.RusTranslations => list.Where(r => StormGbca.Core.Subsystems.SgwCatalogService.HasRussianTranslationMarker(r)).ToList(),
             WorkspaceFilterKind.WithAchievements => list.Where(r => !string.IsNullOrWhiteSpace(r.RaHash)).ToList(),
             WorkspaceFilterKind.RecentlyPlayed => list.Where(r => r.PlayTimeSeconds > 0).ToList(),
@@ -350,8 +344,6 @@ public class BentoWorkspaceView : Grid
             {
                 WorkspaceFilterKind.All => GbcaLoc.T("FilterAll"),
                 WorkspaceFilterKind.Mini => GbcaLoc.T("FilterMini"),
-                WorkspaceFilterKind.Pocket => GbcaLoc.T("FilterPocket"),
-                WorkspaceFilterKind.GbStudio => GbcaLoc.T("FilterGbStudio"),
                 WorkspaceFilterKind.Favorites => GbcaLoc.T("FilterFavorites"),
                 WorkspaceFilterKind.RusTranslations => GbcaLoc.T("FilterRusTranslations"),
                 WorkspaceFilterKind.WithAchievements => GbcaLoc.T("FilterWithAchievements"),

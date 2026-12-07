@@ -676,7 +676,7 @@ private fun RomTechPassportCard(
     val solarLabel = stringResource(R.string.hw_solar)
     val gyroLabel = stringResource(R.string.hw_gyro)
     val tiltLabel = stringResource(R.string.hw_tilt)
-    val hwSummary = remember(rom.hwFlags, rom.isGbStudio, rom.isAnaloguePocket, rtcLabel, rumbleLabel, solarLabel, gyroLabel, tiltLabel) {
+    val hwSummary = remember(rom.hwFlags, rtcLabel, rumbleLabel, solarLabel, gyroLabel, tiltLabel) {
         buildList {
             if (rom.hasRtc) add(rtcLabel)
             if (rom.hasRumble) add(rumbleLabel)
@@ -684,8 +684,6 @@ private fun RomTechPassportCard(
             if (rom.hasGyro) add(gyroLabel)
             if (rom.hasTilt) add(tiltLabel)
             if ((rom.hwFlags and NativeCore.HW_SHOCK) != 0) add("Shock")
-            if (rom.isAnaloguePocket) add("Analogue Pocket")
-            if (rom.isGbStudio) add("GB Studio")
         }.joinToString(", ")
     }
     val platformFullSpec = remember(rom.platform, rom.platformLabel) {
@@ -695,8 +693,6 @@ private fun RomTechPassportCard(
             NativeCore.PLATFORM_GBA -> "Game Boy Advance"
             NativeCore.PLATFORM_SGB -> "Super Game Boy"
             NativeCore.PLATFORM_POKEMON_MINI -> "Pokemon Mini"
-            NativeCore.PLATFORM_POCKET -> "Analogue Pocket"
-            NativeCore.PLATFORM_GB_STUDIO -> "GB Studio"
             else -> rom.platformLabel
         }
     }

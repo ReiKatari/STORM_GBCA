@@ -204,28 +204,6 @@ private fun bezelThemeFor(system: ConsoleSystem): BezelSystemThemeColors = when 
         stripeB = Color(0xFFFACC15),
         chipCodeRes = R.string.bezel_chip_pm,
     )
-    ConsoleSystem.POCKET -> BezelSystemThemeColors(
-        title = "ANALOGUE POCKET",
-        subtitleRes = R.string.bezel_sub_pocket,
-        primary = Color(0xFF2B313C),
-        secondary = Color(0xFF0E1117),
-        accent = Color(0xFFF8FAFC),
-        shellTint = Color(0xFF1E222A),
-        stripeA = Color(0xFF94A3B8),
-        stripeB = Color(0xFF38BDF8),
-        chipCodeRes = R.string.bezel_chip_pocket,
-    )
-    ConsoleSystem.GB_STUDIO -> BezelSystemThemeColors(
-        title = "GB STUDIO",
-        subtitleRes = R.string.bezel_sub_gbs,
-        primary = Color(0xFF0EA5E9),
-        secondary = Color(0xFF0B1C2C),
-        accent = Color(0xFF2DD4BF),
-        shellTint = Color(0xFF0F2942),
-        stripeA = Color(0xFF06B6D4),
-        stripeB = Color(0xFFA855F7),
-        chipCodeRes = R.string.bezel_chip_gbs,
-    )
 }
 
 @Composable
@@ -747,8 +725,6 @@ fun BezelPickerDialog(
         ConsoleSystem.GBC -> GbcaPrefs.gbcOverlayState.value
         ConsoleSystem.GBA -> GbcaPrefs.gbaOverlayState.value
         ConsoleSystem.POKEMON_MINI -> GbcaPrefs.pmOverlayState.value
-        ConsoleSystem.POCKET -> GbcaPrefs.pocketOverlayState.value
-        ConsoleSystem.GB_STUDIO -> GbcaPrefs.gbsOverlayState.value
     }
     val activeStyle = SystemBezelStyle.fromKey(profile.bezelStyle)
 

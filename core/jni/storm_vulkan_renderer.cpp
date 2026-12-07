@@ -779,9 +779,9 @@ public:
         VkApplicationInfo app{};
         app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
         app.pApplicationName = "STORM GBCA";
-        app.applicationVersion = VK_MAKE_VERSION(2, 9, 3);
+        app.applicationVersion = VK_MAKE_VERSION(2, 9, 4);
         app.pEngineName = "STORM GBCA Core";
-        app.engineVersion = VK_MAKE_VERSION(2, 9, 3);
+        app.engineVersion = VK_MAKE_VERSION(2, 9, 4);
         app.apiVersion = req_api;
 
         const char* inst_exts[] = { VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_ANDROID_SURFACE_EXTENSION_NAME };

@@ -28,10 +28,14 @@ object RomRepository {
         "HANDHELDS/Nintendo Game Boy Color",
         "HANDHELDS/Nintendo Game Boy Advance",
         "HANDHELDS/Nintendo Pokemon Mini",
-        "HANDHELDS/Analogue Pocket",
-        "GAME ENGINES/GB Studio",
     )
-    private val GB_STUDIO_DIR_REGEX = Regex("""(?:^|[/\\:])gb[\s_-]*studio(?:[/\\]|$)""", RegexOption.IGNORE_CASE)
+    private val VALID_PLATFORMS = setOf(
+        NativeCore.PLATFORM_GB,
+        NativeCore.PLATFORM_GBC,
+        NativeCore.PLATFORM_GBA,
+        NativeCore.PLATFORM_SGB,
+        NativeCore.PLATFORM_POKEMON_MINI,
+    )
 
     fun getDefaultFallbackRomsDir(context: Context): File =
         File(context.getExternalFilesDir(null) ?: context.filesDir, "roms").apply { mkdirs() }
@@ -101,7 +105,6 @@ object RomRepository {
                 out = result,
                 depth = 0,
                 forceRescan = forceRescan,
-                pathHint = rootDoc.name ?: Uri.decode(treeUri.toString()),
             )
         }
 
@@ -150,36 +153,6 @@ object RomRepository {
         return null
     }
 
-    private fun isGbStudioPathHint(uri: Uri, folderPathHint: String? = null): Boolean {
-        val candidates = listOfNotNull(
-            folderPathHint,
-            uri.path,
-            runCatching { Uri.decode(uri.toString()) }.getOrNull(),
-        )
-        return candidates.any { GB_STUDIO_DIR_REGEX.containsMatchIn(it) }
-    }
-
-    private fun applyGbStudioHint(entry: RomEntry, gbStudioHint: Boolean): RomEntry {
-        if (!gbStudioHint) return entry
-        if (entry.platform !in setOf(
-                NativeCore.PLATFORM_GB,
-                NativeCore.PLATFORM_GBC,
-                NativeCore.PLATFORM_SGB,
-                NativeCore.PLATFORM_GB_STUDIO,
-            )
-        ) {
-            return entry
-        }
-        return if (entry.platform == NativeCore.PLATFORM_GB_STUDIO && entry.isGbStudio) {
-            entry
-        } else {
-            entry.copy(
-                platform = NativeCore.PLATFORM_GB_STUDIO,
-                hwFlags = entry.hwFlags or NativeCore.HW_GB_STUDIO,
-            )
-        }
-    }
-
     private fun scanLocalDir(
         context: Context,
         dir: File,
@@ -190,7 +163,6 @@ object RomRepository {
     ) {
         if (depth > 8) return
         val children = dir.listFiles() ?: return
-        val dirHint = dir.absolutePath
         for (child in children) {
             if (child.isDirectory) {
                 scanLocalDir(context, child, existingByUri, out, depth + 1, forceRescan)
@@ -203,13 +175,12 @@ object RomRepository {
             val uriStr = uri.toString()
             val isArchive = ext in ARCHIVE_EXTENSIONS
             val childSize = child.length()
-            val gbStudioHint = isGbStudioPathHint(uri, dirHint)
             val prev = existingByUri[uriStr]
-            if (!forceRescan && prev != null && prev.md5.isNotBlank() && (isArchive || childSize <= 0L || prev.romSize == childSize)) {
-                out.add(applyGbStudioHint(prev, gbStudioHint))
+            if (!forceRescan && prev != null && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank() && (isArchive || childSize <= 0L || prev.romSize == childSize)) {
+                out.add(prev)
                 continue
             }
-            val inspected = inspectUri(context, uri, name, dirHint)?.let { fresh ->
+            val inspected = inspectUri(context, uri, name)?.let { fresh ->
                 if (prev != null) {
                     fresh.copy(
                         isFavorite = prev.isFavorite,
@@ -236,15 +207,13 @@ object RomRepository {
         out: MutableList<RomEntry>,
         depth: Int,
         forceRescan: Boolean,
-        pathHint: String? = dir.name,
     ) {
         if (depth > 8) return
         val children = dir.listFiles()
         for (child in children) {
             val childName = child.name ?: continue
             if (child.isDirectory) {
-                val subHint = if (pathHint.isNullOrBlank()) childName else "$pathHint/$childName"
-                scanDocumentDir(context, child, existingByUri, out, depth + 1, forceRescan, subHint)
+                scanDocumentDir(context, child, existingByUri, out, depth + 1, forceRescan)
                 continue
             }
             val ext = childName.substringAfterLast('.', "").lowercase()
@@ -253,14 +222,13 @@ object RomRepository {
             val uriStr = child.uri.toString()
             val isArchive = ext in ARCHIVE_EXTENSIONS
             val childSize = child.length()
-            val gbStudioHint = isGbStudioPathHint(child.uri, pathHint)
             val prev = existingByUri[uriStr]
-            if (!forceRescan && prev != null && prev.md5.isNotBlank() && (isArchive || childSize <= 0L || prev.romSize == childSize)) {
-                out.add(applyGbStudioHint(prev, gbStudioHint))
+            if (!forceRescan && prev != null && prev.platform in VALID_PLATFORMS && prev.md5.isNotBlank() && (isArchive || childSize <= 0L || prev.romSize == childSize)) {
+                out.add(prev)
                 continue
             }
 
-            val inspected = inspectUri(context, child.uri, childName, pathHint)?.let { fresh ->
+            val inspected = inspectUri(context, child.uri, childName)?.let { fresh ->
                 if (prev != null) {
                     fresh.copy(
                         isFavorite = prev.isFavorite,
@@ -284,7 +252,6 @@ object RomRepository {
         context: Context,
         uri: Uri,
         fileNameHint: String? = null,
-        folderPathHint: String? = null,
     ): RomEntry? {
         val name = fileNameHint ?: resolveFileName(context, uri)
         val ext = name.substringAfterLast('.', "").lowercase()
@@ -293,8 +260,7 @@ object RomRepository {
         val info = NativeCore.inspectRomBuffer(bytes, innerName) ?: return null
         if (info.platform == NativeCore.PLATFORM_NONE) return null
 
-        val gbStudioHint = isGbStudioPathHint(uri, folderPathHint)
-        val rawEntry = RomEntry(
+        return RomEntry(
             uriString = uri.toString(),
             fileName = name,
             internalTitle = info.title.ifBlank { name.substringBeforeLast('.') },
@@ -306,7 +272,6 @@ object RomRepository {
             romSize = info.romSize,
             hwFlags = info.hwFlags,
         )
-        return applyGbStudioHint(rawEntry, gbStudioHint)
     }
 
     fun resolveFileName(context: Context, uri: Uri): String {

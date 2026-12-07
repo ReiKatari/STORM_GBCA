@@ -416,24 +416,6 @@ public class EmulationPauseOverlay : Border
                 StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
             }));
         }
-        else if (plat == StormPlatform.Pocket)
-        {
-            _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetSkinPocketLabel"), LocalizeSkinNames(Enum.GetNames<PocketConsoleSkin>()), (int)s.PocketConsoleSkin, idx =>
-            {
-                s.PocketConsoleSkin = (PocketConsoleSkin)idx;
-                if (idx != 0) s.ConsoleSkinEnabled = true;
-                StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
-            }));
-        }
-        else if (plat == StormPlatform.GbStudio)
-        {
-            _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbStudioLabel"), LocalizeSkinNames(Enum.GetNames<GbStudioConsoleSkin>()), (int)s.GbStudioConsoleSkin, idx =>
-            {
-                s.GbStudioConsoleSkin = (GbStudioConsoleSkin)idx;
-                if (idx != 0) s.ConsoleSkinEnabled = true;
-                StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
-            }));
-        }
         else
         {
             _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetSkinGbaLabel"), LocalizeSkinNames(Enum.GetNames<GbaConsoleSkin>()), (int)s.GbaConsoleSkin, idx =>

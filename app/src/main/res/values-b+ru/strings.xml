@@ -34,7 +34,7 @@
     <string name="refresh_library">Обновить список игр</string>
     <string name="scanning_library">Сканирование библиотеки...</string>
     <string name="empty_library_title">Библиотека игр пуста</string>
-    <string name="empty_library_desc">Выберите папку с играми GB, GBC, GBA, SGB, Pokemon Mini, Pocket или GB Studio (поддерживаются ZIP и 7Z) или откройте отдельный файл.</string>
+    <string name="empty_library_desc">Выберите папку с играми GB, GBC, GBA, SGB или Pokemon Mini (поддерживаются ZIP и 7Z) или откройте отдельный файл.</string>
     <string name="ctx_launch">Запустить игру</string>
     <string name="ctx_fav_add">В избранное</string>
     <string name="ctx_fav_remove">Убрать из избранного</string>
@@ -83,7 +83,7 @@
     <string name="toggle_libretro_covers_sub">Официальные обложки из базы 9132 игр GB/GBC/GBA (GitHub + jsDelivr)</string>
     <string name="toggle_ra_covers">Обложки RetroAchievements</string>
     <string name="toggle_ra_covers_sub">Загружать обложки с RetroAchievements по хешу ROM</string>
-    <string name="toggle_platform_badge">Бейдж платформы (GB / GBC / GBA / Mini / Pocket / Studio)</string>
+    <string name="toggle_platform_badge">Бейдж платформы (GB / GBC / GBA / Mini)</string>
     <string name="toggle_region_badge">Бейдж региона (USA / EUR / JPN / RUS)</string>
     <string name="toggle_hw_badges">Аппаратные бейджи (RTC / SOLAR / RUMBLE / GYRO)</string>
     <string name="toggle_ra_badge">Бейдж RetroAchievements (кубок)</string>
@@ -277,7 +277,7 @@
     <string name="toast_rewind_empty">Нет кадров для перемотки</string>
     <string name="toast_solar_fmt">Солнце: %d/10</string>
     <string name="overlay_title">Экран, оверлей и шейдеры</string>
-    <string name="overlay_subtitle">Независимые профили для GB, GBC, GBA, Pokemon Mini, Pocket и GB Studio</string>
+    <string name="overlay_subtitle">Независимые профили для GB, GBC, GBA и Pokemon Mini</string>
     <string name="overlay_editor_btn_fmt">Редактор экрана и кнопок (%s)</string>
     <string name="overlay_ra_shader_fmt">Шейдер RetroArch .slangp (%s)</string>
     <string name="overlay_librashader_active">librashader активен (GLES3 + Vulkan)</string>
@@ -345,7 +345,7 @@
     <string name="ram_written_fmt">Записано %1$d по адресу %2$s</string>
     <string name="ram_cheat_added_fmt">Добавлен чит: %s</string>
     <string name="skin_title">Корпус консоли (3D-скин)</string>
-    <string name="skin_subtitle">Независимые профили для GB, GBC, GBA, Pokemon Mini, Pocket и GB Studio</string>
+    <string name="skin_subtitle">Независимые профили для GB, GBC, GBA и Pokemon Mini</string>
     <string name="skin_brightness_fmt">Яркость корпуса (%s)</string>
     <string name="skin_none">Без корпуса (Полный экран)</string>
     <string name="boot_initializing">Инициализация STORM GBCA...</string>
@@ -1033,11 +1033,7 @@
     <string name="btn_style_pm_wooper_blue">PM Синий Вупер</string>
     <string name="btn_style_pocket_minimal_black">Pocket Минимал Черный</string>
     <string name="btn_style_pocket_smoked_glass">Pocket Дымчатое стекло</string>
-    <string name="ctrl_section_gb_studio">GB Studio</string>
-    <string name="ctrl_section_pocket">Консоль Analogue Pocket</string>
     <string name="ctrl_section_pokemini">Консоль Pokemon Mini</string>
-    <string name="filter_gb_studio">GB Studio</string>
-    <string name="filter_pocket">Система Analogue Pocket</string>
     <string name="filter_pokemon_mini">Система Nintendo Pokemon Mini</string>
     <string name="fps_counter_sub">Отображать текущий FPS и время кадра поверх экрана игры</string>
     <string name="fps_counter_title">Показывать счетчик FPS</string>
@@ -1118,20 +1114,10 @@
     <string name="settings_sub_video">Vulkan, шейдеры, AMD FSR и 3D-глубина</string>
     <string name="sgw_sort_installed_first">Сначала установленные</string>
     <string name="sgw_sort_size_asc">Размер (сначала маленькие)</string>
-    <string name="skin_gbs_cartridge_teal">Бирюзовый картридж</string>
-    <string name="skin_gbs_dark_studio">Темная студия</string>
-    <string name="skin_gbs_devkit_classic">Классический DevKit</string>
-    <string name="skin_gbs_storm_aurora">Студия STORM AURORA</string>
     <string name="skin_pm_chikorita_green">Чикорита Зеленый</string>
     <string name="skin_pm_smoochum_purple">Смучам Фиолетовый</string>
     <string name="skin_pm_storm_aurora">Мини STORM AURORA</string>
     <string name="skin_pm_wooper_blue">Вупер Синий</string>
-    <string name="skin_pocket_aluminum_silver">Серебристый алюминий</string>
-    <string name="skin_pocket_classic_white">Классический белый</string>
-    <string name="skin_pocket_glow_dark">Светящийся в темноте</string>
-    <string name="skin_pocket_obsidian_black">Черный обсидиан</string>
-    <string name="skin_pocket_storm_aurora">Карманная STORM AURORA</string>
-    <string name="skin_pocket_transparent_smoke">Дымчатый прозрачный</string>
     <string name="stats_favorites">Избранных игр</string>
     <string name="stats_systems">По платформам</string>
     <string name="stats_total_games">Всего игр</string>
@@ -1139,7 +1125,7 @@
     <string name="update_source_github">GitHub Releases</string>
     <string name="use_global_setting">Как в общих настройках</string>
     <!-- 2.1.0 STORM DS 1:1 Parity -->
-    <string name="about_app_desc">Флагманский эмулятор GB / GBC / GBA / Pokemon Mini / Pocket / GB Studio</string>
+    <string name="about_app_desc">Флагманский эмулятор GB / GBC / GBA / Pokemon Mini</string>
     <string name="about_cat_credits">Благодарности авторам</string>
     <string name="about_device_info_title">Устройство и оборудование</string>
     <string name="about_version_title">Версия</string>
@@ -1271,8 +1257,6 @@
     <string name="filter_fsr1_desc">AMD FidelityFX Super Resolution 1 (пространственный апскейлинг EASU + RCAS)</string>
     <string name="filter_fsr3_desc">AMD FSR 3 с временным сглаживанием кадров, YCoCg и резким RCAS</string>
     <string name="sgw_tab_pokemon_mini">Игры Nintendo Pokemon Mini</string>
-    <string name="sgw_tab_pocket">Игры Analogue Pocket</string>
-    <string name="sgw_tab_gb_studio">GB Studio</string>
     <string name="ctrl_skin_enabled">3D-корпус консоли</string>
     <string name="ctrl_skin_enabled_sub">Показывать 3D-рамку приставки вокруг экрана (по умолчанию выключен)</string>
     <string name="ctrl_turbo_section">Турбо-кнопки (автоогонь)</string>
@@ -1364,12 +1348,8 @@
     <string name="bezel_sub_gbc">ЦВЕТОВАЯ ПЛАТФОРМА 1998</string>
     <string name="bezel_sub_gba">32-БИТНАЯ ПОРТАТИВНАЯ</string>
     <string name="bezel_sub_pm">УЛЬТРАКОМПАКТНАЯ КОНСОЛЬ</string>
-    <string name="bezel_sub_pocket">ЭТАЛОН FPGA</string>
-    <string name="bezel_sub_gbs">ИНДИ-ЛАБОРАТОРИЯ КАРТРИДЖЕЙ</string>
     <string name="bezel_chip_gb">8-БИТ DMG</string>
     <string name="bezel_chip_gbc">ЦВЕТ 8 МГц</string>
     <string name="bezel_chip_gba">32-БИТ ARM7</string>
     <string name="bezel_chip_pm">S1C88 4 МГц</string>
-    <string name="bezel_chip_pocket">ДВОЙНАЯ FPGA</string>
-    <string name="bezel_chip_gbs">СВОБОДНАЯ СРЕДА</string>
 </resources>

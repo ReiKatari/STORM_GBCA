@@ -353,8 +353,6 @@ public class RomInspectorPane : Border
             StormPlatform.Gb or StormPlatform.Sgb => s.GbConsoleSkin.ToString(),
             StormPlatform.Gbc => s.GbcConsoleSkin.ToString(),
             StormPlatform.PokemonMini => s.PokemonMiniConsoleSkin.ToString(),
-            StormPlatform.Pocket => s.PocketConsoleSkin.ToString(),
-            StormPlatform.GbStudio => s.GbStudioConsoleSkin.ToString(),
             _ => s.GbaConsoleSkin.ToString(),
         };
         _skinVal.Text = string.Equals(skinRaw, "None", StringComparison.OrdinalIgnoreCase)
