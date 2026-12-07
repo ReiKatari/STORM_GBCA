@@ -668,7 +668,7 @@ fun MultiplayerPanelContent(
                                         feedback = when (rc) {
                                             0 -> context.getString(R.string.mp_dolphin_connected)
                                             NativeCore.STORM_ERR_HARDCORE_BLOCKED -> blockedLinkMsg
-                                            else -> context.getString(R.string.mp_dolphin_refused)
+                                            else -> context.getString(R.string.mp_dolphin_connect_failed)
                                         }
                                     }
                                 } else {

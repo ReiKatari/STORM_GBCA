@@ -419,6 +419,7 @@ private enum class SettingsChoiceKind {
     UPSCALER,
     AUDIO_LATENCY,
     AUDIO_INTERP,
+    RIGHT_STICK_MAPPING,
     PERIODIC_SAVE,
     CARD_STYLE,
     DISPLAY_NAME,
@@ -1177,10 +1178,10 @@ private fun SettingsScreen(
                     )
 
                     val fsrQualities = listOf(
-                        NativeCore.FSR_QUALITY_ULTRA to R.string.vid_fsr_q_quality,
-                        NativeCore.FSR_QUALITY_QUALITY to R.string.vid_fsr_q_balanced,
-                        NativeCore.FSR_QUALITY_BALANCED to R.string.vid_fsr_q_performance,
-                        NativeCore.FSR_QUALITY_PERFORMANCE to R.string.vid_fsr_q_ultra,
+                        NativeCore.FSR_QUALITY_ULTRA to R.string.vid_fsr_q_ultra,
+                        NativeCore.FSR_QUALITY_QUALITY to R.string.vid_fsr_q_quality,
+                        NativeCore.FSR_QUALITY_BALANCED to R.string.vid_fsr_q_balanced,
+                        NativeCore.FSR_QUALITY_PERFORMANCE to R.string.vid_fsr_q_performance,
                     )
                     val activeFsrQualityLabel = stringResource(
                         fsrQualities.getOrElse(cfg.fsrQualityMode.coerceIn(0, 3)) { fsrQualities.first() }.second,
@@ -1448,6 +1449,25 @@ private fun SettingsScreen(
                         checked = ov.useAnalogStick,
                         onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(selectedSys) { it.copy(useAnalogStick = c) } },
                     )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.overlay_show_right_stick),
+                        summary = stringResource(R.string.overlay_show_right_stick_sub),
+                        checked = ov.showRightStick,
+                        onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(selectedSys) { it.copy(showRightStick = c) } },
+                    )
+                    if (ov.showRightStick) {
+                        val rMapLabel = when (com.stormgbca.emulator.model.RightStickMapping.fromKey(ov.rightStickMapping)) {
+                            com.stormgbca.emulator.model.RightStickMapping.DPAD -> R.string.rstick_map_dpad
+                            com.stormgbca.emulator.model.RightStickMapping.AB_LR -> R.string.rstick_map_ab_lr
+                            com.stormgbca.emulator.model.RightStickMapping.TURBO_AB -> R.string.rstick_map_turbo
+                            com.stormgbca.emulator.model.RightStickMapping.HOTKEYS -> R.string.rstick_map_hotkeys
+                        }
+                        StormDsPreferenceCard(
+                            title = stringResource(R.string.overlay_right_stick_mapping),
+                            summary = stringResource(rMapLabel),
+                            onClick = { activeChoiceDialog = SettingsChoiceKind.RIGHT_STICK_MAPPING },
+                        )
+                    }
 
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.ctrl_show_touch_title),
@@ -1780,14 +1800,16 @@ private fun SettingsScreen(
                         title = stringResource(R.string.about_version_title),
                         summary = "$cleanAppVer (${BuildConfig.VERSION_CODE}) | Core $cleanCoreVer",
                     )
+                    val vkVerVal = gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.1" }
                     val vkApiDiag = if (vkSupported) {
-                        "${gfxTelemetry.vulkanDeviceApi.ifBlank { gfxTelemetry.vulkanInstanceApi }.ifBlank { "1.1" }} (min 1.1)"
+                        stringResource(R.string.vid_min_vk_fmt, vkVerVal)
                     } else {
-                        "Not supported (min 1.1)"
+                        stringResource(R.string.vid_vk_not_supported)
                     }
+                    val glesApiDiag = stringResource(R.string.vid_min_gles_fmt, gfxTelemetry.glesVersion)
                     StormDsPreferenceCard(
                         title = stringResource(R.string.about_device_info_title),
-                        summary = "Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) | ${GbcaPrefs.detectedPrimaryAbi} | ${GbcaPrefs.detectedTotalRamMb} MB | OpenGL: ${gfxTelemetry.glesVersion} (min 3.0) | Vulkan: $vkApiDiag",
+                        summary = "Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}) | ${GbcaPrefs.detectedPrimaryAbi} | ${GbcaPrefs.detectedTotalRamMb} MB | $glesApiDiag | $vkApiDiag",
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.about_copy_diagnostics),
@@ -2194,17 +2216,22 @@ private fun SettingsChoiceDialogHost(
 
     if (kind == SettingsChoiceKind.COLOR_CORRECTION) {
         val ccModes = listOf(
-            NativeCore.CC_DISABLED to R.string.cc_off,
-            NativeCore.CC_CORRECT_CURVES to R.string.cc_curves,
-            NativeCore.CC_MODERN_BALANCED to R.string.cc_modern_balanced,
-            NativeCore.CC_MODERN_BOOST to R.string.cc_modern_boost,
-            NativeCore.CC_REDUCE_CONTRAST to R.string.cc_reduce_contrast,
-            NativeCore.CC_LOW_CONTRAST to R.string.cc_low_contrast,
-            NativeCore.CC_MODERN_ACCURATE to R.string.cc_modern_accurate,
-            NativeCore.CC_GBA_AGB_AGS to R.string.cc_gba_agb_ags,
+            Triple(NativeCore.CC_DISABLED, R.string.cc_off, R.string.cc_off_desc),
+            Triple(NativeCore.CC_CORRECT_CURVES, R.string.cc_curves, R.string.cc_curves_desc),
+            Triple(NativeCore.CC_MODERN_BALANCED, R.string.cc_modern_balanced, R.string.cc_modern_balanced_desc),
+            Triple(NativeCore.CC_MODERN_BOOST, R.string.cc_modern_boost, R.string.cc_modern_boost_desc),
+            Triple(NativeCore.CC_REDUCE_CONTRAST, R.string.cc_reduce_contrast, R.string.cc_reduce_contrast_desc),
+            Triple(NativeCore.CC_LOW_CONTRAST, R.string.cc_low_contrast, R.string.cc_low_contrast_desc),
+            Triple(NativeCore.CC_MODERN_ACCURATE, R.string.cc_modern_accurate, R.string.cc_modern_accurate_desc),
+            Triple(NativeCore.CC_GBA_AGB_AGS, R.string.cc_gba_agb_ags, R.string.cc_gba_agb_ags_desc),
         )
         val selIdx = ccModes.indexOfFirst { it.first == cfg.colorCorrectionMode }.coerceAtLeast(2)
-        val opts = ccModes.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) }
+        val opts = ccModes.map { (_, resId, descRes) ->
+            StormChoiceOption(
+                title = stringResource(resId),
+                subtitle = stringResource(descRes),
+            )
+        }
         StormSettingsChoiceDialog(
             title = stringResource(R.string.vid_color_correction_title),
             subtitle = opts[selIdx].title,
@@ -2336,12 +2363,17 @@ private fun SettingsChoiceDialogHost(
 
     if (kind == SettingsChoiceKind.AUDIO_HIGHPASS) {
         val hpModes = listOf(
-            NativeCore.HIGHPASS_OFF to R.string.off_label,
-            NativeCore.HIGHPASS_ACCURATE to R.string.aud_hp_accurate,
-            NativeCore.HIGHPASS_REMOVE_DC to R.string.aud_hp_dc,
+            Triple(NativeCore.HIGHPASS_OFF, R.string.off_label, R.string.aud_hp_off_desc),
+            Triple(NativeCore.HIGHPASS_ACCURATE, R.string.aud_hp_accurate, R.string.aud_hp_accurate_desc),
+            Triple(NativeCore.HIGHPASS_REMOVE_DC, R.string.aud_hp_dc, R.string.aud_hp_dc_desc),
         )
         val selIdx = hpModes.indexOfFirst { it.first == cfg.audioHighpassMode }.let { if (it >= 0) it else 0 }
-        val opts = hpModes.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) }
+        val opts = hpModes.map { (_, resId, descRes) ->
+            StormChoiceOption(
+                title = stringResource(resId),
+                subtitle = stringResource(descRes),
+            )
+        }
         StormSettingsChoiceDialog(
             title = stringResource(R.string.aud_highpass),
             subtitle = opts[selIdx].title,
@@ -2385,19 +2417,19 @@ private fun SettingsChoiceDialogHost(
         val selIdx = cfg.fsrQualityMode.coerceIn(0, 3)
         val opts = listOf(
             StormChoiceOption(
-                title = stringResource(R.string.vid_fsr_q_quality),
+                title = stringResource(R.string.vid_fsr_q_ultra),
                 subtitle = stringResource(R.string.vid_fsr_q_ultra_desc),
             ),
             StormChoiceOption(
-                title = stringResource(R.string.vid_fsr_q_balanced),
+                title = stringResource(R.string.vid_fsr_q_quality),
                 subtitle = stringResource(R.string.vid_fsr_q_quality_desc),
             ),
             StormChoiceOption(
-                title = stringResource(R.string.vid_fsr_q_performance),
+                title = stringResource(R.string.vid_fsr_q_balanced),
                 subtitle = stringResource(R.string.vid_fsr_q_balanced_desc),
             ),
             StormChoiceOption(
-                title = stringResource(R.string.vid_fsr_q_ultra),
+                title = stringResource(R.string.vid_fsr_q_performance),
                 subtitle = stringResource(R.string.vid_fsr_q_performance_desc),
             ),
         )
@@ -2498,15 +2530,20 @@ private fun SettingsChoiceDialogHost(
 
     if (kind == SettingsChoiceKind.UPSCALER) {
         val upscalers = listOf(
-            NativeCore.UPSCALE_NONE to R.string.upscaler_nearest,
-            NativeCore.UPSCALE_XBRZ to R.string.upscaler_xbrz,
-            NativeCore.UPSCALE_SCALE_EPX to R.string.upscaler_scale2x,
-            NativeCore.UPSCALE_MMPX to R.string.upscaler_mmpx,
-            NativeCore.UPSCALE_LCD_HD to R.string.upscaler_lcd_hd,
-            NativeCore.UPSCALE_CRT_HD to R.string.upscaler_crt_hd,
+            Triple(NativeCore.UPSCALE_NONE, R.string.upscaler_nearest, R.string.upscaler_nearest_desc),
+            Triple(NativeCore.UPSCALE_XBRZ, R.string.upscaler_xbrz, R.string.upscaler_xbrz_desc),
+            Triple(NativeCore.UPSCALE_SCALE_EPX, R.string.upscaler_scale2x, R.string.upscaler_scale2x_desc),
+            Triple(NativeCore.UPSCALE_MMPX, R.string.upscaler_mmpx, R.string.upscaler_mmpx_desc),
+            Triple(NativeCore.UPSCALE_LCD_HD, R.string.upscaler_lcd_hd, R.string.upscaler_lcd_hd_desc),
+            Triple(NativeCore.UPSCALE_CRT_HD, R.string.upscaler_crt_hd, R.string.upscaler_crt_hd_desc),
         )
         val selIdx = upscalers.indexOfFirst { it.first == cfg.upscaleMode }.coerceAtLeast(0)
-        val opts = upscalers.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) }
+        val opts = upscalers.map { (_, resId, descRes) ->
+            StormChoiceOption(
+                title = stringResource(resId),
+                subtitle = stringResource(descRes),
+            )
+        }
         StormSettingsChoiceDialog(
             title = stringResource(R.string.vid_upscaler),
             subtitle = opts[selIdx].title,
@@ -2543,13 +2580,18 @@ private fun SettingsChoiceDialogHost(
     }
 
     if (kind == SettingsChoiceKind.AUDIO_INTERP) {
-        val interps = listOf<Pair<Int, Int>>(
-            NativeCore.INTERP_NEAREST to R.string.aud_interp_nearest,
-            NativeCore.INTERP_LINEAR to R.string.aud_interp_linear,
-            NativeCore.INTERP_HERMITE to R.string.aud_interp_hermite,
+        val interps = listOf(
+            Triple(NativeCore.INTERP_NEAREST, R.string.aud_interp_nearest, R.string.aud_interp_nearest_desc),
+            Triple(NativeCore.INTERP_LINEAR, R.string.aud_interp_linear, R.string.aud_interp_linear_desc),
+            Triple(NativeCore.INTERP_HERMITE, R.string.aud_interp_hermite, R.string.aud_interp_hermite_desc),
         )
         val selIdx = interps.indexOfFirst { it.first == cfg.audioInterpMode }.coerceAtLeast(1)
-        val opts = interps.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) }
+        val opts = interps.map { (_, resId, descRes) ->
+            StormChoiceOption(
+                title = stringResource(resId),
+                subtitle = stringResource(descRes),
+            )
+        }
         StormSettingsChoiceDialog(
             title = stringResource(R.string.aud_interp_title),
             subtitle = opts[selIdx].title,
@@ -2559,6 +2601,31 @@ private fun SettingsChoiceDialogHost(
             onSelect = { idx ->
                 val chosen = interps.getOrElse(idx) { interps[1] }.first
                 GbcaPrefs.updateCoreConfig { it.copy(audioInterpMode = chosen) }
+            },
+            onDismiss = onDismiss,
+        )
+    }
+
+    if (kind == SettingsChoiceKind.RIGHT_STICK_MAPPING) {
+        val ov = GbcaPrefs.getOverlayProfile(controlsTabSystem)
+        val curMap = com.stormgbca.emulator.model.RightStickMapping.fromKey(ov.rightStickMapping)
+        val mapChoices = listOf(
+            com.stormgbca.emulator.model.RightStickMapping.AB_LR to R.string.rstick_map_ab_lr,
+            com.stormgbca.emulator.model.RightStickMapping.DPAD to R.string.rstick_map_dpad,
+            com.stormgbca.emulator.model.RightStickMapping.TURBO_AB to R.string.rstick_map_turbo,
+            com.stormgbca.emulator.model.RightStickMapping.HOTKEYS to R.string.rstick_map_hotkeys,
+        )
+        val selIdx = mapChoices.indexOfFirst { it.first == curMap }.coerceAtLeast(0)
+        val opts = mapChoices.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) }
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.overlay_right_stick_mapping),
+            subtitle = opts[selIdx].title,
+            icon = Icons.Filled.Gamepad,
+            options = opts,
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosen = mapChoices.getOrElse(idx) { mapChoices.first() }.first
+                GbcaPrefs.updateOverlayProfile(controlsTabSystem) { it.copy(rightStickMapping = chosen.key) }
             },
             onDismiss = onDismiss,
         )

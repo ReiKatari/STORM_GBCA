@@ -100,7 +100,7 @@ class MainActivity : AppCompatActivity() {
     private val modFilterState = mutableStateOf<RomModFilter>(RomModFilter.NONE)
     private val sortModeState = mutableStateOf(RomSortMode.TITLE)
     private val sortAscendingState = mutableStateOf(true)
-    private val viewModeState = mutableStateOf(RomViewMode.GRID)
+    private val viewModeState = mutableStateOf(RomViewMode.LIST)
     private val searchQueryState = mutableStateOf("")
     private val isScanningState = mutableStateOf(false)
     private val latestUpdateState = mutableStateOf<DualMirrorUpdateBundle?>(null)
@@ -749,7 +749,7 @@ class MainActivity : AppCompatActivity() {
             }
             if (pending.isEmpty()) return@launch
 
-            val semaphore = Semaphore(4)
+            val semaphore = Semaphore(6)
             val fetchedBatch = ConcurrentHashMap<String, String>()
             coroutineScope {
                 pending.forEach { rom ->

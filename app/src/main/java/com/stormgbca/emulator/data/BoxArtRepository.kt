@@ -6,12 +6,18 @@ import android.util.Log
 import com.stormgbca.emulator.model.ConsoleSystem
 import com.stormgbca.emulator.model.RomEntry
 import com.stormgbca.emulator.sgw.SgwApiClient
+import com.stormgbca.emulator.sgw.SgwSmartDns
 import com.stormgbca.emulator.sgw.SgwVersionMatcher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
 import okhttp3.Request
 import org.json.JSONObject
 import java.io.File
@@ -53,11 +59,17 @@ object BoxArtRepository {
     )
 
     private val client = OkHttpClient.Builder()
+        .dns(SgwSmartDns)
+        .protocols(listOf(Protocol.HTTP_1_1))
+        .retryOnConnectionFailure(true)
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(12, TimeUnit.SECONDS)
         .callTimeout(18, TimeUnit.SECONDS)
         .followRedirects(true)
+        .followSslRedirects(true)
         .build()
+
+    private val sgwDownloadSemaphore = Semaphore(6)
 
     private val indexMutexes = mapOf(
         ConsoleSystem.GB to Mutex(),
@@ -110,11 +122,13 @@ object BoxArtRepository {
 
     private fun buildImageUrls(system: ConsoleSystem, fileName: String, folder: String = "Named_Boxarts"): List<String> {
         val repo = repoNameFor(system)
+        val libretroDir = encodePathSegment(repo.replace('_', ' '))
         val encoded = encodePathSegment(fileName)
         return listOf(
-            "https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/$folder/$encoded",
             "https://cdn.jsdelivr.net/gh/libretro-thumbnails/$repo@master/$folder/$encoded",
             "https://fastly.jsdelivr.net/gh/libretro-thumbnails/$repo@master/$folder/$encoded",
+            "https://thumbnails.libretro.com/$libretroDir/$folder/$encoded",
+            "https://raw.githubusercontent.com/libretro-thumbnails/$repo/master/$folder/$encoded",
         )
     }
 
@@ -156,9 +170,7 @@ object BoxArtRepository {
         regions: List<String>,
         explicitCoverUrl: String? = null,
     ): String? = withContext(Dispatchers.IO) {
-        val validExplicit = explicitCoverUrl?.trim()?.takeIf {
-            it.isNotBlank() && !SgwApiClient.isCoverConflictingWithRegions(it, regions)
-        }
+        val validExplicit = explicitCoverUrl?.trim()?.takeIf { it.isNotBlank() }
         if (validExplicit != null) {
             return@withContext validExplicit
         }
@@ -194,36 +206,38 @@ object BoxArtRepository {
             return@withContext outFile
         }
 
-        val validExplicit = explicitCoverUrl?.trim()?.takeIf {
-            it.isNotBlank() && !SgwApiClient.isCoverConflictingWithRegions(it, regions)
-        }
-        if (validExplicit != null) {
-            if (downloadImageToFile(validExplicit, outFile, httpClientOverride = SgwApiClient.imageHttpClient) != null) {
-                return@withContext outFile
+        sgwDownloadSemaphore.withPermit {
+            if (outFile.isFile && outFile.length() > 128L) {
+                return@withPermit outFile
             }
-        }
 
-        val candidates = buildSgwTitleVariants(title, normalizedRegions)
-        if (candidates.isEmpty()) return@withContext null
-
-        for (sys in systemsWithFallback(platform)) {
-            val entries = ensureIndex(context, sys, forceRefresh = false)
-            if (entries.isEmpty()) continue
-            val match = findBestMatch(candidates, sys, entries, normalizedRegions)
-            if (match != null) {
-                for (url in buildImageUrls(sys, match.fileName, "Named_Boxarts")) {
-                    if (downloadImageToFile(url, outFile) != null) {
-                        return@withContext outFile
-                    }
-                }
-                for (url in buildImageUrls(sys, match.fileName, "Named_Titles")) {
-                    if (downloadImageToFile(url, outFile) != null) {
-                        return@withContext outFile
-                    }
+            val validExplicit = explicitCoverUrl?.trim()?.takeIf { it.isNotBlank() }
+            if (validExplicit != null) {
+                if (downloadImageToFile(validExplicit, outFile, httpClientOverride = SgwApiClient.imageHttpClient) != null) {
+                    return@withPermit outFile
                 }
             }
+
+            val candidates = buildSgwTitleVariants(title, normalizedRegions)
+            if (candidates.isEmpty()) return@withPermit null
+
+            val folders = listOf("Named_Boxarts", "Named_Titles", "Named_Snaps")
+            for (sys in systemsWithFallback(platform)) {
+                val entries = ensureIndex(context, sys, forceRefresh = false)
+                if (entries.isEmpty()) continue
+                val match = findBestMatch(candidates, sys, entries, normalizedRegions)
+                if (match != null) {
+                    for (folder in folders) {
+                        for (url in buildImageUrls(sys, match.fileName, folder)) {
+                            if (downloadImageToFile(url, outFile) != null) {
+                                return@withPermit outFile
+                            }
+                        }
+                    }
+                }
+            }
+            null
         }
-        null
     }
 
     private fun systemsWithFallback(platform: ConsoleSystem): List<ConsoleSystem> = when (platform) {
@@ -374,13 +388,11 @@ object BoxArtRepository {
             if (entries.isNotEmpty()) {
                 val match = findBestMatch(candidates, sys, entries, preferredRegions)
                 if (match != null) {
-                    for (url in buildImageUrls(sys, match.fileName, "Named_Boxarts")) {
-                        val saved = downloadImageToFile(url, outFile)
-                        if (saved != null) return saved
-                    }
-                    for (url in buildImageUrls(sys, match.fileName, "Named_Titles")) {
-                        val saved = downloadImageToFile(url, outFile)
-                        if (saved != null) return saved
+                    for (folder in listOf("Named_Boxarts", "Named_Titles", "Named_Snaps")) {
+                        for (url in buildImageUrls(sys, match.fileName, folder)) {
+                            val saved = downloadImageToFile(url, outFile)
+                            if (saved != null) return saved
+                        }
                     }
                 }
             }
@@ -642,55 +654,74 @@ object BoxArtRepository {
         return if (bestTitleScore >= FUZZY_MATCH_THRESHOLD) best else null
     }
 
-    private fun downloadImageToFile(
+    private suspend fun downloadImageToFile(
         url: String,
         outFile: File,
         httpClientOverride: OkHttpClient? = null,
     ): String? {
         val parent = outFile.parentFile ?: return null
         parent.mkdirs()
-        val tmpFile = File(parent, "${outFile.name}.tmp_${System.nanoTime()}")
-        return try {
-            val host = runCatching { URI(url).host.orEmpty().lowercase(Locale.ROOT) }.getOrDefault("")
-            val ua = if (host == "retroachievements.org" || host.endsWith(".retroachievements.org")) {
-                RetroAchievementsClient.buildUserAgent()
-            } else {
-                USER_AGENT
+        val host = runCatching { URI(url).host.orEmpty().lowercase(Locale.ROOT) }.getOrDefault("")
+        val ua = if (host == "retroachievements.org" || host.endsWith(".retroachievements.org")) {
+            RetroAchievementsClient.buildUserAgent()
+        } else {
+            USER_AGENT
+        }
+        val activeClient = httpClientOverride ?: if (
+            host == "stormgamesworld.ru" || host.endsWith(".stormgamesworld.ru")
+        ) {
+            SgwApiClient.imageHttpClient
+        } else {
+            client
+        }
+
+        for (attempt in 0 until 3) {
+            if (attempt > 0) {
+                delay(150L * attempt)
             }
-            val activeClient = httpClientOverride ?: if (
-                host == "stormgamesworld.ru" || host.endsWith(".stormgamesworld.ru")
-            ) {
-                SgwApiClient.imageHttpClient
-            } else {
-                client
+            val tmpFile = File(parent, "${outFile.name}.tmp_${System.nanoTime()}")
+            var shouldRetry = false
+            try {
+                val req = Request.Builder()
+                    .url(url)
+                    .header("User-Agent", ua)
+                    .build()
+                activeClient.newCall(req).execute().use { resp ->
+                    val code = resp.code
+                    if (!resp.isSuccessful) {
+                        shouldRetry = code == 408 || code == 429 || code in 500..599
+                        return@use
+                    }
+                    val bytes = resp.body?.bytes() ?: return@use
+                    if (!isValidImageBytes(bytes)) return@use
+                    FileOutputStream(tmpFile, false).use {
+                        it.write(bytes)
+                        it.flush()
+                    }
+                    if (outFile.exists() && !outFile.delete()) {
+                        return@use
+                    }
+                    if (!tmpFile.renameTo(outFile)) {
+                        tmpFile.copyTo(outFile, overwrite = true)
+                    }
+                    if (outFile.isFile && outFile.length() > 128L) {
+                        return outFile.absolutePath
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                shouldRetry = true
+            } finally {
+                if (tmpFile.exists()) {
+                    runCatching { tmpFile.delete() }
+                }
             }
-            val req = Request.Builder()
-                .url(url)
-                .header("User-Agent", ua)
-                .build()
-            activeClient.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return null
-                val bytes = resp.body?.bytes() ?: return null
-                if (!isValidImageBytes(bytes)) return null
-                FileOutputStream(tmpFile, false).use {
-                    it.write(bytes)
-                    it.flush()
-                }
-                if (outFile.exists() && !outFile.delete()) {
-                    return null
-                }
-                if (!tmpFile.renameTo(outFile)) {
-                    tmpFile.copyTo(outFile, overwrite = true)
-                }
-                if (outFile.isFile && outFile.length() > 128L) outFile.absolutePath else null
-            }
-        } catch (_: Throwable) {
-            null
-        } finally {
-            if (tmpFile.exists()) {
-                runCatching { tmpFile.delete() }
+            if (!shouldRetry) {
+                break
             }
         }
+        return null
     }
 
     private fun isValidImageBytes(bytes: ByteArray): Boolean {

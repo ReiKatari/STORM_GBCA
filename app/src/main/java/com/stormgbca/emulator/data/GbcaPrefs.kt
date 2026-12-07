@@ -73,7 +73,7 @@ object GbcaPrefs {
 
     fun defaultOverlayFor(system: ConsoleSystem): SystemOverlayProfile = when (system) {
         ConsoleSystem.GB -> SystemOverlayProfile(
-            layoutVersion = 5,
+            layoutVersion = 7,
             buttonStyle = "dmg_magenta",
             shaderOverlay = NativeCore.FILTER_LCD_GRID,
             showShoulders = false,
@@ -81,7 +81,7 @@ object GbcaPrefs {
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
         ConsoleSystem.GBC -> SystemOverlayProfile(
-            layoutVersion = 5,
+            layoutVersion = 7,
             buttonStyle = "gbc_atomic_purple",
             shaderOverlay = NativeCore.FILTER_RGB_SUBPIXEL,
             showShoulders = false,
@@ -89,7 +89,7 @@ object GbcaPrefs {
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
         ConsoleSystem.GBA -> SystemOverlayProfile(
-            layoutVersion = 5,
+            layoutVersion = 7,
             buttonStyle = "gba_indigo",
             shaderOverlay = NativeCore.FILTER_RGB_SUBPIXEL,
             showShoulders = true,
@@ -97,7 +97,7 @@ object GbcaPrefs {
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
         ConsoleSystem.POKEMON_MINI -> SystemOverlayProfile(
-            layoutVersion = 5,
+            layoutVersion = 7,
             buttonStyle = "pm_wooper_blue",
             shaderOverlay = NativeCore.FILTER_LCD_GRID,
             showShoulders = false,
@@ -105,7 +105,7 @@ object GbcaPrefs {
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
         ConsoleSystem.POCKET -> SystemOverlayProfile(
-            layoutVersion = 5,
+            layoutVersion = 7,
             buttonStyle = "pocket_minimal_black",
             shaderOverlay = NativeCore.FILTER_RGB_SUBPIXEL,
             showShoulders = false,
@@ -113,7 +113,7 @@ object GbcaPrefs {
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
         ConsoleSystem.GB_STUDIO -> SystemOverlayProfile(
-            layoutVersion = 5,
+            layoutVersion = 7,
             buttonStyle = "gbs_studio_cyan",
             shaderOverlay = NativeCore.FILTER_RGB_SUBPIXEL,
             showShoulders = false,
@@ -399,59 +399,68 @@ object GbcaPrefs {
         if (!raw.isNullOrBlank()) {
             val decoded = runCatching { json.decodeFromString<SystemOverlayProfile>(raw) }.getOrNull()
             if (decoded != null) {
-                if (decoded.layoutVersion < 6) {
+                if (decoded.layoutVersion < 7) {
                     val hasLR = decoded.showShoulders || system == ConsoleSystem.GBA
-                    val isCustom = decoded.layoutPreset.equals(OverlayLayoutPreset.CUSTOM.key, ignoreCase = true)
-                    val nextPortraitScreen = if (!decoded.portraitScreen.useCustom) {
-                        decoded.portraitScreen.copy(centerY = 0.30f, widthFraction = 0.94f, heightFraction = 0.43f)
-                    } else {
-                        decoded.portraitScreen
-                    }
-                    val nextLandscapeScreen = if (!decoded.landscapeScreen.useCustom) {
-                        decoded.landscapeScreen.copy(widthFraction = 0.62f, heightFraction = 0.86f)
-                    } else {
-                        decoded.landscapeScreen
-                    }
-                    val migrated = if (decoded.layoutVersion < 2 || !isCustom) {
-                        decoded.copy(
-                            layoutVersion = 6,
-                            abSpacingPercent = if (decoded.layoutVersion < 6) 132 else decoded.abSpacingPercent,
-                            portraitScreen = nextPortraitScreen,
-                            landscapeScreen = nextLandscapeScreen,
-                            portraitControls = OrientationControlsLayout.defaultPortrait(hasShoulders = hasLR),
-                            landscapeControls = OrientationControlsLayout.defaultLandscape(),
-                        )
-                    } else {
-                        val ls = decoded.landscapeControls
-                        val oldMenu = ls.menuBtnPos
-                        val nextLandscape = if (oldMenu.xFraction in 0.42f..0.58f && oldMenu.yFraction < 0.14f) {
-                            fun collides(a: CustomControlPos, b: CustomControlPos): Boolean =
-                                abs(a.xFraction - b.xFraction) < 0.055f && abs(a.yFraction - b.yFraction) < 0.065f
-
-                            val newMenu = oldMenu.copy(xFraction = 0.050f, yFraction = 0.105f)
-                            val newRewind = if (collides(ls.rewindBtnPos, newMenu)) {
-                                ls.rewindBtnPos.copy(xFraction = 0.112f, yFraction = 0.105f)
-                            } else {
-                                ls.rewindBtnPos
-                            }
-                            val newFf = if (collides(ls.fastForwardBtnPos, newMenu) || collides(ls.fastForwardBtnPos, newRewind)) {
-                                ls.fastForwardBtnPos.copy(xFraction = 0.174f, yFraction = 0.105f)
-                            } else {
-                                ls.fastForwardBtnPos
-                            }
-                            ls.copy(
-                                menuBtnPos = newMenu,
-                                rewindBtnPos = newRewind,
-                                fastForwardBtnPos = newFf,
+                    val migrated = if (decoded.layoutVersion < 6) {
+                        val isCustom = decoded.layoutPreset.equals(OverlayLayoutPreset.CUSTOM.key, ignoreCase = true)
+                        val nextPortraitScreen = if (!decoded.portraitScreen.useCustom) {
+                            decoded.portraitScreen.copy(centerY = 0.30f, widthFraction = 0.94f, heightFraction = 0.43f)
+                        } else {
+                            decoded.portraitScreen
+                        }
+                        val nextLandscapeScreen = if (!decoded.landscapeScreen.useCustom) {
+                            decoded.landscapeScreen.copy(widthFraction = 0.62f, heightFraction = 0.86f)
+                        } else {
+                            decoded.landscapeScreen
+                        }
+                        if (decoded.layoutVersion < 2 || !isCustom) {
+                            decoded.copy(
+                                layoutVersion = 7,
+                                showShoulders = hasLR,
+                                abSpacingPercent = 132,
+                                portraitScreen = nextPortraitScreen,
+                                landscapeScreen = nextLandscapeScreen,
+                                portraitControls = OrientationControlsLayout.defaultPortrait(hasShoulders = hasLR),
+                                landscapeControls = OrientationControlsLayout.defaultLandscape(),
                             )
                         } else {
-                            ls
+                            val ls = decoded.landscapeControls
+                            val oldMenu = ls.menuBtnPos
+                            val nextLandscape = if (oldMenu.xFraction in 0.42f..0.58f && oldMenu.yFraction < 0.14f) {
+                                fun collides(a: CustomControlPos, b: CustomControlPos): Boolean =
+                                    abs(a.xFraction - b.xFraction) < 0.055f && abs(a.yFraction - b.yFraction) < 0.065f
+
+                                val newMenu = oldMenu.copy(xFraction = 0.050f, yFraction = 0.105f)
+                                val newRewind = if (collides(ls.rewindBtnPos, newMenu)) {
+                                    ls.rewindBtnPos.copy(xFraction = 0.112f, yFraction = 0.105f)
+                                } else {
+                                    ls.rewindBtnPos
+                                }
+                                val newFf = if (collides(ls.fastForwardBtnPos, newMenu) || collides(ls.fastForwardBtnPos, newRewind)) {
+                                    ls.fastForwardBtnPos.copy(xFraction = 0.174f, yFraction = 0.105f)
+                                } else {
+                                    ls.fastForwardBtnPos
+                                }
+                                ls.copy(
+                                    menuBtnPos = newMenu,
+                                    rewindBtnPos = newRewind,
+                                    fastForwardBtnPos = newFf,
+                                )
+                            } else {
+                                ls
+                            }
+                            decoded.copy(
+                                layoutVersion = 7,
+                                showShoulders = hasLR,
+                                portraitScreen = nextPortraitScreen,
+                                landscapeScreen = nextLandscapeScreen,
+                                landscapeControls = nextLandscape,
+                            )
                         }
+                    } else {
                         decoded.copy(
-                            layoutVersion = 6,
-                            portraitScreen = nextPortraitScreen,
-                            landscapeScreen = nextLandscapeScreen,
-                            landscapeControls = nextLandscape,
+                            layoutVersion = 7,
+                            showShoulders = hasLR,
                         )
                     }
                     prefs.edit().putString(overlayPrefKey(system), json.encodeToString(migrated)).apply()
@@ -610,8 +619,8 @@ object GbcaPrefs {
     }
 
     fun getRomViewMode(): RomViewMode {
-        val name = prefs.getString("rom_view_mode", RomViewMode.GRID.name) ?: RomViewMode.GRID.name
-        return runCatching { RomViewMode.valueOf(name) }.getOrDefault(RomViewMode.GRID)
+        val name = prefs.getString("rom_view_mode", RomViewMode.LIST.name) ?: RomViewMode.LIST.name
+        return runCatching { RomViewMode.valueOf(name) }.getOrDefault(RomViewMode.LIST)
     }
 
     fun setRomViewMode(mode: RomViewMode) {

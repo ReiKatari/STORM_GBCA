@@ -251,7 +251,7 @@ void main() {
         frag_color.g *= clamp(mix(0.6, 1.0, g_factor) * 1.33, 0.0, 1.0);
         frag_color.b *= clamp(mix(0.6, 1.0, b_factor) * 1.33, 0.0, 1.0);
         frag_color = mix(frag_color, val, clamp(smooth_width * 3.0, 0.0, 1.0));
-        frag_color *= rgb_factor;
+        frag_color.rgb *= rgb_factor;
         frag_color = mix(frag_color, val, clamp(smooth_width, 0.0, 1.0));
     } else if (mode == 4) {
         frag_color = xbrz_lite();

@@ -71,7 +71,7 @@ object SgwApiClient {
     internal fun isCoverConflictingWithRegions(coverUrl: String, regions: List<String>): Boolean {
         if (coverUrl.isBlank() || regions.isEmpty()) return false
         val entryRegions = normalizeRegionSet(regions)
-        if (entryRegions.isEmpty() || "WW" in entryRegions) return false
+        if (entryRegions.isEmpty() || "WW" in entryRegions || "RU" in entryRegions) return false
 
         val rawTail = coverUrl.substringBefore('?').substringBefore('#').substringAfterLast('/')
         val fileName = runCatching { URLDecoder.decode(rawTail, "UTF-8") }.getOrDefault(rawTail)
@@ -83,6 +83,9 @@ object SgwApiClient {
             }
         }
         if (coverRegions.isEmpty() || "WW" in coverRegions) return false
+        if (("US" in coverRegions || "EU" in coverRegions) && ("RU" in entryRegions || "WW" in entryRegions)) {
+            return false
+        }
         return coverRegions.none { it in entryRegions }
     }
 
@@ -776,7 +779,6 @@ object SgwApiClient {
         val coverUrl = rawCover
             .takeIf { it.isNotBlank() }
             ?.let(::resolveUrl)
-            ?.takeUnless { isCoverConflictingWithRegions(it, regions) }
 
         val version = stripVersionPrefix(o.optCleanString("version"))
         val gameVersion = stripVersionPrefix(o.optCleanString("gameVersion"))

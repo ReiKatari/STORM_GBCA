@@ -779,9 +779,9 @@ public:
         VkApplicationInfo app{};
         app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
         app.pApplicationName = "STORM GBCA";
-        app.applicationVersion = VK_MAKE_VERSION(2, 9, 1);
+        app.applicationVersion = VK_MAKE_VERSION(2, 9, 2);
         app.pEngineName = "STORM GBCA Core";
-        app.engineVersion = VK_MAKE_VERSION(2, 9, 1);
+        app.engineVersion = VK_MAKE_VERSION(2, 9, 2);
         app.apiVersion = req_api;
 
         const char* inst_exts[] = { VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_ANDROID_SURFACE_EXTENSION_NAME };
@@ -1357,8 +1357,8 @@ public:
         ensure_layout(raw_targets_[prev_raw], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                       VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
 
-        const int present_mode = force_linear_present ? 1 : std::clamp(display_mode, 0, 6);
-        const bool use_linear_present_sampler = force_linear_present || (present_mode == 1);
+        const int present_mode = force_linear_present ? 1 : std::clamp(display_mode, 0, 8);
+        const bool use_linear_present_sampler = force_linear_present || (present_mode == 6 && integer_scaling);
         VkSampler present_samp = use_linear_present_sampler ? linear_sampler_ : nearest_sampler_;
         VkImageView prev_view = force_linear_present ? final_img->view : raw_targets_[prev_raw].view;
         VkDescriptorSet present_ds = present_ds_sets_[frame_idx_];

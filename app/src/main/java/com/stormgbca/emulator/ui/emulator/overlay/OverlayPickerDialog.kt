@@ -63,6 +63,7 @@ import com.stormgbca.emulator.data.RetroArchShaderPreset
 import com.stormgbca.emulator.data.ShaderRepository
 import com.stormgbca.emulator.model.ConsoleSystem
 import com.stormgbca.emulator.model.OverlayLayoutPreset
+import com.stormgbca.emulator.model.RightStickMapping
 import com.stormgbca.emulator.ui.common.WatermelonSwitch
 import com.stormgbca.emulator.ui.emulator.skin.BezelPickerDialog
 import com.stormgbca.emulator.ui.emulator.skin.BezelRepository
@@ -480,6 +481,80 @@ fun OverlayPickerDialog(
                             checked = profile.useAnalogStick,
                             onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(useAnalogStick = c) } },
                         )
+                    }
+
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(stringResource(R.string.overlay_show_right_stick), color = colors.text, fontSize = 13.sp)
+                            Text(stringResource(R.string.overlay_show_right_stick_sub), color = colors.text2, fontSize = 10.5.sp)
+                        }
+                        WatermelonSwitch(
+                            checked = profile.showRightStick,
+                            onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(showRightStick = c) } },
+                        )
+                    }
+
+                    if (profile.showRightStick) {
+                        Text(stringResource(R.string.overlay_right_stick_mapping), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        val rMapChoices = listOf(
+                            RightStickMapping.AB_LR to R.string.rstick_map_ab_lr,
+                            RightStickMapping.DPAD to R.string.rstick_map_dpad,
+                            RightStickMapping.TURBO_AB to R.string.rstick_map_turbo,
+                            RightStickMapping.HOTKEYS to R.string.rstick_map_hotkeys,
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            rMapChoices.chunked(2).forEach { pair ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                                    pair.forEach { (mapMode, lblRes) ->
+                                        val selected = RightStickMapping.fromKey(profile.rightStickMapping) == mapMode
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(if (selected) colors.green else colors.surface2)
+                                                .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
+                                                .clickable {
+                                                    GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(rightStickMapping = mapMode.key) }
+                                                }
+                                                .padding(vertical = 8.dp, horizontal = 6.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Text(
+                                                stringResource(lblRes),
+                                                color = if (selected) Color(0xFF05060A) else colors.text,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    val coreCfg = GbcaPrefs.coreConfigState.value
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(stringResource(R.string.ctrl_hide_touch_gamepad_title), color = colors.text, fontSize = 13.sp)
+                            Text(stringResource(R.string.ctrl_hide_touch_gamepad_sub), color = colors.text2, fontSize = 10.5.sp)
+                        }
+                        WatermelonSwitch(
+                            checked = coreCfg.hideTouchOnGamepad,
+                            onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(hideTouchOnGamepad = c) } },
+                        )
+                    }
+                    if (coreCfg.hideTouchOnGamepad) {
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text(stringResource(R.string.keep_hotkeys_on_gamepad_title), color = colors.text, fontSize = 13.sp)
+                                Text(stringResource(R.string.keep_hotkeys_on_gamepad_sub), color = colors.text2, fontSize = 10.5.sp)
+                            }
+                            WatermelonSwitch(
+                                checked = coreCfg.keepHotkeysOnGamepad,
+                                onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(keepHotkeysOnGamepad = c) } },
+                            )
+                        }
                     }
 
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

@@ -64,6 +64,18 @@ enum class OverlayLayoutPreset(val key: String) {
     }
 }
 
+enum class RightStickMapping(val key: String) {
+    DPAD("dpad"),
+    AB_LR("ab_lr"),
+    TURBO_AB("turbo_ab"),
+    HOTKEYS("hotkeys");
+
+    companion object {
+        fun fromKey(key: String?): RightStickMapping =
+            entries.firstOrNull { it.key.equals(key, ignoreCase = true) } ?: AB_LR
+    }
+}
+
 @Serializable
 data class CustomControlPos(
     val xFraction: Float,
@@ -91,20 +103,21 @@ data class OrientationControlsLayout(
     val shakePos: CustomControlPos = CustomControlPos(0.80f, 0.90f, 1.0f),
     val turboAPos: CustomControlPos = CustomControlPos(0.910f, 0.505f, 1.0f),
     val turboBPos: CustomControlPos = CustomControlPos(0.735f, 0.505f, 1.0f),
+    val rightStickPos: CustomControlPos = CustomControlPos(0.640f, 0.840f, 1.0f),
 ) {
     companion object {
         @Suppress("UNUSED_PARAMETER")
         fun defaultPortrait(hasShoulders: Boolean = true): OrientationControlsLayout {
             val qy = 0.048f
             return OrientationControlsLayout(
-                dpadPos = CustomControlPos(0.195f, 0.755f, 1.0f),
-                abPos = CustomControlPos(0.815f, 0.775f, 1.0f),
-                btnAPos = CustomControlPos(0.900f, 0.745f, 1.0f),
-                btnBPos = CustomControlPos(0.730f, 0.805f, 1.0f),
+                dpadPos = CustomControlPos(0.195f, 0.765f, 1.0f),
+                abPos = CustomControlPos(0.815f, 0.785f, 1.0f),
+                btnAPos = CustomControlPos(0.900f, 0.755f, 1.0f),
+                btnBPos = CustomControlPos(0.730f, 0.815f, 1.0f),
                 selectPos = CustomControlPos(0.340f, 0.925f, 1.0f),
                 startPos = CustomControlPos(0.660f, 0.925f, 1.0f),
-                lPos = CustomControlPos(0.170f, 0.525f, 1.0f),
-                rPos = CustomControlPos(0.830f, 0.525f, 1.0f),
+                lPos = CustomControlPos(0.170f, 0.575f, 1.0f),
+                rPos = CustomControlPos(0.830f, 0.575f, 1.0f),
                 rewindBtnPos = CustomControlPos(0.120f, qy, 1.0f),
                 fastForwardBtnPos = CustomControlPos(0.310f, qy, 1.0f),
                 menuBtnPos = CustomControlPos(0.500f, qy, 1.0f),
@@ -113,8 +126,9 @@ data class OrientationControlsLayout(
                 btnCPos = CustomControlPos(0.88f, 0.56f, 1.0f),
                 powerPos = CustomControlPos(0.20f, 0.90f, 1.0f),
                 shakePos = CustomControlPos(0.80f, 0.90f, 1.0f),
-                turboAPos = CustomControlPos(0.900f, 0.618f, 1.0f),
-                turboBPos = CustomControlPos(0.730f, 0.675f, 1.0f),
+                turboAPos = CustomControlPos(0.900f, 0.635f, 1.0f),
+                turboBPos = CustomControlPos(0.730f, 0.690f, 1.0f),
+                rightStickPos = CustomControlPos(0.640f, 0.840f, 1.0f),
             )
         }
 
@@ -137,6 +151,7 @@ data class OrientationControlsLayout(
             shakePos = CustomControlPos(0.912f, 0.915f, 1.0f),
             turboAPos = CustomControlPos(0.938f, 0.515f, 1.0f),
             turboBPos = CustomControlPos(0.852f, 0.595f, 1.0f),
+            rightStickPos = CustomControlPos(0.760f, 0.820f, 1.0f),
         )
     }
 }
@@ -156,7 +171,7 @@ data class ScreenRectConfig(
 
 @Serializable
 data class SystemOverlayProfile(
-    val layoutVersion: Int = 6, // 6 = classic 4-button quad (TB/TA above B/A) + non-overlapping landscape viewport
+    val layoutVersion: Int = 7, // 7 = flexible per-element visibility/scale + configurable RIGHT_STICK
     val layoutPreset: String = OverlayLayoutPreset.CLASSIC_HANDHELD.key,
     val buttonStyle: String = "storm_neon",
     val uiThemeKey: String = "", // "" = follow app theme, or any Theme.preferenceValue per GB/GBC/GBA!
@@ -168,6 +183,9 @@ data class SystemOverlayProfile(
     val opacityPercent: Int = 78,
     val scalePercent: Int = 100,
     val hapticsEnabled: Boolean = true,
+    val showDpad: Boolean = true,
+    val showABButtons: Boolean = true,
+    val showStartSelect: Boolean = true,
     val showShoulders: Boolean = false,
     val showQuickStrip: Boolean = true,
     // Individual Quick Action Button toggles (STORM DS parity)
@@ -179,6 +197,8 @@ data class SystemOverlayProfile(
     val separateABButtons: Boolean = false,
     val abSpacingPercent: Int = 132, // 100..180% ergonomic thumb gap so A/B & TA/TB never collide
     val useAnalogStick: Boolean = false,
+    val showRightStick: Boolean = false,
+    val rightStickMapping: String = RightStickMapping.AB_LR.key,
     val showTurboButtons: Boolean = true,
     val portraitScreen: ScreenRectConfig = ScreenRectConfig(
         useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.30f, widthFraction = 0.94f, heightFraction = 0.43f, aspectMode = 0, rotationDeg = 0,
@@ -248,8 +268,8 @@ data class RomEntry(
     }
 
     val displayTitle: String get() {
-        val base = fileName.substringBeforeLast('.')
-        return if (base.isNotBlank()) base else internalTitle.ifBlank { fileName }
+        val base = fileName.substringBeforeLast('.').replace('_', ' ').replace(Regex("""\s+"""), " ").trim()
+        return if (base.isNotBlank()) base else internalTitle.ifBlank { fileName.replace('_', ' ') }
     }
 
     val cleanTitleBeforeYear: String get() {
