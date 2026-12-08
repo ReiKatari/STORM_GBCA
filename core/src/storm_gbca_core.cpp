@@ -1045,6 +1045,7 @@ STORM_GBCA_API int storm_gbca_set_config(StormGbcaContext* ctx, const StormGbcaC
 
     ctx->cfg = *cfg;
     ctx->cached_audio_cfg = make_audio_cfg(ctx->cfg);
+    ctx->audio_dsp.set_muted(ctx->cfg.master_volume <= 0.001f);
     ctx->cfg.run_ahead_frames = std::clamp(ctx->cfg.run_ahead_frames, 0, 2);
     ctx->cfg.lcd_ghosting = std::clamp(ctx->cfg.lcd_ghosting, 0, 100);
     ctx->user_rewind_custom = (cfg->rewind_buffer_mb != 16 || cfg->rewind_interval != 1);
@@ -1102,6 +1103,7 @@ STORM_GBCA_API int storm_gbca_set_audio_config(StormGbcaContext* ctx, const Stor
     ctx->cfg.dynamic_rate_control = cfg->dynamic_rate_control;
     ctx->cfg.drc_max_skew = cfg->drc_max_skew;
     ctx->cached_audio_cfg = make_audio_cfg(ctx->cfg);
+    ctx->audio_dsp.set_muted(ctx->cfg.master_volume <= 0.001f);
 
     if (ctx->rom_loaded) {
         if (ctx->using_pokemini) {
@@ -1231,6 +1233,7 @@ STORM_GBCA_API int storm_gbca_run_frame(StormGbcaContext* ctx) {
     std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
     if (!ctx->rom_loaded) return -1;
 
+    ctx->audio_dsp.set_rewind_active(false);
     const bool sample_timing = ((ctx->compiler_perf_sample_ctr++ & 3u) == 0u);
     std::chrono::steady_clock::time_point t0{};
     if (sample_timing) {
@@ -1301,7 +1304,9 @@ STORM_GBCA_API void storm_gbca_set_fast_forward(StormGbcaContext* ctx, float mul
     std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
     if (!std::isfinite(mult)) mult = 1.0f;
     if (ctx->hardcore_mode && mult < 1.0f) mult = 1.0f;
-    ctx->fast_forward.store(std::clamp(mult, 0.25f, 16.0f), std::memory_order_release);
+    const float clamped = std::clamp(mult, 0.25f, 16.0f);
+    ctx->fast_forward.store(clamped, std::memory_order_release);
+    ctx->audio_dsp.set_fast_forward_mult(clamped);
 }
 
 STORM_GBCA_API int storm_gbca_get_video_info(const StormGbcaContext* ctx, int* out_w, int* out_h, float* out_fps) {
@@ -1386,6 +1391,19 @@ STORM_GBCA_API void storm_gbca_set_audio_buffer_level(StormGbcaContext* ctx, flo
     ctx->audio_dsp.set_external_fill_ratio(fill_ratio);
 }
 
+STORM_GBCA_API void storm_gbca_set_rewind_active(StormGbcaContext* ctx, int active) {
+    if (!ctx) return;
+    ctx->audio_dsp.set_rewind_active(active != 0);
+    if (active != 0) {
+        ctx->audio_dsp.flush_rewind_audio();
+    }
+}
+
+STORM_GBCA_API void storm_gbca_flush_rewind_audio(StormGbcaContext* ctx) {
+    if (!ctx) return;
+    ctx->audio_dsp.flush_rewind_audio();
+}
+
 STORM_GBCA_API int storm_gbca_save_state_buffer(StormGbcaContext* ctx, void* dst, size_t capacity, size_t* out_size) {
     if (!ctx) return -1;
     std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
@@ -1406,7 +1424,10 @@ STORM_GBCA_API int storm_gbca_load_state_buffer(StormGbcaContext* ctx, const voi
     if (!ctx->rom_loaded) return -1;
     ctx->has_runahead_fb = false;
     bool ok = load_raw_state(ctx, static_cast<const uint8_t*>(src), size);
-    if (ok) rebind_fastmem(ctx);
+    if (ok) {
+        rebind_fastmem(ctx);
+        ctx->audio_dsp.clear_ring();
+    }
     return ok ? 0 : -1;
 }
 
@@ -1428,7 +1449,10 @@ STORM_GBCA_API int storm_gbca_load_state_file(StormGbcaContext* ctx, const char*
     if (!read_file_bytes(path, tmp)) return -1;
     ctx->has_runahead_fb = false;
     bool ok = load_raw_state(ctx, tmp.data(), tmp.size());
-    if (ok) rebind_fastmem(ctx);
+    if (ok) {
+        rebind_fastmem(ctx);
+        ctx->audio_dsp.clear_ring();
+    }
     return ok ? 0 : -1;
 }
 
@@ -1544,6 +1568,8 @@ STORM_GBCA_API int storm_gbca_rewind_step(StormGbcaContext* ctx) {
     std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
     if (ctx->hardcore_mode) return STORM_ERR_HARDCORE_BLOCKED;
     if (!ctx->rom_loaded) return -1;
+    ctx->audio_dsp.set_rewind_active(true);
+    ctx->audio_dsp.flush_rewind_audio();
     if (!ctx->rewind.pop_state(ctx->scratch_state, ctx->compiler.simd_active())) return -1;
     ctx->has_runahead_fb = false;
     bool ok = load_raw_state(ctx, ctx->scratch_state.data(), ctx->scratch_state.size());

@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_GBCA_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_GBCA_VERSION_STRING "2.9.4"
+#define STORM_GBCA_VERSION_STRING "2.9.5"
 
 /* Key bitmask */
 enum {
@@ -321,6 +321,8 @@ STORM_GBCA_API int storm_gbca_get_raw_frame_rgba(const StormGbcaContext* ctx, co
 /* Audio */
 STORM_GBCA_API int storm_gbca_read_audio(StormGbcaContext* ctx, int16_t* dst_interleaved, int max_frames);
 STORM_GBCA_API void storm_gbca_set_audio_buffer_level(StormGbcaContext* ctx, float fill_ratio);
+STORM_GBCA_API void storm_gbca_set_rewind_active(StormGbcaContext* ctx, int active);
+STORM_GBCA_API void storm_gbca_flush_rewind_audio(StormGbcaContext* ctx);
 
 /* Savestates & SRAM */
 STORM_GBCA_API int storm_gbca_save_state_file(StormGbcaContext* ctx, const char* path);

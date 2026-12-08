@@ -13,7 +13,7 @@ public sealed record GbcaLanguageInfo(string Code, string NativeName, string Eng
 /// </summary>
 public static class GbcaLoc
 {
-    public const string AppVersion = "2.9.4";
+    public const string AppVersion = "2.9.5";
 
     public static event Action<string>? LanguageChanged;
 

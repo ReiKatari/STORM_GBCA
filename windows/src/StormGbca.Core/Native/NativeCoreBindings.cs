@@ -535,6 +535,12 @@ public static unsafe class NativeCoreBindings
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern void storm_gbca_set_audio_buffer_level(nint ctx, float fill_ratio);
 
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void storm_gbca_set_rewind_active(nint ctx, int active);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void storm_gbca_flush_rewind_audio(nint ctx);
+
     // Savestates & SRAM
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int storm_gbca_save_state_file(nint ctx, [MarshalAs(UnmanagedType.LPUTF8Str)] string path);

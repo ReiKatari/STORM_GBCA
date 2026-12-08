@@ -649,6 +649,8 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
         lock (_coreLock)
         {
             if (_ctx == nint.Zero || !_isRunning) return false;
+            NativeCoreBindings.storm_gbca_flush_rewind_audio(_ctx);
+            _audioOut.ResetQueue();
             if (NativeCoreBindings.storm_gbca_rewind_step(_ctx) == 0)
             {
                 CopyFrameLocked();
@@ -755,6 +757,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
         long fpsSampleStartTicks = sw.ElapsedTicks;
         int fpsSampleFrames = 0;
         int sramFlushTick = 0;
+        bool wasRewinding = false;
 
         while (!_stopRequested)
         {
@@ -817,6 +820,13 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
 
                 if (rsRewind && !_hardcoreMode)
                 {
+                    if (!wasRewinding)
+                    {
+                        wasRewinding = true;
+                        NativeCoreBindings.storm_gbca_set_rewind_active(_ctx, 1);
+                        NativeCoreBindings.storm_gbca_flush_rewind_audio(_ctx);
+                        _audioOut.ResetQueue();
+                    }
                     if (NativeCoreBindings.storm_gbca_rewind_step(_ctx) == 0)
                     {
                         CopyFrameLocked();
@@ -828,6 +838,11 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
                 }
                 else
                 {
+                    if (wasRewinding)
+                    {
+                        wasRewinding = false;
+                        NativeCoreBindings.storm_gbca_set_rewind_active(_ctx, 0);
+                    }
                     NativeCoreBindings.storm_gbca_set_keys(_ctx, combinedMask);
                     if (_gamepad.IsConnected && (Math.Abs(stickX) > 0.1f || Math.Abs(stickY) > 0.1f))
                     {
@@ -839,11 +854,11 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
                         NativeCoreBindings.storm_gbca_run_frame(_ctx);
                     }
 
-                    // Drain audio & push to WinMM (discard ring cleanly during >2x fast-forward to prevent stall/crackle)
+                    // Drain audio & push to WinMM (1x..4x uses WSOLA time-stretch in AudioDsp; >4x fades cleanly to silence)
                     NativeCoreBindings.storm_gbca_set_audio_buffer_level(_ctx, _audioOut.GetQueueFillRatio());
                     fixed (short* aPtr = _audioScratch)
                     {
-                        bool submitAudio = !_fastForwardActive || (!_muteAudioOnFastForward && steps <= 2);
+                        bool submitAudio = !_fastForwardActive || (!_muteAudioOnFastForward && steps <= 4);
                         while (true)
                         {
                             int gotFrames = NativeCoreBindings.storm_gbca_read_audio(_ctx, aPtr, 4096);

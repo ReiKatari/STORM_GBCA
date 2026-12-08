@@ -1295,6 +1295,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             var frameCounter = 0
             var fpsFrameCount = 0
             var fpsLastMs = System.currentTimeMillis()
+            var wasRewinding = false
+            var lastFastForwardMult = 1.0f
 
             while (isRunning.get()) {
                 if (isPaused.get() || nativeHandle == 0L) {
@@ -1317,6 +1319,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val isRewindingHeld = rewindHeld.get() && !raHardcoreActive.get()
 
                 if (isRewindingHeld) {
+                    if (!wasRewinding) {
+                        wasRewinding = true
+                        NativeCore.nativeSetRewindActive(nativeHandle, true)
+                        NativeCore.nativeAudioPause(shouldMuteAudio())
+                    }
                     if (frameCounter % 2 == 0) {
                         var didRewind = false
                         coreLock.withLock {
@@ -1339,6 +1346,19 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         sleepUntilNs(System.nanoTime() + remainingNs.coerceAtMost(targetFrameDurationNs), isThermalThrottled.get())
                     }
                     continue
+                }
+                if (wasRewinding) {
+                    wasRewinding = false
+                    NativeCore.nativeSetRewindActive(nativeHandle, false)
+                    NativeCore.nativeAudioPause(shouldMuteAudio())
+                }
+
+                val effFfMult = if (ff) mult.toFloat() else 1.0f
+                if (effFfMult != lastFastForwardMult) {
+                    lastFastForwardMult = effFfMult
+                    coreLock.withLock {
+                        if (nativeHandle != 0L) NativeCore.nativeSetFastForward(nativeHandle, effFfMult)
+                    }
                 }
 
                 val turboHz = cfg.turboRateHz.coerceIn(5, 30)
@@ -1443,6 +1463,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         coreLock.withLock {
             if (nativeHandle != 0L) applyCoreConfigLocked(nativeHandle, rom)
         }
+        NativeCore.nativeAudioPause(shouldMuteAudio())
         syncPostProcessConfig()
         requestVideoRender()
     }
@@ -1715,6 +1736,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         }
         coreLock.withLock {
             if (nativeHandle == 0L) return
+            NativeCore.nativeFlushRewindAudio(nativeHandle)
             val rc = NativeCore.nativeRewindStep(nativeHandle)
             if (rc == NativeCore.STORM_ERR_HARDCORE_BLOCKED) {
                 showToast(getString(R.string.ra_hardcore_blocked_rewind))
@@ -1729,7 +1751,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
     private fun shouldMuteAudio(): Boolean {
         val cfg = GbcaPrefs.coreConfigState.value
-        return isPaused.get() || cfg.audioMuted || (fastForward.get() && cfg.muteAudioOnFastForward)
+        return isPaused.get() || cfg.audioMuted || rewindHeld.get() || (fastForward.get() && cfg.muteAudioOnFastForward)
     }
 
     private fun applyFastForwardState(enabled: Boolean): Float {
@@ -1737,8 +1759,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         val cfg = GbcaPrefs.coreConfigState.value
         val rawMult = if (enabled) cfg.fastForwardMultiplier else 1.0f
         val mult = if (raHardcoreActive.get()) rawMult.coerceAtLeast(1.0f) else rawMult
+        val nativeMult = if (enabled) mult.roundToInt().coerceIn(2, 8).toFloat() else 1.0f
         coreLock.withLock {
-            if (nativeHandle != 0L) NativeCore.nativeSetFastForward(nativeHandle, mult)
+            if (nativeHandle != 0L) NativeCore.nativeSetFastForward(nativeHandle, nativeMult)
         }
         NativeCore.nativeAudioPause(shouldMuteAudio())
         return mult
@@ -2253,6 +2276,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             }
             PhysicalAction.REWIND -> {
                 rewindHeld.set(pressed)
+                if (nativeHandle != 0L) {
+                    NativeCore.nativeSetRewindActive(nativeHandle, pressed)
+                }
+                NativeCore.nativeAudioPause(shouldMuteAudio())
                 if (pressed) performRewindStep()
             }
             PhysicalAction.QUICK_SAVE -> if (pressed) saveStateSlot(0)

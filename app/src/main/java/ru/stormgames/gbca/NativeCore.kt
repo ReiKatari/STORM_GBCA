@@ -216,6 +216,8 @@ object NativeCore {
     @JvmStatic external fun nativeAudioStart(handle: Long): Boolean
     @JvmStatic external fun nativeAudioStop()
     @JvmStatic external fun nativeAudioPause(paused: Boolean)
+    @JvmStatic external fun nativeSetRewindActive(handle: Long, active: Boolean)
+    @JvmStatic external fun nativeFlushRewindAudio(handle: Long)
 
     @JvmStatic external fun nativeGlesInit(shaderSource: String): Boolean
     @JvmStatic external fun nativeGlesResize(width: Int, height: Int)

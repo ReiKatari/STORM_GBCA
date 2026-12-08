@@ -566,6 +566,16 @@ Java_ru_stormgames_gbca_NativeCore_nativeAudioPause(JNIEnv*, jclass, jboolean pa
     storm::android_audio_pause(paused == JNI_TRUE);
 }
 
+JNIEXPORT void JNICALL
+Java_ru_stormgames_gbca_NativeCore_nativeSetRewindActive(JNIEnv*, jclass, jlong handle, jboolean active) {
+    storm_gbca_set_rewind_active(reinterpret_cast<StormGbcaContext*>(handle), active == JNI_TRUE ? 1 : 0);
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_gbca_NativeCore_nativeFlushRewindAudio(JNIEnv*, jclass, jlong handle) {
+    storm_gbca_flush_rewind_audio(reinterpret_cast<StormGbcaContext*>(handle));
+}
+
 JNIEXPORT jboolean JNICALL
 Java_ru_stormgames_gbca_NativeCore_nativeGlesInit(JNIEnv* env, jclass, jstring shaderSource) {
     std::string src;
