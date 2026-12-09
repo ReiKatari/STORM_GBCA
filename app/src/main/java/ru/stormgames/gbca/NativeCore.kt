@@ -301,9 +301,12 @@ object NativeCore {
     const val OPT_HIGH_ACCURACY = 3
 
     const val COMPILER_OFF = 0
+    const val COMPILER_COMPATIBILITY = 0
     const val COMPILER_BALANCED = 1
     const val COMPILER_PERFORMANCE = 2
     const val COMPILER_MAXIMUM = 3
+    const val COMPILER_ULTRA = 3
+    const val COMPILER_AUTO = 4
 
     const val LINK_NONE = 0
     const val LINK_LAN_HOST = 1

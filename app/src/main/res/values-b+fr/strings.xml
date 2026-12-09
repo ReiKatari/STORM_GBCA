@@ -431,7 +431,7 @@
     <string name="about_privacy_policy">Politique de confidentialite</string>
     <string name="about_privacy_policy_sub">Voir la politique de confidentialite STORM GBCA sur GitHub</string>
     <string name="about_third_party_licenses">Cœurs et licences open source</string>
-    <string name="about_third_party_licenses_sub">Licences mGBA, SameBoy, PokeMini, rcheevos, librashader et Oboe</string>
+    <string name="about_third_party_licenses_sub">Licences rcheevos, librashader et Oboe</string>
     <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + RCAS)</string>
     <string name="shader_desc_fsr3">AMD FidelityFX Super Resolution 3 (Temporal + RCAS)</string>
     <string name="filter_fsr1">AMD FSR 1 (EASU + RCAS)</string>
@@ -1118,6 +1118,13 @@
     <string name="skin_pm_smoochum_purple">Lippouti Violet</string>
     <string name="skin_pm_storm_aurora">STORM AURORA MINI</string>
     <string name="skin_pm_wooper_blue">Axoloto Bleu</string>
+    <string name="skin_pm_smoochum_pink">Smoochum Rose</string>
+    <string name="skin_pm_pichu_gold">Pichu Or</string>
+    <string name="skin_pm_togepi_pearl">Togepi Perle</string>
+    <string name="skin_pm_clear_indigo">Indigo Transparent (PCB)</string>
+    <string name="skin_pm_midnight_carbon">Carbone Minuit</string>
+    <string name="skin_pm_storm_cyber_neon">STORM CYBER NEON MINI</string>
+    <string name="skin_pm_storm_obsidian_gold">STORM OBSIDIAN GOLD MINI</string>
     <string name="stats_favorites">Favoris</string>
     <string name="stats_systems">Par console</string>
     <string name="stats_total_games">Total des jeux</string>
@@ -1210,8 +1217,8 @@
     <string name="enable_storm_compiler">Activer STORM COMPILER</string>
     <string name="enable_storm_compiler_summary">Pipeline SIMD NEON/SSE2 video et rembobinage, cache FastMem et optimiseur ARM7TDMI</string>
     <string name="storm_compiler_mode_title">Mode STORM COMPILER</string>
-    <string name="storm_compiler_mode_balanced">Equilibre (SIMD + detection)</string>
-    <string name="storm_compiler_mode_performance">Performance (FastMem + saut d\'inactivite)</string>
+        <string name="storm_compiler_mode_balanced">Équilibré</string>
+        <string name="storm_compiler_mode_performance">Performance (Turbo)</string>
     <string name="storm_compiler_mode_maximum">Maximum - Recommande</string>
     <string name="storm_core_status_fmt">Moteur unifie: %1$s | RAM: %2$d Mo</string>
     <string name="vid_cat_color_effects">Couleur, palettes et effets LCD</string>
@@ -1233,8 +1240,8 @@
     <string name="opt_balanced_desc">Équilibre optimal entre 60 FPS, rembobinage (16 Mo) et rendu LCD net</string>
     <string name="opt_performance_desc">Débit maximal avec Run-Ahead 1 image et mise à l\'échelle GPU complète</string>
     <string name="opt_accuracy_desc">Interpolation audio Hermite et tampon de rembobinage étendu de 24 Mo</string>
-    <string name="storm_compiler_mode_balanced_desc">Pipeline SIMD NEON/SSE2 + détection sûre des boucles d\'attente</string>
-    <string name="storm_compiler_mode_performance_desc">Active le cache FastMem et le saut agressif des boucles d\'attente ARM7TDMI</string>
+        <string name="storm_compiler_mode_balanced_desc">Pipeline SIMD NEON/SSE2 + détection sûre des boucles inactives</string>
+        <string name="storm_compiler_mode_performance_desc">Active le cache FastMem et le saut actif des boucles d\'attente ARM7TDMI</string>
     <string name="storm_compiler_mode_maximum_desc">Pipeline STORM COMPILER complet : FastMem + SIMD + lignes delta XOR et optimisation</string>
     <string name="vid_aspect_orig_desc">Préserve le ratio d\'aspect d\'origine sans déformation</string>
     <string name="vid_aspect_int_desc">Mise à l\'échelle entière stricte pour des pixels parfaitement nets</string>
@@ -1352,4 +1359,11 @@
     <string name="bezel_chip_gbc">COULEUR 8 MHz</string>
     <string name="bezel_chip_gba">32 BITS ARM7</string>
     <string name="bezel_chip_pm">S1C88 4 MHz</string>
+    <string name="storm_compiler_mode_auto">Auto (Adaptatif)</string>
+    <string name="storm_compiler_mode_auto_desc">Sélectionne automatiquement le profil STORM COMPILER optimal pour cet appareil</string>
+    <string name="storm_compiler_mode_compatibility">Compatibilité (Sûr)</string>
+    <string name="storm_compiler_mode_compatibility_desc">Exécution scalaire sûre sans saut spéculatif des boucles d\'attente</string>
+    <string name="storm_compiler_mode_ultra">Ultra (STORM COMPILER Max)</string>
+    <string name="storm_compiler_mode_ultra_desc">Pipeline maximal STORM COMPILER : FastMem + SIMD NEON/SSE2 + optimisation XOR</string>
+    <string name="qbtn_screenshot">Capture</string>
 </resources>

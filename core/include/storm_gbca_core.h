@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_GBCA_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_GBCA_VERSION_STRING "2.9.5"
+#define STORM_GBCA_VERSION_STRING "2.9.7"
 
 /* Key bitmask */
 enum {
@@ -183,10 +183,13 @@ enum {
 
 /* STORM COMPILER execution modes */
 enum {
-    STORM_COMPILER_OFF         = 0, /* Scalar fallback / idle optimization disabled */
-    STORM_COMPILER_BALANCED    = 1, /* SIMD + idle loop detect + FastMem */
-    STORM_COMPILER_PERFORMANCE = 2, /* SIMD + idle loop removal + FastMem */
-    STORM_COMPILER_MAXIMUM     = 3, /* Full SIMD + idle removal + zero-copy + PBO */
+    STORM_COMPILER_OFF           = 0, /* Scalar fallback / idle optimization disabled */
+    STORM_COMPILER_COMPATIBILITY = 0, /* Compatibility (Safe): scalar + safe timing */
+    STORM_COMPILER_BALANCED      = 1, /* Balanced: SIMD + safe idle loop detect + FastMem */
+    STORM_COMPILER_PERFORMANCE   = 2, /* Performance (Turbo): SIMD + idle loop skip + FastMem */
+    STORM_COMPILER_MAXIMUM       = 3, /* Legacy alias for Ultra */
+    STORM_COMPILER_ULTRA         = 3, /* Ultra (STORM COMPILER Max): A64 JIT + SIMD + zero-copy + PBO */
+    STORM_COMPILER_AUTO          = 4, /* Auto (Adaptive): automatic device/RAM scaling */
 };
 
 /* Multiplayer & Link Cable Modes (1.2.0) */
@@ -386,6 +389,7 @@ typedef struct StormGbcaCompilerStats {
 STORM_GBCA_API void storm_gbca_set_optimization_profile(StormGbcaContext* ctx, int profile);
 STORM_GBCA_API void storm_gbca_set_compiler_config(StormGbcaContext* ctx, int enabled, int mode);
 STORM_GBCA_API int storm_gbca_get_compiler_stats(const StormGbcaContext* ctx, StormGbcaCompilerStats* out_stats);
+STORM_GBCA_API int storm_gbca_resolve_compiler_mode(int mode);
 STORM_GBCA_API int storm_gbca_link_start(StormGbcaContext* ctx, int mode, const char* host_ip, int port, int clock_port, const char* room_name);
 STORM_GBCA_API void storm_gbca_link_stop(StormGbcaContext* ctx);
 STORM_GBCA_API int storm_gbca_link_get_status(const StormGbcaContext* ctx, StormGbcaLinkStatus* out_status);

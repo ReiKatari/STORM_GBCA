@@ -431,7 +431,7 @@
     <string name="about_privacy_policy">गोपनीयता नीति</string>
     <string name="about_privacy_policy_sub">GitHub पर STORM GBCA गोपनीयता नीति देखें</string>
     <string name="about_third_party_licenses">ओपन-सोर्स कोर और लाइसेंस</string>
-    <string name="about_third_party_licenses_sub">mGBA, SameBoy, PokeMini, rcheevos, librashader, Oboe और ओपन-सोर्स लाइसेंस</string>
+    <string name="about_third_party_licenses_sub">rcheevos, librashader, Oboe और ओपन-सोर्स लाइसेंस</string>
     <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + RCAS)</string>
     <string name="shader_desc_fsr3">AMD FidelityFX Super Resolution 3 (Temporal + RCAS)</string>
     <string name="filter_fsr1">AMD FSR 1 (EASU + RCAS)</string>
@@ -1114,6 +1114,13 @@
     <string name="skin_pm_smoochum_purple">स्मूचम पर्पल</string>
     <string name="skin_pm_storm_aurora">STORM AURORA MINI</string>
     <string name="skin_pm_wooper_blue">वूपर ब्लू</string>
+    <string name="skin_pm_smoochum_pink">Smoochum गुलाबी</string>
+    <string name="skin_pm_pichu_gold">Pichu गोल्ड</string>
+    <string name="skin_pm_togepi_pearl">Togepi पर्ल</string>
+    <string name="skin_pm_clear_indigo">क्लियर इंडिगो (PCB)</string>
+    <string name="skin_pm_midnight_carbon">मिडनाइट कार्बन</string>
+    <string name="skin_pm_storm_cyber_neon">STORM CYBER NEON MINI</string>
+    <string name="skin_pm_storm_obsidian_gold">STORM OBSIDIAN GOLD MINI</string>
     <string name="stats_favorites">पसंदीदा</string>
     <string name="stats_systems">कंसोल के अनुसार</string>
     <string name="stats_total_games">कुल गेम</string>
@@ -1206,8 +1213,8 @@
     <string name="enable_storm_compiler">STORM COMPILER सक्षम करें</string>
     <string name="enable_storm_compiler_summary">SIMD NEON/SSE2 ग्राफिक्स व रिवाइंड पाइपलाइन, FastMem कैश और ARM7TDMI ऑप्टिमाइज़र</string>
     <string name="storm_compiler_mode_title">STORM COMPILER मोड</string>
-    <string name="storm_compiler_mode_balanced">संतुलित (SIMD + पहचान)</string>
-    <string name="storm_compiler_mode_performance">प्रदर्शन (FastMem + आइडल स्किप)</string>
+        <string name="storm_compiler_mode_balanced">संतुलित</string>
+        <string name="storm_compiler_mode_performance">प्रदर्शन (टर्बो)</string>
     <string name="storm_compiler_mode_maximum">अधिकतम - अनुशंसित</string>
     <string name="storm_core_status_fmt">एकीकृत इंजन: %1$s | रैम: %2$d MB</string>
     <string name="vid_cat_color_effects">रंग, पैलेट और LCD प्रभाव</string>
@@ -1229,8 +1236,8 @@
     <string name="opt_balanced_desc">60 FPS गति, रिवाइंड बफ़र (16 MB) और स्पष्ट LCD विज़ुअल्स का संतुलन</string>
     <string name="opt_performance_desc">आधुनिक हार्डवेयर पर 1-फ़्रेम Run-Ahead और पूर्ण GPU अपस्केलिंग के साथ अधिकतम गति</string>
     <string name="opt_accuracy_desc">अधिकतम सटीकता के लिए Hermite ऑडियो इंटरपोलेशन और 24 MB रिवाइंड बफ़र</string>
-    <string name="storm_compiler_mode_balanced_desc">NEON/SSE2 SIMD पाइपलाइन + सुरक्षित आइडल-लूप पहचान</string>
-    <string name="storm_compiler_mode_performance_desc">FastMem कैश और आक्रामक ARM7TDMI आइडल-लूप स्किपिंग सक्षम करता है</string>
+        <string name="storm_compiler_mode_balanced_desc">SIMD NEON/SSE2 पाइपलाइन + सुरक्षित आइडल-लूप पहचान</string>
+        <string name="storm_compiler_mode_performance_desc">FastMem कैश और आक्रामक ARM7TDMI आइडल-लूप स्किपिंग सक्रिय करता है</string>
     <string name="storm_compiler_mode_maximum_desc">पूर्ण STORM COMPILER पाइपलाइन: FastMem + SIMD + XOR डर्टी-रो और आइडल अनुकूलन</string>
     <string name="vid_aspect_orig_desc">बिना विकृति के मूल हैंडहेल्ड स्क्रीन अनुपात बनाए रखता है</string>
     <string name="vid_aspect_int_desc">सटीक पूर्णांक पिक्सेल स्केलिंग से बिल्कुल साफ़ पिक्सेल</string>
@@ -1348,4 +1355,11 @@
     <string name="bezel_chip_gbc">कलर 8MHz</string>
     <string name="bezel_chip_gba">32-बिट ARM7</string>
     <string name="bezel_chip_pm">S1C88 4MHz</string>
+    <string name="storm_compiler_mode_auto">ऑटो (अनुकूली)</string>
+    <string name="storm_compiler_mode_auto_desc">इस डिवाइस के लिए स्वतः सर्वोत्तम STORM COMPILER प्रोफ़ाइल चुनता है</string>
+    <string name="storm_compiler_mode_compatibility">संगतता (सुरक्षित)</string>
+    <string name="storm_compiler_mode_compatibility_desc">आक्रामक आइडल स्किप के बिना सुरक्षित स्केलर निष्पादन</string>
+    <string name="storm_compiler_mode_ultra">अल्ट्रा (STORM COMPILER मैक्स)</string>
+    <string name="storm_compiler_mode_ultra_desc">पूर्ण STORM COMPILER पाइपलाइन: FastMem + SIMD NEON/SSE2 + XOR अनुकूलन</string>
+    <string name="qbtn_screenshot">स्क्रीनशॉट</string>
 </resources>

@@ -392,11 +392,15 @@ object BoxArtRepository {
             }
         }
 
-        for (name in directProbeNames(rom, preferredRegions)) {
-            val sanitized = sanitizeLibretroFileName(name)
-            for (url in buildImageUrls(rom.consoleSystem, "$sanitized.png", "Named_Boxarts")) {
-                val saved = downloadImageToFile(url, outFile)
-                if (saved != null) return saved
+        for (sys in systemsToTry) {
+            for (folder in listOf("Named_Boxarts", "Named_Titles")) {
+                for (name in directProbeNames(rom, preferredRegions)) {
+                    val sanitized = sanitizeLibretroFileName(name)
+                    for (url in buildImageUrls(sys, "$sanitized.png", folder)) {
+                        val saved = downloadImageToFile(url, outFile)
+                        if (saved != null) return saved
+                    }
+                }
             }
         }
 

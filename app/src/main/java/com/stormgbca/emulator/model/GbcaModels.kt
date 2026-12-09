@@ -92,6 +92,7 @@ data class OrientationControlsLayout(
     val fastForwardBtnPos: CustomControlPos,
     val quickSaveBtnPos: CustomControlPos,
     val quickLoadBtnPos: CustomControlPos,
+    val screenshotBtnPos: CustomControlPos = CustomControlPos(0.91f, 0.048f, 1.0f),
     val btnCPos: CustomControlPos = CustomControlPos(0.88f, 0.56f, 1.0f),
     val powerPos: CustomControlPos = CustomControlPos(0.20f, 0.90f, 1.0f),
     val shakePos: CustomControlPos = CustomControlPos(0.80f, 0.90f, 1.0f),
@@ -112,11 +113,12 @@ data class OrientationControlsLayout(
                 startPos = CustomControlPos(0.660f, 0.925f, 1.0f),
                 lPos = CustomControlPos(0.170f, 0.575f, 1.0f),
                 rPos = CustomControlPos(0.830f, 0.575f, 1.0f),
-                rewindBtnPos = CustomControlPos(0.120f, qy, 1.0f),
-                fastForwardBtnPos = CustomControlPos(0.310f, qy, 1.0f),
-                menuBtnPos = CustomControlPos(0.500f, qy, 1.0f),
-                quickSaveBtnPos = CustomControlPos(0.690f, qy, 1.0f),
-                quickLoadBtnPos = CustomControlPos(0.880f, qy, 1.0f),
+                rewindBtnPos = CustomControlPos(0.090f, qy, 1.0f),
+                fastForwardBtnPos = CustomControlPos(0.254f, qy, 1.0f),
+                menuBtnPos = CustomControlPos(0.418f, qy, 1.0f),
+                quickSaveBtnPos = CustomControlPos(0.582f, qy, 1.0f),
+                quickLoadBtnPos = CustomControlPos(0.746f, qy, 1.0f),
+                screenshotBtnPos = CustomControlPos(0.910f, qy, 1.0f),
                 btnCPos = CustomControlPos(0.88f, 0.56f, 1.0f),
                 powerPos = CustomControlPos(0.20f, 0.90f, 1.0f),
                 shakePos = CustomControlPos(0.80f, 0.90f, 1.0f),
@@ -135,16 +137,66 @@ data class OrientationControlsLayout(
             startPos = CustomControlPos(0.912f, 0.915f, 1.0f),
             lPos = CustomControlPos(0.095f, 0.275f, 1.0f),
             rPos = CustomControlPos(0.905f, 0.275f, 1.0f),
-            menuBtnPos = CustomControlPos(0.050f, 0.105f, 1.0f),
-            rewindBtnPos = CustomControlPos(0.112f, 0.105f, 1.0f),
-            fastForwardBtnPos = CustomControlPos(0.174f, 0.105f, 1.0f),
-            quickSaveBtnPos = CustomControlPos(0.865f, 0.105f, 1.0f),
-            quickLoadBtnPos = CustomControlPos(0.945f, 0.105f, 1.0f),
-            btnCPos = CustomControlPos(0.895f, 0.360f, 1.0f),
-            powerPos = CustomControlPos(0.088f, 0.915f, 1.0f),
-            shakePos = CustomControlPos(0.912f, 0.915f, 1.0f),
+            menuBtnPos = CustomControlPos(0.046f, 0.105f, 1.0f),
+            rewindBtnPos = CustomControlPos(0.105f, 0.105f, 1.0f),
+            fastForwardBtnPos = CustomControlPos(0.164f, 0.105f, 1.0f),
+            quickSaveBtnPos = CustomControlPos(0.836f, 0.105f, 1.0f),
+            quickLoadBtnPos = CustomControlPos(0.895f, 0.105f, 1.0f),
+            screenshotBtnPos = CustomControlPos(0.954f, 0.105f, 1.0f),
+            btnCPos = CustomControlPos(0.898f, 0.340f, 1.0f),
+            powerPos = CustomControlPos(0.102f, 0.905f, 1.0f),
+            shakePos = CustomControlPos(0.898f, 0.905f, 1.0f),
             turboAPos = CustomControlPos(0.938f, 0.515f, 1.0f),
             turboBPos = CustomControlPos(0.852f, 0.595f, 1.0f),
+            rightStickPos = CustomControlPos(0.760f, 0.820f, 1.0f),
+        )
+
+        fun defaultPortraitPokemonMini(): OrientationControlsLayout {
+            val qy = 0.048f
+            return OrientationControlsLayout(
+                dpadPos = CustomControlPos(0.195f, 0.740f, 1.0f),
+                abPos = CustomControlPos(0.810f, 0.755f, 1.0f),
+                btnAPos = CustomControlPos(0.900f, 0.725f, 1.0f),
+                btnBPos = CustomControlPos(0.725f, 0.785f, 1.0f),
+                selectPos = CustomControlPos(0.280f, 0.920f, 1.0f),
+                startPos = CustomControlPos(0.720f, 0.920f, 1.0f),
+                lPos = CustomControlPos(0.170f, 0.575f, 1.0f),
+                rPos = CustomControlPos(0.830f, 0.575f, 1.0f),
+                rewindBtnPos = CustomControlPos(0.090f, qy, 1.0f),
+                fastForwardBtnPos = CustomControlPos(0.254f, qy, 1.0f),
+                menuBtnPos = CustomControlPos(0.418f, qy, 1.0f),
+                quickSaveBtnPos = CustomControlPos(0.582f, qy, 1.0f),
+                quickLoadBtnPos = CustomControlPos(0.746f, qy, 1.0f),
+                screenshotBtnPos = CustomControlPos(0.910f, qy, 1.0f),
+                btnCPos = CustomControlPos(0.835f, 0.595f, 1.0f),
+                powerPos = CustomControlPos(0.280f, 0.920f, 1.0f),
+                shakePos = CustomControlPos(0.720f, 0.920f, 1.0f),
+                turboAPos = CustomControlPos(0.915f, 0.490f, 1.0f),
+                turboBPos = CustomControlPos(0.700f, 0.610f, 1.0f),
+                rightStickPos = CustomControlPos(0.640f, 0.840f, 1.0f),
+            )
+        }
+
+        fun defaultLandscapePokemonMini(): OrientationControlsLayout = OrientationControlsLayout(
+            dpadPos = CustomControlPos(0.102f, 0.620f, 1.0f),
+            abPos = CustomControlPos(0.898f, 0.680f, 1.0f),
+            btnAPos = CustomControlPos(0.938f, 0.640f, 1.0f),
+            btnBPos = CustomControlPos(0.858f, 0.720f, 1.0f),
+            selectPos = CustomControlPos(0.102f, 0.905f, 1.0f),
+            startPos = CustomControlPos(0.898f, 0.905f, 1.0f),
+            lPos = CustomControlPos(0.095f, 0.275f, 1.0f),
+            rPos = CustomControlPos(0.905f, 0.275f, 1.0f),
+            menuBtnPos = CustomControlPos(0.046f, 0.105f, 1.0f),
+            rewindBtnPos = CustomControlPos(0.105f, 0.105f, 1.0f),
+            fastForwardBtnPos = CustomControlPos(0.164f, 0.105f, 1.0f),
+            quickSaveBtnPos = CustomControlPos(0.836f, 0.105f, 1.0f),
+            quickLoadBtnPos = CustomControlPos(0.895f, 0.105f, 1.0f),
+            screenshotBtnPos = CustomControlPos(0.954f, 0.105f, 1.0f),
+            btnCPos = CustomControlPos(0.898f, 0.340f, 1.0f),
+            powerPos = CustomControlPos(0.102f, 0.905f, 1.0f),
+            shakePos = CustomControlPos(0.898f, 0.905f, 1.0f),
+            turboAPos = CustomControlPos(0.938f, 0.495f, 1.0f),
+            turboBPos = CustomControlPos(0.840f, 0.560f, 1.0f),
             rightStickPos = CustomControlPos(0.760f, 0.820f, 1.0f),
         )
     }
@@ -165,7 +217,7 @@ data class ScreenRectConfig(
 
 @Serializable
 data class SystemOverlayProfile(
-    val layoutVersion: Int = 7, // 7 = flexible per-element visibility/scale + configurable RIGHT_STICK
+    val layoutVersion: Int = 8, // 7 = flexible per-element visibility/scale + configurable RIGHT_STICK
     val layoutPreset: String = OverlayLayoutPreset.CLASSIC_HANDHELD.key,
     val buttonStyle: String = "storm_neon",
     val uiThemeKey: String = "", // "" = follow app theme, or any Theme.preferenceValue per GB/GBC/GBA!
@@ -188,6 +240,7 @@ data class SystemOverlayProfile(
     val showFastForwardBtn: Boolean = true,
     val showQuickSaveBtn: Boolean = true,
     val showQuickLoadBtn: Boolean = true,
+    val showScreenshotBtn: Boolean = true,
     val separateABButtons: Boolean = false,
     val abSpacingPercent: Int = 132, // 100..180% ergonomic thumb gap so A/B & TA/TB never collide
     val useAnalogStick: Boolean = false,
@@ -346,7 +399,7 @@ data class GbcaCoreConfig(
     val frameSkip: Int = 0, // 0..4
     val optimizationProfile: Int = -1, // -1=Auto-detect hardware, 0=Lite, 1=Balanced, 2=Performance, 3=High Accuracy
     val enableStormCompiler: Boolean = true,
-    val stormCompilerMode: Int = NativeCore.COMPILER_MAXIMUM,
+    val stormCompilerMode: Int = NativeCore.COMPILER_AUTO,
 
     // App language, Orientation, Pause Menu, Auto-Update
     val appLanguage: String = "system",

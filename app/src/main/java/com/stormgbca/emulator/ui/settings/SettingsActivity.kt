@@ -606,11 +606,13 @@ private fun SettingsScreen(
 
     // Dynamic live summaries for Home cards (P0 #2)
     val compilerModeLabel = stringResource(
-        when (if (cfg.enableStormCompiler) cfg.stormCompilerMode.coerceIn(1, 3) else 0) {
+        when (if (cfg.enableStormCompiler) cfg.stormCompilerMode.coerceIn(0, 4) else NativeCore.COMPILER_COMPATIBILITY) {
+            NativeCore.COMPILER_AUTO -> R.string.storm_compiler_mode_auto
+            NativeCore.COMPILER_COMPATIBILITY -> R.string.storm_compiler_mode_compatibility
             NativeCore.COMPILER_BALANCED -> R.string.storm_compiler_mode_balanced
             NativeCore.COMPILER_PERFORMANCE -> R.string.storm_compiler_mode_performance
-            NativeCore.COMPILER_MAXIMUM -> R.string.storm_compiler_mode_maximum
-            else -> R.string.off_label
+            NativeCore.COMPILER_ULTRA -> R.string.storm_compiler_mode_ultra
+            else -> R.string.storm_compiler_mode_auto
         },
     )
     val systemLiveSub = "STORM CORE \u2022 ${if (cfg.enableStormCompiler) "STORM COMPILER" else "${cfg.cpuOverclockPct}%"}"
@@ -899,8 +901,8 @@ private fun SettingsScreen(
                         checked = cfg.enableStormCompiler,
                         onCheckedChange = { enabled ->
                             GbcaPrefs.updateCoreConfig { cur ->
-                                val nextMode = if (enabled && cur.stormCompilerMode <= NativeCore.COMPILER_OFF) {
-                                    NativeCore.COMPILER_MAXIMUM
+                                val nextMode = if (enabled && cur.stormCompilerMode == NativeCore.COMPILER_OFF) {
+                                    NativeCore.COMPILER_AUTO
                                 } else {
                                     cur.stormCompilerMode
                                 }
@@ -1908,9 +1910,7 @@ private fun SettingsScreen(
                     // 3. CREDITS section (matching pref_about.xml credits category)
                     StormDsPreferenceCategory(stringResource(R.string.about_cat_credits))
                     val creditsList = listOf(
-                        "mGBA" to "MPL-2.0 - Game Boy Advance & GB/GBC emulation core",
-                        "SameBoy" to "MIT - High-accuracy Game Boy & Game Boy Color core",
-                        "PokeMini" to "GPL-3.0 - Pokemon Mini emulation core",
+                        "STORM CORE" to "MPL-2.0 / MIT / GPL-3.0 - Unified GB, SGB, GBC, GBA & Pokemon Mini emulation core",
                         "rcheevos" to "MIT - RetroAchievements runtime & memory evaluation",
                         "Oboe" to "Apache-2.0 - Low-latency Android C++ audio engine",
                         "librashader" to "MPL-2.0/GPL-3.0 - RetroArch .slangp shader runtime",
@@ -2194,11 +2194,13 @@ private fun SettingsChoiceDialogHost(
 
     if (kind == SettingsChoiceKind.STORM_COMPILER_MODE) {
         val modes = listOf(
+            Triple(NativeCore.COMPILER_AUTO, R.string.storm_compiler_mode_auto, R.string.storm_compiler_mode_auto_desc),
+            Triple(NativeCore.COMPILER_COMPATIBILITY, R.string.storm_compiler_mode_compatibility, R.string.storm_compiler_mode_compatibility_desc),
             Triple(NativeCore.COMPILER_BALANCED, R.string.storm_compiler_mode_balanced, R.string.storm_compiler_mode_balanced_desc),
             Triple(NativeCore.COMPILER_PERFORMANCE, R.string.storm_compiler_mode_performance, R.string.storm_compiler_mode_performance_desc),
-            Triple(NativeCore.COMPILER_MAXIMUM, R.string.storm_compiler_mode_maximum, R.string.storm_compiler_mode_maximum_desc),
+            Triple(NativeCore.COMPILER_ULTRA, R.string.storm_compiler_mode_ultra, R.string.storm_compiler_mode_ultra_desc),
         )
-        val selIdx = modes.indexOfFirst { it.first == cfg.stormCompilerMode }.coerceAtLeast(2)
+        val selIdx = modes.indexOfFirst { it.first == cfg.stormCompilerMode }.let { if (it >= 0) it else 0 }
         val opts = modes.map { (_, resId, descRes) ->
             StormChoiceOption(
                 title = stringResource(resId),
@@ -2212,8 +2214,13 @@ private fun SettingsChoiceDialogHost(
             options = opts,
             selectedIndex = selIdx,
             onSelect = { idx ->
-                val chosen = modes.getOrElse(idx) { modes[2] }.first
-                GbcaPrefs.updateCoreConfig { it.copy(enableStormCompiler = true, stormCompilerMode = chosen) }
+                val chosen = modes.getOrElse(idx) { modes[0] }.first
+                GbcaPrefs.updateCoreConfig {
+                    it.copy(
+                        enableStormCompiler = chosen != NativeCore.COMPILER_COMPATIBILITY,
+                        stormCompilerMode = chosen,
+                    )
+                }
             },
             onDismiss = onDismiss,
         )

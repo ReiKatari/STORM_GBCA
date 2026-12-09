@@ -71,6 +71,13 @@ public enum PokemonMiniConsoleSkin
     ChikoritaGreen = 2,
     SmoochumPurple = 3,
     StormAurora = 4,
+    SmoochumPink = 5,
+    PichuGold = 6,
+    TogepiPearl = 7,
+    ClearIndigo = 8,
+    MidnightCarbon = 9,
+    StormCyberNeon = 10,
+    StormObsidianGold = 11,
 }
 
 public enum OverlayBezelStyle
@@ -211,7 +218,7 @@ public sealed class GbcaAppSettings
 
     // Emulation Engine (Unified STORM CORE & STORM COMPILER pipeline)
     public bool EnableStormCompiler { get; set; } = true;
-    public int StormCompilerMode { get; set; } = 3; // 1=Balanced, 2=Performance, 3=Maximum
+    public int StormCompilerMode { get; set; } = 4; // 0=Compatibility, 1=Balanced, 2=Performance, 3=Ultra, 4=Auto
     public StormCoreBackend PreferredCoreGb { get; set; } = StormCoreBackend.Mgba;
     public StormCoreBackend PreferredCoreGbc { get; set; } = StormCoreBackend.Mgba;
     public StormCoreBackend PreferredCoreGba { get; set; } = StormCoreBackend.Mgba;
@@ -587,7 +594,7 @@ public static class GbcaSettingsStore
         s.Depth3dStrength = s.Depth3dStrength <= 37 ? 25 : s.Depth3dStrength <= 62 ? 50 : s.Depth3dStrength <= 87 ? 75 : 100;
         s.CpuOverclockPct = Math.Clamp(s.CpuOverclockPct, 50, 400);
         s.FrameSkip = Math.Clamp(s.FrameSkip, 0, 4);
-        s.StormCompilerMode = s.EnableStormCompiler ? Math.Clamp(s.StormCompilerMode, 1, 3) : 0;
+        s.StormCompilerMode = s.EnableStormCompiler ? Math.Clamp(s.StormCompilerMode, 0, 4) : 0;
         s.KeyBindings ??= new Dictionary<string, string>();
         s.KeyBindings.TryAdd("C", "C");
         s.KeyBindings.TryAdd("Power", "Enter");

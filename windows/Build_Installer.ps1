@@ -37,10 +37,10 @@ Write-Host "[0/5] Closing running STORM GBCA / StormInstaller instances..." -For
 Get-Process "STORM GBCA", "StormGbca", "StormInstaller" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 500
 
-# Step 1: Publish Windows Desktop App (Low-CPU -m:4)
+# Step 1: Publish Windows Desktop App (Low-CPU -m:2)
 Write-Host "[1/5] Publishing StormGbca.Desktop (win-x64 self-contained)..." -ForegroundColor Yellow
 if (Test-Path $publishDir) { Remove-Item $publishDir -Recurse -Force -ErrorAction SilentlyContinue }
-dotnet publish $desktopProj -c Release -r win-x64 --self-contained true -o $publishDir -m:4 /nr:false
+dotnet publish $desktopProj -c Release -r win-x64 --self-contained true -o $publishDir -m:2 /nr:false
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish StormGbca.Desktop failed (rc=$LASTEXITCODE)" }
 
 $desktopExe = Join-Path $publishDir "STORM GBCA.exe"
@@ -147,7 +147,7 @@ if (Test-Path (Join-Path $installerProjDir "bin")) { Remove-Item (Join-Path $ins
 if (Test-Path (Join-Path $installerProjDir "obj")) { Remove-Item (Join-Path $installerProjDir "obj") -Recurse -Force -ErrorAction SilentlyContinue }
 
 $env:STORM_CERT_PATH = $cerFiles
-dotnet publish $installerProj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -m:4 /nr:false
+dotnet publish $installerProj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -m:2 /nr:false
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish StormGbca.Installer failed (rc=$LASTEXITCODE)" }
 
 $publishedInstaller = Join-Path $installerProjDir "bin\Release\net10.0-windows\win-x64\publish\StormInstaller.exe"

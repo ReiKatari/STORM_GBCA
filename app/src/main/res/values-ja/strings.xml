@@ -431,7 +431,7 @@
     <string name="about_privacy_policy">プライバシーポリシー</string>
     <string name="about_privacy_policy_sub">GitHubでSTORM GBCAプライバシーポリシーを表示</string>
     <string name="about_third_party_licenses">オープンソースコアとライセンス</string>
-    <string name="about_third_party_licenses_sub">mGBA、SameBoy、PokeMini、rcheevos、librashader、Oboe などのライセンス</string>
+    <string name="about_third_party_licenses_sub">rcheevos、librashader、Oboe などのライセンス</string>
     <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + RCAS)</string>
     <string name="shader_desc_fsr3">AMD FidelityFX Super Resolution 3 (Temporal + RCAS)</string>
     <string name="filter_fsr1">AMD FSR 1 (EASU + RCAS)</string>
@@ -1118,6 +1118,13 @@
     <string name="skin_pm_smoochum_purple">ムチュールパープル</string>
     <string name="skin_pm_storm_aurora">STORM AURORA MINI</string>
     <string name="skin_pm_wooper_blue">ウパーブルー</string>
+    <string name="skin_pm_smoochum_pink">ムチュールピンク</string>
+    <string name="skin_pm_pichu_gold">ピチューゴールド</string>
+    <string name="skin_pm_togepi_pearl">トゲピーパール</string>
+    <string name="skin_pm_clear_indigo">クリアインディゴ (PCB)</string>
+    <string name="skin_pm_midnight_carbon">ミッドナイトカーボン</string>
+    <string name="skin_pm_storm_cyber_neon">STORM CYBER NEON MINI</string>
+    <string name="skin_pm_storm_obsidian_gold">STORM OBSIDIAN GOLD MINI</string>
     <string name="stats_favorites">お気に入り</string>
     <string name="stats_systems">機種別内訳</string>
     <string name="stats_total_games">合計ゲーム数</string>
@@ -1210,8 +1217,8 @@
     <string name="enable_storm_compiler">STORM COMPILERを有効化</string>
     <string name="enable_storm_compiler_summary">SIMD NEON/SSE2映像・巻き戻し処理、FastMemキャッシュ、ARM7TDMIアイドル最適化</string>
     <string name="storm_compiler_mode_title">STORM COMPILER モード</string>
-    <string name="storm_compiler_mode_balanced">バランス (SIMD + 検出)</string>
-    <string name="storm_compiler_mode_performance">パフォーマンス (FastMem + スキップ)</string>
+        <string name="storm_compiler_mode_balanced">バランス</string>
+        <string name="storm_compiler_mode_performance">パフォーマンス (ターボ)</string>
     <string name="storm_compiler_mode_maximum">最大 - 推奨</string>
     <string name="storm_core_status_fmt">統合エンジン: %1$s | RAM: %2$d MB</string>
     <string name="vid_cat_color_effects">カラー・パレット・LCD効果</string>
@@ -1233,8 +1240,8 @@
     <string name="opt_balanced_desc">60 FPS の速度、巻き戻し(16 MB)、鮮明なLCD表示の最適バランス</string>
     <string name="opt_performance_desc">1フレーム Run-Ahead とフルGPUアップスケーリングによる最高スループット</string>
     <string name="opt_accuracy_desc">Hermite 音声補間と 24 MB 拡張巻き戻しバッファによる高精度動作</string>
-    <string name="storm_compiler_mode_balanced_desc">NEON/SSE2 SIMD パイプライン + 安全なアイドルループ検出</string>
-    <string name="storm_compiler_mode_performance_desc">FastMem キャッシュと ARM7TDMI アイドルループの積極的スキップを有効化</string>
+        <string name="storm_compiler_mode_balanced_desc">SIMD NEON/SSE2 パイプライン + 安全なアイドルループ検出</string>
+        <string name="storm_compiler_mode_performance_desc">FastMem キャッシュと積極的な ARM7TDMI アイドルスキップを有効化</string>
     <string name="storm_compiler_mode_maximum_desc">フル STORM COMPILER パイプライン：FastMem + SIMD + XOR 差分行・アイドル最適化</string>
     <string name="vid_aspect_orig_desc">歪みなく元の携帯機画面のアスペクト比を維持します</string>
     <string name="vid_aspect_int_desc">整数倍スケーリングにより滲みのないシャープなドット表示</string>
@@ -1352,4 +1359,11 @@
     <string name="bezel_chip_gbc">カラー 8MHz</string>
     <string name="bezel_chip_gba">32ビット ARM7</string>
     <string name="bezel_chip_pm">S1C88 4MHz</string>
+    <string name="storm_compiler_mode_auto">自動 (適応型)</string>
+    <string name="storm_compiler_mode_auto_desc">端末性能に合わせて最適な STORM COMPILER プロファイルを自動選択します</string>
+    <string name="storm_compiler_mode_compatibility">互換性重視 (安全)</string>
+    <string name="storm_compiler_mode_compatibility_desc">推測的なアイドルスキップを使わない安全なスカラー実行</string>
+    <string name="storm_compiler_mode_ultra">ウルトラ (STORM COMPILER 最大)</string>
+    <string name="storm_compiler_mode_ultra_desc">最速 STORM COMPILER パイプライン: FastMem + SIMD NEON/SSE2 + XOR 最適化</string>
+    <string name="qbtn_screenshot">スクリーンショット</string>
 </resources>

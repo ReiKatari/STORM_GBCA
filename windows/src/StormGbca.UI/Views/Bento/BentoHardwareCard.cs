@@ -122,12 +122,14 @@ public class BentoHardwareCard : AuroraGlassCard
     {
         var s = StormGbcaUiState.Instance.Settings;
         _coreVal.Text = !s.EnableStormCompiler
-            ? GbcaLoc.T("StormCompilerOffLabel")
-            : Math.Clamp(s.StormCompilerMode, 1, 3) switch
+            ? GbcaLoc.T("StormCompilerModeCompatibility")
+            : Math.Clamp(s.StormCompilerMode, 0, 4) switch
             {
+                4 => GbcaLoc.T("StormCompilerModeAuto"),
+                0 => GbcaLoc.T("StormCompilerModeCompatibility"),
                 1 => GbcaLoc.T("StormCompilerModeBalanced"),
                 2 => GbcaLoc.T("StormCompilerModePerformance"),
-                _ => GbcaLoc.T("StormCompilerModeMaximum"),
+                _ => GbcaLoc.T("StormCompilerModeUltra"),
             };
         _gbSkinVal.Text = FormatSkinShortName(s.GbConsoleSkin.ToString());
         _gbcSkinVal.Text = FormatSkinShortName(s.GbcConsoleSkin.ToString());
@@ -157,6 +159,17 @@ public class BentoHardwareCard : AuroraGlassCard
             "GbaSpCobalt" => "SP Cobalt",
             "GbaSpFamicom" => "SP Famicom",
             "GameBoyMicro" => "Micro Famicom",
+            "WooperBlue" => "Wooper Blue",
+            "ChikoritaGreen" => "Chikorita Green",
+            "SmoochumPurple" => "Smoochum Purple",
+            "SmoochumPink" => "Smoochum Pink",
+            "PichuGold" => "Pichu Gold",
+            "TogepiPearl" => "Togepi Pearl",
+            "ClearIndigo" => "Clear Indigo",
+            "MidnightCarbon" => "Midnight Carbon",
+            "StormAurora" => "STORM Aurora",
+            "StormCyberNeon" => "STORM Cyber Neon",
+            "StormObsidianGold" => "STORM Obsidian",
             _ => raw
         };
     }

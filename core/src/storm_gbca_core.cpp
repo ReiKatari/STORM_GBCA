@@ -2042,6 +2042,15 @@ STORM_GBCA_API void storm_gbca_set_compiler_config(StormGbcaContext* ctx, int en
     }
 }
 
+STORM_GBCA_API int storm_gbca_resolve_compiler_mode(int mode) {
+    if (mode == STORM_COMPILER_AUTO) {
+        bool hw_simd = false;
+        storm::StormCompiler::detect_simd_backend(&hw_simd);
+        return hw_simd ? STORM_COMPILER_ULTRA : STORM_COMPILER_BALANCED;
+    }
+    return std::clamp<int>(mode, STORM_COMPILER_COMPATIBILITY, STORM_COMPILER_ULTRA);
+}
+
 STORM_GBCA_API int storm_gbca_get_compiler_stats(const StormGbcaContext* ctx, StormGbcaCompilerStats* out_stats) {
     if (!out_stats) return -1;
     if (!ctx) {

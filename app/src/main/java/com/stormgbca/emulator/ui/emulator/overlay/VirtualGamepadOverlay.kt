@@ -17,7 +17,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Menu
@@ -115,6 +116,7 @@ private enum class QuickActionId {
     FAST_FORWARD,
     QUICK_SAVE,
     QUICK_LOAD,
+    SCREENSHOT,
     MENU,
 }
 
@@ -161,7 +163,281 @@ data class ResolvedControlRects(
     val quickSaveRadius: Float,
     val quickLoadCenter: Offset,
     val quickLoadRadius: Float,
+    val screenshotCenter: Offset,
+    val screenshotRadius: Float,
 )
+
+fun computeOverlayControlRects(
+    width: Float,
+    height: Float,
+    system: ConsoleSystem,
+    profile: SystemOverlayProfile,
+    safeLeftPx: Float = 0f,
+    safeTopPx: Float = 0f,
+    safeRightPx: Float = 0f,
+    safeBottomPx: Float = 0f,
+): ResolvedControlRects {
+    val w = width.coerceAtLeast(1f)
+    val h = height.coerceAtLeast(1f)
+    val isLandscape = w > h
+    val isPokemonMini = system == ConsoleSystem.POKEMON_MINI
+    val preset = OverlayLayoutPreset.fromKey(profile.layoutPreset)
+    val baseScale = (profile.scalePercent.coerceIn(70, 140) / 100f)
+    val activeControls = if (isLandscape) profile.landscapeControls else profile.portraitControls
+
+    val safeW = (w - safeLeftPx - safeRightPx).coerceAtLeast(1f)
+    val safeH = (h - safeTopPx - safeBottomPx).coerceAtLeast(1f)
+
+    fun ctrlScale(s: Float): Float = s.coerceIn(0.60f, 1.60f)
+    val minDim = minOf(w, h)
+    val dpadR = (minDim * 0.150f * baseScale * ctrlScale(activeControls.dpadPos.scale)).coerceIn(58f, 250f)
+    val rStickR = (minDim * 0.132f * baseScale * ctrlScale(activeControls.rightStickPos.scale)).coerceIn(52f, 230f)
+    val baseAbR = (minDim * 0.076f * baseScale).coerceIn(44f, 88f)
+    val abClusterScale = ctrlScale(activeControls.abPos.scale)
+    val btnAR = (baseAbR * if (profile.separateABButtons) ctrlScale(activeControls.btnAPos.scale) else abClusterScale).coerceIn(28f, 136f)
+    val btnBR = (baseAbR * if (profile.separateABButtons) ctrlScale(activeControls.btnBPos.scale) else abClusterScale).coerceIn(28f, 136f)
+    val basePillW = (minDim * 0.150f * baseScale).coerceIn(94f, 170f)
+    val selectW = (basePillW * ctrlScale(activeControls.selectPos.scale)).coerceIn(58f, 250f)
+    val selectH = selectW * 0.39f
+    val startW = (basePillW * ctrlScale(activeControls.startPos.scale)).coerceIn(58f, 250f)
+    val startH = startW * 0.39f
+    val baseShW = (minDim * 0.230f * baseScale).coerceIn(136f, 265f)
+    val shLW = (baseShW * ctrlScale(activeControls.lPos.scale)).coerceIn(84f, 360f)
+    val shLH = shLW * 0.40f
+    val shRW = (baseShW * ctrlScale(activeControls.rPos.scale)).coerceIn(84f, 360f)
+    val shRH = shRW * 0.40f
+    val btnCR = (baseAbR * 0.88f * ctrlScale(activeControls.btnCPos.scale)).coerceIn(28f, 130f)
+    val powerW = (basePillW * ctrlScale(activeControls.powerPos.scale)).coerceIn(58f, 250f)
+    val powerH = powerW * 0.39f
+    val shakeW = (basePillW * ctrlScale(activeControls.shakePos.scale)).coerceIn(58f, 250f)
+    val shakeH = shakeW * 0.39f
+    val baseQBtnR = (minDim * 0.046f * baseScale).coerceIn(32f, 58f)
+
+    val dpadC: Offset
+    val abBase: Offset
+    val selectC: Offset
+    val startC: Offset
+    val lC: Offset
+    val rC: Offset
+    val cPos: Offset
+    val pwrC: Offset
+    val shkC: Offset
+
+    when (preset) {
+        OverlayLayoutPreset.CUSTOM, OverlayLayoutPreset.CLASSIC_HANDHELD -> {
+            dpadC = Offset(safeLeftPx + safeW * activeControls.dpadPos.xFraction, safeTopPx + safeH * activeControls.dpadPos.yFraction)
+            abBase = Offset(safeLeftPx + safeW * activeControls.abPos.xFraction, safeTopPx + safeH * activeControls.abPos.yFraction)
+            selectC = Offset(safeLeftPx + safeW * activeControls.selectPos.xFraction, safeTopPx + safeH * activeControls.selectPos.yFraction)
+            startC = Offset(safeLeftPx + safeW * activeControls.startPos.xFraction, safeTopPx + safeH * activeControls.startPos.yFraction)
+            lC = Offset(safeLeftPx + safeW * activeControls.lPos.xFraction, safeTopPx + safeH * activeControls.lPos.yFraction)
+            rC = Offset(safeLeftPx + safeW * activeControls.rPos.xFraction, safeTopPx + safeH * activeControls.rPos.yFraction)
+            cPos = Offset(safeLeftPx + safeW * activeControls.btnCPos.xFraction, safeTopPx + safeH * activeControls.btnCPos.yFraction)
+            pwrC = Offset(safeLeftPx + safeW * activeControls.powerPos.xFraction, safeTopPx + safeH * activeControls.powerPos.yFraction)
+            shkC = Offset(safeLeftPx + safeW * activeControls.shakePos.xFraction, safeTopPx + safeH * activeControls.shakePos.yFraction)
+        }
+        OverlayLayoutPreset.WIDE_GRIP -> {
+            dpadC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.095f else 0.170f), safeTopPx + safeH * (if (isLandscape) 0.640f else 0.740f))
+            abBase = Offset(safeLeftPx + safeW * (if (isLandscape) 0.905f else 0.830f), safeTopPx + safeH * (if (isLandscape) 0.700f else 0.740f))
+            selectC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.095f else 0.330f), safeTopPx + safeH * (if (isLandscape) 0.910f else 0.922f))
+            startC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.905f else 0.670f), safeTopPx + safeH * (if (isLandscape) 0.910f else 0.922f))
+            lC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.095f else 0.170f), safeTopPx + safeH * (if (isLandscape) 0.275f else 0.560f))
+            rC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.905f else 0.830f), safeTopPx + safeH * (if (isLandscape) 0.275f else 0.560f))
+            cPos = Offset(safeLeftPx + safeW * (if (isLandscape) 0.905f else 0.830f), safeTopPx + safeH * (if (isLandscape) 0.310f else 0.585f))
+            pwrC = selectC
+            shkC = startC
+        }
+        OverlayLayoutPreset.COMPACT_MINIMAL -> {
+            dpadC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.105f else 0.185f), safeTopPx + safeH * (if (isLandscape) 0.650f else 0.760f))
+            abBase = Offset(safeLeftPx + safeW * (if (isLandscape) 0.895f else 0.815f), safeTopPx + safeH * (if (isLandscape) 0.710f else 0.760f))
+            selectC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.105f else 0.340f), safeTopPx + safeH * (if (isLandscape) 0.915f else 0.930f))
+            startC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.895f else 0.660f), safeTopPx + safeH * (if (isLandscape) 0.915f else 0.930f))
+            lC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.105f else 0.185f), safeTopPx + safeH * (if (isLandscape) 0.285f else 0.580f))
+            rC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.895f else 0.815f), safeTopPx + safeH * (if (isLandscape) 0.285f else 0.580f))
+            cPos = Offset(safeLeftPx + safeW * (if (isLandscape) 0.895f else 0.825f), safeTopPx + safeH * (if (isLandscape) 0.320f else 0.600f))
+            pwrC = selectC
+            shkC = startC
+        }
+        OverlayLayoutPreset.FLOATING_GLASS -> {
+            dpadC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.110f else 0.190f), safeTopPx + safeH * (if (isLandscape) 0.640f else 0.745f))
+            abBase = Offset(safeLeftPx + safeW * (if (isLandscape) 0.890f else 0.810f), safeTopPx + safeH * (if (isLandscape) 0.700f else 0.745f))
+            selectC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.110f else 0.335f), safeTopPx + safeH * (if (isLandscape) 0.905f else 0.920f))
+            startC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.890f else 0.665f), safeTopPx + safeH * (if (isLandscape) 0.905f else 0.920f))
+            lC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.110f else 0.190f), safeTopPx + safeH * (if (isLandscape) 0.275f else 0.565f))
+            rC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.890f else 0.810f), safeTopPx + safeH * (if (isLandscape) 0.275f else 0.565f))
+            cPos = Offset(safeLeftPx + safeW * (if (isLandscape) 0.890f else 0.820f), safeTopPx + safeH * (if (isLandscape) 0.310f else 0.585f))
+            pwrC = selectC
+            shkC = startC
+        }
+    }
+
+    val btnA: Offset
+    val btnB: Offset
+    if (profile.separateABButtons) {
+        btnA = Offset(
+            (safeLeftPx + safeW * activeControls.btnAPos.xFraction).coerceIn(safeLeftPx + btnAR + 8f, (w - safeRightPx - btnAR - 8f).coerceAtLeast(safeLeftPx + btnAR + 8f)),
+            (safeTopPx + safeH * activeControls.btnAPos.yFraction).coerceIn(safeTopPx + btnAR + 8f, (h - safeBottomPx - btnAR - 8f).coerceAtLeast(safeTopPx + btnAR + 8f)),
+        )
+        btnB = Offset(
+            (safeLeftPx + safeW * activeControls.btnBPos.xFraction).coerceIn(safeLeftPx + btnBR + 8f, (w - safeRightPx - btnBR - 8f).coerceAtLeast(safeLeftPx + btnBR + 8f)),
+            (safeTopPx + safeH * activeControls.btnBPos.yFraction).coerceIn(safeTopPx + btnBR + 8f, (h - safeBottomPx - btnBR - 8f).coerceAtLeast(safeTopPx + btnBR + 8f)),
+        )
+    } else {
+        val spacingFactor = (profile.abSpacingPercent.coerceIn(100, 180) / 100f)
+        val halfDist = btnAR * 1.08f * spacingFactor
+        val dx = halfDist * 0.90f
+        val dy = halfDist * 0.38f
+        val minCenterX = safeLeftPx + btnBR + dx + 10f
+        val maxCenterX = (w - safeRightPx - btnAR - 10f - dx).coerceAtLeast(minCenterX)
+        val clampedBaseX = abBase.x.coerceIn(minCenterX, maxCenterX)
+        btnB = Offset(clampedBaseX - dx, (abBase.y + dy).coerceIn(safeTopPx + btnBR + 8f, (h - safeBottomPx - btnBR - 8f).coerceAtLeast(safeTopPx + btnBR + 8f)))
+        btnA = Offset(clampedBaseX + dx, (abBase.y - dy).coerceIn(safeTopPx + btnAR + 8f, (h - safeBottomPx - btnAR - 8f).coerceAtLeast(safeTopPx + btnAR + 8f)))
+    }
+
+    fun clampQuick(pos: CustomControlPos): Pair<Offset, Float> {
+        val r = (baseQBtnR * ctrlScale(pos.scale)).coerceIn(20f, 88f)
+        val minX = safeLeftPx + r + 6f
+        val maxX = (w - safeRightPx - r - 6f).coerceAtLeast(minX)
+        val minY = safeTopPx + r + 6f
+        val maxY = (h - safeBottomPx - r - 6f).coerceAtLeast(minY)
+        return Offset(
+            (safeLeftPx + safeW * pos.xFraction).coerceIn(minX, maxX),
+            (safeTopPx + safeH * pos.yFraction).coerceIn(minY, maxY),
+        ) to r
+    }
+
+    var (menuC, menuR) = clampQuick(activeControls.menuBtnPos)
+    var (rewC, rewR) = clampQuick(activeControls.rewindBtnPos)
+    var (ffC, ffR) = clampQuick(activeControls.fastForwardBtnPos)
+    var (qsC, qsR) = clampQuick(activeControls.quickSaveBtnPos)
+    var (qlC, qlR) = clampQuick(activeControls.quickLoadBtnPos)
+    var (shC, shR) = clampQuick(activeControls.screenshotBtnPos)
+
+    // Guarantee zero horizontal collision between adjacent top-bar quick buttons even on compact/cutout screens
+    if (isLandscape) {
+        val minGap = 6f
+        if (rewC.x - rewR < menuC.x + menuR + minGap && kotlin.math.abs(rewC.y - menuC.y) < rewR + menuR) {
+            rewC = rewC.copy(x = (menuC.x + menuR + minGap + rewR).coerceAtMost(w - safeRightPx - rewR - 6f))
+        }
+        if (ffC.x - ffR < rewC.x + rewR + minGap && kotlin.math.abs(ffC.y - rewC.y) < ffR + rewR) {
+            ffC = ffC.copy(x = (rewC.x + rewR + minGap + ffR).coerceAtMost(w - safeRightPx - ffR - 6f))
+        }
+        if (qlC.x + qlR + minGap > shC.x - shR && kotlin.math.abs(qlC.y - shC.y) < qlR + shR) {
+            qlC = qlC.copy(x = (shC.x - shR - minGap - qlR).coerceAtLeast(safeLeftPx + qlR + 6f))
+        }
+        if (qsC.x + qsR + minGap > qlC.x - qlR && kotlin.math.abs(qsC.y - qlC.y) < qsR + qlR) {
+            qsC = qsC.copy(x = (qlC.x - qlR - minGap - qsR).coerceAtLeast(safeLeftPx + qsR + 6f))
+        }
+    }
+
+    val baseTurboR = (baseAbR * 0.72f).coerceIn(32f, 64f)
+    val turboAR = (baseTurboR * ctrlScale(activeControls.turboAPos.scale)).coerceIn(22f, 96f)
+    val turboBR = (baseTurboR * ctrlScale(activeControls.turboBPos.scale)).coerceIn(22f, 96f)
+    val rawTurboA = if (preset == OverlayLayoutPreset.CUSTOM) {
+        Offset(safeLeftPx + safeW * activeControls.turboAPos.xFraction, safeTopPx + safeH * activeControls.turboAPos.yFraction)
+    } else {
+        Offset(btnA.x, btnA.y - btnAR - turboAR - 18f)
+    }
+    val rawTurboB = if (preset == OverlayLayoutPreset.CUSTOM) {
+        Offset(safeLeftPx + safeW * activeControls.turboBPos.xFraction, safeTopPx + safeH * activeControls.turboBPos.yFraction)
+    } else {
+        Offset(btnB.x, btnB.y - btnBR - turboBR - 18f)
+    }
+    val turboA = Offset(
+        rawTurboA.x.coerceIn(safeLeftPx + turboAR + 8f, (w - safeRightPx - turboAR - 8f).coerceAtLeast(safeLeftPx + turboAR + 8f)),
+        rawTurboA.y.coerceIn(safeTopPx + turboAR + 8f, (h - safeBottomPx - turboAR - 8f).coerceAtLeast(safeTopPx + turboAR + 8f)),
+    )
+    val turboB = Offset(
+        rawTurboB.x.coerceIn(safeLeftPx + turboBR + 8f, (w - safeRightPx - turboBR - 8f).coerceAtLeast(safeLeftPx + turboBR + 8f)),
+        rawTurboB.y.coerceIn(safeTopPx + turboBR + 8f, (h - safeBottomPx - turboBR - 8f).coerceAtLeast(safeTopPx + turboBR + 8f)),
+    )
+
+    // Keep C clear of Turbo A / Turbo B on Pokemon Mini if both are visible
+    val clampedC = Offset(
+        cPos.x.coerceIn(safeLeftPx + btnCR + 8f, (w - safeRightPx - btnCR - 8f).coerceAtLeast(safeLeftPx + btnCR + 8f)),
+        cPos.y.coerceIn(safeTopPx + btnCR + 8f, (h - safeBottomPx - btnCR - 8f).coerceAtLeast(safeTopPx + btnCR + 8f)),
+    )
+    val finalC = if (isPokemonMini && profile.showTurboButtons && !isLandscape) {
+        val minYAllowed = minOf(turboA.y - turboAR, turboB.y - turboBR) - btnCR - 10f
+        if (clampedC.y + btnCR > turboA.y - turboAR - 4f && clampedC.x + btnCR > turboB.x - turboBR - 4f) {
+            clampedC.copy(y = minYAllowed.coerceAtLeast(safeTopPx + btnCR + 8f))
+        } else {
+            clampedC
+        }
+    } else {
+        clampedC
+    }
+
+    return ResolvedControlRects(
+        dpadCenter = Offset(
+            dpadC.x.coerceIn(safeLeftPx + dpadR + 8f, (w - safeRightPx - dpadR - 8f).coerceAtLeast(safeLeftPx + dpadR + 8f)),
+            dpadC.y.coerceIn(safeTopPx + dpadR + 8f, (h - safeBottomPx - dpadR - 8f).coerceAtLeast(safeTopPx + dpadR + 8f)),
+        ),
+        dpadRadius = dpadR,
+        rightStickCenter = Offset(
+            (safeLeftPx + safeW * activeControls.rightStickPos.xFraction).coerceIn(safeLeftPx + rStickR + 8f, (w - safeRightPx - rStickR - 8f).coerceAtLeast(safeLeftPx + rStickR + 8f)),
+            (safeTopPx + safeH * activeControls.rightStickPos.yFraction).coerceIn(safeTopPx + rStickR + 8f, (h - safeBottomPx - rStickR - 8f).coerceAtLeast(safeTopPx + rStickR + 8f)),
+        ),
+        rightStickRadius = rStickR,
+        btnACenter = btnA,
+        btnARadius = btnAR,
+        btnBCenter = btnB,
+        btnBRadius = btnBR,
+        turboACenter = turboA,
+        turboARadius = turboAR,
+        turboBCenter = turboB,
+        turboBRadius = turboBR,
+        selectCenter = Offset(
+            selectC.x.coerceIn(safeLeftPx + selectW * 0.55f + 6f, (w - safeRightPx - selectW * 0.55f - 6f).coerceAtLeast(safeLeftPx + selectW * 0.55f + 6f)),
+            selectC.y.coerceIn(safeTopPx + selectH + 6f, (h - safeBottomPx - selectH - 6f).coerceAtLeast(safeTopPx + selectH + 6f)),
+        ),
+        selectW = selectW,
+        selectH = selectH,
+        startCenter = Offset(
+            startC.x.coerceIn(safeLeftPx + startW * 0.55f + 6f, (w - safeRightPx - startW * 0.55f - 6f).coerceAtLeast(safeLeftPx + startW * 0.55f + 6f)),
+            startC.y.coerceIn(safeTopPx + startH + 6f, (h - safeBottomPx - startH - 6f).coerceAtLeast(safeTopPx + startH + 6f)),
+        ),
+        startW = startW,
+        startH = startH,
+        shoulderLCenter = Offset(
+            lC.x.coerceIn(safeLeftPx + shLW * 0.5f + 8f, (w - safeRightPx - shLW * 0.5f - 8f).coerceAtLeast(safeLeftPx + shLW * 0.5f + 8f)),
+            lC.y.coerceIn(safeTopPx + shLH * 0.5f + 8f, (h - safeBottomPx - shLH * 0.5f - 8f).coerceAtLeast(safeTopPx + shLH * 0.5f + 8f)),
+        ),
+        shoulderLW = shLW,
+        shoulderLH = shLH,
+        shoulderRCenter = Offset(
+            rC.x.coerceIn(safeLeftPx + shRW * 0.5f + 8f, (w - safeRightPx - shRW * 0.5f - 8f).coerceAtLeast(safeLeftPx + shRW * 0.5f + 8f)),
+            rC.y.coerceIn(safeTopPx + shRH * 0.5f + 8f, (h - safeBottomPx - shRH * 0.5f - 8f).coerceAtLeast(safeTopPx + shRH * 0.5f + 8f)),
+        ),
+        shoulderRW = shRW,
+        shoulderRH = shRH,
+        btnCCenter = finalC,
+        btnCRadius = btnCR,
+        powerCenter = Offset(
+            pwrC.x.coerceIn(safeLeftPx + powerW * 0.55f + 6f, (w - safeRightPx - powerW * 0.55f - 6f).coerceAtLeast(safeLeftPx + powerW * 0.55f + 6f)),
+            pwrC.y.coerceIn(safeTopPx + powerH + 6f, (h - safeBottomPx - powerH - 6f).coerceAtLeast(safeTopPx + powerH + 6f)),
+        ),
+        powerW = powerW,
+        powerH = powerH,
+        shakeCenter = Offset(
+            shkC.x.coerceIn(safeLeftPx + shakeW * 0.55f + 6f, (w - safeRightPx - shakeW * 0.55f - 6f).coerceAtLeast(safeLeftPx + shakeW * 0.55f + 6f)),
+            shkC.y.coerceIn(safeTopPx + shakeH + 6f, (h - safeBottomPx - shakeH - 6f).coerceAtLeast(safeTopPx + shakeH + 6f)),
+        ),
+        shakeW = shakeW,
+        shakeH = shakeH,
+        menuCenter = menuC,
+        menuRadius = menuR,
+        rewindCenter = rewC,
+        rewindRadius = rewR,
+        fastForwardCenter = ffC,
+        fastForwardRadius = ffR,
+        quickSaveCenter = qsC,
+        quickSaveRadius = qsR,
+        quickLoadCenter = qlC,
+        quickLoadRadius = qlR,
+        screenshotCenter = shC,
+        screenshotRadius = shR,
+    )
+}
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -175,6 +451,7 @@ fun VirtualGamepadOverlay(
     onToggleFastForward: () -> Unit,
     onRewindTap: () -> Unit,
     onOpenMenu: () -> Unit,
+    onTakeScreenshot: () -> Unit = {},
     modifier: Modifier = Modifier,
     onTurboMaskChanged: (Int) -> Unit = {},
     hideGameplayControls: Boolean = false,
@@ -220,220 +497,25 @@ fun VirtualGamepadOverlay(
 
         val density = LocalDensity.current
         val layoutDirection = LocalLayoutDirection.current
-        val safeDrawing = WindowInsets.displayCutout
+        val safeDrawing = WindowInsets.safeDrawing
         val safeLeftPx = safeDrawing.getLeft(density, layoutDirection).toFloat()
         val safeTopPx = safeDrawing.getTop(density).toFloat()
         val safeRightPx = safeDrawing.getRight(density, layoutDirection).toFloat()
         val safeBottomPx = safeDrawing.getBottom(density).toFloat()
 
         val rects = remember(
-            w, h, isLandscape, preset, profile, baseScale, activeControls,
+            w, h, system, isLandscape, preset, profile, baseScale, activeControls,
             safeLeftPx, safeTopPx, safeRightPx, safeBottomPx,
         ) {
-            fun ctrlScale(s: Float): Float = s.coerceIn(0.60f, 1.60f)
-            val minDim = minOf(w, h)
-            val dpadR = (minDim * 0.150f * baseScale * ctrlScale(activeControls.dpadPos.scale)).coerceIn(58f, 250f)
-            val rStickR = (minDim * 0.132f * baseScale * ctrlScale(activeControls.rightStickPos.scale)).coerceIn(52f, 230f)
-            val baseAbR = (minDim * 0.076f * baseScale).coerceIn(44f, 88f)
-            val abClusterScale = ctrlScale(activeControls.abPos.scale)
-            val btnAR = (baseAbR * if (profile.separateABButtons) ctrlScale(activeControls.btnAPos.scale) else abClusterScale).coerceIn(28f, 136f)
-            val btnBR = (baseAbR * if (profile.separateABButtons) ctrlScale(activeControls.btnBPos.scale) else abClusterScale).coerceIn(28f, 136f)
-            val basePillW = (minDim * 0.150f * baseScale).coerceIn(94f, 170f)
-            val selectW = (basePillW * ctrlScale(activeControls.selectPos.scale)).coerceIn(58f, 250f)
-            val selectH = selectW * 0.39f
-            val startW = (basePillW * ctrlScale(activeControls.startPos.scale)).coerceIn(58f, 250f)
-            val startH = startW * 0.39f
-            val baseShW = (minDim * 0.230f * baseScale).coerceIn(136f, 265f)
-            val shLW = (baseShW * ctrlScale(activeControls.lPos.scale)).coerceIn(84f, 360f)
-            val shLH = shLW * 0.40f
-            val shRW = (baseShW * ctrlScale(activeControls.rPos.scale)).coerceIn(84f, 360f)
-            val shRH = shRW * 0.40f
-            val btnCR = (baseAbR * 0.88f * ctrlScale(activeControls.btnCPos.scale)).coerceIn(28f, 130f)
-            val powerW = (basePillW * ctrlScale(activeControls.powerPos.scale)).coerceIn(58f, 250f)
-            val powerH = powerW * 0.39f
-            val shakeW = (basePillW * ctrlScale(activeControls.shakePos.scale)).coerceIn(58f, 250f)
-            val shakeH = shakeW * 0.39f
-            val baseQBtnR = (minDim * 0.046f * baseScale).coerceIn(32f, 58f)
-
-            val dpadC: Offset
-            val abBase: Offset
-            val selectC: Offset
-            val startC: Offset
-            val lC: Offset
-            val rC: Offset
-
-            when (preset) {
-                OverlayLayoutPreset.CUSTOM, OverlayLayoutPreset.CLASSIC_HANDHELD -> {
-                    dpadC = Offset(w * activeControls.dpadPos.xFraction, h * activeControls.dpadPos.yFraction)
-                    abBase = Offset(w * activeControls.abPos.xFraction, h * activeControls.abPos.yFraction)
-                    selectC = Offset(w * activeControls.selectPos.xFraction, h * activeControls.selectPos.yFraction)
-                    startC = Offset(w * activeControls.startPos.xFraction, h * activeControls.startPos.yFraction)
-                    lC = Offset(w * activeControls.lPos.xFraction, h * activeControls.lPos.yFraction)
-                    rC = Offset(w * activeControls.rPos.xFraction, h * activeControls.rPos.yFraction)
-                }
-                OverlayLayoutPreset.WIDE_GRIP -> {
-                    dpadC = Offset(w * (if (isLandscape) 0.095f else 0.170f), h * (if (isLandscape) 0.605f else 0.740f))
-                    abBase = Offset(w * (if (isLandscape) 0.905f else 0.830f), h * (if (isLandscape) 0.605f else 0.740f))
-                    selectC = Offset(w * (if (isLandscape) 0.095f else 0.330f), h * (if (isLandscape) 0.905f else 0.922f))
-                    startC = Offset(w * (if (isLandscape) 0.905f else 0.670f), h * (if (isLandscape) 0.905f else 0.922f))
-                    lC = Offset(w * (if (isLandscape) 0.095f else 0.170f), h * (if (isLandscape) 0.335f else 0.560f))
-                    rC = Offset(w * (if (isLandscape) 0.905f else 0.830f), h * (if (isLandscape) 0.335f else 0.560f))
-                }
-                OverlayLayoutPreset.COMPACT_MINIMAL -> {
-                    dpadC = Offset(w * (if (isLandscape) 0.105f else 0.185f), h * (if (isLandscape) 0.635f else 0.760f))
-                    abBase = Offset(w * (if (isLandscape) 0.895f else 0.815f), h * (if (isLandscape) 0.635f else 0.760f))
-                    selectC = Offset(w * (if (isLandscape) 0.105f else 0.340f), h * (if (isLandscape) 0.915f else 0.930f))
-                    startC = Offset(w * (if (isLandscape) 0.895f else 0.660f), h * (if (isLandscape) 0.915f else 0.930f))
-                    lC = Offset(w * (if (isLandscape) 0.105f else 0.185f), h * (if (isLandscape) 0.365f else 0.580f))
-                    rC = Offset(w * (if (isLandscape) 0.895f else 0.815f), h * (if (isLandscape) 0.365f else 0.580f))
-                }
-                OverlayLayoutPreset.FLOATING_GLASS -> {
-                    dpadC = Offset(w * (if (isLandscape) 0.110f else 0.190f), h * (if (isLandscape) 0.610f else 0.745f))
-                    abBase = Offset(w * (if (isLandscape) 0.890f else 0.810f), h * (if (isLandscape) 0.610f else 0.745f))
-                    selectC = Offset(w * (if (isLandscape) 0.110f else 0.335f), h * (if (isLandscape) 0.900f else 0.920f))
-                    startC = Offset(w * (if (isLandscape) 0.890f else 0.665f), h * (if (isLandscape) 0.900f else 0.920f))
-                    lC = Offset(w * (if (isLandscape) 0.110f else 0.190f), h * (if (isLandscape) 0.340f else 0.565f))
-                    rC = Offset(w * (if (isLandscape) 0.890f else 0.810f), h * (if (isLandscape) 0.340f else 0.565f))
-                }
-            }
-
-            val btnA: Offset
-            val btnB: Offset
-            if (profile.separateABButtons) {
-                btnA = Offset(
-                    (w * activeControls.btnAPos.xFraction).coerceIn(btnAR + 8f, (w - btnAR - 8f).coerceAtLeast(btnAR + 8f)),
-                    (h * activeControls.btnAPos.yFraction).coerceIn(btnAR + 8f, (h - btnAR - 8f).coerceAtLeast(btnAR + 8f)),
-                )
-                btnB = Offset(
-                    (w * activeControls.btnBPos.xFraction).coerceIn(btnBR + 8f, (w - btnBR - 8f).coerceAtLeast(btnBR + 8f)),
-                    (h * activeControls.btnBPos.yFraction).coerceIn(btnBR + 8f, (h - btnBR - 8f).coerceAtLeast(btnBR + 8f)),
-                )
-            } else {
-                val spacingFactor = (profile.abSpacingPercent.coerceIn(100, 180) / 100f)
-                val halfDist = btnAR * 1.08f * spacingFactor
-                val dx = halfDist * 0.90f
-                val dy = halfDist * 0.38f
-                val maxCenterX = (w - btnAR - 10f - dx).coerceAtLeast(btnAR + dx + 10f)
-                val clampedBaseX = abBase.x.coerceIn(btnBR + dx + 10f, maxCenterX)
-                btnB = Offset(clampedBaseX - dx, (abBase.y + dy).coerceIn(btnBR + 8f, h - btnBR - 8f))
-                btnA = Offset(clampedBaseX + dx, (abBase.y - dy).coerceIn(btnAR + 8f, h - btnAR - 8f))
-            }
-
-            fun clampQuick(pos: CustomControlPos): Pair<Offset, Float> {
-                val r = (baseQBtnR * ctrlScale(pos.scale)).coerceIn(20f, 88f)
-                val minX = safeLeftPx + r + 6f
-                val maxX = (w - safeRightPx - r - 6f).coerceAtLeast(minX)
-                val minY = safeTopPx + r + 6f
-                val maxY = (h - safeBottomPx - r - 6f).coerceAtLeast(minY)
-                return Offset(
-                    (w * pos.xFraction).coerceIn(minX, maxX),
-                    (h * pos.yFraction).coerceIn(minY, maxY),
-                ) to r
-            }
-
-            val baseTurboR = (baseAbR * 0.72f).coerceIn(32f, 64f)
-            val turboAR = (baseTurboR * ctrlScale(activeControls.turboAPos.scale)).coerceIn(22f, 96f)
-            val turboBR = (baseTurboR * ctrlScale(activeControls.turboBPos.scale)).coerceIn(22f, 96f)
-            val turboA: Offset
-            val turboB: Offset
-            if (preset == OverlayLayoutPreset.CUSTOM) {
-                turboA = Offset(
-                    (w * activeControls.turboAPos.xFraction).coerceIn(turboAR + 8f, (w - turboAR - 8f).coerceAtLeast(turboAR + 8f)),
-                    (h * activeControls.turboAPos.yFraction).coerceIn(turboAR + 8f, (h - turboAR - 8f).coerceAtLeast(turboAR + 8f)),
-                )
-                turboB = Offset(
-                    (w * activeControls.turboBPos.xFraction).coerceIn(turboBR + 8f, (w - turboBR - 8f).coerceAtLeast(turboBR + 8f)),
-                    (h * activeControls.turboBPos.yFraction).coerceIn(turboBR + 8f, (h - turboBR - 8f).coerceAtLeast(turboBR + 8f)),
-                )
-            } else {
-                val gapYA = btnAR + turboAR + (minDim * 0.022f).coerceIn(14f, 28f)
-                val gapYB = btnBR + turboBR + (minDim * 0.022f).coerceIn(14f, 28f)
-                turboA = Offset(
-                    btnA.x.coerceIn(turboAR + 8f, (w - turboAR - 8f).coerceAtLeast(turboAR + 8f)),
-                    (btnA.y - gapYA).coerceIn(turboAR + 8f, (h - turboAR - 8f).coerceAtLeast(turboAR + 8f)),
-                )
-                turboB = Offset(
-                    btnB.x.coerceIn(turboBR + 8f, (w - turboBR - 8f).coerceAtLeast(turboBR + 8f)),
-                    (btnB.y - gapYB).coerceIn(turboBR + 8f, (h - turboBR - 8f).coerceAtLeast(turboBR + 8f)),
-                )
-            }
-
-            val (menuC, menuR) = clampQuick(activeControls.menuBtnPos)
-            val (rewC, rewR) = clampQuick(activeControls.rewindBtnPos)
-            val (ffC, ffR) = clampQuick(activeControls.fastForwardBtnPos)
-            val (qsC, qsR) = clampQuick(activeControls.quickSaveBtnPos)
-            val (qlC, qlR) = clampQuick(activeControls.quickLoadBtnPos)
-
-            ResolvedControlRects(
-                dpadCenter = Offset(
-                    dpadC.x.coerceIn(dpadR + 8f, (w - dpadR - 8f).coerceAtLeast(dpadR + 8f)),
-                    dpadC.y.coerceIn(dpadR + 8f, (h - dpadR - 8f).coerceAtLeast(dpadR + 8f)),
-                ),
-                dpadRadius = dpadR,
-                rightStickCenter = Offset(
-                    (w * activeControls.rightStickPos.xFraction).coerceIn(rStickR + 8f, (w - rStickR - 8f).coerceAtLeast(rStickR + 8f)),
-                    (h * activeControls.rightStickPos.yFraction).coerceIn(rStickR + 8f, (h - rStickR - 8f).coerceAtLeast(rStickR + 8f)),
-                ),
-                rightStickRadius = rStickR,
-                btnACenter = btnA,
-                btnARadius = btnAR,
-                btnBCenter = btnB,
-                btnBRadius = btnBR,
-                turboACenter = turboA,
-                turboARadius = turboAR,
-                turboBCenter = turboB,
-                turboBRadius = turboBR,
-                selectCenter = Offset(
-                    selectC.x.coerceIn(selectW * 0.55f + 6f, (w - selectW * 0.55f - 6f).coerceAtLeast(selectW * 0.55f + 6f)),
-                    selectC.y.coerceIn(selectH + 6f, (h - selectH - 6f).coerceAtLeast(selectH + 6f)),
-                ),
-                selectW = selectW,
-                selectH = selectH,
-                startCenter = Offset(
-                    startC.x.coerceIn(startW * 0.55f + 6f, (w - startW * 0.55f - 6f).coerceAtLeast(startW * 0.55f + 6f)),
-                    startC.y.coerceIn(startH + 6f, (h - startH - 6f).coerceAtLeast(startH + 6f)),
-                ),
-                startW = startW,
-                startH = startH,
-                shoulderLCenter = Offset(
-                    lC.x.coerceIn(shLW * 0.5f + 8f, (w - shLW * 0.5f - 8f).coerceAtLeast(shLW * 0.5f + 8f)),
-                    lC.y.coerceIn(shLH * 0.5f + 8f, (h - shLH * 0.5f - 8f).coerceAtLeast(shLH * 0.5f + 8f)),
-                ),
-                shoulderLW = shLW,
-                shoulderLH = shLH,
-                shoulderRCenter = Offset(
-                    rC.x.coerceIn(shRW * 0.5f + 8f, (w - shRW * 0.5f - 8f).coerceAtLeast(shRW * 0.5f + 8f)),
-                    rC.y.coerceIn(shRH * 0.5f + 8f, (h - shRH * 0.5f - 8f).coerceAtLeast(shRH * 0.5f + 8f)),
-                ),
-                shoulderRW = shRW,
-                shoulderRH = shRH,
-                btnCCenter = Offset(
-                    (w * activeControls.btnCPos.xFraction).coerceIn(btnCR + 8f, (w - btnCR - 8f).coerceAtLeast(btnCR + 8f)),
-                    (h * activeControls.btnCPos.yFraction).coerceIn(btnCR + 8f, (h - btnCR - 8f).coerceAtLeast(btnCR + 8f)),
-                ),
-                btnCRadius = btnCR,
-                powerCenter = Offset(
-                    (w * activeControls.powerPos.xFraction).coerceIn(powerW * 0.55f + 6f, (w - powerW * 0.55f - 6f).coerceAtLeast(powerW * 0.55f + 6f)),
-                    (h * activeControls.powerPos.yFraction).coerceIn(powerH + 6f, (h - powerH - 6f).coerceAtLeast(powerH + 6f)),
-                ),
-                powerW = powerW,
-                powerH = powerH,
-                shakeCenter = Offset(
-                    (w * activeControls.shakePos.xFraction).coerceIn(shakeW * 0.55f + 6f, (w - shakeW * 0.55f - 6f).coerceAtLeast(shakeW * 0.55f + 6f)),
-                    (h * activeControls.shakePos.yFraction).coerceIn(shakeH + 6f, (h - shakeH - 6f).coerceAtLeast(shakeH + 6f)),
-                ),
-                shakeW = shakeW,
-                shakeH = shakeH,
-                menuCenter = menuC,
-                menuRadius = menuR,
-                rewindCenter = rewC,
-                rewindRadius = rewR,
-                fastForwardCenter = ffC,
-                fastForwardRadius = ffR,
-                quickSaveCenter = qsC,
-                quickSaveRadius = qsR,
-                quickLoadCenter = qlC,
-                quickLoadRadius = qlR,
+            computeOverlayControlRects(
+                width = w,
+                height = h,
+                system = system,
+                profile = profile,
+                safeLeftPx = safeLeftPx,
+                safeTopPx = safeTopPx,
+                safeRightPx = safeRightPx,
+                safeBottomPx = safeBottomPx,
             )
         }
 
@@ -563,6 +645,7 @@ fun VirtualGamepadOverlay(
                                 2 -> onRewindTap()
                                 3 -> onQuickSave()
                                 4 -> onQuickLoad()
+                                5 -> onTakeScreenshot()
                             }
                         }
                     }
@@ -1104,6 +1187,27 @@ fun VirtualGamepadOverlay(
         } else {
             quickBounds.remove(QuickActionId.QUICK_LOAD)
             quickCallbacks.remove(QuickActionId.QUICK_LOAD)
+        }
+        if (showAnyQuick && profile.showScreenshotBtn) {
+            val cb = {
+                triggerHapticTick(vibrator, profile.hapticsEnabled)
+                onTakeScreenshot()
+            }
+            quickCallbacks[QuickActionId.SCREENSHOT] = cb
+            FloatingQuickActionButton(
+                icon = Icons.Filled.CameraAlt,
+                center = rects.screenshotCenter,
+                radiusPx = rects.screenshotRadius,
+                accent = Color(0xFF00E5FF),
+                borderGlow = style.glow,
+                active = false,
+                alpha = alpha,
+                onBoundsChanged = { quickBounds[QuickActionId.SCREENSHOT] = it },
+                onClick = cb,
+            )
+        } else {
+            quickBounds.remove(QuickActionId.SCREENSHOT)
+            quickCallbacks.remove(QuickActionId.SCREENSHOT)
         }
         if (profile.showMenuBtn || !showAnyQuick) {
             val cb = {

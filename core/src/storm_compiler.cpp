@@ -68,8 +68,18 @@ StormCompiler::~StormCompiler() {
 
 void StormCompiler::configure(bool enabled, int mode) {
     enabled_ = enabled;
-    mode_ = enabled ? std::clamp<int>(mode, STORM_COMPILER_BALANCED, STORM_COMPILER_MAXIMUM)
-                    : STORM_COMPILER_OFF;
+    if (!enabled) {
+        mode_ = STORM_COMPILER_OFF;
+    } else if (mode == STORM_COMPILER_AUTO) {
+        bool hw_simd = false;
+        detect_simd_backend(&hw_simd);
+        mode_ = hw_simd ? STORM_COMPILER_ULTRA : STORM_COMPILER_BALANCED;
+    } else {
+        mode_ = std::clamp<int>(mode, STORM_COMPILER_COMPATIBILITY, STORM_COMPILER_ULTRA);
+        if (mode_ == STORM_COMPILER_COMPATIBILITY) {
+            enabled_ = false;
+        }
+    }
     if (enabled_ && mode_ > STORM_COMPILER_OFF && !jit_arena_ready()) {
         init_jit_arena();
     }

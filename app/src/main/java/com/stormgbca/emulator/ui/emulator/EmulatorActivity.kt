@@ -37,8 +37,10 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
@@ -405,9 +407,17 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         requestVideoRender()
                     }
 
+                    val vpDensity = androidx.compose.ui.platform.LocalDensity.current
+                    val vpLayoutDir = androidx.compose.ui.platform.LocalLayoutDirection.current
+                    val vpSafeInsets = WindowInsets.safeDrawing
+                    val vpSafeL = vpSafeInsets.getLeft(vpDensity, vpLayoutDir).toFloat()
+                    val vpSafeT = vpSafeInsets.getTop(vpDensity).toFloat()
+                    val vpSafeR = vpSafeInsets.getRight(vpDensity, vpLayoutDir).toFloat()
+                    val vpSafeB = vpSafeInsets.getBottom(vpDensity).toFloat()
                     val screenRect = remember(
                         wPx, hPx, activeSystem, skinId, aspectMode,
                         videoWidthState.intValue, videoHeightState.intValue, activeScreenCfg,
+                        vpSafeL, vpSafeT, vpSafeR, vpSafeB,
                     ) {
                         computeGameViewportRect(
                             containerW = wPx,
@@ -418,6 +428,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             nativeW = videoWidthState.intValue,
                             nativeH = videoHeightState.intValue,
                             customScreen = activeScreenCfg,
+                            safeLeftPx = vpSafeL,
+                            safeTopPx = vpSafeT,
+                            safeRightPx = vpSafeR,
+                            safeBottomPx = vpSafeB,
                         )
                     }
 
@@ -491,6 +505,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         },
                         onRewindTap = { performRewindStep() },
                         onOpenMenu = { togglePauseMenu() },
+                        onTakeScreenshot = { captureScreenshot() },
                         onTurboMaskChanged = { mask ->
                             touchTurboMask.set(mask)
                         },

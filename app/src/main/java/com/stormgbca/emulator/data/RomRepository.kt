@@ -266,7 +266,7 @@ object RomRepository {
             internalTitle = info.title.ifBlank { name.substringBeforeLast('.') },
             platform = info.platform,
             gameCode = info.gameCode,
-            region = info.region.ifBlank { detectRegionFallback(name) },
+            region = resolveNormalizedRomRegion(info.region, name),
             crc32 = info.crc32,
             md5 = info.md5,
             romSize = info.romSize,
@@ -421,13 +421,32 @@ object RomRepository {
         return if (resId != null) stringResource(resId) else canonicalRegionCode(rawRegion)
     }
 
+    internal fun resolveNormalizedRomRegion(headerRegion: String, fileName: String): String {
+        val u = fileName.uppercase()
+        if ("[RUS]" in u || "[M. RUS]" in u || "(RU)" in u || "[RU]" in u || "(RUSSIA)" in u) {
+            return "RUS"
+        }
+        val clean = headerRegion.trim()
+        if (clean.isBlank() || clean.equals("WW", ignoreCase = true) ||
+            clean.equals("WLD", ignoreCase = true) || clean.equals("World", ignoreCase = true)
+        ) {
+            return detectRegionFallback(fileName)
+        }
+        return clean
+    }
+
     private fun detectRegionFallback(fileName: String): String {
         val u = fileName.uppercase()
         return when {
+            "[RUS]" in u || "[M. RUS]" in u || "(RU)" in u || "[RU]" in u || "(RUS" in u || "(RUSSIA" in u -> "RUS"
             "(USA" in u || "(U)" in u || "[U]" in u || "[US]" in u -> "USA"
-            "(EUR" in u || "(E)" in u || "[E]" in u || "[EU]" in u -> "EUR"
+            "(EUR" in u || "(E)" in u || "[E]" in u || "[EU]" in u || "(EUROPE" in u -> "EUR"
             "(JPN" in u || "(JAPAN" in u || "(J)" in u || "[J]" in u || "[JP]" in u -> "JPN"
-            "(RUS" in u || "(RUSSIA" in u || "[RU]" in u || "[RUS]" in u -> "RUS"
+            "(AUS" in u || "(AUSTRALIA" in u || "(A)" in u -> "AUS"
+            "(GER" in u || "(GERMANY" in u -> "GER"
+            "(FRA" in u || "(FRANCE" in u -> "FRA"
+            "(ITA" in u || "(ITALY" in u -> "ITA"
+            "(SPA" in u || "(SPAIN" in u -> "SPA"
             else -> "WW"
         }
     }

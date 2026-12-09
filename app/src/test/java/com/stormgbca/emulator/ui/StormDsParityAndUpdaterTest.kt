@@ -142,7 +142,7 @@ class StormDsParityAndUpdaterTest {
             val skins = com.stormgbca.emulator.ui.emulator.skin.GbcaSkinId.forSystem(sys)
             assertTrue("Expected >= 4 skins for $sys", skins.size >= 4)
         }
-        assertEquals(45, com.stormgbca.emulator.ui.emulator.skin.GbcaSkinId.entries.size)
+        assertEquals(52, com.stormgbca.emulator.ui.emulator.skin.GbcaSkinId.entries.size)
         assertEquals(19, com.stormgbca.emulator.ui.emulator.overlay.ButtonThemeManager.STYLES.size)
         assertTrue(ru.stormgames.gbca.NativeCore.KEY_C != 0)
         assertTrue(ru.stormgames.gbca.NativeCore.KEY_POWER != 0)
@@ -380,7 +380,8 @@ class StormDsParityAndUpdaterTest {
         assertFalse("Renderer choice must not contain Vulkan 1.1+", settingsSrc.contains("\"Vulkan 1.1+\""))
         assertTrue(settingsSrc.contains("\"OpenGL\"") && settingsSrc.contains("\"Vulkan\""))
         assertTrue(settingsSrc.contains("R.string.opt_lite_desc"))
-        assertTrue(settingsSrc.contains("R.string.storm_compiler_mode_maximum_desc"))
+        assertTrue(settingsSrc.contains("R.string.storm_compiler_mode_ultra_desc"))
+        assertTrue(settingsSrc.contains("R.string.storm_compiler_mode_auto_desc"))
 
         val pauseSrc = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/emulator/PauseMenuOverlay.kt")
             .readText(Charsets.UTF_8)
@@ -397,9 +398,7 @@ class StormDsParityAndUpdaterTest {
                 if (m != null) {
                     val key = m.groupValues[1]
                     val value = m.groupValues[2]
-                    if (!key.contains("about_third_party_licenses") && !key.contains("credits")) {
-                        assertFalse("Core mention outside credits in $rel:${idx + 1} ($key): $value", coreMentionRegex.containsMatchIn(value))
-                    }
+                    assertFalse("Upstream core mention in $rel:${idx + 1} ($key): $value", coreMentionRegex.containsMatchIn(value))
                 }
             }
         }
@@ -408,9 +407,9 @@ class StormDsParityAndUpdaterTest {
             .readLines(Charsets.UTF_8)
             .forEachIndexed { idx, line ->
                 val m = kvRegex.find(line)
-                if (m != null && m.groupValues[1] != "AboutCreditsBody") {
+                if (m != null) {
                     assertFalse(
-                        "Core mention outside credits in GbcaLoc.cs:${idx + 1} (${m.groupValues[1]})",
+                        "Upstream core mention in GbcaLoc.cs:${idx + 1} (${m.groupValues[1]})",
                         coreMentionRegex.containsMatchIn(m.groupValues[2]),
                     )
                 }
@@ -524,7 +523,7 @@ class StormDsParityAndUpdaterTest {
         assertEquals("STORM CORE", ru.stormgames.gbca.NativeCore.CORE_BRAND_NAME)
         val defaultCfg = com.stormgbca.emulator.model.GbcaCoreConfig()
         assertTrue("STORM COMPILER must be enabled by default", defaultCfg.enableStormCompiler)
-        assertEquals(ru.stormgames.gbca.NativeCore.COMPILER_MAXIMUM, defaultCfg.stormCompilerMode)
+        assertEquals(ru.stormgames.gbca.NativeCore.COMPILER_AUTO, defaultCfg.stormCompilerMode)
 
         val settingsKt = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/settings/SettingsActivity.kt").readText(Charsets.UTF_8)
         assertTrue(settingsKt.contains("enable_storm_compiler"))
@@ -660,11 +659,11 @@ class StormDsParityAndUpdaterTest {
         val repoRoot = resolveRepoRoot()
 
         val gradle = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionCode = 20905"))
-        assertTrue(gradle.contains("versionName = \"2.9.5\""))
+        assertTrue(gradle.contains("versionCode = 20907"))
+        assertTrue(gradle.contains("versionName = \"2.9.7\""))
 
         val coreHeader = File(repoRoot, "core/include/storm_gbca_core.h").readText(Charsets.UTF_8)
-        assertTrue(coreHeader.contains("#define STORM_GBCA_VERSION_STRING \"2.9.5\""))
+        assertTrue(coreHeader.contains("#define STORM_GBCA_VERSION_STRING \"2.9.7\""))
 
         val installerPs1 = File(repoRoot, "windows/Build_Installer.ps1").readText(Charsets.UTF_8)
         assertTrue(Regex("\\\$appVersion\\s*=\\s*\"\\d+\\.\\d+\\.\\d+\"").containsMatchIn(installerPs1))
@@ -878,11 +877,11 @@ class StormDsParityAndUpdaterTest {
     fun storm_gbca_single_core_arm64_wx_jit_and_vulkan_portability_contracts_hold() {
         val repoRoot = resolveRepoRoot()
         val gradleText = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradleText.contains("versionName = \"2.9.5\""))
+        assertTrue(gradleText.contains("versionName = \"2.9.7\""))
         assertTrue(gradleText.contains("targets(\"storm_gbca_core\")"))
 
         val headerText = File(repoRoot, "core/include/storm_gbca_core.h").readText(Charsets.UTF_8)
-        assertTrue(headerText.contains("STORM_GBCA_VERSION_STRING \"2.9.5\""))
+        assertTrue(headerText.contains("STORM_GBCA_VERSION_STRING \"2.9.7\""))
 
         val compilerHpp = File(repoRoot, "core/src/storm_compiler.hpp").readText(Charsets.UTF_8)
         assertTrue(compilerHpp.contains("FASTMEM_SLOT_COUNT = 16"))

@@ -227,7 +227,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
             NativeCoreBindings.storm_gbca_set_compiler_config(
                 _ctx,
                 settings.EnableStormCompiler ? 1 : 0,
-                settings.EnableStormCompiler ? Math.Clamp(settings.StormCompilerMode, 1, 3) : 0);
+                settings.EnableStormCompiler ? Math.Clamp(settings.StormCompilerMode, 0, 4) : 0);
             NativeCoreBindings.storm_gbca_set_upscale(_ctx, Math.Clamp(settings.ResolutionScale, 1, 4), (int)settings.UpscaleMode);
             NativeCoreBindings.storm_gbca_set_performance(_ctx, effectiveOverclock, Math.Clamp(settings.FrameSkip, 0, 4));
             NativeCoreBindings.storm_gbca_set_solar_lux(_ctx, settings.SolarLuxLevel);

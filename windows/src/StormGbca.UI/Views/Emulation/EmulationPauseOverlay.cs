@@ -26,7 +26,7 @@ namespace StormGbca.UI.Views.Emulation;
 /// Full-featured In-Game Quick Pause & Tuning Overlay:
 /// 10 Savestate Slots with Screenshot Thumbnails, Rewind, Fast-Forward 1x..8x,
 /// Instant Skin/Overlay switcher, Video/Color Correction/DMG Palettes, 6-Channel Audio Mixer,
-/// Cheats, Solar LUX 0..10, Gyro/Tilt/Rumble, Core Switch (mGBA/SameBoy), IPS/UPS/BPS Patcher, Reset, Exit.
+/// Cheats, Solar LUX 0..10, Gyro/Tilt/Rumble, STORM CORE Controls, IPS/UPS/BPS Patcher, Reset, Exit.
 /// </summary>
 public class EmulationPauseOverlay : Border
 {

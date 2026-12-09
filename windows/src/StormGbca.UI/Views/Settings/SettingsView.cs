@@ -484,22 +484,40 @@ public class SettingsView : Grid
         p.Children.Add(CreateCheck(GbcaLoc.T("SetEnableStormCompiler"), s.EnableStormCompiler, v =>
         {
             s.EnableStormCompiler = v;
-            if (v && s.StormCompilerMode <= 0) s.StormCompilerMode = 3;
+            if (v && s.StormCompilerMode == 0) s.StormCompilerMode = 4;
             if (compilerCombo != null)
             {
                 compilerCombo.IsEnabled = v;
                 compilerCombo.Opacity = v ? 1.0 : 0.5;
             }
         }));
+        int[] compilerProfileValues = [4, 0, 1, 2, 3];
+        int initialCompilerIdx = !s.EnableStormCompiler
+            ? 1
+            : Array.IndexOf(compilerProfileValues, Math.Clamp(s.StormCompilerMode, 0, 4));
+        if (initialCompilerIdx < 0) initialCompilerIdx = 0;
         compilerCombo = CreateComboWithDesc(
             GbcaLoc.T("SetStormCompilerModeLabel"),
-            [GbcaLoc.T("StormCompilerModeBalanced"), GbcaLoc.T("StormCompilerModePerformance"), GbcaLoc.T("StormCompilerModeMaximum")],
-            [GbcaLoc.T("StormCompilerModeBalancedDesc"), GbcaLoc.T("StormCompilerModePerformanceDesc"), GbcaLoc.T("StormCompilerModeMaximumDesc")],
-            Math.Clamp(s.StormCompilerMode, 1, 3) - 1,
+            [
+                GbcaLoc.T("StormCompilerModeAuto"),
+                GbcaLoc.T("StormCompilerModeCompatibility"),
+                GbcaLoc.T("StormCompilerModeBalanced"),
+                GbcaLoc.T("StormCompilerModePerformance"),
+                GbcaLoc.T("StormCompilerModeUltra")
+            ],
+            [
+                GbcaLoc.T("StormCompilerModeAutoDesc"),
+                GbcaLoc.T("StormCompilerModeCompatibilityDesc"),
+                GbcaLoc.T("StormCompilerModeBalancedDesc"),
+                GbcaLoc.T("StormCompilerModePerformanceDesc"),
+                GbcaLoc.T("StormCompilerModeUltraDesc")
+            ],
+            initialCompilerIdx,
             i =>
             {
-                s.EnableStormCompiler = true;
-                s.StormCompilerMode = Math.Clamp(i + 1, 1, 3);
+                int chosen = compilerProfileValues[Math.Clamp(i, 0, compilerProfileValues.Length - 1)];
+                s.EnableStormCompiler = chosen != 0;
+                s.StormCompilerMode = chosen;
             });
         compilerCombo.IsEnabled = s.EnableStormCompiler;
         compilerCombo.Opacity = s.EnableStormCompiler ? 1.0 : 0.5;

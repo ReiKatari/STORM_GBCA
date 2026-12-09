@@ -43,6 +43,7 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.GridOn
@@ -167,6 +168,7 @@ private enum class EditorElement {
     FAST_FORWARD,
     QUICK_SAVE,
     QUICK_LOAD,
+    SCREENSHOT,
     MENU,
 }
 
@@ -420,6 +422,7 @@ private fun LayoutEditorScreen(
                 EditorElement.FAST_FORWARD -> currentControls.fastForwardBtnPos
                 EditorElement.QUICK_SAVE -> currentControls.quickSaveBtnPos
                 EditorElement.QUICK_LOAD -> currentControls.quickLoadBtnPos
+                EditorElement.SCREENSHOT -> currentControls.screenshotBtnPos
                 EditorElement.MENU -> currentControls.menuBtnPos
             }
             val selLabel = when (selEl) {
@@ -441,6 +444,7 @@ private fun LayoutEditorScreen(
                 EditorElement.FAST_FORWARD -> stringResource(R.string.qbtn_ff)
                 EditorElement.QUICK_SAVE -> stringResource(R.string.qbtn_qsave)
                 EditorElement.QUICK_LOAD -> stringResource(R.string.qbtn_qload)
+                EditorElement.SCREENSHOT -> stringResource(R.string.qbtn_screenshot)
                 EditorElement.MENU -> stringResource(R.string.qbtn_menu)
             }
             if (selPos != null) {
@@ -492,6 +496,7 @@ private fun LayoutEditorScreen(
                                     EditorElement.FAST_FORWARD -> ctrl.copy(fastForwardBtnPos = ctrl.fastForwardBtnPos.copy(scale = clamped))
                                     EditorElement.QUICK_SAVE -> ctrl.copy(quickSaveBtnPos = ctrl.quickSaveBtnPos.copy(scale = clamped))
                                     EditorElement.QUICK_LOAD -> ctrl.copy(quickLoadBtnPos = ctrl.quickLoadBtnPos.copy(scale = clamped))
+                                    EditorElement.SCREENSHOT -> ctrl.copy(screenshotBtnPos = ctrl.screenshotBtnPos.copy(scale = clamped))
                                     EditorElement.MENU -> ctrl.copy(menuBtnPos = ctrl.menuBtnPos.copy(scale = clamped))
                                 }
                             }
@@ -517,6 +522,7 @@ private fun LayoutEditorScreen(
                                     EditorElement.FAST_FORWARD -> profile.copy(showFastForwardBtn = false)
                                     EditorElement.QUICK_SAVE -> profile.copy(showQuickSaveBtn = false)
                                     EditorElement.QUICK_LOAD -> profile.copy(showQuickLoadBtn = false)
+                                    EditorElement.SCREENSHOT -> profile.copy(showScreenshotBtn = false)
                                     EditorElement.MENU -> profile.copy(showMenuBtn = false, showQuickStrip = if (!profile.showQuickStrip) false else profile.showQuickStrip)
                                 }
                                 setDraftProfile(next)
@@ -1097,6 +1103,25 @@ private fun LayoutEditorScreen(
                 onMove = { next -> updateControls(false) { it.copy(quickLoadBtnPos = next) } },
             )
         }
+        if (profile.showQuickStrip && profile.showScreenshotBtn) {
+            val shotLabel = stringResource(R.string.qbtn_screenshot)
+            DraggableIconNode(
+                icon = Icons.Filled.CameraAlt,
+                label = shotLabel,
+                pos = currentControls.screenshotBtnPos,
+                containerW = w,
+                containerH = h,
+                accent = Color(0xFF00E5FF),
+                snapToGrid = snapToGrid,
+                liveTestMode = liveTestMode,
+                isSelected = selectedElement == EditorElement.SCREENSHOT,
+                isLivePressed = livePressedLabel == shotLabel,
+                onSelect = { selectedElement = EditorElement.SCREENSHOT },
+                onLivePressChange = { pressed -> livePressedLabel = if (pressed) shotLabel else if (livePressedLabel == shotLabel) null else livePressedLabel },
+                onDragStart = { selectedElement = EditorElement.SCREENSHOT; pushUndoSnapshot() },
+                onMove = { next -> updateControls(false) { it.copy(screenshotBtnPos = next) } },
+            )
+        }
         if (profile.showMenuBtn || !profile.showQuickStrip) {
             val menuLabel = stringResource(R.string.qbtn_menu)
             DraggableIconNode(
@@ -1528,6 +1553,9 @@ private fun LayoutEditorScreen(
                     }
                     QuickToggleChip(stringResource(R.string.qbtn_qload), profile.showQuickLoadBtn, Modifier.weight(1f)) {
                         setDraftProfile(profile.copy(showQuickLoadBtn = !profile.showQuickLoadBtn))
+                    }
+                    QuickToggleChip(stringResource(R.string.qbtn_screenshot), profile.showScreenshotBtn, Modifier.weight(1f)) {
+                        setDraftProfile(profile.copy(showScreenshotBtn = !profile.showScreenshotBtn))
                     }
                 }
             }

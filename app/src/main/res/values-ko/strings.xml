@@ -431,7 +431,7 @@
     <string name="about_privacy_policy">개인정보 처리방침</string>
     <string name="about_privacy_policy_sub">GitHub에서 STORM GBCA 개인정보 처리방침 보기</string>
     <string name="about_third_party_licenses">오픈 소스 코어 및 라이선스</string>
-    <string name="about_third_party_licenses_sub">mGBA, SameBoy, PokeMini, rcheevos, librashader, Oboe 라이선스</string>
+    <string name="about_third_party_licenses_sub">rcheevos, librashader, Oboe 라이선스</string>
     <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + RCAS)</string>
     <string name="shader_desc_fsr3">AMD FidelityFX Super Resolution 3 (Temporal + RCAS)</string>
     <string name="filter_fsr1">AMD FSR 1 (EASU + RCAS)</string>
@@ -1118,6 +1118,13 @@
     <string name="skin_pm_smoochum_purple">뽀뽀라 퍼플</string>
     <string name="skin_pm_storm_aurora">STORM AURORA MINI</string>
     <string name="skin_pm_wooper_blue">우파 블루</string>
+    <string name="skin_pm_smoochum_pink">뽀뽀라 핑크</string>
+    <string name="skin_pm_pichu_gold">피츄 골드</string>
+    <string name="skin_pm_togepi_pearl">토게피 펄</string>
+    <string name="skin_pm_clear_indigo">클리어 인디고 (PCB)</string>
+    <string name="skin_pm_midnight_carbon">미드나잇 카본</string>
+    <string name="skin_pm_storm_cyber_neon">STORM CYBER NEON MINI</string>
+    <string name="skin_pm_storm_obsidian_gold">STORM OBSIDIAN GOLD MINI</string>
     <string name="stats_favorites">즐겨찾기</string>
     <string name="stats_systems">콘솔별 분포</string>
     <string name="stats_total_games">전체 게임 수</string>
@@ -1210,8 +1217,8 @@
     <string name="enable_storm_compiler">STORM COMPILER 사용</string>
     <string name="enable_storm_compiler_summary">SIMD NEON/SSE2 그래픽/되감기 파이프라인, FastMem 캐시 및 ARM7TDMI 유휴 최적화</string>
     <string name="storm_compiler_mode_title">STORM COMPILER 모드</string>
-    <string name="storm_compiler_mode_balanced">균형 (SIMD + 유휴 감지)</string>
-    <string name="storm_compiler_mode_performance">성능 (FastMem + 유휴 건너뛰기)</string>
+        <string name="storm_compiler_mode_balanced">균형</string>
+        <string name="storm_compiler_mode_performance">성능 (터보)</string>
     <string name="storm_compiler_mode_maximum">최대 - 권장</string>
     <string name="storm_core_status_fmt">통합 엔진: %1$s | RAM: %2$d MB</string>
     <string name="vid_cat_color_effects">색상, 팔레트 및 LCD 효과</string>
@@ -1233,8 +1240,8 @@
     <string name="opt_balanced_desc">60 FPS 속도, 되감기(16 MB), 선명한 LCD 화질의 최적 균형</string>
     <string name="opt_performance_desc">최신 기기용 1프레임 Run-Ahead 및 전체 GPU 업스케일링 최대 성능</string>
     <string name="opt_accuracy_desc">최고 정확도를 위한 Hermite 오디오 보간 및 24 MB 확장 되감기 버퍼</string>
-    <string name="storm_compiler_mode_balanced_desc">NEON/SSE2 SIMD 파이프라인 + 안전한 유휴 루프 감지</string>
-    <string name="storm_compiler_mode_performance_desc">FastMem 캐시 및 적극적인 ARM7TDMI 유휴 루프 건너뛰기 활성화</string>
+        <string name="storm_compiler_mode_balanced_desc">SIMD NEON/SSE2 파이프라인 + 안전한 유휴 루프 감지</string>
+        <string name="storm_compiler_mode_performance_desc">FastMem 캐시 및 적극적인 ARM7TDMI 유휴 루프 건너뛰기 활성화</string>
     <string name="storm_compiler_mode_maximum_desc">전체 STORM COMPILER 파이프라인: FastMem + SIMD + XOR 더티 행 및 유휴 최적화</string>
     <string name="vid_aspect_orig_desc">왜곡 없이 원래 휴대용 화면 비율을 유지합니다</string>
     <string name="vid_aspect_int_desc">정확한 정수 배율 스케일링으로 선명한 도트 표현</string>
@@ -1352,4 +1359,11 @@
     <string name="bezel_chip_gbc">컬러 8MHz</string>
     <string name="bezel_chip_gba">32비트 ARM7</string>
     <string name="bezel_chip_pm">S1C88 4MHz</string>
+    <string name="storm_compiler_mode_auto">자동 (적응형)</string>
+    <string name="storm_compiler_mode_auto_desc">기기에 맞는 최적의 STORM COMPILER 프로필을 자동으로 선택합니다</string>
+    <string name="storm_compiler_mode_compatibility">호환성 (안전)</string>
+    <string name="storm_compiler_mode_compatibility_desc">추측성 유휴 건너뛰기 없는 안전한 스칼라 실행</string>
+    <string name="storm_compiler_mode_ultra">울트라 (STORM COMPILER 최대)</string>
+    <string name="storm_compiler_mode_ultra_desc">전체 STORM COMPILER 파이프라인: FastMem + SIMD NEON/SSE2 + XOR 최적화</string>
+    <string name="qbtn_screenshot">스크린샷</string>
 </resources>

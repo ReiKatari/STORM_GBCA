@@ -91,11 +91,18 @@ enum class GbcaSkinId(
     GBM_SILVER("gbm_silver", ConsoleSystem.GBA, R.string.skin_gbm_silver),
     GBA_STORM_AURORA("gba_storm_aurora", ConsoleSystem.GBA, R.string.skin_gba_storm_aurora),
 
-    // ==================== POKEMON MINI (4 models) ====================
+    // ==================== POKEMON MINI (11 authentic & STORM editions) ====================
     PM_WOOPER_BLUE("pm_wooper_blue", ConsoleSystem.POKEMON_MINI, R.string.skin_pm_wooper_blue),
     PM_CHIKORITA_GREEN("pm_chikorita_green", ConsoleSystem.POKEMON_MINI, R.string.skin_pm_chikorita_green),
     PM_SMOOCHUM_PURPLE("pm_smoochum_purple", ConsoleSystem.POKEMON_MINI, R.string.skin_pm_smoochum_purple),
-    PM_STORM_AURORA("pm_storm_aurora", ConsoleSystem.POKEMON_MINI, R.string.skin_pm_storm_aurora);
+    PM_SMOOCHUM_PINK("pm_smoochum_pink", ConsoleSystem.POKEMON_MINI, R.string.skin_pm_smoochum_pink),
+    PM_PICHU_GOLD("pm_pichu_gold", ConsoleSystem.POKEMON_MINI, R.string.skin_pm_pichu_gold),
+    PM_TOGEPI_PEARL("pm_togepi_pearl", ConsoleSystem.POKEMON_MINI, R.string.skin_pm_togepi_pearl),
+    PM_CLEAR_INDIGO("pm_clear_indigo", ConsoleSystem.POKEMON_MINI, R.string.skin_pm_clear_indigo),
+    PM_MIDNIGHT_CARBON("pm_midnight_carbon", ConsoleSystem.POKEMON_MINI, R.string.skin_pm_midnight_carbon),
+    PM_STORM_AURORA("pm_storm_aurora", ConsoleSystem.POKEMON_MINI, R.string.skin_pm_storm_aurora),
+    PM_STORM_CYBER_NEON("pm_storm_cyber_neon", ConsoleSystem.POKEMON_MINI, R.string.skin_pm_storm_cyber_neon),
+    PM_STORM_OBSIDIAN_GOLD("pm_storm_obsidian_gold", ConsoleSystem.POKEMON_MINI, R.string.skin_pm_storm_obsidian_gold);
 
     fun localizedLabel(@Suppress("UNUSED_PARAMETER") context: Context): String =
         StormGbcaApplication.appString(labelRes)
@@ -203,11 +210,18 @@ private fun resolvePalette(id: GbcaSkinId): SkinColors = when (id) {
     // STORM Aurora GBA
     GbcaSkinId.GBA_STORM_AURORA, GbcaSkinId.NONE -> SkinColors(Color(0xFF0D1429), Color(0xFF050814), Color(0xFF00E5FF), Color(0xFF070B16), Color(0xFF00E5FF), Color(0xFF7C3AED), Color(0xFFE0F2FE), Color(0xFF00E5FF), HardwareShellForm.AURORA, false, false, "STORM GBA AURORA", true)
 
-    // Pokemon Mini
+    // Pokemon Mini (11 editions)
     GbcaSkinId.PM_WOOPER_BLUE -> SkinColors(Color(0xFF4BB3F7), Color(0xFF1D7EC2), Color(0xFF334155), Color(0xFF141D2E), Color(0xFFFDE047), Color(0xFF0284C7), Color(0xFFF8FAFC), Color(0xFFFF2442), HardwareShellForm.POKEMON_MINI, false, false, "POKEMON mini", true)
     GbcaSkinId.PM_CHIKORITA_GREEN -> SkinColors(Color(0xFF7CE26B), Color(0xFF2E9632), Color(0xFF2B3D2C), Color(0xFF142117), Color(0xFFBEF264), Color(0xFF15803D), Color(0xFFF0FDF4), Color(0xFFFF2442), HardwareShellForm.POKEMON_MINI, false, false, "POKEMON mini", false)
     GbcaSkinId.PM_SMOOCHUM_PURPLE -> SkinColors(Color(0xFFC084FC), Color(0xFF7E22CE), Color(0xFF3B244F), Color(0xFF1C1029), Color(0xFFF472B6), Color(0xFF6B21A8), Color(0xFFFAF5FF), Color(0xFFFF2442), HardwareShellForm.POKEMON_MINI, false, false, "POKEMON mini", true)
+    GbcaSkinId.PM_SMOOCHUM_PINK -> SkinColors(Color(0xFFF9A8D4), Color(0xFFDB2777), Color(0xFF4A2040), Color(0xFF240F20), Color(0xFFFDE047), Color(0xFFEC4899), Color(0xFFFDF2F8), Color(0xFFFF2442), HardwareShellForm.POKEMON_MINI, true, false, "POKEMON mini", false)
+    GbcaSkinId.PM_PICHU_GOLD -> SkinColors(Color(0xFFFDE047), Color(0xFFD97706), Color(0xFF27272A), Color(0xFF141418), Color(0xFFF43F5E), Color(0xFFCA8A04), Color(0xFFFEF9C3), Color(0xFFFF2442), HardwareShellForm.POKEMON_MINI, false, true, "POKEMON mini", false)
+    GbcaSkinId.PM_TOGEPI_PEARL -> SkinColors(Color(0xFFFDF8F0), Color(0xFFDDD6CC), Color(0xFF3B82F6), Color(0xFF1E293B), Color(0xFFEF4444), Color(0xFF2563EB), Color(0xFFF8FAFC), Color(0xFF38BDF8), HardwareShellForm.POKEMON_MINI, false, true, "POKEMON mini", false)
+    GbcaSkinId.PM_CLEAR_INDIGO -> SkinColors(Color(0xFF6366F1), Color(0xFF312E81), Color(0xFF94A3B8), Color(0xFF13152A), Color(0xFFA5B4FC), Color(0xFF4F46E5), Color(0xFFE0E7FF), Color(0xFF22C55E), HardwareShellForm.POKEMON_MINI, true, false, "POKEMON mini", true)
+    GbcaSkinId.PM_MIDNIGHT_CARBON -> SkinColors(Color(0xFF262A34), Color(0xFF0E1015), Color(0xFF475569), Color(0xFF090B0F), Color(0xFF38BDF8), Color(0xFF1E293B), Color(0xFFE2E8F0), Color(0xFF38BDF8), HardwareShellForm.POKEMON_MINI, false, true, "POKEMON mini", true)
     GbcaSkinId.PM_STORM_AURORA -> SkinColors(Color(0xFF0D1529), Color(0xFF040812), Color(0xFF00E5FF), Color(0xFF070B16), Color(0xFF00E5FF), Color(0xFFA855F7), Color(0xFFE0F2FE), Color(0xFF00E5FF), HardwareShellForm.POKEMON_MINI, false, false, "STORM MINI AURORA", true)
+    GbcaSkinId.PM_STORM_CYBER_NEON -> SkinColors(Color(0xFF180D2B), Color(0xFF080412), Color(0xFFFF2E93), Color(0xFF0B0616), Color(0xFF00F5D4), Color(0xFFFF2E93), Color(0xFFFCE7F3), Color(0xFF00F5D4), HardwareShellForm.POKEMON_MINI, false, false, "STORM CYBER MINI", true)
+    GbcaSkinId.PM_STORM_OBSIDIAN_GOLD -> SkinColors(Color(0xFF1B1917), Color(0xFF0A0908), Color(0xFFF59E0B), Color(0xFF110E09), Color(0xFFFBBF24), Color(0xFFD97706), Color(0xFFFEF3C7), Color(0xFFFBBF24), HardwareShellForm.POKEMON_MINI, false, true, "STORM OBSIDIAN MINI", true)
 }
 
 /**
@@ -224,13 +238,19 @@ fun computeGameViewportRect(
     nativeW: Int,
     nativeH: Int,
     customScreen: ScreenRectConfig? = null,
+    safeLeftPx: Float = 0f,
+    safeTopPx: Float = 0f,
+    safeRightPx: Float = 0f,
+    safeBottomPx: Float = 0f,
 ): Rect {
     val rotated = customScreen != null && (customScreen.rotationDeg == 90 || customScreen.rotationDeg == 270)
     val srcW = (if (rotated) nativeH else nativeW).coerceAtLeast(64).toFloat()
     val srcH = (if (rotated) nativeW else nativeH).coerceAtLeast(64).toFloat()
     val srcAspect = srcW / srcH
-    val cw = containerW.toFloat().coerceAtLeast(1f)
-    val ch = containerH.toFloat().coerceAtLeast(1f)
+    val cw = (containerW.toFloat() - safeLeftPx - safeRightPx).coerceAtLeast(64f)
+    val ch = (containerH.toFloat() - safeTopPx - safeBottomPx).coerceAtLeast(64f)
+    val originX = safeLeftPx
+    val originY = safeTopPx
     val isLandscape = containerW > containerH
 
     // 1. Free Custom screen geometry
@@ -261,8 +281,8 @@ fun computeGameViewportRect(
         }
         val cx = cw * customScreen.centerX.coerceIn(0.05f, 0.95f)
         val cy = ch * customScreen.centerY.coerceIn(0.05f, 0.95f)
-        val left = (cx - targetW / 2f).coerceIn(0f, (cw - targetW).coerceAtLeast(0f))
-        val top = (cy - targetH / 2f).coerceIn(0f, (ch - targetH).coerceAtLeast(0f))
+        val left = originX + (cx - targetW / 2f).coerceIn(0f, (cw - targetW).coerceAtLeast(0f))
+        val top = originY + (cy - targetH / 2f).coerceIn(0f, (ch - targetH).coerceAtLeast(0f))
         return Rect(left, top, left + targetW, top + targetH)
     }
 
@@ -271,18 +291,20 @@ fun computeGameViewportRect(
 
     // 2. Fullscreen Edge-to-Edge 100% Stretch
     if (preset == 2 || (skinId == GbcaSkinId.NONE && effAspect == 2)) {
-        return Rect(0f, 0f, cw, ch)
+        return Rect(0f, 0f, containerW.toFloat().coerceAtLeast(1f), containerH.toFloat().coerceAtLeast(1f))
     }
 
-    // 3. Explicit Max Aspect Fit (fills full width/height edge-to-edge preserving original ratio!)
+    // 3. Explicit Max Aspect Fit (reserves side rails in landscape & hotkey header in portrait so controls never collide)
     if (preset == 1) {
+        val maxFitW = cw * (if (isLandscape) 0.62f else 0.96f)
+        val maxFitH = ch * (if (isLandscape) 0.90f else 0.44f)
         var targetW: Float
         var targetH: Float
-        if (cw / ch > srcAspect) {
-            targetH = ch
+        if (maxFitW / maxFitH > srcAspect) {
+            targetH = maxFitH
             targetW = targetH * srcAspect
         } else {
-            targetW = cw
+            targetW = maxFitW
             targetH = targetW / srcAspect
         }
         if (effAspect == 1) {
@@ -290,12 +312,12 @@ fun computeGameViewportRect(
             targetW = srcW * intScale
             targetH = srcH * intScale
         }
-        val left = (cw - targetW) / 2f
-        val top = if (isLandscape) (ch - targetH) / 2f else (ch * 0.105f).coerceAtMost((ch - targetH) / 2f)
+        val left = originX + (cw - targetW) / 2f
+        val top = originY + if (isLandscape) (ch - targetH) / 2f else (ch * 0.105f).coerceAtMost((ch - targetH) / 2f)
         return Rect(left, top, left + targetW, top + targetH)
     }
 
-    // 3b. Default (0) with 3D Shell OFF: slightly shrunk in landscape so controls never overlap screen, upper-half in portrait
+    // 3b. Default (0) with 3D Shell OFF: non-overlapping landscape side rails, upper-half portrait
     if (skinId == GbcaSkinId.NONE) {
         val availW = cw * (if (isLandscape) 0.62f else 0.94f)
         val availH = ch * (if (isLandscape) 0.86f else 0.43f)
@@ -313,18 +335,20 @@ fun computeGameViewportRect(
             targetW = srcW * intScale
             targetH = srcH * intScale
         }
-        val left = (cw - targetW) / 2f
-        val top = if (isLandscape) (ch - targetH) / 2f else (ch * 0.085f).coerceAtLeast(24f)
+        val left = originX + (cw - targetW) / 2f
+        val top = originY + if (isLandscape) (ch - targetH) / 2f else (ch * 0.095f).coerceAtLeast(24f)
         return Rect(left, top, left + targetW, top + targetH)
     }
 
     // 4. Integer Pixel-Perfect
     if (preset == 3) {
-        val intScale = minOf((cw / srcW).toInt(), ((if (isLandscape) ch else ch * 0.62f) / srcH).toInt()).coerceAtLeast(1)
+        val maxIntW = cw * (if (isLandscape) 0.64f else 0.94f)
+        val maxIntH = ch * (if (isLandscape) 0.88f else 0.45f)
+        val intScale = minOf((maxIntW / srcW).toInt(), (maxIntH / srcH).toInt()).coerceAtLeast(1)
         val targetW = srcW * intScale
         val targetH = srcH * intScale
-        val left = (cw - targetW) / 2f
-        val top = if (isLandscape) (ch - targetH) / 2f else (ch * 0.115f).coerceAtLeast(24f)
+        val left = originX + (cw - targetW) / 2f
+        val top = originY + if (isLandscape) (ch - targetH) / 2f else (ch * 0.115f).coerceAtLeast(24f)
         return Rect(left, top, left + targetW, top + targetH)
     }
 
@@ -345,8 +369,8 @@ fun computeGameViewportRect(
         targetW = srcW * intScale
         targetH = srcH * intScale
     }
-    val left = (cw - targetW) / 2f
-    val top = if (isLandscape) (ch - targetH) / 2f else (ch * 0.125f).coerceAtLeast(28f)
+    val left = originX + (cw - targetW) / 2f
+    val top = originY + if (isLandscape) (ch - targetH) / 2f else (ch * 0.125f).coerceAtLeast(28f)
     return Rect(left, top, left + targetW, top + targetH)
 }
 
@@ -957,7 +981,7 @@ private fun DrawScope.drawPokemonMiniBodySculpting(
         drawCircle(Color.Black.copy(alpha = 0.45f), radius = 2.0f, center = Offset(spCx + dx, spCy + dy))
     }
 
-    if (skinId == GbcaSkinId.PM_STORM_AURORA) {
+    if (skinId == GbcaSkinId.PM_STORM_AURORA || skinId == GbcaSkinId.PM_STORM_CYBER_NEON || skinId == GbcaSkinId.PM_STORM_OBSIDIAN_GOLD) {
         drawAuroraPlasmaAccents(w, h, bezelRect, p, dim)
     }
 }

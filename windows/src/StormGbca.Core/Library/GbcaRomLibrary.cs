@@ -464,6 +464,38 @@ public sealed partial class GbcaRomLibrary
                 regBytes.AsSpan(0, Math.Min(regBytes.Length, 15)).CopyTo(new Span<byte>(rDst, 15));
             }
         }
+        else if (plat == StormPlatform.PokemonMini && data.Length >= 0x21B8)
+        {
+            fixed (byte* tDst = info.title)
+            {
+                for (int i = 0; i < 12; i++)
+                {
+                    byte b = data[0x21AC + i];
+                    tDst[i] = (b >= 0x20 && b < 0x7F) ? b : (byte)0;
+                }
+            }
+            fixed (byte* cDst = info.game_code)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    byte b = data[0x21A8 + i];
+                    cDst[i] = (b >= 0x20 && b < 0x7F) ? b : (byte)0;
+                }
+            }
+            string region = (char)data[0x21AB] switch
+            {
+                'J' => "JPN",
+                'E' => "USA",
+                'P' => "EUR",
+                _ => "WW"
+            };
+            byte[] regBytes = Encoding.UTF8.GetBytes(region);
+            fixed (byte* rDst = info.region)
+            {
+                regBytes.AsSpan(0, Math.Min(regBytes.Length, 15)).CopyTo(new Span<byte>(rDst, 15));
+            }
+            info.hw_flags |= (uint)(StormHwFlags.Rtc | StormHwFlags.Rumble | StormHwFlags.Shock);
+        }
         else if (data.Length >= 0x150)
         {
             int titleLen = (data[0x143] & 0x80) != 0 ? 11 : 15;

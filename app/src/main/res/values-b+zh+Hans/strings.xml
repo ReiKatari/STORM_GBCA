@@ -431,7 +431,7 @@
     <string name="about_privacy_policy">隐私政策</string>
     <string name="about_privacy_policy_sub">在 GitHub 查看 STORM GBCA 隐私政策</string>
     <string name="about_third_party_licenses">开源核心与许可证</string>
-    <string name="about_third_party_licenses_sub">mGBA、SameBoy、PokeMini、rcheevos、librashader、Oboe 等开源许可</string>
+    <string name="about_third_party_licenses_sub">rcheevos、librashader、Oboe 等开源许可</string>
     <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + RCAS)</string>
     <string name="shader_desc_fsr3">AMD FidelityFX Super Resolution 3 (Temporal + RCAS)</string>
     <string name="filter_fsr1">AMD FSR 1 (EASU + RCAS)</string>
@@ -1118,6 +1118,13 @@
     <string name="skin_pm_smoochum_purple">迷唇娃紫</string>
     <string name="skin_pm_storm_aurora">STORM AURORA MINI</string>
     <string name="skin_pm_wooper_blue">乌波蓝</string>
+    <string name="skin_pm_smoochum_pink">迷唇娃粉</string>
+    <string name="skin_pm_pichu_gold">皮丘金</string>
+    <string name="skin_pm_togepi_pearl">波克比珍珠</string>
+    <string name="skin_pm_clear_indigo">透明靛蓝 (PCB)</string>
+    <string name="skin_pm_midnight_carbon">午夜碳黑</string>
+    <string name="skin_pm_storm_cyber_neon">STORM CYBER NEON MINI</string>
+    <string name="skin_pm_storm_obsidian_gold">STORM OBSIDIAN GOLD MINI</string>
     <string name="stats_favorites">收藏游戏</string>
     <string name="stats_systems">按主机平台</string>
     <string name="stats_total_games">游戏总数</string>
@@ -1210,8 +1217,8 @@
     <string name="enable_storm_compiler">启用 STORM COMPILER</string>
     <string name="enable_storm_compiler_summary">SIMD NEON/SSE2 图像与倒带管线、FastMem 缓存与 ARM7TDMI 空闲循环优化</string>
     <string name="storm_compiler_mode_title">STORM COMPILER 模式</string>
-    <string name="storm_compiler_mode_balanced">均衡 (SIMD + 空闲检测)</string>
-    <string name="storm_compiler_mode_performance">性能 (FastMem + 跳过空闲)</string>
+        <string name="storm_compiler_mode_balanced">均衡</string>
+        <string name="storm_compiler_mode_performance">性能 (极速)</string>
     <string name="storm_compiler_mode_maximum">极限 - 推荐</string>
     <string name="storm_core_status_fmt">统一引擎: %1$s | 内存: %2$d MB</string>
     <string name="vid_cat_color_effects">色彩、调色板与 LCD 效果</string>
@@ -1233,8 +1240,8 @@
     <string name="opt_balanced_desc">兼顾 60 FPS 流畅度、回溯缓冲 (16 MB) 与清晰 LCD 画质</string>
     <string name="opt_performance_desc">面向现代硬件的最高吞吐量，开启 1 帧 Run-Ahead 与完整 GPU 缩放</string>
     <string name="opt_accuracy_desc">Hermite 音频插值与 24 MB 扩展回溯缓冲，追求最高精确度</string>
-    <string name="storm_compiler_mode_balanced_desc">NEON/SSE2 SIMD 管线 + 安全空闲循环检测</string>
-    <string name="storm_compiler_mode_performance_desc">启用 FastMem 缓存与积极的 ARM7TDMI 空闲循环跳过</string>
+        <string name="storm_compiler_mode_balanced_desc">SIMD NEON/SSE2 管线 + 安全空闲循环检测</string>
+        <string name="storm_compiler_mode_performance_desc">启用 FastMem 缓存并积极跳过 ARM7TDMI 空闲等待循环</string>
     <string name="storm_compiler_mode_maximum_desc">完整 STORM COMPILER 管线：FastMem + SIMD + XOR 脏行与空闲优化</string>
     <string name="vid_aspect_orig_desc">保持掌机原始屏幕比例不变形</string>
     <string name="vid_aspect_int_desc">严格整数倍缩放，像素锐利无闪烁</string>
@@ -1352,4 +1359,11 @@
     <string name="bezel_chip_gbc">彩色 8MHz</string>
     <string name="bezel_chip_gba">32位 ARM7</string>
     <string name="bezel_chip_pm">S1C88 4MHz</string>
+    <string name="storm_compiler_mode_auto">自动 (自适应)</string>
+    <string name="storm_compiler_mode_auto_desc">根据当前设备与性能自动选择最佳 STORM COMPILER 配置</string>
+    <string name="storm_compiler_mode_compatibility">兼容性 (安全)</string>
+    <string name="storm_compiler_mode_compatibility_desc">不使用激进空闲跳过的安全标量执行模式</string>
+    <string name="storm_compiler_mode_ultra">极致 (STORM COMPILER 最高)</string>
+    <string name="storm_compiler_mode_ultra_desc">完整 STORM COMPILER 管线：FastMem + SIMD NEON/SSE2 + XOR 增量优化</string>
+    <string name="qbtn_screenshot">截图</string>
 </resources>
