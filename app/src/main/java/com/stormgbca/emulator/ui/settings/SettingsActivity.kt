@@ -1907,8 +1907,22 @@ private fun SettingsScreen(
                         onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(autoCheckGameUpdates = c) } },
                     )
 
-                    // 3. CREDITS section (matching pref_about.xml credits category)
+                    // 3. CREDITS section (matching pref_about.xml & STORM 3DS credits category)
                     StormDsPreferenceCategory(stringResource(R.string.about_cat_credits))
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.about_credits_master1274_title),
+                        summary = stringResource(R.string.about_credits_master1274_summary),
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse("https://4pda.to/forum/index.php?showuser=5042804"),
+                                    ),
+                                )
+                            }
+                        },
+                    )
                     val creditsList = listOf(
                         "STORM CORE" to "MPL-2.0 / MIT / GPL-3.0 - Unified GB, SGB, GBC, GBA & Pokemon Mini emulation core",
                         "rcheevos" to "MIT - RetroAchievements runtime & memory evaluation",

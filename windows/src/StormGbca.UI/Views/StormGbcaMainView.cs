@@ -418,6 +418,7 @@ public class StormGbcaMainView : Grid
             linkRow.Children.Add(lb);
         }
         AddLink(GbcaLoc.T("PrivacyPolicyLink"), "https://github.com/ReiKatari/STORM_GBCA/blob/main/PRIVACY_POLICY.md");
+        AddLink("master1274 (4PDA)", "https://4pda.to/forum/index.php?showuser=5042804");
         AddLink(GbcaLoc.T("ThirdPartyLicensesLink"), "https://github.com/ReiKatari/STORM_GBCA/blob/main/THIRD_PARTY_LICENSES.md");
         sp.Children.Add(linkRow);
 

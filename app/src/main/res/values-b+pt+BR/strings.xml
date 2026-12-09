@@ -596,7 +596,7 @@
 
     <!-- STORM DS / 3DS UI Parity Strings -->
     <string name="sgw_trans_type_text">Texto</string>
-    <string name="sgw_catalog_count_summary">%1$d jogos (GB: %2$d, GBC: %3$d, GBA: %4$d)</string>
+    <string name="sgw_catalog_count_summary">%1$d jogos (Nintendo Game Boy: %2$d, Nintendo Game Boy Color: %3$d, Nintendo Game Boy Advance: %4$d)</string>
     <string name="sgw_filter_all">Todos</string>
     <string name="sgw_filter_installed">Instalado</string>
     <string name="sgw_filter_region_all">Todas regioes</string>
@@ -1366,4 +1366,6 @@
     <string name="storm_compiler_mode_ultra">Ultra (STORM COMPILER Máx)</string>
     <string name="storm_compiler_mode_ultra_desc">Pipeline máximo STORM COMPILER: FastMem + SIMD NEON/SSE2 + otimização XOR</string>
     <string name="qbtn_screenshot">Captura</string>
+    <string name="about_credits_master1274_title">master1274 (4PDA)</string>
+    <string name="about_credits_master1274_summary">Contribuicoes valiosas de testes, relatos detalhados de erros e melhorias de interface e desempenho</string>
 </resources>

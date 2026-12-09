@@ -596,7 +596,7 @@
 
     <!-- STORM DS / 3DS UI Parity Strings -->
     <string name="sgw_trans_type_text">텍스트</string>
-    <string name="sgw_catalog_count_summary">%1$d개 게임 (GB: %2$d, GBC: %3$d, GBA: %4$d)</string>
+    <string name="sgw_catalog_count_summary">%1$d개 게임 (Nintendo Game Boy: %2$d, Nintendo Game Boy Color: %3$d, Nintendo Game Boy Advance: %4$d)</string>
     <string name="sgw_filter_all">전체</string>
     <string name="sgw_filter_installed">설치됨</string>
     <string name="sgw_filter_region_all">모든 지역</string>
@@ -1366,4 +1366,6 @@
     <string name="storm_compiler_mode_ultra">울트라 (STORM COMPILER 최대)</string>
     <string name="storm_compiler_mode_ultra_desc">전체 STORM COMPILER 파이프라인: FastMem + SIMD NEON/SSE2 + XOR 최적화</string>
     <string name="qbtn_screenshot">스크린샷</string>
+    <string name="about_credits_master1274_title">master1274 (4PDA)</string>
+    <string name="about_credits_master1274_summary">소중한 테스트 기여, 상세한 버그 제보 및 UI와 성능 개선 피드백</string>
 </resources>

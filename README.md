@@ -226,8 +226,9 @@ dotnet publish windows/src/StormGbca.Desktop/StormGbca.Desktop.csproj -c Release
 
 ## Благодарности и открытые проекты (Credits)
 
-Проект **STORM GBCA** создан благодаря выдающейся работе авторов и сообществ следующих открытых проектов:
+Проект **STORM GBCA** создан благодаря ценному вкладу тестировщиков и выдающейся работе авторов открытых проектов:
 
+- **[master1274 (4PDA)](https://4pda.to/forum/index.php?showuser=5042804)** - особая благодарность за тестирование, подробные отчёты об ошибках и предложения по улучшению интерфейса и производительности.
 - **[mGBA](https://github.com/mgba-emu/mgba)** (**endrift** и участники проекта) - основное высокоскоростное и точное ядро эмуляции Nintendo Game Boy, Game Boy Color, Super Game Boy и Game Boy Advance, поддержка Dolphin JoyBus и Game Boy Printer.
 - **[SameBoy](https://github.com/LIJI32/SameBoy)** (**Lior Halphon / LIJI32**) - дополнительное высокоточное ядро для GB/GBC/SGB и **Analogue Pocket (`.pocket`)**, эталонные 7 режимов цветокоррекции LCD и 3-режимный фильтр верхних частот аудио.
 - **[PokeMini](https://github.com/libretro/PokeMini)** (**JustBurn** и участники libretro) - ядро эмуляции **Nintendo Pokemon Mini** (`.min`, `96x64 @ 72 Гц`, FreeBIOS, EEPROM, датчик встряски, GPL-3.0).

@@ -8,9 +8,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>STORM GBCA</AssemblyName>
     <RootNamespace>StormGbca.Desktop</RootNamespace>
-    <Version>2.9.7</Version>
-    <AssemblyVersion>2.9.7.0</AssemblyVersion>
-    <FileVersion>2.9.7.0</FileVersion>
+    <Version>2.9.9</Version>
+    <AssemblyVersion>2.9.9.0</AssemblyVersion>
+    <FileVersion>2.9.9.0</FileVersion>
     <Company>STORM TEAM</Company>
     <Product>STORM GBCA</Product>
     <Description>STORM GBCA - Game Boy, Game Boy Color, Game Boy Advance and Pokemon Mini Emulator</Description>

@@ -594,7 +594,7 @@
     <string name="app_orientation_portrait">पोर्ट्रेट</string>
     <string name="app_orientation_landscape">लैंडस्केप</string>
     <string name="sgw_trans_type_text">टेक्स्ट</string>
-    <string name="sgw_catalog_count_summary">%1$d गेम (GB: %2$d, GBC: %3$d, GBA: %4$d)</string>
+    <string name="sgw_catalog_count_summary">%1$d गेम (Nintendo Game Boy: %2$d, Nintendo Game Boy Color: %3$d, Nintendo Game Boy Advance: %4$d)</string>
     <string name="sgw_filter_all">सभी</string>
     <string name="sgw_filter_installed">इंस्टॉल</string>
     <string name="sgw_filter_region_all">सभी क्षेत्र</string>
@@ -1362,4 +1362,6 @@
     <string name="storm_compiler_mode_ultra">अल्ट्रा (STORM COMPILER मैक्स)</string>
     <string name="storm_compiler_mode_ultra_desc">पूर्ण STORM COMPILER पाइपलाइन: FastMem + SIMD NEON/SSE2 + XOR अनुकूलन</string>
     <string name="qbtn_screenshot">स्क्रीनशॉट</string>
+    <string name="about_credits_master1274_title">master1274 (4PDA)</string>
+    <string name="about_credits_master1274_summary">मूल्यवान परीक्षण योगदान, विस्तृत बग रिपोर्ट और इंटरफ़ेस व प्रदर्शन सुधार</string>
 </resources>

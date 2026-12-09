@@ -594,7 +594,7 @@
     <string name="app_orientation_portrait">Portrait</string>
     <string name="app_orientation_landscape">Landscape</string>
     <string name="sgw_trans_type_text">Text</string>
-    <string name="sgw_catalog_count_summary">Total: %1$d (Nintendo DS: %2$d, Nintendo DSi: %3$d)</string>
+    <string name="sgw_catalog_count_summary">Total: %1$d (Nintendo Game Boy: %2$d, Nintendo Game Boy Color: %3$d, Nintendo Game Boy Advance: %4$d)</string>
     <string name="sgw_filter_all">Semua</string>
     <string name="sgw_filter_installed">Terpasang</string>
     <string name="sgw_filter_region_all">All regions</string>
@@ -1379,4 +1379,6 @@
     <string name="storm_compiler_mode_ultra">Ultra (STORM COMPILER Maks)</string>
     <string name="storm_compiler_mode_ultra_desc">Pipeline penuh STORM COMPILER: FastMem + SIMD NEON/SSE2 + optimasi XOR</string>
     <string name="qbtn_screenshot">Tangkapan layar</string>
+    <string name="about_credits_master1274_title">master1274 (4PDA)</string>
+    <string name="about_credits_master1274_summary">Kontribusi pengujian berharga, laporan bug mendetail, serta peningkatan antarmuka dan performa</string>
 </resources>
