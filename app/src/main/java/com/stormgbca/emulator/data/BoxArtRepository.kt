@@ -103,14 +103,14 @@ object BoxArtRepository {
     }
 
     private fun repoNameFor(system: ConsoleSystem): String = when (system) {
-        ConsoleSystem.GB -> REPO_GB
+        ConsoleSystem.GB, ConsoleSystem.SGB, ConsoleSystem.ANALOGUE_POCKET -> REPO_GB
         ConsoleSystem.GBC -> REPO_GBC
         ConsoleSystem.GBA -> REPO_GBA
         ConsoleSystem.POKEMON_MINI -> REPO_POKEMON_MINI
     }
 
     private fun assetNameFor(system: ConsoleSystem): String = when (system) {
-        ConsoleSystem.GB -> "boxart_index/gb.txt"
+        ConsoleSystem.GB, ConsoleSystem.SGB, ConsoleSystem.ANALOGUE_POCKET -> "boxart_index/gb.txt"
         ConsoleSystem.GBC -> "boxart_index/gbc.txt"
         ConsoleSystem.GBA -> "boxart_index/gba.txt"
         ConsoleSystem.POKEMON_MINI -> "boxart_index/pokemini.txt"
@@ -263,7 +263,7 @@ object BoxArtRepository {
     }
 
     private fun systemsWithFallback(platform: ConsoleSystem): List<ConsoleSystem> = when (platform) {
-        ConsoleSystem.GB -> listOf(ConsoleSystem.GB, ConsoleSystem.GBC)
+        ConsoleSystem.GB, ConsoleSystem.SGB, ConsoleSystem.ANALOGUE_POCKET -> listOf(ConsoleSystem.GB, ConsoleSystem.GBC)
         ConsoleSystem.GBC -> listOf(ConsoleSystem.GBC, ConsoleSystem.GB)
         ConsoleSystem.GBA -> listOf(ConsoleSystem.GBA)
         ConsoleSystem.POKEMON_MINI -> listOf(ConsoleSystem.POKEMON_MINI)

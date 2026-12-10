@@ -245,13 +245,13 @@ public sealed class GbcaAppSettings
 
     // Video & Color
     public int GraphicsBackend { get; set; } = 1; // 0=OpenGL, 1=Vulkan (default with safe OpenGL fallback)
-    public StormColorCorrectionMode ColorCorrectionMode { get; set; } = StormColorCorrectionMode.ModernBalanced;
+    public StormColorCorrectionMode ColorCorrectionMode { get; set; } = StormColorCorrectionMode.Disabled;
     public int DmgPaletteIndex { get; set; } = 0;
     public uint[] CustomDmgPalette { get; set; } = [0x9BBC0F, 0x8BAC0F, 0x306230, 0x0F380F];
     public int LcdGhosting { get; set; } = 15;
     public StormVideoFilter VideoFilter { get; set; } = StormVideoFilter.LcdGrid;
     public int FsrSharpness { get; set; } = 65;
-    public int FsrQualityMode { get; set; } = 0; // 0=Ultra Quality 3.0x, 1=Quality 2.5x, 2=Balanced 2.0x, 3=Performance 1.5x
+    public int FsrQualityMode { get; set; } = 1; // 0=Ultra Quality 3.0x, 1=Quality 2.5x, 2=Balanced 2.0x, 3=Performance 1.5x
     public bool FrameGeneration { get; set; } = false;
     public int Depth3dMode { get; set; } = 0; // 0=Off, 1=Parallax, 2=Anaglyph, 3=SBS XR/VR
     public int Depth3dStrength { get; set; } = 50; // 25, 50, 75, 100
@@ -285,7 +285,7 @@ public sealed class GbcaAppSettings
     {
         OverlayLayout = OverlayBezelStyle.ClassicBezel,
         ButtonStyle = OverlayButtonStyle.DmgMagenta,
-        LcdFilter = StormVideoFilter.LcdGrid,
+        LcdFilter = StormVideoFilter.Nearest,
         Opacity = 0.90f,
         Scale = 1.0f,
         ShowControlsDeck = true,
@@ -296,7 +296,7 @@ public sealed class GbcaAppSettings
     {
         OverlayLayout = OverlayBezelStyle.GlassDeck,
         ButtonStyle = OverlayButtonStyle.GbcAtomicPurple,
-        LcdFilter = StormVideoFilter.RgbSubpixel,
+        LcdFilter = StormVideoFilter.Nearest,
         Opacity = 0.90f,
         Scale = 1.0f,
         ShowControlsDeck = true,
@@ -307,7 +307,7 @@ public sealed class GbcaAppSettings
     {
         OverlayLayout = OverlayBezelStyle.StormNeonDeck,
         ButtonStyle = OverlayButtonStyle.GbaIndigo,
-        LcdFilter = StormVideoFilter.SharpBilinear,
+        LcdFilter = StormVideoFilter.Nearest,
         Opacity = 0.90f,
         Scale = 1.0f,
         ShowControlsDeck = true,
@@ -318,7 +318,7 @@ public sealed class GbcaAppSettings
     {
         OverlayLayout = OverlayBezelStyle.PocketMono,
         ButtonStyle = OverlayButtonStyle.PmWooperBlue,
-        LcdFilter = StormVideoFilter.LcdGrid,
+        LcdFilter = StormVideoFilter.Nearest,
         Opacity = 0.92f,
         Scale = 1.0f,
         ShowControlsDeck = true,
@@ -424,15 +424,7 @@ public sealed class GbcaRomRecord
     public string Crc32Hex => $"{Crc32:X8}";
 
     [JsonIgnore]
-    public string PlatformShortName => Platform switch
-    {
-        StormPlatform.Gb => "GB",
-        StormPlatform.Gbc => "GBC",
-        StormPlatform.Gba => "GBA",
-        StormPlatform.Sgb => "SGB",
-        StormPlatform.PokemonMini => "MINI",
-        _ => "ROM",
-    };
+    public string PlatformShortName => Platform.GetDisplayName();
 
     [JsonIgnore]
     public string RegionBadgeCode => (Region ?? string.Empty).Trim().ToUpperInvariant() switch

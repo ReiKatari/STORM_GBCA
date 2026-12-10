@@ -335,7 +335,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
         setContent {
             val initOverlayForTheme = when (activeSystem) {
-                ConsoleSystem.GB -> GbcaPrefs.gbOverlayState.value
+                ConsoleSystem.GB, ConsoleSystem.SGB, ConsoleSystem.ANALOGUE_POCKET -> GbcaPrefs.gbOverlayState.value
                 ConsoleSystem.GBC -> GbcaPrefs.gbcOverlayState.value
                 ConsoleSystem.GBA -> GbcaPrefs.gbaOverlayState.value
                 ConsoleSystem.POKEMON_MINI -> GbcaPrefs.pmOverlayState.value
@@ -345,19 +345,19 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             }
             StormWatermelonTheme(themeOverride = systemThemeOverride) {
                 val skinKey = when (activeSystem) {
-                    ConsoleSystem.GB -> GbcaPrefs.gbSkinState.value
+                    ConsoleSystem.GB, ConsoleSystem.SGB, ConsoleSystem.ANALOGUE_POCKET -> GbcaPrefs.gbSkinState.value
                     ConsoleSystem.GBC -> GbcaPrefs.gbcSkinState.value
                     ConsoleSystem.GBA -> GbcaPrefs.gbaSkinState.value
                     ConsoleSystem.POKEMON_MINI -> GbcaPrefs.pmSkinState.value
                 }
                 val skinDim = when (activeSystem) {
-                    ConsoleSystem.GB -> GbcaPrefs.gbSkinDimmingState.intValue
+                    ConsoleSystem.GB, ConsoleSystem.SGB, ConsoleSystem.ANALOGUE_POCKET -> GbcaPrefs.gbSkinDimmingState.intValue
                     ConsoleSystem.GBC -> GbcaPrefs.gbcSkinDimmingState.intValue
                     ConsoleSystem.GBA -> GbcaPrefs.gbaSkinDimmingState.intValue
                     ConsoleSystem.POKEMON_MINI -> GbcaPrefs.pmSkinDimmingState.intValue
                 }
                 val overlayProfile = when (activeSystem) {
-                    ConsoleSystem.GB -> GbcaPrefs.gbOverlayState.value
+                    ConsoleSystem.GB, ConsoleSystem.SGB, ConsoleSystem.ANALOGUE_POCKET -> GbcaPrefs.gbOverlayState.value
                     ConsoleSystem.GBC -> GbcaPrefs.gbcOverlayState.value
                     ConsoleSystem.GBA -> GbcaPrefs.gbaOverlayState.value
                     ConsoleSystem.POKEMON_MINI -> GbcaPrefs.pmOverlayState.value
@@ -1304,7 +1304,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             NativeCore.nativeSetPostProcess(
                 fsrMode,
                 cfg.fsrSharpness.coerceIn(0, 100) / 100f,
-                cfg.fsrQualityMode.coerceIn(0, 3),
+                cfg.fsrQualityMode.coerceIn(0, 5),
                 cfg.frameGenerationEnabled,
             )
         }

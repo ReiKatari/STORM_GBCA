@@ -115,6 +115,8 @@ public class Gbca3DBootOverlay : Border
             StormPlatform.Gb => "NINTENDO GAME BOY",
             StormPlatform.Gbc => "NINTENDO GAME BOY COLOR",
             StormPlatform.Sgb => "SUPER GAME BOY",
+            StormPlatform.AnaloguePocket => "ANALOGUE POCKET",
+            StormPlatform.PokemonMini => "NINTENDO POKEMON MINI",
             _ => "NINTENDO GAME BOY ADVANCE",
         };
         _subText.Text = GbcaLoc.Format("BootCoreSkipHintFmt", coreName);

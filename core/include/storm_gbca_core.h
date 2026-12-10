@@ -457,6 +457,68 @@ STORM_GBCA_API int  storm_gbca_ra_build_ping_request(const char* username, const
                                                      const char* rich_presence, const char* game_hash, int hardcore,
                                                      char* out_url, int url_cap, char* out_post, int post_cap);
 
+
+/* Step B2 Unified Netplay (Local / LAN / Internet / Local-over-Internet) & SIMD */
+enum {
+    STORM_NETPLAY_MODE_NONE             = 0,
+    STORM_NETPLAY_MODE_LOCAL            = 1,
+    STORM_NETPLAY_MODE_LAN_HOST         = 2,
+    STORM_NETPLAY_MODE_LAN_CLIENT       = 3,
+    STORM_NETPLAY_MODE_INTERNET_HOST    = 4,
+    STORM_NETPLAY_MODE_INTERNET_CLIENT  = 5,
+    STORM_NETPLAY_MODE_LOCAL_NET_HOST   = 6,
+    STORM_NETPLAY_MODE_LOCAL_NET_CLIENT = 7,
+};
+
+typedef struct StormNetplayStatus {
+    int32_t  mode;
+    int32_t  active;
+    int32_t  connected;
+    int32_t  player_slot;
+    int32_t  player_count;
+    int32_t  ping_ms;
+    uint64_t tx_packets;
+    uint64_t rx_packets;
+    char     room_code[64];
+    char     status_text[64];
+} StormNetplayStatus;
+
+typedef struct StormNetplayLanRoom {
+    char     host_ip[64];
+    uint16_t port;
+    char     room_name[64];
+    char     emulator[32];
+    char     game_title[128];
+    int32_t  player_count;
+} StormNetplayLanRoom;
+
+typedef int (*StormNetplayRelaySendCallback)(const char* room_code,
+                                             uint32_t frame,
+                                             uint16_t channel,
+                                             uint8_t player_slot,
+                                             uint8_t flags,
+                                             const uint8_t* payload,
+                                             uint16_t payload_len,
+                                             void* user_data);
+
+STORM_GBCA_API int  storm_gbca_netplay_start_local(StormGbcaContext* ctx, const char* game_title);
+STORM_GBCA_API int  storm_gbca_netplay_start_lan_host(StormGbcaContext* ctx, const char* game_title, const char* room_name, uint16_t tcp_port);
+STORM_GBCA_API int  storm_gbca_netplay_start_lan_client(StormGbcaContext* ctx, const char* host_ip, uint16_t tcp_port);
+STORM_GBCA_API int  storm_gbca_netplay_start_internet(StormGbcaContext* ctx, int mode, const char* room_code, int player_slot,
+                                        const char* game_title, StormNetplayRelaySendCallback relay_cb, void* user_data);
+STORM_GBCA_API int  storm_gbca_netplay_discover_lan(StormNetplayLanRoom* out_rooms, int max_rooms, int timeout_ms);
+STORM_GBCA_API int  storm_gbca_netplay_push_relay_packet(StormGbcaContext* ctx, uint32_t frame, uint16_t channel, uint8_t player_slot,
+                                           uint8_t flags, const uint8_t* payload, uint16_t payload_len);
+STORM_GBCA_API int  storm_gbca_netplay_get_status(const StormGbcaContext* ctx, StormNetplayStatus* out_status);
+STORM_GBCA_API void storm_gbca_netplay_stop(StormGbcaContext* ctx);
+STORM_GBCA_API int  storm_gbca_netplay_send_input(StormGbcaContext* ctx, uint32_t frame, uint8_t player_slot, uint32_t pad_mask);
+STORM_GBCA_API int  storm_gbca_netplay_poll_input(StormGbcaContext* ctx, uint32_t* out_frame, uint8_t* out_player_slot, uint32_t* out_pad_mask);
+STORM_GBCA_API int  storm_gbca_netplay_set_relay_info(StormGbcaContext* ctx, int player_count, int ping_ms);
+
+STORM_GBCA_API const char* storm_gbca_b2_detect_simd(int* out_hw_simd);
+STORM_GBCA_API void storm_gbca_b2_swizzle_rgba_to_bgra(const uint32_t* src, uint32_t* dst, int count, int use_simd);
+STORM_GBCA_API void storm_gbca_b2_upscale_nearest(const uint32_t* src, int sw, int sh, int scale, uint32_t* dst, int dst_stride_px, int use_simd);
+
 #ifdef __cplusplus
 }
 #endif

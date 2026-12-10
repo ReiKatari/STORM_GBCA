@@ -1281,6 +1281,8 @@ private fun FilterChipsRow(
             RomFilter.UNPLAYED,
             RomFilter.HAS_SAVES,
             RomFilter.GB,
+            RomFilter.SGB,
+            RomFilter.ANALOGUE_POCKET,
             RomFilter.GBC,
             RomFilter.GBA,
             RomFilter.POKEMON_MINI,
@@ -1302,6 +1304,8 @@ private fun FilterChipsRow(
                 RomFilter.UNPLAYED -> "✨ ${stringResource(R.string.library_filter_unplayed)}"
                 RomFilter.HAS_SAVES -> "💾 ${stringResource(R.string.library_filter_has_saves)}"
                 RomFilter.GB -> "🎮 ${stringResource(R.string.sgw_tab_gb)}"
+                RomFilter.SGB -> "📺 ${stringResource(R.string.sgw_tab_sgb)}"
+                RomFilter.ANALOGUE_POCKET -> "🕹️ ${stringResource(R.string.sgw_tab_pocket)}"
                 RomFilter.GBC -> "🎨 ${stringResource(R.string.sgw_tab_gbc)}"
                 RomFilter.GBA -> "🕹️ ${stringResource(R.string.sgw_tab_gba)}"
                 RomFilter.POKEMON_MINI -> "👾 ${stringResource(R.string.filter_pokemon_mini)}"

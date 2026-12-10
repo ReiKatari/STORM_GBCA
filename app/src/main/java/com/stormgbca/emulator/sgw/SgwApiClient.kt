@@ -353,6 +353,8 @@ object SgwApiClient {
                     if (id <= 0 || name.isBlank()) continue
                     when (name) {
                         "Nintendo Game Boy" -> { resolvedPlatformIds[SgwPlatform.GB] = id; resolvedIdToPlatform[id] = SgwPlatform.GB }
+                        "Super Game Boy" -> { resolvedPlatformIds[SgwPlatform.SGB] = id; resolvedIdToPlatform[id] = SgwPlatform.SGB }
+                        "Analogue Pocket" -> { resolvedPlatformIds[SgwPlatform.ANALOGUE_POCKET] = id; resolvedIdToPlatform[id] = SgwPlatform.ANALOGUE_POCKET }
                         "Nintendo Game Boy Color" -> { resolvedPlatformIds[SgwPlatform.GBC] = id; resolvedIdToPlatform[id] = SgwPlatform.GBC }
                         "Nintendo Game Boy Advance" -> { resolvedPlatformIds[SgwPlatform.GBA] = id; resolvedIdToPlatform[id] = SgwPlatform.GBA }
                         "Nintendo Pokemon Mini" -> { resolvedPlatformIds[SgwPlatform.POKEMON_MINI] = id; resolvedIdToPlatform[id] = SgwPlatform.POKEMON_MINI }
@@ -1058,7 +1060,7 @@ object SgwApiClient {
         }
         val safeBase = entry.title.replace(Regex("""[\\/:*?"<>|]"""), "_").trim().ifBlank { "game_${entry.id}" }
         val ext = when (entry.platform) {
-            SgwPlatform.GB -> "gb"
+            SgwPlatform.GB, SgwPlatform.SGB, SgwPlatform.ANALOGUE_POCKET -> "gb"
             SgwPlatform.GBC -> "gbc"
             SgwPlatform.GBA -> "gba"
             SgwPlatform.POKEMON_MINI -> "min"

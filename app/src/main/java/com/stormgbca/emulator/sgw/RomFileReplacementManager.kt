@@ -415,7 +415,7 @@ object RomFileReplacementManager {
     }
 
     private fun defaultExtFor(platform: SgwPlatform): String = when (platform) {
-        SgwPlatform.GB -> "gb"
+        SgwPlatform.GB, SgwPlatform.SGB, SgwPlatform.ANALOGUE_POCKET -> "gb"
         SgwPlatform.GBC -> "gbc"
         SgwPlatform.GBA -> "gba"
         SgwPlatform.POKEMON_MINI -> "min"

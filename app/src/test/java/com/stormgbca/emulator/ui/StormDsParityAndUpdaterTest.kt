@@ -93,10 +93,12 @@ class StormDsParityAndUpdaterTest {
         val ruXml = File(resRoot, "values-b+ru/strings.xml").readText(Charsets.UTF_8)
         listOf(
             "Пресет качества FSR",
-            "Ультра качество (3.0x)",
-            "Качество (2.5x)",
-            "Баланс (2.0x)",
-            "Производительность (1.5x)",
+            "Нативное сглаживание (100%)",
+            "Супер качество (80%)",
+            "Качество (67%)",
+            "Баланс (59%)",
+            "Производительность (50%)",
+            "Ультра производительность (33%)",
             "Режим 3D-глубины",
             "Гироскопический 3D-параллакс (окно в глубину)",
             "Стереоскопический 3D-анаглиф (красный / голубой)",
@@ -137,7 +139,7 @@ class StormDsParityAndUpdaterTest {
     @Test
     fun v200ConsolesSkinsButtonStylesAndNativeKeysPresent() {
         val systems = com.stormgbca.emulator.model.ConsoleSystem.entries
-        assertEquals(4, systems.size)
+        assertEquals(6, systems.size)
         systems.forEach { sys ->
             val skins = com.stormgbca.emulator.ui.emulator.skin.GbcaSkinId.forSystem(sys)
             assertTrue("Expected >= 4 skins for $sys", skins.size >= 4)
@@ -283,7 +285,7 @@ class StormDsParityAndUpdaterTest {
             "%dx Нативное",
             "Графический рендерер",
             "Фильтрация текстур",
-            "Резкость FSR RCAS",
+            "Резкость FSR 3.1 RCAS",
             "Включить звук",
             "Громкость",
             "Задержка звука",
@@ -716,18 +718,13 @@ class StormDsParityAndUpdaterTest {
         val repoRoot = resolveRepoRoot()
 
         val sgwModels = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/sgw/SgwModels.kt").readText(Charsets.UTF_8)
-        listOf(
-            "Nintendo Game Boy",
-            "Nintendo Game Boy Color",
-            "Nintendo Game Boy Advance",
-            "Nintendo Pokemon Mini",
-        ).forEach { name ->
+        listOf("Nintendo Game Boy", "Nintendo Game Boy Color", "Nintendo Game Boy Advance", "Nintendo Pokemon Mini", "Analogue Pocket").forEach { name ->
             assertTrue("Missing SGW platform '$name' in SgwModels.kt", sgwModels.contains("\"$name\""))
         }
-        listOf("190", "192", "191", "196").forEach { id ->
+        listOf("190", "192", "191", "196", "646").forEach { id ->
             assertTrue("Missing SGW platformId $id in SgwModels.kt", sgwModels.contains(id))
         }
-        listOf("Analogue Pocket", "GB Studio", "646", "847").forEach { removed ->
+        listOf("GB Studio", "847").forEach { removed ->
             assertFalse("Removed SGW platform '$removed' must not be in SgwModels.kt", sgwModels.contains(removed))
         }
 
@@ -736,30 +733,29 @@ class StormDsParityAndUpdaterTest {
             .forEach { key ->
                 assertTrue("Missing SGW tab string ref $key", sgwScreen.contains(key))
             }
-        listOf("sgw_tab_pocket", "sgw_tab_gb_studio").forEach { removed ->
-            assertFalse("Removed SGW tab ref $removed must not be in StormGamesWorldScreen.kt", sgwScreen.contains(removed))
-        }
+        assertFalse("Removed SGW tab ref sgw_tab_gb_studio must not be in StormGamesWorldScreen.kt", sgwScreen.contains("sgw_tab_gb_studio"))
 
         val resRoot = File(repoRoot, "app/src/main/res")
         resRoot.listFiles { f -> f.isDirectory && f.name.startsWith("values") }?.forEach { dir ->
             val xml = File(dir, "strings.xml").readText(Charsets.UTF_8)
             assertTrue("${dir.name}/strings.xml missing sgw_tab_pokemon_mini", Regex("""name="sgw_tab_pokemon_mini">[^<]*Nintendo Pokemon Mini<""").containsMatchIn(xml))
-            assertFalse("${dir.name}/strings.xml must not contain sgw_tab_pocket", xml.contains("sgw_tab_pocket"))
+            assertTrue("${dir.name}/strings.xml missing sgw_tab_pocket", xml.contains("sgw_tab_pocket"))
             assertFalse("${dir.name}/strings.xml must not contain sgw_tab_gb_studio", xml.contains("sgw_tab_gb_studio"))
         }
 
         val winSgw = File(repoRoot, "windows/src/StormGbca.Core/Subsystems/SgwCatalogService.cs").readText(Charsets.UTF_8)
         assertTrue("Windows SgwCatalogService missing FallbackPokemonMiniPlatformId = 196", winSgw.contains("FallbackPokemonMiniPlatformId = 196"))
-        listOf("FallbackPocketPlatformId", "FallbackGbStudioPlatformId", "Analogue Pocket").forEach { removed ->
+        assertTrue("Windows SgwCatalogService missing FallbackPocketPlatformId = 646", winSgw.contains("FallbackPocketPlatformId = 646"))
+        listOf("FallbackGbStudioPlatformId").forEach { removed ->
             assertFalse("Windows SgwCatalogService must not contain $removed", winSgw.contains(removed))
         }
 
         val winCatalog = File(repoRoot, "windows/src/StormGbca.UI/Views/Sections/CatalogView.cs").readText(Charsets.UTF_8)
-        listOf("Nintendo Game Boy", "Nintendo Game Boy Color", "Nintendo Game Boy Advance", "Nintendo Pokemon Mini")
+        listOf("Nintendo Game Boy", "Nintendo Game Boy Color", "Nintendo Game Boy Advance", "Nintendo Pokemon Mini", "Analogue Pocket")
             .forEach { fullName ->
                 assertTrue("Windows CatalogView missing full name '$fullName'", winCatalog.contains(fullName))
             }
-        listOf("Analogue Pocket", "GB Studio").forEach { removed ->
+        listOf("GB Studio").forEach { removed ->
             assertFalse("Windows CatalogView must not contain '$removed'", winCatalog.contains(removed))
         }
         assertFalse("Windows CatalogView must not auto-hide PokemonMini chip", winCatalog.contains("CatalogFilterKind.PokemonMini => hasPm"))
@@ -846,7 +842,7 @@ class StormDsParityAndUpdaterTest {
             nativeH = 160,
             customScreen = com.stormgbca.emulator.model.ScreenRectConfig(screenPreset = 0),
         )
-        assertTrue("Landscape viewport without 3D skin should be slightly shrunk for buttons/bezels", landscapeVp.height < 1080f * 0.92f)
+        assertEquals("Landscape viewport without 3D skin preserves 100% height", 1080f, landscapeVp.height, 1f)
         assertTrue("Landscape viewport must leave side margins for D-Pad and bezels", landscapeVp.left > 2400f * 0.14f)
 
         val portraitVp = com.stormgbca.emulator.ui.emulator.skin.computeGameViewportRect(

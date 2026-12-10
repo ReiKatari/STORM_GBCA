@@ -21,6 +21,8 @@ public enum GbcaPlatformFilter
     Gbc = 2,
     Gba = 3,
     Favorites = 4,
+    Sgb = 5,
+    AnaloguePocket = 6,
 }
 
 public enum GbcaSortMode
@@ -591,7 +593,9 @@ public sealed partial class GbcaRomLibrary
 
         q = filter switch
         {
-            GbcaPlatformFilter.Gb => q.Where(r => r.Platform is StormPlatform.Gb or StormPlatform.Sgb),
+            GbcaPlatformFilter.Gb => q.Where(r => StormPlatform.Gb.MatchesLinkedGroup(r.Platform)),
+            GbcaPlatformFilter.Sgb => q.Where(r => StormPlatform.Sgb.MatchesLinkedGroup(r.Platform)),
+            GbcaPlatformFilter.AnaloguePocket => q.Where(r => StormPlatform.AnaloguePocket.MatchesLinkedGroup(r.Platform)),
             GbcaPlatformFilter.Gbc => q.Where(r => r.Platform == StormPlatform.Gbc),
             GbcaPlatformFilter.Gba => q.Where(r => r.Platform == StormPlatform.Gba),
             GbcaPlatformFilter.Favorites => q.Where(r => r.IsFavorite),

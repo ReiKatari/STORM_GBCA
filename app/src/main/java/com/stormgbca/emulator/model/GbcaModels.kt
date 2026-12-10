@@ -3,14 +3,25 @@ package com.stormgbca.emulator.model
 import kotlinx.serialization.Serializable
 import ru.stormgames.gbca.NativeCore
 
-enum class ConsoleSystem(val label: String) {
-    GB("GB"),
-    GBC("GBC"),
-    GBA("GBA"),
-    POKEMON_MINI("MINI");
+enum class ConsoleSystem(
+    val label: String,
+    val fullName: String,
+    val linkedGroup: String,
+) {
+    GB("Nintendo Game Boy", "Nintendo Game Boy", "gb_family"),
+    SGB("Super Game Boy", "Super Game Boy", "gb_family"),
+    ANALOGUE_POCKET("Analogue Pocket", "Analogue Pocket", "gb_family"),
+    GBC("Nintendo Game Boy Color", "Nintendo Game Boy Color", "gbc"),
+    GBA("Nintendo Game Boy Advance", "Nintendo Game Boy Advance", "gba"),
+    POKEMON_MINI("Nintendo Pokemon Mini", "Nintendo Pokemon Mini", "pokemon_mini");
+
+    fun matchesLinkedGroup(other: ConsoleSystem): Boolean =
+        this == other || linkedGroup == other.linkedGroup
 
     companion object {
         fun fromPlatform(platform: Int): ConsoleSystem = when (platform) {
+            NativeCore.PLATFORM_SGB -> SGB
+            NativeCore.PLATFORM_ANALOGUE_POCKET -> ANALOGUE_POCKET
             NativeCore.PLATFORM_GBC -> GBC
             NativeCore.PLATFORM_GBA -> GBA
             NativeCore.PLATFORM_POKEMON_MINI -> POKEMON_MINI
@@ -26,11 +37,32 @@ enum class RomFilter {
     UNPLAYED,
     HAS_SAVES,
     GB,
+    SGB,
+    ANALOGUE_POCKET,
     GBC,
     GBA,
     POKEMON_MINI,
     RUS_TRANSLATIONS,
-    RETRO_ACHIEVEMENTS,
+    RETRO_ACHIEVEMENTS;
+
+    val targetSystem: ConsoleSystem?
+        get() = when (this) {
+            GB -> ConsoleSystem.GB
+            SGB -> ConsoleSystem.SGB
+            ANALOGUE_POCKET -> ConsoleSystem.ANALOGUE_POCKET
+            GBC -> ConsoleSystem.GBC
+            GBA -> ConsoleSystem.GBA
+            POKEMON_MINI -> ConsoleSystem.POKEMON_MINI
+            else -> null
+        }
+
+    val linkedGroup: String?
+        get() = targetSystem?.linkedGroup
+
+    fun matchesPlatform(platform: Int): Boolean {
+        val group = linkedGroup ?: return true
+        return ConsoleSystem.fromPlatform(platform).linkedGroup == group
+    }
 }
 
 enum class RomSortMode {
@@ -129,26 +161,26 @@ data class OrientationControlsLayout(
         }
 
         fun defaultLandscape(): OrientationControlsLayout = OrientationControlsLayout(
-            dpadPos = CustomControlPos(0.102f, 0.665f, 1.0f),
-            abPos = CustomControlPos(0.895f, 0.725f, 1.0f),
-            btnAPos = CustomControlPos(0.938f, 0.682f, 1.0f),
-            btnBPos = CustomControlPos(0.852f, 0.768f, 1.0f),
-            selectPos = CustomControlPos(0.088f, 0.915f, 1.0f),
-            startPos = CustomControlPos(0.912f, 0.915f, 1.0f),
-            lPos = CustomControlPos(0.095f, 0.275f, 1.0f),
-            rPos = CustomControlPos(0.905f, 0.275f, 1.0f),
-            menuBtnPos = CustomControlPos(0.046f, 0.105f, 1.0f),
-            rewindBtnPos = CustomControlPos(0.105f, 0.105f, 1.0f),
-            fastForwardBtnPos = CustomControlPos(0.164f, 0.105f, 1.0f),
-            quickSaveBtnPos = CustomControlPos(0.836f, 0.105f, 1.0f),
-            quickLoadBtnPos = CustomControlPos(0.895f, 0.105f, 1.0f),
-            screenshotBtnPos = CustomControlPos(0.954f, 0.105f, 1.0f),
-            btnCPos = CustomControlPos(0.898f, 0.340f, 1.0f),
-            powerPos = CustomControlPos(0.102f, 0.905f, 1.0f),
-            shakePos = CustomControlPos(0.898f, 0.905f, 1.0f),
-            turboAPos = CustomControlPos(0.938f, 0.515f, 1.0f),
-            turboBPos = CustomControlPos(0.852f, 0.595f, 1.0f),
-            rightStickPos = CustomControlPos(0.760f, 0.820f, 1.0f),
+            dpadPos = CustomControlPos(0.058f, 0.665f, 0.76f),
+            abPos = CustomControlPos(0.922f, 0.735f, 0.78f),
+            btnAPos = CustomControlPos(0.958f, 0.695f, 0.78f),
+            btnBPos = CustomControlPos(0.886f, 0.775f, 0.78f),
+            selectPos = CustomControlPos(0.062f, 0.915f, 0.88f),
+            startPos = CustomControlPos(0.938f, 0.915f, 0.88f),
+            lPos = CustomControlPos(0.062f, 0.275f, 0.88f),
+            rPos = CustomControlPos(0.938f, 0.275f, 0.88f),
+            menuBtnPos = CustomControlPos(0.021f, 0.085f, 0.82f),
+            rewindBtnPos = CustomControlPos(0.060f, 0.085f, 0.82f),
+            fastForwardBtnPos = CustomControlPos(0.099f, 0.085f, 0.82f),
+            quickSaveBtnPos = CustomControlPos(0.868f, 0.085f, 0.82f),
+            quickLoadBtnPos = CustomControlPos(0.918f, 0.085f, 0.82f),
+            screenshotBtnPos = CustomControlPos(0.968f, 0.085f, 0.82f),
+            btnCPos = CustomControlPos(0.938f, 0.340f, 0.85f),
+            powerPos = CustomControlPos(0.062f, 0.905f, 0.88f),
+            shakePos = CustomControlPos(0.938f, 0.905f, 0.88f),
+            turboAPos = CustomControlPos(0.958f, 0.535f, 0.78f),
+            turboBPos = CustomControlPos(0.886f, 0.615f, 0.78f),
+            rightStickPos = CustomControlPos(0.880f, 0.420f, 0.85f),
         )
 
         fun defaultPortraitPokemonMini(): OrientationControlsLayout {
@@ -178,26 +210,26 @@ data class OrientationControlsLayout(
         }
 
         fun defaultLandscapePokemonMini(): OrientationControlsLayout = OrientationControlsLayout(
-            dpadPos = CustomControlPos(0.102f, 0.620f, 1.0f),
-            abPos = CustomControlPos(0.898f, 0.680f, 1.0f),
-            btnAPos = CustomControlPos(0.938f, 0.640f, 1.0f),
-            btnBPos = CustomControlPos(0.858f, 0.720f, 1.0f),
-            selectPos = CustomControlPos(0.102f, 0.905f, 1.0f),
-            startPos = CustomControlPos(0.898f, 0.905f, 1.0f),
-            lPos = CustomControlPos(0.095f, 0.275f, 1.0f),
-            rPos = CustomControlPos(0.905f, 0.275f, 1.0f),
-            menuBtnPos = CustomControlPos(0.046f, 0.105f, 1.0f),
-            rewindBtnPos = CustomControlPos(0.105f, 0.105f, 1.0f),
-            fastForwardBtnPos = CustomControlPos(0.164f, 0.105f, 1.0f),
-            quickSaveBtnPos = CustomControlPos(0.836f, 0.105f, 1.0f),
-            quickLoadBtnPos = CustomControlPos(0.895f, 0.105f, 1.0f),
-            screenshotBtnPos = CustomControlPos(0.954f, 0.105f, 1.0f),
-            btnCPos = CustomControlPos(0.898f, 0.340f, 1.0f),
-            powerPos = CustomControlPos(0.102f, 0.905f, 1.0f),
-            shakePos = CustomControlPos(0.898f, 0.905f, 1.0f),
-            turboAPos = CustomControlPos(0.938f, 0.495f, 1.0f),
-            turboBPos = CustomControlPos(0.840f, 0.560f, 1.0f),
-            rightStickPos = CustomControlPos(0.760f, 0.820f, 1.0f),
+            dpadPos = CustomControlPos(0.058f, 0.620f, 0.76f),
+            abPos = CustomControlPos(0.922f, 0.735f, 0.78f),
+            btnAPos = CustomControlPos(0.958f, 0.695f, 0.78f),
+            btnBPos = CustomControlPos(0.886f, 0.775f, 0.78f),
+            selectPos = CustomControlPos(0.062f, 0.905f, 0.88f),
+            startPos = CustomControlPos(0.938f, 0.905f, 0.88f),
+            lPos = CustomControlPos(0.062f, 0.275f, 0.88f),
+            rPos = CustomControlPos(0.938f, 0.275f, 0.88f),
+            menuBtnPos = CustomControlPos(0.021f, 0.085f, 0.82f),
+            rewindBtnPos = CustomControlPos(0.060f, 0.085f, 0.82f),
+            fastForwardBtnPos = CustomControlPos(0.099f, 0.085f, 0.82f),
+            quickSaveBtnPos = CustomControlPos(0.868f, 0.085f, 0.82f),
+            quickLoadBtnPos = CustomControlPos(0.918f, 0.085f, 0.82f),
+            screenshotBtnPos = CustomControlPos(0.968f, 0.085f, 0.82f),
+            btnCPos = CustomControlPos(0.938f, 0.340f, 0.85f),
+            powerPos = CustomControlPos(0.062f, 0.905f, 0.88f),
+            shakePos = CustomControlPos(0.938f, 0.905f, 0.88f),
+            turboAPos = CustomControlPos(0.958f, 0.535f, 0.78f),
+            turboBPos = CustomControlPos(0.886f, 0.615f, 0.78f),
+            rightStickPos = CustomControlPos(0.880f, 0.420f, 0.85f),
         )
     }
 }
@@ -221,7 +253,7 @@ data class SystemOverlayProfile(
     val layoutPreset: String = OverlayLayoutPreset.CLASSIC_HANDHELD.key,
     val buttonStyle: String = "storm_neon",
     val uiThemeKey: String = "", // "" = follow app theme, or any Theme.preferenceValue per GB/GBC/GBA!
-    val shaderOverlay: Int = NativeCore.FILTER_RGB_SUBPIXEL,
+    val shaderOverlay: Int = NativeCore.FILTER_NEAREST,
     val retroArchShaderPath: String = "",
     val bezelStyle: String = "none",
     val customBezelPath: String = "",
@@ -251,7 +283,7 @@ data class SystemOverlayProfile(
         useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.30f, widthFraction = 0.94f, heightFraction = 0.43f, aspectMode = 0, rotationDeg = 0,
     ),
     val landscapeScreen: ScreenRectConfig = ScreenRectConfig(
-        useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.50f, widthFraction = 0.62f, heightFraction = 0.86f, aspectMode = 0, rotationDeg = 0,
+        useCustom = false, screenPreset = 0, hideSkinInFullscreen = true, centerX = 0.50f, centerY = 0.50f, widthFraction = 1.0f, heightFraction = 1.0f, aspectMode = 0, rotationDeg = 0,
     ),
     val portraitControls: OrientationControlsLayout = OrientationControlsLayout.defaultPortrait(true),
     val landscapeControls: OrientationControlsLayout = OrientationControlsLayout.defaultLandscape(),
@@ -298,14 +330,7 @@ data class RomEntry(
 ) {
     val consoleSystem: ConsoleSystem get() = ConsoleSystem.fromPlatform(platform)
 
-    val platformLabel: String get() = when (platform) {
-        NativeCore.PLATFORM_GB -> "GB"
-        NativeCore.PLATFORM_GBC -> "GBC"
-        NativeCore.PLATFORM_GBA -> "GBA"
-        NativeCore.PLATFORM_SGB -> "SGB"
-        NativeCore.PLATFORM_POKEMON_MINI -> "MINI"
-        else -> "GB"
-    }
+    val platformLabel: String get() = ConsoleSystem.fromPlatform(platform).fullName
 
     val fileExtension: String get() {
         val ext = fileName.substringAfterLast('.', "").trim()
@@ -348,7 +373,7 @@ data class GbcaCoreConfig(
     val preferredCoreGba: Int = NativeCore.CORE_MGBA,
     val gbModel: Int = NativeCore.GB_MODEL_AUTO,
     val sgbBorders: Boolean = true,
-    val colorCorrectionMode: Int = NativeCore.CC_MODERN_BALANCED,
+    val colorCorrectionMode: Int = NativeCore.CC_DISABLED,
     val dmgPaletteIndex: Int = 0,
     val lcdGhosting: Int = 18,
     val videoFilter: Int = NativeCore.FILTER_RGB_SUBPIXEL,
@@ -391,7 +416,7 @@ data class GbcaCoreConfig(
     val resolutionScale: Int = 1, // 1..4x internal upscaling
     val upscaleMode: Int = NativeCore.UPSCALE_NONE,
     val fsrSharpness: Int = 65, // 0..100 RCAS sharpness
-    val fsrQualityMode: Int = 0, // 0=Ultra Quality 3.0x, 1=Quality 2.5x, 2=Balanced 2.0x, 3=Performance 1.5x
+    val fsrQualityMode: Int = 1, // 0=Ultra Quality 3.0x, 1=Quality 2.5x, 2=Balanced 2.0x, 3=Performance 1.5x
     val frameGenerationEnabled: Boolean = false, // Optional 60 -> 120 FPS optical-flow interpolation
     val depth3dMode: Int = 0, // 0=Off, 1=GyroParallax, 2=Anaglyph, 3=SideBySide XR/VR
     val depth3dStrength: Int = 50, // 25, 50, 75, 100

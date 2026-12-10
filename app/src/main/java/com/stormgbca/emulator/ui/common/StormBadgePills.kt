@@ -135,6 +135,7 @@ fun platformCoverPillColor(platform: Int): Color = when (platform) {
     ru.stormgames.gbca.NativeCore.PLATFORM_GBA -> Color(0xD90284C7)
     ru.stormgames.gbca.NativeCore.PLATFORM_GBC -> Color(0xD97C3AED)
     ru.stormgames.gbca.NativeCore.PLATFORM_SGB -> Color(0xD9D97706)
+    ru.stormgames.gbca.NativeCore.PLATFORM_ANALOGUE_POCKET -> Color(0xD910B981)
     ru.stormgames.gbca.NativeCore.PLATFORM_POKEMON_MINI -> Color(0xD90284C7)
     else -> Color(0xD9059669)
 }

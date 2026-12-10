@@ -206,14 +206,20 @@ fun StormGamesWorldScreen(
 
     val rawItemsForTab = remember(snapshot, selectedTab, installedRoms, installedMetaByUri) {
         when (selectedTab) {
-            SgwStoreTab.UPDATES -> snapshot.updates.map { upd ->
-                SgwDisplayItem(
-                    key = "upd_${upd.localRom.uriString}_${upd.remoteEntry.entryKey}",
-                    entry = upd.remoteEntry,
-                    installStatus = SgwEntryStatus.UPDATE_AVAILABLE,
-                    updateCandidate = upd,
-                )
-            }
+            SgwStoreTab.UPDATES -> snapshot.updates
+                .distinctBy { upd ->
+                    val r = upd.remoteEntry
+                    val tr = SgwVersionMatcher.isTranslatedCatalogEntry(r)
+                    "${r.platform.name}|${if (r.id > 0) r.id else r.normalizedTitle}|$tr|${if (tr) r.translationReleaseId ?: 0 else 0}"
+                }
+                .map { upd ->
+                    SgwDisplayItem(
+                        key = "upd_${upd.remoteEntry.entryKey}",
+                        entry = upd.remoteEntry,
+                        installStatus = SgwEntryStatus.UPDATE_AVAILABLE,
+                        updateCandidate = upd,
+                    )
+                }
             else -> {
                 val list = when (selectedTab) {
                     SgwStoreTab.GB -> snapshot.gbGames
@@ -1922,19 +1928,21 @@ private fun SgwEmptyState(
     }
 }
 
-private fun platformShortBadge(platform: SgwPlatform, @Suppress("UNUSED_PARAMETER") pills: StormPillPalette): Pair<String, Color> = when (platform) {
-    SgwPlatform.GB -> "GB" to Color(0xD9059669)
-    SgwPlatform.GBC -> "GBC" to Color(0xD97C3AED)
-    SgwPlatform.GBA -> "GBA" to Color(0xD90284C7)
-    SgwPlatform.POKEMON_MINI -> "MINI" to Color(0xD90284C7)
-}
+private fun platformShortBadge(platform: SgwPlatform, @Suppress("UNUSED_PARAMETER") pills: StormPillPalette): Pair<String, Color> =
+    platform.label to when (platform) {
+        SgwPlatform.GB, SgwPlatform.SGB, SgwPlatform.ANALOGUE_POCKET -> Color(0xD9059669)
+        SgwPlatform.GBC -> Color(0xD97C3AED)
+        SgwPlatform.GBA -> Color(0xD90284C7)
+        SgwPlatform.POKEMON_MINI -> Color(0xD90EA5E9)
+    }
 
-private fun consoleSystemShortBadge(system: ConsoleSystem): Pair<String, Color> = when (system) {
-    ConsoleSystem.GB -> "GB" to Color(0xD9059669)
-    ConsoleSystem.GBC -> "GBC" to Color(0xD97C3AED)
-    ConsoleSystem.GBA -> "GBA" to Color(0xD90284C7)
-    ConsoleSystem.POKEMON_MINI -> "MINI" to Color(0xD90284C7)
-}
+private fun consoleSystemShortBadge(system: ConsoleSystem): Pair<String, Color> =
+    system.label to when (system) {
+        ConsoleSystem.GB, ConsoleSystem.SGB, ConsoleSystem.ANALOGUE_POCKET -> Color(0xD9059669)
+        ConsoleSystem.GBC -> Color(0xD97C3AED)
+        ConsoleSystem.GBA -> Color(0xD90284C7)
+        ConsoleSystem.POKEMON_MINI -> Color(0xD90EA5E9)
+    }
 
 @Composable
 private fun formatTranslationType(raw: String): String {

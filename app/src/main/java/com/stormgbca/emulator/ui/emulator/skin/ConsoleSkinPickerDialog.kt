@@ -72,13 +72,13 @@ fun ConsoleSkinPickerDialog(
     var activeTab by remember { mutableStateOf(initialSystem) }
 
     val selectedKey = when (activeTab) {
-        ConsoleSystem.GB -> GbcaPrefs.gbSkinState.value
+        ConsoleSystem.GB, ConsoleSystem.SGB, ConsoleSystem.ANALOGUE_POCKET -> GbcaPrefs.gbSkinState.value
         ConsoleSystem.GBC -> GbcaPrefs.gbcSkinState.value
         ConsoleSystem.GBA -> GbcaPrefs.gbaSkinState.value
         ConsoleSystem.POKEMON_MINI -> GbcaPrefs.pmSkinState.value
     }
     val dimming = when (activeTab) {
-        ConsoleSystem.GB -> GbcaPrefs.gbSkinDimmingState.intValue
+        ConsoleSystem.GB, ConsoleSystem.SGB, ConsoleSystem.ANALOGUE_POCKET -> GbcaPrefs.gbSkinDimmingState.intValue
         ConsoleSystem.GBC -> GbcaPrefs.gbcSkinDimmingState.intValue
         ConsoleSystem.GBA -> GbcaPrefs.gbaSkinDimmingState.intValue
         ConsoleSystem.POKEMON_MINI -> GbcaPrefs.pmSkinDimmingState.intValue
@@ -217,6 +217,7 @@ fun ConsoleSkinPickerDialog(
                             } else {
                                 GbcaPrefs.setSkinKey(activeTab, skin.key)
                                 GbcaPrefs.setConsoleSkinEnabled(true)
+                                GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(bezelStyle = "none") }
                             }
                         }
                         .padding(8.dp),

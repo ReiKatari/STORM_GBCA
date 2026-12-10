@@ -6,30 +6,53 @@ import com.stormgbca.emulator.model.RomEntry
 import kotlinx.serialization.Serializable
 import ru.stormgames.gbca.NativeCore
 
-enum class SgwPlatform(val platformId: Int, val label: String) {
-    GB(190, "Nintendo Game Boy"),
-    GBC(192, "Nintendo Game Boy Color"),
-    GBA(191, "Nintendo Game Boy Advance"),
-    POKEMON_MINI(196, "Nintendo Pokemon Mini");
+enum class SgwPlatform(
+    val platformId: Int,
+    val label: String,
+    val linkedGroup: String,
+    val queryApi: Boolean = true,
+) {
+    GB(190, "Nintendo Game Boy", "gb_family"),
+    SGB(0, "Super Game Boy", "gb_family", queryApi = false),
+    ANALOGUE_POCKET(646, "Analogue Pocket", "gb_family"),
+    GBC(192, "Nintendo Game Boy Color", "gbc"),
+    GBA(191, "Nintendo Game Boy Advance", "gba"),
+    POKEMON_MINI(196, "Nintendo Pokemon Mini", "pokemon_mini");
 
     fun toConsoleSystem(): ConsoleSystem = when (this) {
         GB -> ConsoleSystem.GB
+        SGB -> ConsoleSystem.SGB
+        ANALOGUE_POCKET -> ConsoleSystem.ANALOGUE_POCKET
         GBC -> ConsoleSystem.GBC
         GBA -> ConsoleSystem.GBA
         POKEMON_MINI -> ConsoleSystem.POKEMON_MINI
     }
 
+    fun matchesFilter(entry: SgwGameEntry): Boolean =
+        entry.platform == this || entry.platform.linkedGroup == linkedGroup
+
+    fun matchesPlatform(other: SgwPlatform): Boolean =
+        other == this || other.linkedGroup == linkedGroup
+
     companion object {
-        fun fromPlatformId(id: Int): SgwPlatform? = entries.firstOrNull { it.platformId == id }
+        fun matchesFilter(filterPlatform: SgwPlatform?, entry: SgwGameEntry): Boolean =
+            filterPlatform == null || filterPlatform.matchesFilter(entry)
+
+        fun fromPlatformId(id: Int): SgwPlatform? =
+            if (id <= 0) null else entries.firstOrNull { it.platformId == id }
 
         fun fromConsoleSystem(system: ConsoleSystem): SgwPlatform = when (system) {
             ConsoleSystem.GB -> GB
+            ConsoleSystem.SGB -> SGB
+            ConsoleSystem.ANALOGUE_POCKET -> ANALOGUE_POCKET
             ConsoleSystem.GBC -> GBC
             ConsoleSystem.GBA -> GBA
             ConsoleSystem.POKEMON_MINI -> POKEMON_MINI
         }
 
         fun fromNativePlatform(platform: Int): SgwPlatform = when (platform) {
+            NativeCore.PLATFORM_SGB -> SGB
+            NativeCore.PLATFORM_ANALOGUE_POCKET -> ANALOGUE_POCKET
             NativeCore.PLATFORM_GBC -> GBC
             NativeCore.PLATFORM_GBA -> GBA
             NativeCore.PLATFORM_POKEMON_MINI -> POKEMON_MINI

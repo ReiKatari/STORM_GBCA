@@ -120,7 +120,7 @@ fun OverlayPickerDialog(
     }
 
     val profile = when (activeTab) {
-        ConsoleSystem.GB -> GbcaPrefs.gbOverlayState.value
+        ConsoleSystem.GB, ConsoleSystem.SGB, ConsoleSystem.ANALOGUE_POCKET -> GbcaPrefs.gbOverlayState.value
         ConsoleSystem.GBC -> GbcaPrefs.gbcOverlayState.value
         ConsoleSystem.GBA -> GbcaPrefs.gbaOverlayState.value
         ConsoleSystem.POKEMON_MINI -> GbcaPrefs.pmOverlayState.value

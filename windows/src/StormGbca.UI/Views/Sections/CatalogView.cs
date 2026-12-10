@@ -28,6 +28,8 @@ public sealed class CatalogView : Grid
     private enum CatalogFilterKind
     {
         Gb = 0,
+        Sgb = 4,
+        AnaloguePocket = 5,
         Gbc = 1,
         Gba = 2,
         PokemonMini = 3,
@@ -180,6 +182,8 @@ public sealed class CatalogView : Grid
         // 2. Platform & Section Tabs Row (Nintendo Game Boy, Nintendo Game Boy Color, Nintendo Game Boy Advance, Translations, Updates (N))
         _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
         AddFilterChip(CatalogFilterKind.Gb, AuroraIconKind.RomCartridge, "Nintendo Game Boy", Color.Parse("#8BAC0F"));
+        AddFilterChip(CatalogFilterKind.Sgb, AuroraIconKind.RomCartridge, "Super Game Boy", Color.Parse("#D97706"));
+        AddFilterChip(CatalogFilterKind.AnaloguePocket, AuroraIconKind.RomCartridge, "Analogue Pocket", Color.Parse("#10B981"));
         AddFilterChip(CatalogFilterKind.Gbc, AuroraIconKind.ThemePalette, "Nintendo Game Boy Color", Color.Parse("#7B42F6"));
         AddFilterChip(CatalogFilterKind.Gba, AuroraIconKind.GamepadController, "Nintendo Game Boy Advance", Color.Parse("#4F46E5"));
         AddFilterChip(CatalogFilterKind.PokemonMini, AuroraIconKind.BatteryPower, "Nintendo Pokemon Mini", Color.Parse("#0EA5E9"));
@@ -414,7 +418,9 @@ public sealed class CatalogView : Grid
     private void UpdateChipLabelsAndStyles()
     {
         var allGames = StormGbcaUiState.Instance.CatalogGames;
-        int gbCount = allGames.Count(g => g.Platform is StormPlatform.Gb or StormPlatform.Sgb);
+        int gbCount = allGames.Count(g => StormPlatform.Gb.MatchesLinkedGroup(g.Platform));
+        int sgbCount = gbCount;
+        int pocketCount = gbCount;
         int gbcCount = allGames.Count(g => g.Platform == StormPlatform.Gbc);
         int gbaCount = allGames.Count(g => g.Platform == StormPlatform.Gba);
         int pmCount = allGames.Count(g => g.Platform == StormPlatform.PokemonMini);
@@ -429,6 +435,8 @@ public sealed class CatalogView : Grid
             label.Text = kind switch
             {
                 CatalogFilterKind.Gb => $"Nintendo Game Boy ({gbCount})",
+                CatalogFilterKind.Sgb => $"Super Game Boy ({sgbCount})",
+                CatalogFilterKind.AnaloguePocket => $"Analogue Pocket ({pocketCount})",
                 CatalogFilterKind.Gbc => $"Nintendo Game Boy Color ({gbcCount})",
                 CatalogFilterKind.Gba => $"Nintendo Game Boy Advance ({gbaCount})",
                 CatalogFilterKind.PokemonMini => $"Nintendo Pokemon Mini ({pmCount})",
@@ -468,12 +476,14 @@ public sealed class CatalogView : Grid
 
         IEnumerable<SgwCatalogGame> filtered = _activeFilter switch
         {
-            CatalogFilterKind.Gb => allGames.Where(g => g.Platform is StormPlatform.Gb or StormPlatform.Sgb),
+            CatalogFilterKind.Gb => allGames.Where(g => StormPlatform.Gb.MatchesLinkedGroup(g.Platform)),
+            CatalogFilterKind.Sgb => allGames.Where(g => StormPlatform.Sgb.MatchesLinkedGroup(g.Platform)),
+            CatalogFilterKind.AnaloguePocket => allGames.Where(g => StormPlatform.AnaloguePocket.MatchesLinkedGroup(g.Platform)),
             CatalogFilterKind.Gbc => allGames.Where(g => g.Platform == StormPlatform.Gbc),
             CatalogFilterKind.Gba => allGames.Where(g => g.Platform == StormPlatform.Gba),
             CatalogFilterKind.PokemonMini => allGames.Where(g => g.Platform == StormPlatform.PokemonMini),
             CatalogFilterKind.Translations => allGames.Where(g => g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation),
-            CatalogFilterKind.Updates => updatesList.Select(u => u.RemoteGame).Distinct(),
+            CatalogFilterKind.Updates => updatesList.GroupBy(u => $"{u.RemoteGame.Platform}|{u.RemoteGame.GameId}|{u.RemoteGame.IsTranslationRelease}|{u.RemoteGame.TranslationReleaseId}").Select(g => g.First().RemoteGame),
             _ => allGames
         };
 
@@ -596,7 +606,7 @@ public sealed class CatalogView : Grid
         }
         if (game.HasRetroAchievements)
         {
-            badges.Children.Add(BentoRomCard.CreateTagBadge("RA", Color.Parse("#F59E0B"), true));
+            badges.Children.Add(BentoRomCard.CreateTagBadge("RetroAchievements", Color.Parse("#F59E0B"), true));
         }
         infoCol.Children.Add(badges);
 

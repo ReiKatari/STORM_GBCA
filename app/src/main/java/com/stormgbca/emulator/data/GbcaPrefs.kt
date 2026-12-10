@@ -2,6 +2,13 @@ package com.stormgbca.emulator.data
 
 import android.app.ActivityManager
 import android.content.Context
+import java.io.File
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import androidx.documentfile.provider.DocumentFile
+import android.provider.DocumentsContract
+import android.net.Uri
 import android.content.SharedPreferences
 import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
@@ -31,6 +38,11 @@ import ru.stormgames.gbca.NativeCore
 object GbcaPrefs {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private lateinit var prefs: SharedPreferences
+    private val romCacheLock = Any()
+    private val _cachedRomsFlow = MutableStateFlow<List<RomEntry>>(emptyList())
+    val cachedRomsFlow: StateFlow<List<RomEntry>> = _cachedRomsFlow.asStateFlow()
+    private val _sgwInstalledMetaFlow = MutableStateFlow<Map<String, SgwInstalledMeta>>(emptyMap())
+    val sgwInstalledMetaFlow: StateFlow<Map<String, SgwInstalledMeta>> = _sgwInstalledMetaFlow.asStateFlow()
 
     val coreConfigState = mutableStateOf(GbcaCoreConfig())
     val gbSkinState = mutableStateOf("dmg_classic")
@@ -66,10 +78,10 @@ object GbcaPrefs {
         private set
 
     fun defaultOverlayFor(system: ConsoleSystem): SystemOverlayProfile = when (system) {
-        ConsoleSystem.GB -> SystemOverlayProfile(
+        ConsoleSystem.GB, ConsoleSystem.SGB, ConsoleSystem.ANALOGUE_POCKET -> SystemOverlayProfile(
             layoutVersion = 9,
             buttonStyle = "dmg_magenta",
-            shaderOverlay = NativeCore.FILTER_LCD_GRID,
+            shaderOverlay = NativeCore.FILTER_NEAREST,
             showShoulders = false,
             portraitControls = OrientationControlsLayout.defaultPortrait(hasShoulders = false),
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
@@ -77,7 +89,7 @@ object GbcaPrefs {
         ConsoleSystem.GBC -> SystemOverlayProfile(
             layoutVersion = 9,
             buttonStyle = "gbc_atomic_purple",
-            shaderOverlay = NativeCore.FILTER_RGB_SUBPIXEL,
+            shaderOverlay = NativeCore.FILTER_NEAREST,
             showShoulders = false,
             portraitControls = OrientationControlsLayout.defaultPortrait(hasShoulders = false),
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
@@ -85,7 +97,7 @@ object GbcaPrefs {
         ConsoleSystem.GBA -> SystemOverlayProfile(
             layoutVersion = 9,
             buttonStyle = "gba_indigo",
-            shaderOverlay = NativeCore.FILTER_RGB_SUBPIXEL,
+            shaderOverlay = NativeCore.FILTER_NEAREST,
             showShoulders = true,
             portraitControls = OrientationControlsLayout.defaultPortrait(hasShoulders = true),
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
@@ -93,7 +105,7 @@ object GbcaPrefs {
         ConsoleSystem.POKEMON_MINI -> SystemOverlayProfile(
             layoutVersion = 9,
             buttonStyle = "pm_wooper_blue",
-            shaderOverlay = NativeCore.FILTER_LCD_GRID,
+            shaderOverlay = NativeCore.FILTER_NEAREST,
             showShoulders = false,
             portraitControls = OrientationControlsLayout.defaultPortraitPokemonMini(),
             landscapeControls = OrientationControlsLayout.defaultLandscapePokemonMini(),
@@ -182,6 +194,8 @@ object GbcaPrefs {
         romFoldersState.value = loadRomFolders()
         raHardcoreState.value = prefs.getBoolean("ra_hardcore", false)
         installedVulkanDriversState.value = loadInstalledVulkanDrivers()
+        _cachedRomsFlow.value = getCachedRoms()
+        _sgwInstalledMetaFlow.value = getSgwInstalledMeta()
     }
 
     private fun bundledBiosDir(context: Context): java.io.File =
@@ -189,16 +203,26 @@ object GbcaPrefs {
 
     fun ensureBundledBiosExtracted(context: Context) {
         val dir = bundledBiosDir(context)
-        val files = arrayOf("gb_bios.bin", "gbc_bios.bin", "sgb_bios.bin", "gba_bios.bin", "bios.min")
-        for (name in files) {
-            val dst = java.io.File(dir, name)
-            if (dst.isFile && dst.length() > 0L) continue
-            runCatching {
-                context.assets.open("bios/$name").use { input ->
-                    dst.outputStream().use { output -> input.copyTo(output) }
+        fun walk(assetRel: String) {
+            val children = runCatching { context.assets.list(assetRel) }.getOrNull() ?: return
+            if (children.isEmpty()) {
+                val rel = assetRel.removePrefix("bios/").trimStart('/')
+                if (rel.isEmpty()) return
+                val dst = java.io.File(dir, rel)
+                if (dst.isFile && dst.length() > 0L) return
+                dst.parentFile?.mkdirs()
+                runCatching {
+                    context.assets.open(assetRel).use { input ->
+                        dst.outputStream().use { output -> input.copyTo(output) }
+                    }
                 }
+                return
+            }
+            for (child in children) {
+                walk("$assetRel/$child")
             }
         }
+        walk("bios")
     }
 
     private fun detectDeviceCapabilities(context: Context) {
@@ -250,7 +274,7 @@ object GbcaPrefs {
             else -> 100
         }
         return cfg.copy(
-            fsrQualityMode = cfg.fsrQualityMode.coerceIn(0, 3),
+            fsrQualityMode = cfg.fsrQualityMode.coerceIn(0, 5),
             depth3dMode = cfg.depth3dMode.coerceIn(0, 3),
             depth3dStrength = allowedStrength,
             turboRateHz = cfg.turboRateHz.coerceIn(5, 30),
@@ -263,7 +287,23 @@ object GbcaPrefs {
     }
 
     fun setConsoleSkinEnabled(enabled: Boolean) {
-        updateCoreConfig { it.copy(consoleSkinEnabled = enabled) }
+        if (enabled) {
+            ConsoleSystem.entries.forEach { sys ->
+                val cur = getOverlayProfile(sys)
+                if (!cur.bezelStyle.equals("none", ignoreCase = true)) {
+                    saveOverlayProfile(sys, cur.copy(bezelStyle = "none"))
+                }
+            }
+            updateCoreConfig {
+                it.copy(
+                    consoleSkinEnabled = true,
+                    aspectMode = if (it.aspectMode == 2) 0 else it.aspectMode,
+                    depth3dMode = 0,
+                )
+            }
+        } else {
+            updateCoreConfig { it.copy(consoleSkinEnabled = false) }
+        }
     }
 
     private fun loadCoreConfig(): GbcaCoreConfig {
@@ -281,7 +321,7 @@ object GbcaPrefs {
     }
 
     fun getSkinKey(system: ConsoleSystem): String = when (system) {
-        ConsoleSystem.GB -> gbSkinState.value
+        ConsoleSystem.GB, ConsoleSystem.SGB, ConsoleSystem.ANALOGUE_POCKET -> gbSkinState.value
         ConsoleSystem.GBC -> gbcSkinState.value
         ConsoleSystem.GBA -> gbaSkinState.value
         ConsoleSystem.POKEMON_MINI -> pmSkinState.value
@@ -289,7 +329,7 @@ object GbcaPrefs {
 
     fun setSkinKey(system: ConsoleSystem, key: String) {
         when (system) {
-            ConsoleSystem.GB -> {
+            ConsoleSystem.GB, ConsoleSystem.SGB, ConsoleSystem.ANALOGUE_POCKET -> {
                 gbSkinState.value = key
                 prefs.edit().putString("gb_console_skin", key).apply()
             }
@@ -309,7 +349,7 @@ object GbcaPrefs {
     }
 
     fun getSkinDimming(system: ConsoleSystem): Int = when (system) {
-        ConsoleSystem.GB -> gbSkinDimmingState.intValue
+        ConsoleSystem.GB, ConsoleSystem.SGB, ConsoleSystem.ANALOGUE_POCKET -> gbSkinDimmingState.intValue
         ConsoleSystem.GBC -> gbcSkinDimmingState.intValue
         ConsoleSystem.GBA -> gbaSkinDimmingState.intValue
         ConsoleSystem.POKEMON_MINI -> pmSkinDimmingState.intValue
@@ -318,7 +358,7 @@ object GbcaPrefs {
     fun setSkinDimming(system: ConsoleSystem, percent: Int) {
         val clamped = percent.coerceIn(30, 100)
         when (system) {
-            ConsoleSystem.GB -> {
+            ConsoleSystem.GB, ConsoleSystem.SGB, ConsoleSystem.ANALOGUE_POCKET -> {
                 gbSkinDimmingState.intValue = clamped
                 prefs.edit().putInt("gb_skin_dimming", clamped).apply()
             }
@@ -338,7 +378,7 @@ object GbcaPrefs {
     }
 
     private fun overlayPrefKey(system: ConsoleSystem): String = when (system) {
-        ConsoleSystem.GB -> "gb_overlay_profile_v1"
+        ConsoleSystem.GB, ConsoleSystem.SGB, ConsoleSystem.ANALOGUE_POCKET -> "gb_overlay_profile_v1"
         ConsoleSystem.GBC -> "gbc_overlay_profile_v1"
         ConsoleSystem.GBA -> "gba_overlay_profile_v1"
         ConsoleSystem.POKEMON_MINI -> "pm_overlay_profile_v1"
@@ -359,7 +399,7 @@ object GbcaPrefs {
                             decoded.portraitScreen
                         }
                         val nextLandscapeScreen = if (!decoded.landscapeScreen.useCustom) {
-                            decoded.landscapeScreen.copy(widthFraction = 0.62f, heightFraction = 0.86f)
+                            decoded.landscapeScreen.copy(widthFraction = 1.0f, heightFraction = 1.0f)
                         } else {
                             decoded.landscapeScreen
                         }
@@ -446,7 +486,7 @@ object GbcaPrefs {
     }
 
     fun getOverlayProfile(system: ConsoleSystem): SystemOverlayProfile = when (system) {
-        ConsoleSystem.GB -> gbOverlayState.value
+        ConsoleSystem.GB, ConsoleSystem.SGB, ConsoleSystem.ANALOGUE_POCKET -> gbOverlayState.value
         ConsoleSystem.GBC -> gbcOverlayState.value
         ConsoleSystem.GBA -> gbaOverlayState.value
         ConsoleSystem.POKEMON_MINI -> pmOverlayState.value
@@ -454,7 +494,7 @@ object GbcaPrefs {
 
     fun saveOverlayProfile(system: ConsoleSystem, profile: SystemOverlayProfile) {
         when (system) {
-            ConsoleSystem.GB -> gbOverlayState.value = profile
+            ConsoleSystem.GB, ConsoleSystem.SGB, ConsoleSystem.ANALOGUE_POCKET -> gbOverlayState.value = profile
             ConsoleSystem.GBC -> gbcOverlayState.value = profile
             ConsoleSystem.GBA -> gbaOverlayState.value = profile
             ConsoleSystem.POKEMON_MINI -> pmOverlayState.value = profile
@@ -464,6 +504,9 @@ object GbcaPrefs {
 
     fun updateOverlayProfile(system: ConsoleSystem, transform: (SystemOverlayProfile) -> SystemOverlayProfile) {
         val next = transform(getOverlayProfile(system))
+        if (!next.bezelStyle.equals("none", ignoreCase = true) && coreConfigState.value.consoleSkinEnabled) {
+            updateCoreConfig { it.copy(consoleSkinEnabled = false) }
+        }
         saveOverlayProfile(system, next)
     }
 
@@ -540,12 +583,67 @@ object GbcaPrefs {
     }
 
     fun getCachedRoms(): List<RomEntry> {
-        val raw = prefs.getString("cached_roms_json", null) ?: return emptyList()
-        return runCatching { json.decodeFromString<List<RomEntry>>(raw) }.getOrDefault(emptyList())
+        if (!::prefs.isInitialized) return emptyList()
+        synchronized(romCacheLock) {
+            val raw = prefs.getString("cached_roms_json", null) ?: return emptyList()
+            return runCatching { json.decodeFromString<List<RomEntry>>(raw) }.getOrDefault(emptyList())
+        }
     }
 
     fun saveCachedRoms(roms: List<RomEntry>) {
-        prefs.edit().putString("cached_roms_json", json.encodeToString(roms)).apply()
+        if (!::prefs.isInitialized) return
+        synchronized(romCacheLock) {
+            prefs.edit().putString("cached_roms_json", json.encodeToString(roms)).apply()
+            _cachedRomsFlow.value = roms
+        }
+    }
+
+    fun pruneMissingCachedRoms(context: Context): List<RomEntry> {
+        if (!::prefs.isInitialized) return emptyList()
+        val cached = getCachedRoms()
+        val meta = getSgwInstalledMeta()
+        val existingRoms = cached.filter { doesRomExistOnDisk(context, it.uriString) }
+        if (existingRoms.size != cached.size) {
+            saveCachedRoms(existingRoms)
+        }
+        val existingUris = existingRoms.mapTo(HashSet(existingRoms.size)) { it.uriString }
+        val staleMetaKeys = meta.keys.filter { key ->
+            key !in existingUris && !doesRomExistOnDisk(context, key)
+        }
+        if (staleMetaKeys.isNotEmpty()) {
+            val cleaned = meta.toMutableMap()
+            staleMetaKeys.forEach { cleaned.remove(it) }
+            saveSgwInstalledMetaMap(cleaned)
+        }
+        return existingRoms
+    }
+
+    private fun doesRomExistOnDisk(context: Context, uriStr: String): Boolean {
+        if (uriStr.isBlank()) return false
+        val uri = runCatching { Uri.parse(uriStr) }.getOrNull() ?: return false
+        val scheme = uri.scheme
+        if (scheme == null || scheme == "file") {
+            val path = uri.path ?: uriStr
+            val f = File(path)
+            return f.exists() && f.isFile && f.length() > 0L
+        }
+        val docExists = runCatching {
+            DocumentFile.fromSingleUri(context, uri)?.let { it.exists() && it.isFile }
+        }.getOrNull()
+        if (docExists == true) return true
+        val fdExists = runCatching {
+            context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize > 0L } ?: false
+        }.getOrDefault(false)
+        if (fdExists) return true
+        if (scheme == "content" && uri.authority == "com.android.externalstorage.documents") {
+            val docId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
+            if (docId != null && docId.startsWith("primary:")) {
+                val rel = docId.removePrefix("primary:").trimStart('/')
+                val f = File("/storage/emulated/0", rel)
+                return f.exists() && f.isFile && f.length() > 0L
+            }
+        }
+        return false
     }
 
     // Persistent cache mapping MD5/RA hash -> RA GameID (0 = verified no RA set, >0 = verified RA set)
@@ -730,22 +828,43 @@ object GbcaPrefs {
 
     fun getSgwInstalledMeta(): Map<String, SgwInstalledMeta> {
         if (!::prefs.isInitialized) return emptyMap()
-        val raw = prefs.getString("sgw_installed_meta_v1", null) ?: return emptyMap()
-        return runCatching { json.decodeFromString<Map<String, SgwInstalledMeta>>(raw) }.getOrDefault(emptyMap())
+        synchronized(romCacheLock) {
+            val raw = prefs.getString("sgw_installed_meta_v1", null) ?: return emptyMap()
+            return runCatching { json.decodeFromString<Map<String, SgwInstalledMeta>>(raw) }.getOrDefault(emptyMap())
+        }
+    }
+
+    fun putSgwInstalledMeta(meta: SgwInstalledMeta) {
+        saveSgwInstalledMeta(meta)
     }
 
     fun saveSgwInstalledMeta(meta: SgwInstalledMeta) {
         if (!::prefs.isInitialized) return
-        val map = getSgwInstalledMeta().toMutableMap()
-        map[meta.uriString] = meta
-        prefs.edit().putString("sgw_installed_meta_v1", json.encodeToString(map)).apply()
+        synchronized(romCacheLock) {
+            val map = getSgwInstalledMeta().toMutableMap()
+            map[meta.uriString] = meta
+            prefs.edit().putString("sgw_installed_meta_v1", json.encodeToString(map)).apply()
+            _sgwInstalledMetaFlow.value = map.toMap()
+        }
+    }
+
+    fun saveSgwInstalledMetaMap(map: Map<String, SgwInstalledMeta>) {
+        if (!::prefs.isInitialized) return
+        synchronized(romCacheLock) {
+            val copy = map.toMap()
+            prefs.edit().putString("sgw_installed_meta_v1", json.encodeToString(copy)).apply()
+            _sgwInstalledMetaFlow.value = copy
+        }
     }
 
     fun removeSgwInstalledMeta(uriString: String) {
         if (!::prefs.isInitialized) return
-        val map = getSgwInstalledMeta().toMutableMap()
-        if (map.remove(uriString) != null) {
-            prefs.edit().putString("sgw_installed_meta_v1", json.encodeToString(map)).apply()
+        synchronized(romCacheLock) {
+            val map = getSgwInstalledMeta().toMutableMap()
+            if (map.remove(uriString) != null) {
+                prefs.edit().putString("sgw_installed_meta_v1", json.encodeToString(map)).apply()
+                _sgwInstalledMetaFlow.value = map.toMap()
+            }
         }
     }
 
@@ -767,7 +886,7 @@ object GbcaPrefs {
     }
 
     fun getFsrSharpness(): Int = coreConfigState.value.fsrSharpness.coerceIn(0, 100)
-    fun getFsrQualityMode(): Int = coreConfigState.value.fsrQualityMode.coerceIn(0, 3)
+    fun getFsrQualityMode(): Int = coreConfigState.value.fsrQualityMode.coerceIn(0, 5)
     fun isFrameGenerationEnabled(): Boolean = coreConfigState.value.frameGenerationEnabled
 
     fun exportAllPrefsJson(): String = buildString {
