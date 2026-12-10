@@ -201,10 +201,23 @@ fun StormGamesWorldScreen(
         remember { mutableStateOf(0f) }
     }
 
-    val totalCatalogCount = snapshot.gbGames.size + snapshot.gbcGames.size + snapshot.gbaGames.size
+    val allCatalogEntries = remember(snapshot) {
+        val seen = HashSet<String>(snapshot.allMainGames.size + snapshot.translations.size)
+        val combined = ArrayList<SgwGameEntry>(snapshot.allMainGames.size + snapshot.translations.size)
+        for (entry in snapshot.allMainGames) {
+            val k = "${entry.platform.name}|${entry.id}|${entry.translationReleaseId ?: 0}"
+            if (seen.add(k)) combined.add(entry)
+        }
+        for (entry in snapshot.translations) {
+            val k = "${entry.platform.name}|${entry.id}|${entry.translationReleaseId ?: 0}"
+            if (seen.add(k)) combined.add(entry)
+        }
+        combined
+    }
+    val totalCatalogCount = snapshot.gbGames.size + snapshot.gbcGames.size + snapshot.gbaGames.size + snapshot.pokemonMiniGames.size
     val q = searchQuery.trim().lowercase(Locale.ROOT)
 
-    val rawItemsForTab = remember(snapshot, selectedTab, installedRoms, installedMetaByUri) {
+    val rawItemsForTab = remember(snapshot, allCatalogEntries, selectedTab, installedRoms, installedMetaByUri) {
         when (selectedTab) {
             SgwStoreTab.UPDATES -> snapshot.updates
                 .distinctBy { upd ->
@@ -222,6 +235,7 @@ fun StormGamesWorldScreen(
                 }
             else -> {
                 val list = when (selectedTab) {
+                    SgwStoreTab.ALL -> allCatalogEntries
                     SgwStoreTab.GB -> snapshot.gbGames
                     SgwStoreTab.GBC -> snapshot.gbcGames
                     SgwStoreTab.GBA -> snapshot.gbaGames
@@ -485,8 +499,9 @@ fun StormGamesWorldScreen(
                 }
             }
 
-            // Platform & Section Segmented Tabs with Live Counts (4 supported systems with full names)
+            // Platform & Section Segmented Tabs with Live Counts (All first + 4 supported systems with full names)
             val tabs = listOf(
+                SgwStoreTab.ALL to "${stringResource(R.string.sgw_filter_all)} (${allCatalogEntries.size})",
                 SgwStoreTab.GB to "${stringResource(R.string.sgw_tab_gb)} (${snapshot.gbGames.size})",
                 SgwStoreTab.GBC to "${stringResource(R.string.sgw_tab_gbc)} (${snapshot.gbcGames.size})",
                 SgwStoreTab.GBA to "${stringResource(R.string.sgw_tab_gba)} (${snapshot.gbaGames.size})",
@@ -1858,6 +1873,11 @@ private fun SgwEntryCoverBox(
                 imageLoader = imageLoader,
                 contentDescription = entry.title,
                 contentScale = ContentScale.Crop,
+                onError = {
+                    if (coverFile == null) {
+                        onResolveCover()
+                    }
+                },
                 modifier = Modifier.fillMaxSize(),
             )
         } else {

@@ -88,7 +88,7 @@ public sealed partial class GbcaRomLibrary
 
     public GbcaRomLibrary()
     {
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-GBCA/2.3.0 (Windows)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-GBCA/2.10.1 (Windows)");
         try
         {
             var initial = GbcaSettingsStore.Load();
@@ -978,9 +978,9 @@ public sealed partial class GbcaRomLibrary
         string encoded = Uri.EscapeDataString(fileName);
         return
         [
-            $"https://cdn.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}",
-            $"https://fastly.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}",
             $"https://raw.githubusercontent.com/libretro-thumbnails/{repo}/master/{folder}/{encoded}",
+            $"https://cdn.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}",
+            $"https://fastly.jsdelivr.net/gh/libretro-thumbnails/{repo}@master/{folder}/{encoded}"
         ];
     }
 
@@ -1193,6 +1193,7 @@ public sealed partial class GbcaRomLibrary
         {
             if (_regionalIndexCache.TryGetValue(sysKey, out var regCached)) return regCached;
 
+            int minCount = string.Equals(sysKey, "pokemini", StringComparison.OrdinalIgnoreCase) ? 5 : 50;
             List<string>? lines = _indexCache.TryGetValue(sysKey, out var cached) ? cached : null;
             if (lines == null)
             {
@@ -1205,12 +1206,12 @@ public sealed partial class GbcaRomLibrary
 
                 foreach (string path in bundledCandidates)
                 {
-                    if (File.Exists(path) && new FileInfo(path).Length > 1024)
+                    if (File.Exists(path) && new FileInfo(path).Length > 256)
                     {
                         var readLines = (await File.ReadAllLinesAsync(path, ct).ConfigureAwait(false))
                             .Where(l => l.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
                             .ToList();
-                        if (readLines.Count > 50)
+                        if (readLines.Count >= minCount)
                         {
                             lines = readLines;
                             _indexCache[sysKey] = lines;
@@ -1244,7 +1245,7 @@ public sealed partial class GbcaRomLibrary
                             }
                         }
                     }
-                    if (names.Count > 50)
+                    if (names.Count >= minCount)
                     {
                         Directory.CreateDirectory(StormGbcaPaths.CacheDirectory);
                         string cacheFile = Path.Combine(StormGbcaPaths.CacheDirectory, $"gh_idx_{sysKey}_v2.txt");

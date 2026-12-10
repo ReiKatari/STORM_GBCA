@@ -109,7 +109,7 @@
     <string name="vid_api">API graphique</string>
     <string name="vid_scale">Résolution interne</string>
     <string name="vid_upscaler">Algorithme de mise à l’échelle</string>
-    <string name="vid_shaders">Shaders RetroArch (Slang)</string>
+    <string name="vid_shaders">Shaders RetroArch</string>
     <string name="vid_import_shader">Importer .slangp</string>
     <string name="vid_aspect">Format d’image</string>
     <string name="vid_aspect_orig">Original</string>
@@ -244,7 +244,7 @@
     <string name="update_downloading_fmt">Téléchargement : %1$.0f%% (%2$.2f Mo/s)</string>
     <string name="update_error_fmt">Erreur de téléchargement : %s</string>
     <string name="shader_off_name">Désactivé (Intégré)</string>
-    <string name="shader_off_desc">Utiliser le shader intégré STORM / SkyEmu LCD</string>
+    <string name="shader_off_desc">Utiliser le shader intégré STORM LCD</string>
     <string name="shader_custom_desc">Préréglage RetroArch personnalisé (.slangp)</string>
     <string name="shader_imported_shader">Shader RetroArch importé</string>
     <string name="shader_imported_preset">Préréglage RetroArch importé</string>

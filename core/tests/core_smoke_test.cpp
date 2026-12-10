@@ -532,8 +532,8 @@ int main() {
                 storm_gbca_version(),
                 storm_gbca_get_dmg_palette_count(),
                 storm_gbca_get_dmg_palette_name(0));
-    if (std::strcmp(storm_gbca_version(), "2.9.9") != 0) {
-        std::printf("[FAIL] Expected core version 2.9.9, got %s\n", storm_gbca_version());
+    if (std::strcmp(storm_gbca_version(), "2.10.1") != 0) {
+        std::printf("[FAIL] Expected core version 2.10.1, got %s\n", storm_gbca_version());
         return 1;
     }
 

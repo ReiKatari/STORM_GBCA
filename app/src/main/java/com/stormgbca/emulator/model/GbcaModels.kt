@@ -402,7 +402,7 @@ data class GbcaCoreConfig(
     val showBootSplash: Boolean = false,
 
     // Separate Cover & Badge toggles (informational badges ON by default, identical to STORM DS!)
-    val showLibretroCovers: Boolean = false,
+    val showLibretroCovers: Boolean = true,
     val showRaCovers: Boolean = false,
     val showPlatformBadge: Boolean = true,
     val showRegionBadge: Boolean = true,

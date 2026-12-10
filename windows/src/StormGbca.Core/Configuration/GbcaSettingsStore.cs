@@ -197,7 +197,7 @@ public sealed class GbcaAppSettings
     public bool AutoFetchCovers { get; set; } = false;
 
     // Separate Cover & Badge toggles (Covers OFF by default; Badges ON by default, matching STORM DS!)
-    public bool ShowLibretroCovers { get; set; } = false;
+    public bool ShowLibretroCovers { get; set; } = true;
     public bool ShowRaCovers { get; set; } = false;
     public bool ShowPlatformBadge { get; set; } = true;
     public bool ShowRegionBadge { get; set; } = true;
@@ -505,6 +505,7 @@ public static class GbcaSettingsStore
     public static GbcaAppSettings Load()
     {
         StormGbcaPaths.EnsureDirectories();
+        StormGbcaPaths.EnsureBundledBiosExtracted();
         string path = StormGbcaPaths.SettingsFilePath;
         if (File.Exists(path))
         {
@@ -515,7 +516,12 @@ public static class GbcaSettingsStore
                 if (loaded != null)
                 {
                     Normalize(loaded);
+                    bool seededBios = SeedBundledBiosIfEmpty(loaded);
                     MigrateBadgeDefaultsIfNeeded(loaded);
+                    if (seededBios)
+                    {
+                        Save(loaded);
+                    }
                     return loaded;
                 }
             }
@@ -527,8 +533,35 @@ public static class GbcaSettingsStore
 
         var fresh = new GbcaAppSettings();
         Normalize(fresh);
+        SeedBundledBiosIfEmpty(fresh);
         MigrateBadgeDefaultsIfNeeded(fresh);
         return fresh;
+    }
+
+    public static bool SeedBundledBiosIfEmpty(GbcaAppSettings settings)
+    {
+        StormGbcaPaths.EnsureBundledBiosExtracted();
+        bool changed = false;
+
+        string? WireIfEmpty(string current, params string[] candidates)
+        {
+            if (!string.IsNullOrWhiteSpace(current)) return null;
+            string? resolved = StormGbcaPaths.ResolveBundledBiosPath(candidates);
+            if (!string.IsNullOrWhiteSpace(resolved))
+            {
+                changed = true;
+                return resolved;
+            }
+            return null;
+        }
+
+        if (WireIfEmpty(settings.BiosGbPath, "gb_bios.bin") is { } gb) settings.BiosGbPath = gb;
+        if (WireIfEmpty(settings.BiosGbcPath, "gbc_bios.bin") is { } gbc) settings.BiosGbcPath = gbc;
+        if (WireIfEmpty(settings.BiosGbaPath, "gba_bios.bin") is { } gba) settings.BiosGbaPath = gba;
+        if (WireIfEmpty(settings.BiosSgbPath, "sgb_bios.bin", "sgb2_bios.bin", "sgb1.boot.rom", "sgb2.boot.rom") is { } sgb) settings.BiosSgbPath = sgb;
+        if (WireIfEmpty(settings.BiosMinPath, "bios.min") is { } min) settings.BiosMinPath = min;
+
+        return changed;
     }
 
     private static void MigrateBadgeDefaultsIfNeeded(GbcaAppSettings settings)

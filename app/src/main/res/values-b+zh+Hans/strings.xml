@@ -109,7 +109,7 @@
     <string name="vid_api">图形接口 (API)</string>
     <string name="vid_scale">内部分辨率</string>
     <string name="vid_upscaler">画面放大算法</string>
-    <string name="vid_shaders">RetroArch 着色器 (Slang)</string>
+    <string name="vid_shaders">RetroArch 着色器</string>
     <string name="vid_import_shader">导入 .slangp</string>
     <string name="vid_aspect">画面比例</string>
     <string name="vid_aspect_orig">原始比例</string>
@@ -244,7 +244,7 @@
     <string name="update_downloading_fmt">正在下载: %1$.0f%% (%2$.2f MB/s)</string>
     <string name="update_error_fmt">下载错误: %s</string>
     <string name="shader_off_name">已禁用 (内置)</string>
-    <string name="shader_off_desc">使用内置 STORM / SkyEmu LCD 着色器</string>
+    <string name="shader_off_desc">使用内置 STORM LCD 着色器</string>
     <string name="shader_custom_desc">自定义 RetroArch 预设 (.slangp)</string>
     <string name="shader_imported_shader">已导入 RetroArch 着色器</string>
     <string name="shader_imported_preset">已导入 RetroArch 预设</string>

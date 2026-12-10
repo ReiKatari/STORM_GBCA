@@ -189,7 +189,7 @@ public sealed class SgwCatalogService
     public const string PrimaryHost = "https://stormgamesworld.ru";
     public const string SgwHostname = "stormgamesworld.ru";
     public const string SgwFallbackIp = "87.255.6.63";
-    public const string UserAgentHeader = "STORM-GBCA/2.9.9 (Windows)";
+    public const string UserAgentHeader = "STORM-GBCA/2.10.1 (Windows)";
     public const int FallbackGbPlatformId = 190;
     public const int FallbackGbcPlatformId = 192;
     public const int FallbackGbaPlatformId = 191;
@@ -1874,6 +1874,15 @@ public sealed class SgwCatalogService
         {
             if (ct.IsCancellationRequested) break;
             if (await TryDownloadCatalogCoverAsync(url, localPath, ct).ConfigureAwait(false))
+            {
+                return localPath;
+            }
+        }
+
+        // Final fallback: retain valid SGW CoverUrl even when cover region metadata conflicts
+        if (coverConflicts && !string.IsNullOrWhiteSpace(game.CoverUrl))
+        {
+            if (await TryDownloadCatalogCoverAsync(game.CoverUrl, localPath, ct).ConfigureAwait(false))
             {
                 return localPath;
             }

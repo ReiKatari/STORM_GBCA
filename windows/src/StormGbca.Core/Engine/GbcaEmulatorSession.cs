@@ -211,18 +211,25 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
         cfg.drc_max_skew = Math.Clamp(settings.DrcMaxSkew, 0.001f, 0.05f);
         cfg.pokemini_palette_index = Math.Clamp(settings.PokeminiPaletteIndex, 0, 13);
 
-        if (File.Exists(settings.BiosGbPath)) cfg.SetBiosGbPath(settings.BiosGbPath);
-        if (File.Exists(settings.BiosGbcPath)) cfg.SetBiosGbcPath(settings.BiosGbcPath);
-        if (File.Exists(settings.BiosGbaPath)) cfg.SetBiosGbaPath(settings.BiosGbaPath);
-        if (File.Exists(settings.BiosSgbPath)) cfg.SetBiosSgbPath(settings.BiosSgbPath);
-        if (File.Exists(settings.BiosMinPath)) cfg.SetBiosMinPath(settings.BiosMinPath);
+        GbcaSettingsStore.SeedBundledBiosIfEmpty(settings);
+        string effectiveGbBios = ResolveEffectiveBiosPath(settings.BiosGbPath, "gb_bios.bin");
+        string effectiveGbcBios = ResolveEffectiveBiosPath(settings.BiosGbcPath, "gbc_bios.bin");
+        string effectiveGbaBios = ResolveEffectiveBiosPath(settings.BiosGbaPath, "gba_bios.bin");
+        string effectiveSgbBios = ResolveEffectiveBiosPath(settings.BiosSgbPath, "sgb_bios.bin", "sgb2_bios.bin", "sgb1.boot.rom", "sgb2.boot.rom");
+        string effectiveMinBios = ResolveEffectiveBiosPath(settings.BiosMinPath, "bios.min");
+
+        if (!string.IsNullOrEmpty(effectiveGbBios)) cfg.SetBiosGbPath(effectiveGbBios);
+        if (!string.IsNullOrEmpty(effectiveGbcBios)) cfg.SetBiosGbcPath(effectiveGbcBios);
+        if (!string.IsNullOrEmpty(effectiveGbaBios)) cfg.SetBiosGbaPath(effectiveGbaBios);
+        if (!string.IsNullOrEmpty(effectiveSgbBios)) cfg.SetBiosSgbPath(effectiveSgbBios);
+        if (!string.IsNullOrEmpty(effectiveMinBios)) cfg.SetBiosMinPath(effectiveMinBios);
 
         int effectiveOverclock = effHardcore ? 100 : Math.Clamp(settings.CpuOverclockPct, 50, 400);
 
         lock (_coreLock)
         {
             NativeCoreBindings.storm_gbca_set_config(_ctx, &cfg);
-            NativeCoreBindings.storm_gbca_set_pokemini_config(_ctx, File.Exists(settings.BiosMinPath) ? settings.BiosMinPath : string.Empty, cfg.pokemini_palette_index);
+            NativeCoreBindings.storm_gbca_set_pokemini_config(_ctx, effectiveMinBios, cfg.pokemini_palette_index);
             NativeCoreBindings.storm_gbca_set_optimization_profile(_ctx, (int)settings.OptimizationProfile);
             NativeCoreBindings.storm_gbca_set_compiler_config(
                 _ctx,
@@ -247,6 +254,17 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
         _fastForwardMult = effHardcore
             ? Math.Clamp(settings.FastForwardMultiplier, 1f, 8f)
             : Math.Clamp(settings.FastForwardMultiplier, 1f, 8f);
+    }
+
+    private static string ResolveEffectiveBiosPath(string configuredPath, params string[] bundledFileNames)
+    {
+        if (!string.IsNullOrWhiteSpace(configuredPath) &&
+            File.Exists(configuredPath) &&
+            new FileInfo(configuredPath).Length > 0)
+        {
+            return configuredPath;
+        }
+        return StormGbcaPaths.ResolveBundledBiosPath(bundledFileNames) ?? string.Empty;
     }
 
     public bool LoadAndStartRom(

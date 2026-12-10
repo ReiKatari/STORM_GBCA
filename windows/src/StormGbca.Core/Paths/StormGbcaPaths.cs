@@ -31,6 +31,9 @@ public static class StormGbcaPaths
     public static string RetroAchievementsQueuePath => Path.Combine(ConfigDirectory, "ra_offline_queue.json");
     public static string LibraryCachePath => Path.Combine(CacheDirectory, "rom_library.json");
 
+    private static readonly object s_biosExtractLock = new();
+    private static bool s_biosExtracted;
+
     public static void EnsureDirectories()
     {
         try
@@ -52,6 +55,72 @@ public static class StormGbcaPaths
         {
             Console.Error.WriteLine($"[StormGbcaPaths] Warning: Failed to create directories: {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// Copies bundled BIOS assets (assets/bios/*) into the runtime BiosDirectory if missing or empty.
+    /// </summary>
+    public static void EnsureBundledBiosExtracted(bool forceRecheck = false)
+    {
+        lock (s_biosExtractLock)
+        {
+            if (s_biosExtracted && !forceRecheck) return;
+            try
+            {
+                Directory.CreateDirectory(BiosDirectory);
+                string baseDir = AppContext.BaseDirectory;
+                string[] sourceCandidates =
+                [
+                    Path.Combine(baseDir, "assets", "bios"),
+                    Path.Combine(baseDir, "bios"),
+                ];
+
+                foreach (string srcDir in sourceCandidates)
+                {
+                    if (!Directory.Exists(srcDir)) continue;
+                    foreach (string srcFile in Directory.EnumerateFiles(srcDir, "*.*", SearchOption.AllDirectories))
+                    {
+                        var srcInfo = new FileInfo(srcFile);
+                        if (!srcInfo.Exists || srcInfo.Length <= 0) continue;
+
+                        string rel = Path.GetRelativePath(srcDir, srcFile);
+                        string dstFile = Path.Combine(BiosDirectory, rel);
+                        var dstInfo = new FileInfo(dstFile);
+                        if (dstInfo.Exists && dstInfo.Length > 0) continue;
+
+                        string? dstParent = Path.GetDirectoryName(dstFile);
+                        if (!string.IsNullOrEmpty(dstParent)) Directory.CreateDirectory(dstParent);
+                        File.Copy(srcFile, dstFile, overwrite: true);
+                    }
+                    break;
+                }
+                s_biosExtracted = true;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"[StormGbcaPaths] Warning: Failed to copy bundled BIOS files: {ex.Message}");
+            }
+        }
+    }
+
+    public static string? ResolveBundledBiosPath(params string[] fileNames)
+    {
+        EnsureBundledBiosExtracted();
+        foreach (string name in fileNames)
+        {
+            if (string.IsNullOrWhiteSpace(name)) continue;
+            string runtimePath = Path.Combine(BiosDirectory, name);
+            if (File.Exists(runtimePath) && new FileInfo(runtimePath).Length > 0)
+            {
+                return runtimePath;
+            }
+            string assetPath = Path.Combine(AppContext.BaseDirectory, "assets", "bios", name);
+            if (File.Exists(assetPath) && new FileInfo(assetPath).Length > 0)
+            {
+                return assetPath;
+            }
+        }
+        return null;
     }
 
     public static string GetSaveFilePath(string romPathOrKey)

@@ -27,14 +27,15 @@ public sealed class CatalogView : Grid
 {
     private enum CatalogFilterKind
     {
-        Gb = 0,
+        All = 0,
+        Gb = 1,
         Sgb = 4,
         AnaloguePocket = 5,
-        Gbc = 1,
-        Gba = 2,
-        PokemonMini = 3,
-        Translations = 6,
-        Updates = 7,
+        Gbc = 2,
+        Gba = 3,
+        PokemonMini = 6,
+        Translations = 7,
+        Updates = 8,
     }
 
     private readonly Border _headerIconBox;
@@ -63,7 +64,7 @@ public sealed class CatalogView : Grid
     private readonly List<(CatalogFilterKind Kind, Color Accent, Border Chip, TextBlock Label)> _chips = [];
     private readonly SemaphoreSlim _coverSemaphore = new(4, 4);
     private CancellationTokenSource? _coverCts;
-    private CatalogFilterKind _activeFilter = CatalogFilterKind.Gb;
+    private CatalogFilterKind _activeFilter = CatalogFilterKind.All;
     private string _searchQuery = string.Empty;
     private bool _isLoading;
     private bool _isDownloading;
@@ -179,8 +180,9 @@ public sealed class CatalogView : Grid
 
         Children.Add(topBar);
 
-        // 2. Platform & Section Tabs Row (Nintendo Game Boy, Nintendo Game Boy Color, Nintendo Game Boy Advance, Translations, Updates (N))
+        // 2. Platform & Section Tabs Row (All first, then platforms, Translations, Updates (N))
         _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+        AddFilterChip(CatalogFilterKind.All, AuroraIconKind.WifiGlobe, GbcaLoc.T("CatalogFilterAll"), Color.Parse("#10B981"));
         AddFilterChip(CatalogFilterKind.Gb, AuroraIconKind.RomCartridge, "Nintendo Game Boy", Color.Parse("#8BAC0F"));
         AddFilterChip(CatalogFilterKind.Sgb, AuroraIconKind.RomCartridge, "Super Game Boy", Color.Parse("#D97706"));
         AddFilterChip(CatalogFilterKind.AnaloguePocket, AuroraIconKind.RomCartridge, "Analogue Pocket", Color.Parse("#10B981"));
@@ -418,6 +420,7 @@ public sealed class CatalogView : Grid
     private void UpdateChipLabelsAndStyles()
     {
         var allGames = StormGbcaUiState.Instance.CatalogGames;
+        int allCount = allGames.Count;
         int gbCount = allGames.Count(g => StormPlatform.Gb.MatchesLinkedGroup(g.Platform));
         int sgbCount = gbCount;
         int pocketCount = gbCount;
@@ -434,6 +437,7 @@ public sealed class CatalogView : Grid
             chip.IsVisible = true;
             label.Text = kind switch
             {
+                CatalogFilterKind.All => $"{GbcaLoc.T("CatalogFilterAll")} ({allCount})",
                 CatalogFilterKind.Gb => $"Nintendo Game Boy ({gbCount})",
                 CatalogFilterKind.Sgb => $"Super Game Boy ({sgbCount})",
                 CatalogFilterKind.AnaloguePocket => $"Analogue Pocket ({pocketCount})",
@@ -476,6 +480,7 @@ public sealed class CatalogView : Grid
 
         IEnumerable<SgwCatalogGame> filtered = _activeFilter switch
         {
+            CatalogFilterKind.All => allGames,
             CatalogFilterKind.Gb => allGames.Where(g => StormPlatform.Gb.MatchesLinkedGroup(g.Platform)),
             CatalogFilterKind.Sgb => allGames.Where(g => StormPlatform.Sgb.MatchesLinkedGroup(g.Platform)),
             CatalogFilterKind.AnaloguePocket => allGames.Where(g => StormPlatform.AnaloguePocket.MatchesLinkedGroup(g.Platform)),
@@ -606,7 +611,7 @@ public sealed class CatalogView : Grid
         }
         if (game.HasRetroAchievements)
         {
-            badges.Children.Add(BentoRomCard.CreateTagBadge("RetroAchievements", Color.Parse("#F59E0B"), true));
+            badges.Children.Add(BentoRomCard.CreateTagBadge("RA", Color.Parse("#F59E0B"), true));
         }
         infoCol.Children.Add(badges);
 

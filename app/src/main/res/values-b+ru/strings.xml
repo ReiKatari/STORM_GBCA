@@ -109,7 +109,7 @@
     <string name="vid_api">Графический API</string>
     <string name="vid_scale">Внутреннее разрешение</string>
     <string name="vid_upscaler">Алгоритм апскейлинга</string>
-    <string name="vid_shaders">Шейдеры RetroArch (Slang)</string>
+    <string name="vid_shaders">Шейдеры RetroArch</string>
     <string name="vid_import_shader">Импорт .slangp</string>
     <string name="vid_aspect">Соотношение сторон</string>
     <string name="vid_aspect_orig">Оригинал</string>
@@ -244,7 +244,7 @@
     <string name="update_downloading_fmt">Загрузка: %1$.0f%% (%2$.2f МБ/с)</string>
     <string name="update_error_fmt">Ошибка загрузки: %s</string>
     <string name="shader_off_name">Отключен (Встроенный)</string>
-    <string name="shader_off_desc">Использовать встроенный шейдер STORM / SkyEmu LCD</string>
+    <string name="shader_off_desc">Использовать встроенный шейдер STORM LCD</string>
     <string name="shader_custom_desc">Пользовательский пресет RetroArch (.slangp)</string>
     <string name="shader_imported_shader">Импортированный шейдер RetroArch</string>
     <string name="shader_imported_preset">Импортированный пресет RetroArch</string>
