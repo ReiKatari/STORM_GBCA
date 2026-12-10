@@ -9,7 +9,7 @@ enum class ConsoleSystem(
     val linkedGroup: String,
 ) {
     GB("Nintendo Game Boy", "Nintendo Game Boy", "gb_family"),
-    SGB("Super Game Boy", "Super Game Boy", "gb_family"),
+    SGB("Super Game Boy", "Super Game Boy", "sgb"),
     ANALOGUE_POCKET("Analogue Pocket", "Analogue Pocket", "gb_family"),
     GBC("Nintendo Game Boy Color", "Nintendo Game Boy Color", "gbc"),
     GBA("Nintendo Game Boy Advance", "Nintendo Game Boy Advance", "gba"),
@@ -252,6 +252,10 @@ data class SystemOverlayProfile(
     val layoutVersion: Int = 8, // 7 = flexible per-element visibility/scale + configurable RIGHT_STICK
     val layoutPreset: String = OverlayLayoutPreset.CLASSIC_HANDHELD.key,
     val buttonStyle: String = "storm_neon",
+    val customAccentColorHex: String = "",
+    val stickStyle: String = "classic",
+    val hotkeyStyle: String = "circle",
+    val buttonIconOverrides: Map<String, String> = emptyMap(),
     val uiThemeKey: String = "", // "" = follow app theme, or any Theme.preferenceValue per GB/GBC/GBA!
     val shaderOverlay: Int = NativeCore.FILTER_NEAREST,
     val retroArchShaderPath: String = "",

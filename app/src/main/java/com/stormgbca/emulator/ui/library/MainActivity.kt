@@ -248,6 +248,7 @@ class MainActivity : AppCompatActivity() {
                                 RomFilter.RUS_TRANSLATIONS -> SgwVersionMatcher.hasTranslationMarker(rom.fileName) ||
                                     installedMetaByUriState.value[rom.uriString]?.isRussian == true
                                 RomFilter.RETRO_ACHIEVEMENTS -> rom.md5.lowercase() in confirmedRaHashesState.value
+                                RomFilter.SGB -> ((rom.hwFlags and NativeCore.HW_SGB) != 0) || rom.platform == NativeCore.PLATFORM_SGB
                                 else -> activeFilter.matchesPlatform(rom.platform)
                             }
                             val matchesMod = RomModTagExtractor.matchesModFilter(rom, modFilterState.value)

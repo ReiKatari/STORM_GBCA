@@ -13,7 +13,7 @@ enum class SgwPlatform(
     val queryApi: Boolean = true,
 ) {
     GB(190, "Nintendo Game Boy", "gb_family"),
-    SGB(0, "Super Game Boy", "gb_family", queryApi = false),
+    SGB(0, "Super Game Boy", "sgb", queryApi = false),
     ANALOGUE_POCKET(646, "Analogue Pocket", "gb_family"),
     GBC(192, "Nintendo Game Boy Color", "gbc"),
     GBA(191, "Nintendo Game Boy Advance", "gba"),

@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_GBCA_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_GBCA_VERSION_STRING "2.10.1"
+#define STORM_GBCA_VERSION_STRING "2.11.0"
 
 /* Key bitmask */
 enum {
