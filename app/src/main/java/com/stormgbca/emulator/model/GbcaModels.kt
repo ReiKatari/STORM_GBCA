@@ -280,6 +280,7 @@ data class SystemOverlayProfile(
     val separateABButtons: Boolean = false,
     val abSpacingPercent: Int = 132, // 100..180% ergonomic thumb gap so A/B & TA/TB never collide
     val useAnalogStick: Boolean = false,
+    val swapDpadAndStick: Boolean = false,
     val showRightStick: Boolean = false,
     val rightStickMapping: String = RightStickMapping.AB_LR.key,
     val showTurboButtons: Boolean = true,
