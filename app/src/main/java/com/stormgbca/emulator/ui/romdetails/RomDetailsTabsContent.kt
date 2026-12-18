@@ -140,6 +140,7 @@ fun RomConfigTab(
     onSendSaveFile: () -> Unit,
     onImportSaveFile: () -> Unit,
     onResetPlayStats: () -> Unit,
+    onDeleteRom: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = watermelon
@@ -312,12 +313,14 @@ fun RomConfigTab(
 
         if (showSystem) {
             ConfigSection(title = stringResource(R.string.rom_config_section_profile)) {
-                ConfigRow(
-                    title = stringResource(R.string.rom_config_custom_name),
-                    value = rom.customName.ifBlank { rom.displayTitle },
-                    showDivider = false,
-                    onClick = { showRenameDialog = true },
-                )
+                if (!rom.isCloudSgw) {
+                    ConfigRow(
+                        title = stringResource(R.string.rom_config_custom_name),
+                        value = rom.customName.ifBlank { rom.displayTitle },
+                        showDivider = false,
+                        onClick = { showRenameDialog = true },
+                    )
+                }
                 ConfigToggleRow(
                     title = stringResource(R.string.filter_favorites),
                     subtitle = stringResource(R.string.v870_ctx_sub_pin),
@@ -347,24 +350,26 @@ fun RomConfigTab(
                 }
             }
 
-            ConfigSection(title = stringResource(R.string.rom_config_section_system)) {
-                ConfigRow(
-                    title = stringResource(R.string.ctx_patch),
-                    value = if (rom.softPatchUri.isNotBlank()) {
-                        rom.softPatchUri.substringAfterLast('/')
-                    } else {
-                        stringResource(R.string.rom_config_patch_none)
-                    },
-                    showDivider = false,
-                    onClick = onPickSoftPatch,
-                )
-                if (rom.softPatchUri.isNotBlank()) {
+            if (!rom.isCloudSgw) {
+                ConfigSection(title = stringResource(R.string.rom_config_section_system)) {
                     ConfigRow(
-                        title = stringResource(R.string.rom_config_clear_patch),
-                        value = ".ips / .ups / .bps",
-                        showDivider = true,
-                        onClick = onClearSoftPatch,
+                        title = stringResource(R.string.ctx_patch),
+                        value = if (rom.softPatchUri.isNotBlank()) {
+                            rom.softPatchUri.substringAfterLast('/')
+                        } else {
+                            stringResource(R.string.rom_config_patch_none)
+                        },
+                        showDivider = false,
+                        onClick = onPickSoftPatch,
                     )
+                    if (rom.softPatchUri.isNotBlank()) {
+                        ConfigRow(
+                            title = stringResource(R.string.rom_config_clear_patch),
+                            value = ".ips / .ups / .bps",
+                            showDivider = true,
+                            onClick = onClearSoftPatch,
+                        )
+                    }
                 }
             }
         }
@@ -440,15 +445,25 @@ fun RomConfigTab(
             }
         }
 
-        if (activeOverridesCount > 0 || selectedCategory == RomConfigCategory.ALL) {
+        if (activeOverridesCount > 0 || selectedCategory == RomConfigCategory.ALL || !rom.isCloudSgw) {
             ConfigSection(title = stringResource(R.string.reset)) {
-                ConfigRow(
-                    title = stringResource(R.string.rom_config_reset_all),
-                    value = stringResource(R.string.reset),
-                    enabled = activeOverridesCount > 0,
-                    showDivider = false,
-                    onClick = { showResetConfigDialog = true },
-                )
+                if (activeOverridesCount > 0 || selectedCategory == RomConfigCategory.ALL) {
+                    ConfigRow(
+                        title = stringResource(R.string.rom_config_reset_all),
+                        value = stringResource(R.string.reset),
+                        enabled = activeOverridesCount > 0,
+                        showDivider = false,
+                        onClick = { showResetConfigDialog = true },
+                    )
+                }
+                if (!rom.isCloudSgw) {
+                    ConfigRow(
+                        title = stringResource(R.string.rom_action_delete),
+                        value = stringResource(R.string.rom_action_delete_sub),
+                        showDivider = (activeOverridesCount > 0 || selectedCategory == RomConfigCategory.ALL),
+                        onClick = onDeleteRom,
+                    )
+                }
             }
         }
 

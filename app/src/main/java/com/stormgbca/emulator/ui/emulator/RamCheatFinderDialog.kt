@@ -99,7 +99,8 @@ fun RamCheatFinderDialog(
             modifier = Modifier
                 .weight(1f, fill = false)
                 .fillMaxWidth()
-                .padding(16.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
 

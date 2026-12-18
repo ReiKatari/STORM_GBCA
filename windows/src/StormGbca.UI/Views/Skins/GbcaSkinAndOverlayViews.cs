@@ -50,10 +50,19 @@ public class GbcaSkinAndOverlayViews : Grid
         hGrid.Children.Add(titleCol);
 
         _tabsRow = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        AddSystemTab(0, "GB", Color.Parse("#8BAC0F"));
-        AddSystemTab(1, "GBC", Color.Parse("#7B42F6"));
-        AddSystemTab(2, "GBA", Color.Parse("#4F46E5"));
-        AddSystemTab(3, "Pokemon Mini", Color.Parse("#3B82F6"));
+        _tabsRow.Children.Add(BitmapHelper.CreateIconDropdown(
+        [
+            new(0, StormPlatform.Gb.GetDisplayName(), "ic_plat_gb"),
+            new(4, StormPlatform.Sgb.GetDisplayName(), "ic_plat_sgb"),
+            new(5, StormPlatform.AnaloguePocket.GetDisplayName(), "ic_plat_analogue_pocket"),
+            new(1, StormPlatform.Gbc.GetDisplayName(), "ic_plat_gbc"),
+            new(2, StormPlatform.Gba.GetDisplayName(), "ic_plat_gba"),
+            new(3, StormPlatform.PokemonMini.GetDisplayName(), "ic_plat_pokemon_mini"),
+        ], _selectedSystemTab, idx =>
+        {
+            _selectedSystemTab = idx;
+            RefreshBody();
+        }, minWidth: 240));
         hGrid.Children.Add(_tabsRow);
         Grid.SetColumn(_tabsRow, 1);
 
@@ -174,6 +183,8 @@ public class GbcaSkinAndOverlayViews : Grid
             0 => StormPlatform.Gb,
             1 => StormPlatform.Gbc,
             2 => StormPlatform.Gba,
+            4 => StormPlatform.Sgb,
+            5 => StormPlatform.AnaloguePocket,
             _ => StormPlatform.PokemonMini,
         };
 
@@ -198,7 +209,7 @@ public class GbcaSkinAndOverlayViews : Grid
         skinStack.Children.Add(enable3dCheck);
 
         var skinsWrap = new WrapPanel { Orientation = Orientation.Horizontal };
-        if (_selectedSystemTab == 0)
+        if (_selectedSystemTab is 0 or 4 or 5)
         {
             foreach (var skin in Enum.GetValues<GbConsoleSkin>())
             {
@@ -400,6 +411,17 @@ public class GbcaSkinAndOverlayViews : Grid
             UpdateOverlayPreview(plat, prof);
         };
         controlsCol.Children.Add(deckCheck);
+
+        controlsCol.Children.Add(CreateCombo(
+            GbcaLoc.T("StudioLeftControlLabel"),
+            [GbcaLoc.T("LeftModeDpad"), GbcaLoc.T("LeftModeStick"), GbcaLoc.T("LeftModeFloatingStick")],
+            Math.Clamp(prof.LeftControlMode, 0, 2),
+            idx =>
+            {
+                prof.LeftControlMode = Math.Clamp(idx, 0, 2);
+                StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
+                UpdateOverlayPreview(plat, prof);
+            }));
 
         var lrCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("StudioShowShouldersChk"), IsChecked = prof.ShowLR };
         lrCheck.IsCheckedChanged += (_, v) =>
@@ -730,7 +752,9 @@ public class GbcaSkinAndOverlayViews : Grid
             FontWeight = isSelected ? FontWeight.Bold : FontWeight.SemiBold,
             Foreground = StormThemeBrushes.PrimaryText,
             HorizontalAlignment = HorizontalAlignment.Center,
-            TextTrimming = TextTrimming.CharacterEllipsis
+            TextAlignment = TextAlignment.Center,
+            TextWrapping = TextWrapping.Wrap,
+            MaxLines = 2
         });
         tile.Child = stack;
         tile.PointerPressed += (_, _) =>

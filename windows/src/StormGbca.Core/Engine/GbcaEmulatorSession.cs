@@ -73,9 +73,16 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
     private volatile bool _isRunning;
 
     private uint _keyboardMask;
+    private uint _p2KeyboardMask;
     private uint _overlayMask;
     private uint _keyboardTurboMask;
     private uint _overlayTurboMask;
+    private volatile int _activeVirtualPort = 1;
+    private volatile int _p1GamepadIdx = 0;
+    private volatile int _p2GamepadIdx = 1;
+    private volatile float _rewindSpeedMult = 1.0f;
+    private volatile bool _holdRewind;
+    private volatile bool _slowMotionActive;
     private int _turboRateHz = 15;
     private bool _xInputXyAsTurbo = true;
     private string _rsLeftAction = "Rewind";
@@ -254,6 +261,51 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
         _fastForwardMult = effHardcore
             ? Math.Clamp(settings.FastForwardMultiplier, 1f, 8f)
             : Math.Clamp(settings.FastForwardMultiplier, 1f, 8f);
+        _rewindSpeedMult = Math.Clamp(settings.RewindSpeedMultiplier <= 0f ? 1.0f : settings.RewindSpeedMultiplier, 0.5f, 4.0f);
+        _activeVirtualPort = 1;
+        _p1GamepadIdx = Math.Clamp(settings.Player1GamepadIndex, 0, 3);
+        _p2GamepadIdx = Math.Clamp(settings.Player2GamepadIndex, 0, 3);
+        _gamepad.StickDeadzone = Math.Clamp(settings.GamepadDeadzonePercent, 10, 60) * 32767 / 100;
+    }
+
+    public bool IsHoldRewind => _holdRewind;
+    public bool IsSlowMotion => _slowMotionActive;
+    public float RewindSpeedMultiplier => _rewindSpeedMult;
+    public int ActiveVirtualPort => _activeVirtualPort;
+
+    public void SetHoldRewind(bool active)
+    {
+        if (!active || _hardcoreMode)
+        {
+            _holdRewind = false;
+            return;
+        }
+        if (GetRewindAvailableFrames() <= 0)
+        {
+            _holdRewind = false;
+            StatusMessage?.Invoke(GbcaLoc.T("CoreRewindEmpty"));
+            return;
+        }
+        if (_fastForwardActive)
+        {
+            SetFastForward(false, _fastForwardMult);
+        }
+        _holdRewind = true;
+    }
+    public void SetSlowMotion(bool active) => _slowMotionActive = active;
+    public void SetP2KeyboardMask(uint mask) => _p2KeyboardMask = mask;
+    public void SetRewindSpeedMultiplier(float speed) => _rewindSpeedMult = Math.Clamp(speed, 0.5f, 4.0f);
+    public void SetActiveVirtualPort(int port) => _activeVirtualPort = Math.Clamp(port, 1, 2);
+    public void StepSingleFrame()
+    {
+        lock (_coreLock)
+        {
+            if (_ctx != nint.Zero && _isRunning)
+            {
+                NativeCoreBindings.storm_gbca_run_frame(_ctx);
+                CopyFrameLocked();
+            }
+        }
     }
 
     private static string ResolveEffectiveBiosPath(string configuredPath, params string[] bundledFileNames)
@@ -461,6 +513,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
         _isPaused = paused;
         if (paused)
         {
+            _holdRewind = false;
             _gamepad.StopRumble();
             _audioOut.ResetQueue();
             lock (_coreLock)
@@ -501,6 +554,10 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
             StatusMessage?.Invoke(GbcaLoc.T("CoreSlowdownHardcoreBlocked"));
             multiplier = 1.0f;
             enabled = false;
+        }
+        if (enabled && _holdRewind)
+        {
+            _holdRewind = false;
         }
         _fastForwardActive = enabled;
         _fastForwardMult = _hardcoreMode
@@ -657,19 +714,20 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
         }
     }
 
-    public bool RewindStep()
+    public bool RewindStep(float speedOverride = -1f)
     {
         if (_hardcoreMode)
         {
             StatusMessage?.Invoke(GbcaLoc.T("CoreRewindHardcoreBlocked"));
             return false;
         }
+        float spd = speedOverride > 0f ? Math.Clamp(speedOverride, 0.5f, 4.0f) : _rewindSpeedMult;
         lock (_coreLock)
         {
             if (_ctx == nint.Zero || !_isRunning) return false;
             NativeCoreBindings.storm_gbca_flush_rewind_audio(_ctx);
             _audioOut.ResetQueue();
-            if (NativeCoreBindings.storm_gbca_rewind_step(_ctx) == 0)
+            if (NativeCoreBindings.storm_gbca_rewind_step_speed(_ctx, spd) == 0)
             {
                 CopyFrameLocked();
                 return true;
@@ -787,18 +845,23 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
             }
 
             double frameStartMs = sw.Elapsed.TotalMilliseconds;
-            var gp = _gamepad.PollFullState(_xInputXyAsTurbo);
+            int p1Idx = _p1GamepadIdx;
+            int p2Idx = _p2GamepadIdx;
+            var gp = _gamepad.PollFullState(_xInputXyAsTurbo, p1Idx);
+            var gp2 = (p2Idx != p1Idx && _gamepad.IsControllerConnected(p2Idx))
+                ? _gamepad.PollFullState(_xInputXyAsTurbo, p2Idx)
+                : default;
             float stickX = gp.LeftThumbX;
             float stickY = gp.LeftThumbY;
 
-            bool rsRewind = false;
+            bool rsRewind = _holdRewind;
             bool rsFf = false;
             bool rsQuickSave = false;
             bool rsQuickLoad = false;
             uint rsKeyMask = 0;
             uint rsTurboMask = 0;
 
-            if (_gamepad.IsConnected && (Math.Abs(gp.RightThumbX) > 0.45f || Math.Abs(gp.RightThumbY) > 0.45f))
+            if (_gamepad.IsControllerConnected(p1Idx) && (Math.Abs(gp.RightThumbX) > 0.45f || Math.Abs(gp.RightThumbY) > 0.45f))
             {
                 if (gp.RightThumbX < -0.45f) ApplyRightStickAction(_rsLeftAction, ref rsRewind, ref rsFf, ref rsQuickSave, ref rsQuickLoad, ref rsKeyMask, ref rsTurboMask);
                 if (gp.RightThumbX > 0.45f) ApplyRightStickAction(_rsRightAction, ref rsRewind, ref rsFf, ref rsQuickSave, ref rsQuickLoad, ref rsKeyMask, ref rsTurboMask);
@@ -823,11 +886,19 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
                 _rsFastForwardActive = false;
             }
 
-            int steps = _fastForwardActive ? Math.Clamp((int)Math.Round(_fastForwardMult), 2, 8) : 1;
+            int steps = !_fastForwardActive
+                ? 1
+                : (_fastForwardMult <= 1.75f && _fastForwardMult > 1.05f
+                    ? (((_frameCounter & 1) == 0) ? 2 : 1)
+                    : Math.Clamp((int)Math.Round(_fastForwardMult), 2, 8));
             uint turboSources = _keyboardTurboMask | _overlayTurboMask | gp.TurboMask | rsTurboMask;
             double turboPeriodMs = 1000.0 / Math.Clamp(_turboRateHz, 5, 30);
             bool turboOn = turboSources != 0 && ((sw.Elapsed.TotalMilliseconds % turboPeriodMs) < (turboPeriodMs * 0.5));
-            uint combinedMask = _keyboardMask | _overlayMask | gp.ButtonMask | rsKeyMask | (turboOn ? turboSources : 0u);
+            uint virtualMask = _keyboardMask | _overlayMask | (turboOn ? (_keyboardTurboMask | _overlayTurboMask) : 0u);
+            uint gp1Extra = gp.ButtonMask | rsKeyMask | (turboOn ? (gp.TurboMask | rsTurboMask) : 0u);
+            uint combinedMask = virtualMask | gp1Extra;
+            uint p2Turbo = turboOn ? gp2.TurboMask : 0u;
+            uint p2Mask = _p2KeyboardMask | gp2.ButtonMask | p2Turbo;
 
             int rwAvail = 0;
             float rumble = 0f;
@@ -845,7 +916,15 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
                         NativeCoreBindings.storm_gbca_flush_rewind_audio(_ctx);
                         _audioOut.ResetQueue();
                     }
-                    if (NativeCoreBindings.storm_gbca_rewind_step(_ctx) == 0)
+                    float rwM = Math.Clamp(_rewindSpeedMult, 0.5f, 4.0f);
+                    float rwRate = rwM <= 0.55f ? 0.10f
+                        : rwM <= 1.05f ? 0.25f
+                        : rwM <= 1.55f ? 0.50f
+                        : rwM <= 2.05f ? 1.00f
+                        : rwM <= 3.05f ? 2.00f
+                        : 3.50f;
+                    int rwRc = NativeCoreBindings.storm_gbca_rewind_step_speed(_ctx, rwRate);
+                    if (rwRc == 0)
                     {
                         CopyFrameLocked();
                     }
@@ -853,6 +932,10 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
                     _lastRumble = 0f;
                     _gamepad.SetRumble(0f);
                     rwAvail = NativeCoreBindings.storm_gbca_rewind_available_frames(_ctx);
+                    if (rwRc != 0 || rwAvail <= 0)
+                    {
+                        _holdRewind = false;
+                    }
                 }
                 else
                 {
@@ -861,7 +944,8 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
                         wasRewinding = false;
                         NativeCoreBindings.storm_gbca_set_rewind_active(_ctx, 0);
                     }
-                    NativeCoreBindings.storm_gbca_set_keys(_ctx, combinedMask);
+                    NativeCoreBindings.storm_gbca_set_player_keys(_ctx, 0, combinedMask);
+                    NativeCoreBindings.storm_gbca_set_player_keys(_ctx, 1, p2Mask);
                     if (_gamepad.IsConnected && (Math.Abs(stickX) > 0.1f || Math.Abs(stickY) > 0.1f))
                     {
                         NativeCoreBindings.storm_gbca_set_tilt(_ctx, stickX, -stickY);
@@ -932,7 +1016,8 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
                 _activeCoreName));
 
             // High-precision Stopwatch 59.7275 Hz frame pacing
-            double stepPeriod = 1.0 / Math.Max(30.0, _targetFps);
+            double effectiveFps = _slowMotionActive ? Math.Max(15.0, _targetFps * 0.5) : Math.Max(30.0, _targetFps);
+            double stepPeriod = 1.0 / effectiveFps;
             nextFrameDueSec += stepPeriod;
             double now = sw.Elapsed.TotalSeconds;
             if (now - nextFrameDueSec > 0.1)

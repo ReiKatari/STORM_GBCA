@@ -100,12 +100,19 @@ public class SingleScreenSessionView : Grid
     private string _lastOverlayKey = string.Empty;
     private List<OverlayHitbox> _hitboxes = [];
     private uint _keyboardMask;
+    private uint _p2KeyboardMask;
     private uint _pointerOverlayMask;
     private uint _keyboardTurboMask;
     private uint _pointerOverlayTurboMask;
     private uint _hudShakeMask;
     private int _activeSlot;
     private bool _isPointerDownOnOverlay;
+    private bool _lastHideTouchForGamepad;
+    private SpeedHotkeyGestureHandler? _rwGesture;
+    private SpeedHotkeyGestureHandler? _ffGesture;
+    private Border? _speedRadialOverlay;
+    private bool _lastSyncedRwActive;
+    private bool _lastSyncedFfActive;
 
     public SingleScreenSessionView()
     {
@@ -136,15 +143,25 @@ public class SingleScreenSessionView : Grid
         _collapsibleHudLabels.Add(ovBtn.Label);
         actionsWrap.Children.Add(ovBtn.Btn);
 
-        var rwBtn = CreateHudPill(AuroraIconKind.RewindVortex, GbcaLoc.T("HudRewindBtn"), Color.Parse("#38BDF8"), PerformRewind);
+        var rwBtn = CreateHudPill(AuroraIconKind.RewindVortex, $"{GbcaLoc.T("HudRewindBtn")} ({StormGbcaUiState.Instance.Settings.RewindSpeedMultiplier:0.#}x)", Color.Parse("#38BDF8"), () => { });
         _rwBtn = rwBtn.Btn;
         _rwLabel = rwBtn.Label;
+        _rwGesture = new SpeedHotkeyGestureHandler(
+            () => StormGbcaUiState.Instance.Emulator.IsHoldRewind,
+            SetRewindActive,
+            () => ShowSpeedRadialOverlay(isFastForward: false));
+        AttachSpeedHotkeyGestures(_rwBtn, _rwGesture, () => ShowSpeedRadialOverlay(isFastForward: false));
         _collapsibleHudLabels.Add(rwBtn.Label);
         actionsWrap.Children.Add(rwBtn.Btn);
 
-        var ffPair = CreateHudPill(AuroraIconKind.FastForwardBolt, GbcaLoc.Format("HudFastForwardFmt", 1.0f), Color.Parse("#F59E0B"), ToggleFastForward);
+        var ffPair = CreateHudPill(AuroraIconKind.FastForwardBolt, GbcaLoc.Format("HudFastForwardFmt", 1.0f), Color.Parse("#F59E0B"), () => { });
         _ffBtn = ffPair.Btn;
         _ffText = ffPair.Label;
+        _ffGesture = new SpeedHotkeyGestureHandler(
+            () => StormGbcaUiState.Instance.Emulator.IsFastForward,
+            SetFastForwardActive,
+            () => ShowSpeedRadialOverlay(isFastForward: true));
+        AttachSpeedHotkeyGestures(_ffBtn, _ffGesture, () => ShowSpeedRadialOverlay(isFastForward: true));
         actionsWrap.Children.Add(ffPair.Btn);
 
         var shakeBtn = CreateHudPill(AuroraIconKind.Slot2Motion, GbcaLoc.T("HudShakeBtn"), Color.Parse("#3B82F6"), TriggerPokemonMiniShake);
@@ -567,7 +584,8 @@ public class SingleScreenSessionView : Grid
 
         _ovLabel.Text = GbcaLoc.T("HudOverlayBtn");
         ToolTip.SetTip(_ovBtn, _ovLabel.Text);
-        _rwLabel.Text = GbcaLoc.T("HudRewindBtn");
+        _rwLabel.Text = $"{GbcaLoc.T("HudRewindBtn")} ({StormGbcaUiState.Instance.Settings.RewindSpeedMultiplier:0.#}x)";
+        UpdateRewindVisualState();
         UpdateFastForwardLabel();
         _fsLabel.Text = GbcaLoc.T("HudFullscreenBtn");
         ToolTip.SetTip(_fsBtn, _fsLabel.Text);
@@ -592,6 +610,28 @@ public class SingleScreenSessionView : Grid
         string txt = GbcaLoc.Format("HudFastForwardFmt", emu.IsFastForward ? emu.FastForwardMultiplier : 1.0f);
         _ffText.Text = txt;
         ToolTip.SetTip(_ffBtn, txt);
+        Color accent = Color.Parse("#F59E0B");
+        _ffBtn.Background = new SolidColorBrush(emu.IsFastForward
+            ? Color.FromArgb(128, accent.R, accent.G, accent.B)
+            : Color.FromArgb(40, accent.R, accent.G, accent.B));
+        _ffBtn.BorderBrush = new SolidColorBrush(emu.IsFastForward
+            ? accent
+            : Color.FromArgb(100, accent.R, accent.G, accent.B));
+        _lastSyncedFfActive = emu.IsFastForward;
+    }
+
+    private void UpdateRewindVisualState()
+    {
+        var emu = StormGbcaUiState.Instance.Emulator;
+        bool active = emu.IsHoldRewind;
+        Color accent = Color.Parse("#38BDF8");
+        _rwBtn.Background = new SolidColorBrush(active
+            ? Color.FromArgb(128, accent.R, accent.G, accent.B)
+            : Color.FromArgb(40, accent.R, accent.G, accent.B));
+        _rwBtn.BorderBrush = new SolidColorBrush(active
+            ? accent
+            : Color.FromArgb(100, accent.R, accent.G, accent.B));
+        _lastSyncedRwActive = active;
     }
 
     private void UpdateHardcoreHudButtons()
@@ -704,7 +744,31 @@ public class SingleScreenSessionView : Grid
             PushFrameToViewport();
         }
 
-        uint gpMask = emu.Gamepad.PollButtonMask(out _, out _);
+        var settings = StormGbcaUiState.Instance.Settings;
+        if (emu.IsHoldRewind != _lastSyncedRwActive)
+        {
+            UpdateRewindVisualState();
+        }
+        if (emu.IsFastForward != _lastSyncedFfActive)
+        {
+            UpdateFastForwardLabel();
+        }
+        bool hideForPad = settings.HideTouchOnGamepad && emu.Gamepad.IsAnyControllerConnected();
+        if (hideForPad != _lastHideTouchForGamepad)
+        {
+            _lastHideTouchForGamepad = hideForPad;
+            if (hideForPad && (_pointerOverlayMask != 0 || _pointerOverlayTurboMask != 0))
+            {
+                ReleaseOverlayButtons();
+            }
+            else
+            {
+                RefreshOverlayBitmapOnly(_lastOverlayMask == uint.MaxValue ? 0 : _lastOverlayMask);
+            }
+        }
+
+        var gpPoll = emu.Gamepad.PollFullState(settings.XInputXYAsTurbo, settings.Player1GamepadIndex);
+        uint gpMask = gpPoll.ButtonMask;
         uint visualMask = _keyboardMask | _pointerOverlayMask | _hudShakeMask | gpMask;
         if (visualMask != _lastOverlayMask)
         {
@@ -868,7 +932,7 @@ public class SingleScreenSessionView : Grid
                 : GbcaBezelRenderer.RenderBezelBitmap(w, h, vp, plat, prof);
         }
 
-        string ovKey = $"{w}x{h}|{plat}|{prof.OverlayLayout}|{prof.ButtonStyle}|{prof.Opacity:0.00}|{prof.Scale:0.00}|{prof.ShowControlsDeck}|{prof.ShowLR}|{prof.ShowTurboButtons}|{prof.SeparateABButtons}|{prof.AbSpacingPercent}|{prof.BezelTheme}|{vp.X},{vp.Y}";
+        string ovKey = $"{w}x{h}|{plat}|{prof.OverlayLayout}|{prof.ButtonStyle}|{prof.LeftControlMode}|{prof.Opacity:0.00}|{prof.Scale:0.00}|{prof.ShowControlsDeck}|{prof.ShowLR}|{prof.ShowTurboButtons}|{prof.SeparateABButtons}|{prof.AbSpacingPercent}|{prof.BezelTheme}|{vp.X},{vp.Y}";
         if (force || ovKey != _lastOverlayKey)
         {
             _lastOverlayKey = ovKey;
@@ -890,12 +954,19 @@ public class SingleScreenSessionView : Grid
         var vp = _lastViewportRect.Width > 0
             ? _lastViewportRect
             : new Rect(_lcdViewport.Margin.Left, _lcdViewport.Margin.Top, _lcdViewport.Width, _lcdViewport.Height);
-        _overlayImage.Source = GbcaOverlayRenderer.RenderOverlayBitmap(w, h, vp, plat, prof, pressedMask, _pointerOverlayTurboMask, hideControlsDeck: !settings.ShowTouchControls);
+        bool hideForGamepad = settings.HideTouchOnGamepad && StormGbcaUiState.Instance.Emulator.Gamepad.IsAnyControllerConnected();
+        _lastHideTouchForGamepad = hideForGamepad;
+        _overlayImage.Source = GbcaOverlayRenderer.RenderOverlayBitmap(w, h, vp, plat, prof, pressedMask, _pointerOverlayTurboMask, hideControlsDeck: !settings.ShowTouchControls || hideForGamepad);
     }
 
     private void OnOverlayPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         Focus();
+        var settings = StormGbcaUiState.Instance.Settings;
+        if (!settings.ShowTouchControls || (settings.HideTouchOnGamepad && StormGbcaUiState.Instance.Emulator.Gamepad.IsAnyControllerConnected()))
+        {
+            return;
+        }
         _isPointerDownOnOverlay = true;
         e.Pointer.Capture(_overlayImage);
         UpdatePointerHit(e.GetPosition(_overlayImage));
@@ -968,6 +1039,7 @@ public class SingleScreenSessionView : Grid
     {
         var emu = StormGbcaUiState.Instance.Emulator;
         emu.SetKeyboardMask(_keyboardMask);
+        emu.SetP2KeyboardMask(_p2KeyboardMask);
         emu.SetOverlayMask(_pointerOverlayMask | _hudShakeMask);
         emu.SetKeyboardTurboMask(_keyboardTurboMask);
         emu.SetOverlayTurboMask(_pointerOverlayTurboMask);
@@ -1119,8 +1191,23 @@ public class SingleScreenSessionView : Grid
             e.Handled = true;
             return;
         }
+        if (MatchesBinding(e.Key, settings.KeyBindings, "SlowMotion"))
+        {
+            var emu = StormGbcaUiState.Instance.Emulator;
+            emu.SetSlowMotion(!emu.IsSlowMotion);
+            e.Handled = true;
+            return;
+        }
+        if (MatchesBinding(e.Key, settings.KeyBindings, "FrameAdvance"))
+        {
+            StormGbcaUiState.Instance.Emulator.StepSingleFrame();
+            PushFrameToViewport();
+            e.Handled = true;
+            return;
+        }
         if (MatchesBinding(e.Key, settings.KeyBindings, "Rewind"))
         {
+            StormGbcaUiState.Instance.Emulator.SetHoldRewind(true);
             PerformRewind();
             e.Handled = true;
             return;
@@ -1128,10 +1215,12 @@ public class SingleScreenSessionView : Grid
 
         uint bit = MapKeyToMask(e.Key, settings.KeyBindings);
         uint turboBit = MapKeyToTurboMask(e.Key, settings.KeyBindings);
-        if (bit != 0 || turboBit != 0)
+        uint p2Bit = MapKeyToMask(e.Key, settings.Player2KeyBindings);
+        if (bit != 0 || turboBit != 0 || p2Bit != 0)
         {
             _keyboardMask |= bit;
             _keyboardTurboMask |= turboBit;
+            _p2KeyboardMask |= p2Bit;
             PushMasks();
             e.Handled = true;
         }
@@ -1163,12 +1252,21 @@ public class SingleScreenSessionView : Grid
             return;
         }
 
+        if (MatchesBinding(e.Key, settings.KeyBindings, "Rewind"))
+        {
+            StormGbcaUiState.Instance.Emulator.SetHoldRewind(false);
+            e.Handled = true;
+            return;
+        }
+
         uint bit = MapKeyToMask(e.Key, settings.KeyBindings);
         uint turboBit = MapKeyToTurboMask(e.Key, settings.KeyBindings);
-        if (bit != 0 || turboBit != 0)
+        uint p2Bit = MapKeyToMask(e.Key, settings.Player2KeyBindings);
+        if (bit != 0 || turboBit != 0 || p2Bit != 0)
         {
             _keyboardMask &= ~bit;
             _keyboardTurboMask &= ~turboBit;
+            _p2KeyboardMask &= ~p2Bit;
             PushMasks();
             e.Handled = true;
         }
@@ -1280,11 +1378,319 @@ public class SingleScreenSessionView : Grid
     private void ToggleFastForward()
     {
         var emu = StormGbcaUiState.Instance.Emulator;
-        bool next = !emu.IsFastForward;
-        float mult = StormGbcaUiState.Instance.Settings.FastForwardMultiplier;
-        emu.SetFastForward(next, mult);
-        UpdateFastForwardLabel();
+        SetFastForwardActive(!emu.IsFastForward);
         Focus();
+    }
+
+    private void SetFastForwardActive(bool enabled)
+    {
+        var emu = StormGbcaUiState.Instance.Emulator;
+        float mult = StormGbcaUiState.Instance.Settings.FastForwardMultiplier;
+        emu.SetFastForward(enabled, mult);
+        UpdateFastForwardLabel();
+        UpdateRewindVisualState();
+    }
+
+    private void SetRewindActive(bool enabled)
+    {
+        var emu = StormGbcaUiState.Instance.Emulator;
+        if (enabled && (emu.IsHardcoreMode || !StormGbcaUiState.Instance.RetroAchievements.IsFeatureAllowedInCurrentMode("rewind")))
+        {
+            StormGbcaUiState.Instance.NotifyStatus(GbcaLoc.T("CoreRewindHardcoreBlocked"));
+            emu.SetHoldRewind(false);
+            UpdateRewindVisualState();
+            return;
+        }
+        emu.SetHoldRewind(enabled);
+        UpdateRewindVisualState();
+        UpdateFastForwardLabel();
+    }
+
+    private void AttachSpeedHotkeyGestures(Button btn, SpeedHotkeyGestureHandler controller, Action onRightClick)
+    {
+        DispatcherTimer? holdTimer = null;
+        btn.AddHandler(InputElement.PointerPressedEvent, (_, ev) =>
+        {
+            var props = ev.GetCurrentPoint(btn).Properties;
+            if (props.IsRightButtonPressed)
+            {
+                onRightClick();
+                ev.Handled = true;
+                return;
+            }
+            if (!props.IsLeftButtonPressed) return;
+            long token = controller.OnPressDown(Environment.TickCount64);
+            holdTimer?.Stop();
+            holdTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(SpeedHotkeyGestureHandler.HoldThresholdMs) };
+            holdTimer.Tick += (_, _) =>
+            {
+                holdTimer.Stop();
+                controller.OnHoldTimeout(token);
+            };
+            holdTimer.Start();
+            AuroraTactileFeedbackService.Instance.PlayClick();
+        }, RoutingStrategies.Tunnel);
+
+        btn.AddHandler(InputElement.PointerReleasedEvent, (_, ev) =>
+        {
+            holdTimer?.Stop();
+            if (ev.InitialPressMouseButton == MouseButton.Left)
+            {
+                controller.OnRelease(Environment.TickCount64);
+            }
+        }, RoutingStrategies.Tunnel);
+
+        btn.PointerCaptureLost += (_, _) =>
+        {
+            holdTimer?.Stop();
+            controller.OnCancel();
+        };
+    }
+
+    private void ShowSpeedRadialOverlay(bool isFastForward)
+    {
+        CloseSpeedRadialOverlay();
+        var st = StormGbcaUiState.Instance.Settings;
+        var emu = StormGbcaUiState.Instance.Emulator;
+        float[] opts = isFastForward
+            ? [1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f]
+            : [0.5f, 1.0f, 2.0f, 3.0f, 4.0f];
+        float current = isFastForward ? st.FastForwardMultiplier : st.RewindSpeedMultiplier;
+        Color accent = isFastForward ? Color.Parse("#F59E0B") : Color.Parse("#38BDF8");
+        string title = isFastForward ? GbcaLoc.T("FastForwardSpeedLabel").TrimEnd(':') : GbcaLoc.T("RewindSpeedLabel").TrimEnd(':');
+
+        const double wheelSize = 250;
+        const double ringRadius = 86;
+        const double nodeSize = 50;
+        var wheelCanvas = new Canvas { Width = wheelSize, Height = wheelSize };
+
+        wheelCanvas.Children.Add(new Border
+        {
+            Width = wheelSize,
+            Height = wheelSize,
+            CornerRadius = new CornerRadius(wheelSize * 0.5),
+            Background = new SolidColorBrush(Color.FromArgb(235, 13, 18, 32)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(140, accent.R, accent.G, accent.B)),
+            BorderThickness = new Thickness(1.5),
+        });
+
+        var hub = new Border
+        {
+            Width = 86,
+            Height = 86,
+            CornerRadius = new CornerRadius(43),
+            Background = new SolidColorBrush(Color.FromArgb(245, 22, 29, 48)),
+            BorderBrush = new SolidColorBrush(accent),
+            BorderThickness = new Thickness(1.5),
+            Child = new StackPanel
+            {
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Spacing = 2,
+                Children =
+                {
+                    new TextBlock
+                    {
+                        Text = $"{current:0.#}x",
+                        FontSize = 16,
+                        FontWeight = FontWeight.Black,
+                        Foreground = new SolidColorBrush(accent),
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                    },
+                    new TextBlock
+                    {
+                        Text = title,
+                        FontSize = 9.5,
+                        FontWeight = FontWeight.SemiBold,
+                        Foreground = StormThemeBrushes.SecondaryText,
+                        TextWrapping = TextWrapping.Wrap,
+                        TextAlignment = TextAlignment.Center,
+                        MaxWidth = 74,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                    },
+                },
+            },
+        };
+        Canvas.SetLeft(hub, (wheelSize - 86) * 0.5);
+        Canvas.SetTop(hub, (wheelSize - 86) * 0.5);
+        wheelCanvas.Children.Add(hub);
+
+        for (int i = 0; i < opts.Length; i++)
+        {
+            float spd = opts[i];
+            double angle = (-Math.PI * 0.5) + (2.0 * Math.PI * i / opts.Length);
+            double cx = (wheelSize * 0.5) + ringRadius * Math.Cos(angle) - (nodeSize * 0.5);
+            double cy = (wheelSize * 0.5) + ringRadius * Math.Sin(angle) - (nodeSize * 0.5);
+            bool selected = Math.Abs(current - spd) < 0.25f;
+            var node = new Border
+            {
+                Width = nodeSize,
+                Height = nodeSize,
+                CornerRadius = new CornerRadius(nodeSize * 0.5),
+                Cursor = new Cursor(StandardCursorType.Hand),
+                Background = new SolidColorBrush(selected ? accent : Color.FromArgb(245, 24, 32, 54)),
+                BorderBrush = new SolidColorBrush(selected ? Colors.White : Color.FromArgb(140, accent.R, accent.G, accent.B)),
+                BorderThickness = new Thickness(selected ? 2 : 1.2),
+                Child = new TextBlock
+                {
+                    Text = $"{spd:0.#}x",
+                    FontSize = 12,
+                    FontWeight = FontWeight.Bold,
+                    Foreground = selected ? Brushes.Black : Brushes.White,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                },
+            };
+            node.PointerPressed += (_, ev) =>
+            {
+                AuroraTactileFeedbackService.Instance.PlayClick();
+                if (isFastForward)
+                {
+                    st.FastForwardMultiplier = spd;
+                    if (emu.IsFastForward) emu.SetFastForward(true, spd);
+                    UpdateFastForwardLabel();
+                }
+                else
+                {
+                    st.RewindSpeedMultiplier = spd;
+                    emu.SetRewindSpeedMultiplier(spd);
+                    _rwLabel.Text = $"{GbcaLoc.T("HudRewindBtn")} ({spd:0.#}x)";
+                }
+                StormGbcaUiState.Instance.SaveSettings();
+                CloseSpeedRadialOverlay();
+                ev.Handled = true;
+            };
+            Canvas.SetLeft(node, cx);
+            Canvas.SetTop(node, cy);
+            wheelCanvas.Children.Add(node);
+        }
+
+        var contentCol = new StackPanel
+        {
+            Spacing = 10,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Children =
+            {
+                wheelCanvas,
+                new Border
+                {
+                    Padding = new Thickness(12, 6),
+                    CornerRadius = new CornerRadius(10),
+                    Background = new SolidColorBrush(Color.FromArgb(230, 13, 18, 32)),
+                    BorderBrush = StormThemeBrushes.SubtleBorder,
+                    BorderThickness = new Thickness(1),
+                    Child = new TextBlock
+                    {
+                        Text = GbcaLoc.T("SpeedRadialHint"),
+                        FontSize = 11,
+                        Foreground = StormThemeBrushes.SecondaryText,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                    },
+                },
+            },
+        };
+
+        _speedRadialOverlay = new Border
+        {
+            Background = new SolidColorBrush(Color.FromArgb(160, 4, 6, 12)),
+            Child = contentCol,
+        };
+        _speedRadialOverlay.PointerPressed += (_, ev) =>
+        {
+            if (ReferenceEquals(ev.Source, _speedRadialOverlay))
+            {
+                CloseSpeedRadialOverlay();
+                ev.Handled = true;
+            }
+        };
+        _stageHost.Children.Add(_speedRadialOverlay);
+    }
+
+    private void CloseSpeedRadialOverlay()
+    {
+        if (_speedRadialOverlay != null)
+        {
+            _stageHost.Children.Remove(_speedRadialOverlay);
+            _speedRadialOverlay = null;
+        }
+    }
+
+    private sealed class SpeedHotkeyGestureHandler(
+        Func<bool> isActiveProvider,
+        Action<bool> onSetActive,
+        Action onOpenRadialWheel)
+    {
+        public const long HoldThresholdMs = 260;
+        public const long DoubleTapWindowMs = 280;
+
+        private bool _isPressed;
+        private long _pressStartMs;
+        private long _pressToken;
+        private bool _holdActivated;
+        private bool _stateBeforePress;
+        private bool _preFirstTapActive;
+        private long _lastTapUpMs = -1;
+        private bool _isSecondTapCandidate;
+
+        public long OnPressDown(long nowMs)
+        {
+            _pressToken++;
+            _isPressed = true;
+            _holdActivated = false;
+            _pressStartMs = nowMs;
+            _stateBeforePress = isActiveProvider();
+            _isSecondTapCandidate = _lastTapUpMs >= 0 && (nowMs - _lastTapUpMs) <= DoubleTapWindowMs;
+            return _pressToken;
+        }
+
+        public void OnHoldTimeout(long token)
+        {
+            if (!_isPressed || token != _pressToken || _holdActivated) return;
+            _holdActivated = true;
+            _isSecondTapCandidate = false;
+            _lastTapUpMs = -1;
+            onSetActive(true);
+        }
+
+        public void OnRelease(long nowMs)
+        {
+            if (!_isPressed) return;
+            _isPressed = false;
+            _pressToken++;
+            long heldMs = Math.Max(0, nowMs - _pressStartMs);
+            if (_holdActivated || heldMs >= HoldThresholdMs)
+            {
+                _holdActivated = false;
+                _isSecondTapCandidate = false;
+                _lastTapUpMs = -1;
+                onSetActive(false);
+                return;
+            }
+            if (_isSecondTapCandidate)
+            {
+                _isSecondTapCandidate = false;
+                _lastTapUpMs = -1;
+                onSetActive(_preFirstTapActive);
+                onOpenRadialWheel();
+                return;
+            }
+            _preFirstTapActive = _stateBeforePress;
+            onSetActive(!_stateBeforePress);
+            _lastTapUpMs = nowMs;
+        }
+
+        public void OnCancel()
+        {
+            if (_isPressed && _holdActivated)
+            {
+                onSetActive(false);
+            }
+            _isPressed = false;
+            _holdActivated = false;
+            _isSecondTapCandidate = false;
+            _pressToken++;
+        }
     }
 
     private void TogglePauseMenu() => SetPauseOverlay(!_pauseOverlay.IsVisible);
@@ -1299,6 +1705,7 @@ public class SingleScreenSessionView : Grid
             PushMasks();
         }
         StormGbcaUiState.Instance.SetPaused(open);
+        UpdateRewindVisualState();
         if (open)
         {
             _fgLoopActive = false;

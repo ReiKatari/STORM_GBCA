@@ -49,6 +49,13 @@ public sealed class CatalogView : Grid
     private readonly Border _folderBtn;
     private readonly TextBlock _folderLabel;
     private readonly WrapPanel _chipsPanel;
+    private ComboBox? _platformCombo;
+    private ComboBox? _sourceCombo;
+    private ComboBox? _regionCombo;
+    private readonly List<string> _sourceKeys = [];
+    private readonly List<string> _regionCodes = ["ALL", "US", "EU", "JP", "WW", "BR", "KR"];
+    private string _activeSourceKey = "all";
+    private string _activeRegionCode = "ALL";
     private readonly Border _downloadBanner;
     private readonly TextBlock _dlTitleText;
     private readonly ProgressBar _dlProgressBar;
@@ -182,13 +189,13 @@ public sealed class CatalogView : Grid
 
         // 2. Platform & Section Tabs Row (All first, then platforms, Translations, Updates (N))
         _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+        _platformCombo = CreateCatalogPlatformCombo();
+        _chipsPanel.Children.Add(_platformCombo);
+        _sourceCombo = CreateCatalogSourceCombo();
+        _chipsPanel.Children.Add(_sourceCombo);
+        _regionCombo = CreateCatalogRegionCombo();
+        _chipsPanel.Children.Add(_regionCombo);
         AddFilterChip(CatalogFilterKind.All, AuroraIconKind.WifiGlobe, GbcaLoc.T("CatalogFilterAll"), Color.Parse("#10B981"));
-        AddFilterChip(CatalogFilterKind.Gb, AuroraIconKind.RomCartridge, "Nintendo Game Boy", Color.Parse("#8BAC0F"));
-        AddFilterChip(CatalogFilterKind.Sgb, AuroraIconKind.RomCartridge, "Super Game Boy", Color.Parse("#D97706"));
-        AddFilterChip(CatalogFilterKind.AnaloguePocket, AuroraIconKind.RomCartridge, "Analogue Pocket", Color.Parse("#10B981"));
-        AddFilterChip(CatalogFilterKind.Gbc, AuroraIconKind.ThemePalette, "Nintendo Game Boy Color", Color.Parse("#7B42F6"));
-        AddFilterChip(CatalogFilterKind.Gba, AuroraIconKind.GamepadController, "Nintendo Game Boy Advance", Color.Parse("#4F46E5"));
-        AddFilterChip(CatalogFilterKind.PokemonMini, AuroraIconKind.BatteryPower, "Nintendo Pokemon Mini", Color.Parse("#0EA5E9"));
         AddFilterChip(CatalogFilterKind.Translations, AuroraIconKind.AiTranslatorSpark, GbcaLoc.T("CatalogFilterTranslations"), Color.Parse("#EC4899"));
         AddFilterChip(CatalogFilterKind.Updates, AuroraIconKind.UpdateRocket, string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogFilterUpdatesFmt"), 0), Color.Parse("#10B981"));
         Children.Add(_chipsPanel);
@@ -286,6 +293,7 @@ public sealed class CatalogView : Grid
     {
         if (!forceRefresh && StormGbcaUiState.Instance.CatalogGames.Count > 0)
         {
+            RefreshFilterDropdowns();
             UpdateChipLabelsAndStyles();
             RebuildCards();
             return;
@@ -316,6 +324,7 @@ public sealed class CatalogView : Grid
             _isLoading = false;
             Dispatcher.UIThread.Post(() =>
             {
+                RefreshFilterDropdowns();
                 UpdateChipLabelsAndStyles();
                 RebuildCards();
             });
@@ -330,6 +339,16 @@ public sealed class CatalogView : Grid
         _refreshLabel.Text = GbcaLoc.T("CatalogRefreshBtn");
         _folderLabel.Text = BuildFolderButtonText();
         _dlCancelLabel.Text = GbcaLoc.T("CatalogCancelBtn");
+        if (_platformCombo != null)
+        {
+            int idx = _chipsPanel.Children.IndexOf(_platformCombo);
+            if (idx >= 0)
+            {
+                _platformCombo = CreateCatalogPlatformCombo();
+                _chipsPanel.Children[idx] = _platformCombo;
+            }
+        }
+        RefreshFilterDropdowns();
         UpdateChipLabelsAndStyles();
         RebuildCards();
     }
@@ -417,6 +436,133 @@ public sealed class CatalogView : Grid
         _chips.Add((kind, accent, chip, tb));
     }
 
+    private void RefreshFilterDropdowns()
+    {
+        if (_sourceCombo != null)
+        {
+            int idx = _chipsPanel.Children.IndexOf(_sourceCombo);
+            if (idx >= 0)
+            {
+                _sourceCombo = CreateCatalogSourceCombo();
+                _chipsPanel.Children[idx] = _sourceCombo;
+            }
+        }
+        if (_regionCombo != null)
+        {
+            int idx = _chipsPanel.Children.IndexOf(_regionCombo);
+            if (idx >= 0)
+            {
+                _regionCombo = CreateCatalogRegionCombo();
+                _chipsPanel.Children[idx] = _regionCombo;
+            }
+        }
+    }
+
+    private ComboBox CreateCatalogSourceCombo()
+    {
+        _sourceKeys.Clear();
+        var items = new List<BitmapHelper.IconDropdownItem>();
+
+        void AddOpt(string key, string label)
+        {
+            int idx = items.Count;
+            _sourceKeys.Add(key);
+            items.Add(new BitmapHelper.IconDropdownItem(idx, label, BitmapHelper.GetSourceIconName(key)));
+        }
+
+        AddOpt("all", GbcaLoc.T("CatalogFilterAll"));
+        AddOpt("storm_team", GbcaLoc.T("CatalogFilterStormTeam"));
+        AddOpt("translations", GbcaLoc.T("CatalogFilterTranslations"));
+        AddOpt("installed", GbcaLoc.T("CatalogFilterInstalled"));
+        AddOpt("other_teams", GbcaLoc.T("CatalogFilterOtherTeams"));
+
+        var otherTeams = StormGbcaUiState.Instance.CatalogGames
+            .Where(g => !g.IsStormTeam && !string.IsNullOrWhiteSpace(g.EffectiveTranslator))
+            .Select(g => g.EffectiveTranslator.Trim())
+            .Where(t => !string.Equals(t, "STORM TEAM", StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(t => t, StringComparer.OrdinalIgnoreCase);
+
+        foreach (string team in otherTeams)
+        {
+            AddOpt("team:" + team, team);
+        }
+
+        int curIdx = _sourceKeys.FindIndex(k => string.Equals(k, _activeSourceKey, StringComparison.OrdinalIgnoreCase));
+        if (curIdx < 0)
+        {
+            _activeSourceKey = "all";
+            curIdx = 0;
+        }
+
+        var combo = BitmapHelper.CreateIconDropdown(items, curIdx, idx =>
+        {
+            if (idx >= 0 && idx < _sourceKeys.Count)
+            {
+                _activeSourceKey = _sourceKeys[idx];
+                RebuildCards();
+            }
+        }, minWidth: 190);
+        combo.Margin = new Thickness(0, 0, 8, 6);
+        return combo;
+    }
+
+    private ComboBox CreateCatalogRegionCombo()
+    {
+        var items = new List<BitmapHelper.IconDropdownItem>
+        {
+            new(0, GbcaLoc.T("CatalogFilterRegionAll"), BitmapHelper.GetRegionIconName("ALL")),
+            new(1, GbcaLoc.T("RegionUsa"), BitmapHelper.GetRegionIconName("US")),
+            new(2, GbcaLoc.T("RegionEurope"), BitmapHelper.GetRegionIconName("EU")),
+            new(3, GbcaLoc.T("RegionJapan"), BitmapHelper.GetRegionIconName("JP")),
+            new(4, GbcaLoc.T("RegionWorld"), BitmapHelper.GetRegionIconName("WW")),
+            new(5, GbcaLoc.T("RegionBrazil"), BitmapHelper.GetRegionIconName("BR")),
+            new(6, GbcaLoc.T("RegionKorea"), BitmapHelper.GetRegionIconName("KR")),
+        };
+        int curIdx = _regionCodes.FindIndex(r => string.Equals(r, _activeRegionCode, StringComparison.OrdinalIgnoreCase));
+        if (curIdx < 0)
+        {
+            _activeRegionCode = "ALL";
+            curIdx = 0;
+        }
+
+        var combo = BitmapHelper.CreateIconDropdown(items, curIdx, idx =>
+        {
+            if (idx >= 0 && idx < _regionCodes.Count)
+            {
+                _activeRegionCode = _regionCodes[idx];
+                RebuildCards();
+            }
+        }, minWidth: 150);
+        combo.Margin = new Thickness(0, 0, 8, 6);
+        return combo;
+    }
+
+    private ComboBox CreateCatalogPlatformCombo()
+    {
+        var items = new List<BitmapHelper.IconDropdownItem>
+        {
+            new((int)CatalogFilterKind.All, GbcaLoc.T("FilterAllPlatforms"), "ic_plat_all"),
+            new((int)CatalogFilterKind.Gb, StormPlatform.Gb.GetDisplayName(), "ic_plat_gb"),
+            new((int)CatalogFilterKind.Sgb, StormPlatform.Sgb.GetDisplayName(), "ic_plat_sgb"),
+            new((int)CatalogFilterKind.AnaloguePocket, StormPlatform.AnaloguePocket.GetDisplayName(), "ic_plat_analogue_pocket"),
+            new((int)CatalogFilterKind.Gbc, StormPlatform.Gbc.GetDisplayName(), "ic_plat_gbc"),
+            new((int)CatalogFilterKind.Gba, StormPlatform.Gba.GetDisplayName(), "ic_plat_gba"),
+            new((int)CatalogFilterKind.PokemonMini, StormPlatform.PokemonMini.GetDisplayName(), "ic_plat_pokemon_mini"),
+        };
+        int curKey = _activeFilter is CatalogFilterKind.Gb or CatalogFilterKind.Sgb or CatalogFilterKind.AnaloguePocket or CatalogFilterKind.Gbc or CatalogFilterKind.Gba or CatalogFilterKind.PokemonMini
+            ? (int)_activeFilter
+            : (int)CatalogFilterKind.All;
+        var combo = BitmapHelper.CreateIconDropdown(items, curKey, key =>
+        {
+            _activeFilter = (CatalogFilterKind)key;
+            UpdateChipLabelsAndStyles();
+            RebuildCards();
+        }, minWidth: 230);
+        combo.Margin = new Thickness(0, 0, 8, 6);
+        return combo;
+    }
+
     private void UpdateChipLabelsAndStyles()
     {
         var allGames = StormGbcaUiState.Instance.CatalogGames;
@@ -491,6 +637,34 @@ public sealed class CatalogView : Grid
             CatalogFilterKind.Updates => updatesList.GroupBy(u => $"{u.RemoteGame.Platform}|{u.RemoteGame.GameId}|{u.RemoteGame.IsTranslationRelease}|{u.RemoteGame.TranslationReleaseId}").Select(g => g.First().RemoteGame),
             _ => allGames
         };
+
+        if (!string.Equals(_activeSourceKey, "all", StringComparison.OrdinalIgnoreCase))
+        {
+            filtered = _activeSourceKey switch
+            {
+                "storm_team" => filtered.Where(g => g.IsStormTeam),
+                "translations" => filtered.Where(g => g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation),
+                "installed" => filtered.Where(g =>
+                {
+                    var st = state.CatalogService.EvaluateGameStatus(g, library, updatesList);
+                    return st == SgwEntryStatus.Installed || st == SgwEntryStatus.UpdateAvailable;
+                }),
+                "other_teams" => filtered.Where(g => !g.IsStormTeam && !string.IsNullOrWhiteSpace(g.EffectiveTranslator)),
+                _ when _activeSourceKey.StartsWith("team:", StringComparison.OrdinalIgnoreCase) =>
+                    filtered.Where(g => !g.IsStormTeam && string.Equals(
+                        g.EffectiveTranslator.Trim(),
+                        _activeSourceKey.Substring(5),
+                        StringComparison.OrdinalIgnoreCase)),
+                _ => filtered
+            };
+        }
+
+        if (!string.Equals(_activeRegionCode, "ALL", StringComparison.OrdinalIgnoreCase))
+        {
+            filtered = filtered.Where(g =>
+                SgwCatalogService.SplitRegionStrings(g.Regions)
+                    .Any(r => string.Equals(SgwCatalogService.NormalizeRegionTag(r), _activeRegionCode, StringComparison.OrdinalIgnoreCase)));
+        }
 
         if (!string.IsNullOrWhiteSpace(_searchQuery))
         {

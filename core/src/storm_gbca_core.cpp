@@ -442,7 +442,9 @@ struct StormGbcaContext {
 
     // Input & execution
     std::atomic<uint32_t> key_mask{0};
+    std::atomic<uint32_t> key_mask_p2{0};
     std::atomic<float> fast_forward{1.0f};
+    float rewind_speed_acc = 0.0f;
 
     // Audio / Video / Rewind / Cheats / Upscaling / RAM Search (1.1.0)
     storm::VideoPostProcessor video_pp;
@@ -472,6 +474,9 @@ struct StormGbcaContext {
     bool hardcore_mode = false;
     storm::StormRaState* ra_state = nullptr;
     storm::StormNetplayTransport netplay{};
+    uint32_t netplay_frame_ctr = 0;
+    uint32_t netplay_last_sent_mask = 0xFFFFFFFFu;
+    uint32_t netplay_remote_masks[4] = {0, 0, 0, 0};
     storm::StormTripleBuffer<std::vector<uint32_t>> b2_triple_buf{};
 };
 
@@ -900,8 +905,43 @@ static bool load_raw_state(StormGbcaContext* ctx, const uint8_t* data, size_t si
     }
 }
 
+static void reset_netplay_input_bridge(StormGbcaContext* ctx) {
+    if (!ctx) return;
+    ctx->netplay_frame_ctr = 0;
+    ctx->netplay_last_sent_mask = 0xFFFFFFFFu;
+    std::memset(ctx->netplay_remote_masks, 0, sizeof(ctx->netplay_remote_masks));
+}
+
 static void run_single_core_frame(StormGbcaContext* ctx, bool collect_audio) {
-    uint32_t keys = ctx->key_mask.load(std::memory_order_acquire);
+    uint32_t keys_p1 = ctx->key_mask.load(std::memory_order_acquire);
+    uint32_t keys_p2 = ctx->key_mask_p2.load(std::memory_order_acquire);
+    if (ctx->netplay.is_active()) {
+        const storm::StormMpStatus st = ctx->netplay.get_status();
+        if (st.mode != storm::STORM_MP_LOCAL && st.connected) {
+            const uint8_t my_slot = static_cast<uint8_t>(std::clamp(st.player_slot, 0, 3));
+            const uint32_t local_mask = (my_slot == 0) ? keys_p1 : (keys_p1 | keys_p2);
+            const uint32_t f = ctx->netplay_frame_ctr++;
+            if (local_mask != ctx->netplay_last_sent_mask || (f & 3u) == 0u) {
+                ctx->netplay_last_sent_mask = local_mask;
+                ctx->netplay.send_input_state(f, my_slot, local_mask);
+            }
+            uint32_t rf = 0;
+            uint8_t rslot = 0;
+            uint32_t rmask = 0;
+            while (ctx->netplay.poll_remote_input(rf, rslot, rmask)) {
+                if (rslot < 4 && rslot != my_slot) {
+                    ctx->netplay_remote_masks[rslot] = rmask;
+                }
+            }
+            if (my_slot == 0) {
+                keys_p2 |= ctx->netplay_remote_masks[1];
+            } else {
+                keys_p1 = ctx->netplay_remote_masks[0];
+                keys_p2 |= local_mask;
+            }
+        }
+    }
+    uint32_t keys = keys_p1 | keys_p2;
     if (ctx->using_pokemini) {
         if (!ctx->pm) return;
         storm_pm_set_keys(ctx->pm, keys);
@@ -917,7 +957,12 @@ static void run_single_core_frame(StormGbcaContext* ctx, bool collect_audio) {
     } else if (ctx->using_sameboy) {
         if (!ctx->sb) return;
         apply_sameboy_frame_cheats(ctx);
-        storm_sb_set_keys(ctx->sb, keys);
+        if (storm_sb_is_sgb(ctx->sb)) {
+            storm_sb_set_player_keys(ctx->sb, 0, keys_p1);
+            storm_sb_set_player_keys(ctx->sb, 1, keys_p2);
+        } else {
+            storm_sb_set_keys(ctx->sb, keys);
+        }
         storm_sb_run_frame(ctx->sb, collect_audio ? 1 : 0);
         if (collect_audio) {
             ctx->scratch_audio.resize(4096 * 2);
@@ -1229,6 +1274,15 @@ STORM_GBCA_API void storm_gbca_free_buffer(void* ptr) {
 STORM_GBCA_API void storm_gbca_set_keys(StormGbcaContext* ctx, uint32_t mask) {
     if (!ctx) return;
     ctx->key_mask.store(mask, std::memory_order_release);
+}
+
+STORM_GBCA_API void storm_gbca_set_player_keys(StormGbcaContext* ctx, int port, uint32_t mask) {
+    if (!ctx) return;
+    if (port <= 0) {
+        ctx->key_mask.store(mask, std::memory_order_release);
+    } else if (port == 1) {
+        ctx->key_mask_p2.store(mask, std::memory_order_release);
+    }
 }
 
 STORM_GBCA_API int storm_gbca_run_frame(StormGbcaContext* ctx) {
@@ -1567,13 +1621,35 @@ STORM_GBCA_API int storm_gbca_is_sram_dirty(const StormGbcaContext* ctx) {
 }
 
 STORM_GBCA_API int storm_gbca_rewind_step(StormGbcaContext* ctx) {
+    return storm_gbca_rewind_step_speed(ctx, 1.0f);
+}
+
+STORM_GBCA_API int storm_gbca_rewind_step_speed(StormGbcaContext* ctx, float speed_mult) {
     if (!ctx) return -1;
     std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
     if (ctx->hardcore_mode) return STORM_ERR_HARDCORE_BLOCKED;
     if (!ctx->rom_loaded) return -1;
     ctx->audio_dsp.set_rewind_active(true);
     ctx->audio_dsp.flush_rewind_audio();
-    if (!ctx->rewind.pop_state(ctx->scratch_state, ctx->compiler.simd_active())) return -1;
+    const float clamped = std::clamp(speed_mult, 0.02f, 8.0f);
+    ctx->rewind_speed_acc += clamped;
+    int steps = static_cast<int>(ctx->rewind_speed_acc);
+    if (steps <= 0) {
+        return (ctx->rewind.available_frames() > 0) ? 1 : -1;
+    }
+    ctx->rewind_speed_acc -= static_cast<float>(steps);
+    bool popped_any = false;
+    const bool use_simd = ctx->compiler.simd_active();
+    for (int i = 0; i < steps; ++i) {
+        if (!ctx->rewind.pop_state(ctx->scratch_state, use_simd)) {
+            break;
+        }
+        popped_any = true;
+    }
+    if (!popped_any) {
+        ctx->rewind_speed_acc = 0.0f;
+        return -1;
+    }
     ctx->has_runahead_fb = false;
     bool ok = load_raw_state(ctx, ctx->scratch_state.data(), ctx->scratch_state.size());
     if (ok) rebind_fastmem(ctx);
@@ -2152,17 +2228,20 @@ STORM_GBCA_API int storm_gbca_get_hardcore_mode(const StormGbcaContext* ctx) {
 
 STORM_GBCA_API int storm_gbca_netplay_start_local(StormGbcaContext* ctx, const char* game_title) {
     if (!ctx) return -1;
+    reset_netplay_input_bridge(ctx);
     return ctx->netplay.start_local_loopback("STORM GBCA", game_title ? game_title : "") ? 0 : -1;
 }
 
 STORM_GBCA_API int storm_gbca_netplay_start_lan_host(StormGbcaContext* ctx, const char* game_title, const char* room_name, uint16_t tcp_port) {
     if (!ctx) return -1;
+    reset_netplay_input_bridge(ctx);
     const uint16_t port = (tcp_port == 0) ? 54325 : tcp_port;
     return ctx->netplay.start_lan_host("STORM GBCA", game_title ? game_title : "", room_name ? room_name : "", port) ? 0 : -1;
 }
 
 STORM_GBCA_API int storm_gbca_netplay_start_lan_client(StormGbcaContext* ctx, const char* host_ip, uint16_t tcp_port) {
     if (!ctx) return -1;
+    reset_netplay_input_bridge(ctx);
     const uint16_t port = (tcp_port == 0) ? 54325 : tcp_port;
     return ctx->netplay.start_lan_client(host_ip ? host_ip : "127.0.0.1", port) ? 0 : -1;
 }
@@ -2170,6 +2249,7 @@ STORM_GBCA_API int storm_gbca_netplay_start_lan_client(StormGbcaContext* ctx, co
 STORM_GBCA_API int storm_gbca_netplay_start_internet(StormGbcaContext* ctx, int mode, const char* room_code, int player_slot,
                                         const char* game_title, StormNetplayRelaySendCallback relay_cb, void* user_data) {
     if (!ctx) return -1;
+    reset_netplay_input_bridge(ctx);
     storm::StormNetplayTransport::RelaySendFn fn = nullptr;
     if (relay_cb) {
         fn = [relay_cb, user_data](const std::string& code, const storm::StormMpPacket& pkt) -> bool {
@@ -2233,6 +2313,26 @@ STORM_GBCA_API int storm_gbca_netplay_get_status(const StormGbcaContext* ctx, St
 STORM_GBCA_API void storm_gbca_netplay_stop(StormGbcaContext* ctx) {
     if (!ctx) return;
     ctx->netplay.stop();
+    reset_netplay_input_bridge(ctx);
+}
+
+STORM_GBCA_API int storm_gbca_netplay_pop_outbound_packet(StormGbcaContext* ctx, uint32_t* out_frame, uint16_t* out_channel,
+                                                  uint8_t* out_player_slot, uint8_t* out_flags,
+                                                  uint8_t* out_payload, int max_payload_len) {
+    if (!ctx) return -1;
+    storm::StormMpPacket pkt{};
+    if (!ctx->netplay.pop_outbound_packet(pkt)) return 0;
+    if (out_frame) *out_frame = pkt.frame;
+    if (out_channel) *out_channel = pkt.channel;
+    if (out_player_slot) *out_player_slot = pkt.player_slot;
+    if (out_flags) *out_flags = pkt.flags;
+    const int n = static_cast<int>(pkt.payload.size());
+    if (out_payload && max_payload_len > 0 && n > 0) {
+        const int copy_n = std::min(n, max_payload_len);
+        std::memcpy(out_payload, pkt.payload.data(), static_cast<size_t>(copy_n));
+        return copy_n;
+    }
+    return n;
 }
 
 STORM_GBCA_API int storm_gbca_netplay_send_input(StormGbcaContext* ctx, uint32_t frame, uint8_t player_slot, uint32_t pad_mask) {

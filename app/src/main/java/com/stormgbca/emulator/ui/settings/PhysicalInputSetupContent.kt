@@ -1,6 +1,11 @@
 package com.stormgbca.emulator.ui.settings
 
+import android.content.Context
+import android.hardware.input.InputManager
+import android.view.InputDevice
 import android.view.KeyEvent
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,6 +43,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.runtime.Composable
@@ -121,20 +127,81 @@ private val HOTKEY_ACTIONS = listOf(
     PhysicalAction.RESET_ROM,
 )
 
+private data class ConnectedControllerInfo(
+    val deviceId: Int,
+    val name: String,
+    val deviceKey: String,
+    val assignedPort: Int,
+)
+
+fun isPhysicalGamepadDevice(dev: InputDevice?): Boolean {
+    if (dev == null || dev.isVirtual) return false
+    val name = dev.name.orEmpty()
+    if (name.contains("fingerprint", ignoreCase = true) ||
+        name.contains("uinput-fpc", ignoreCase = true) ||
+        name.contains("goodix", ignoreCase = true) ||
+        name.contains("touchscreen", ignoreCase = true)
+    ) {
+        return false
+    }
+    val src = dev.sources
+    val hasGamepadSrc = (src and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
+    val hasJoystickSrc = (src and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
+    if (!hasGamepadSrc && !hasJoystickSrc) return false
+    if (hasGamepadSrc) return true
+    return dev.hasKeys(
+        KeyEvent.KEYCODE_BUTTON_A,
+        KeyEvent.KEYCODE_BUTTON_B,
+        KeyEvent.KEYCODE_BUTTON_X,
+        KeyEvent.KEYCODE_BUTTON_Y,
+        KeyEvent.KEYCODE_BUTTON_START,
+        KeyEvent.KEYCODE_BUTTON_SELECT,
+        KeyEvent.KEYCODE_BUTTON_L1,
+        KeyEvent.KEYCODE_BUTTON_R1,
+        KeyEvent.KEYCODE_BUTTON_THUMBL,
+        KeyEvent.KEYCODE_BUTTON_THUMBR,
+    ).any { it }
+}
+
+private fun enumerateConnectedControllers(context: Context): List<ConnectedControllerInfo> {
+    val im = context.getSystemService(Context.INPUT_SERVICE) as? InputManager ?: return emptyList()
+    val out = ArrayList<ConnectedControllerInfo>()
+    var autoPort = 1
+    for (id in im.inputDeviceIds) {
+        val dev = im.getInputDevice(id) ?: continue
+        if (!isPhysicalGamepadDevice(dev)) continue
+        val key = dev.descriptor.takeIf { !it.isNullOrBlank() } ?: "dev_${dev.vendorId}_${dev.productId}_${dev.name}"
+        val savedPort = GbcaPrefs.getDevicePortAssignment(key) ?: autoPort.coerceIn(1, 2)
+        out += ConnectedControllerInfo(
+            deviceId = dev.id,
+            name = dev.name ?: "Controller #$id",
+            deviceKey = key,
+            assignedPort = savedPort,
+        )
+        if (autoPort < 2) autoPort++
+    }
+    return out
+}
+
 @Composable
 fun PhysicalInputSetupContent(
     awaitingAction: PhysicalAction?,
     onStartBind: (PhysicalAction) -> Unit,
     onCancelBind: () -> Unit,
+    activePlayer: Int = 1,
+    onSelectPlayer: (Int) -> Unit = {},
 ) {
     val colors = watermelon
+    val context = LocalContext.current
+    val rev = GbcaPrefs.prefsRevisionState.intValue
     var refreshTick by remember { mutableIntStateOf(0) }
     val activeStyle = remember(GbcaPrefs.gbaOverlayState.value.buttonStyle) {
         ButtonThemeManager.resolve(GbcaPrefs.gbaOverlayState.value.buttonStyle)
     }
+    val connectedPads = remember(refreshTick, rev) { enumerateConnectedControllers(context) }
 
-    val mappedCount = remember(refreshTick, awaitingAction) {
-        PhysicalAction.entries.count { GbcaPrefs.getKeyCodeForAction(it) != 0 }
+    val mappedCount = remember(refreshTick, awaitingAction, activePlayer, rev) {
+        PhysicalAction.entries.count { GbcaPrefs.getKeyCodeForAction(it, activePlayer) != 0 }
     }
 
     Column(
@@ -187,17 +254,170 @@ fun PhysicalInputSetupContent(
             }
         }
 
+        // Player 1 (Cyan) & Player 2 (Emerald) Controller Port Cards + 1-Tap 1P <-> 2P Swap
+        val p1Cyan = Color(0xFF38BDF8)
+        val p2Emerald = Color(0xFF10B981)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf(
+                Triple(1, R.string.input_player1_title, p1Cyan),
+                Triple(2, R.string.input_player2_title, p2Emerald),
+            ).forEach { (port, lblRes, accentCol) ->
+                val selected = activePlayer == port
+                val portCount = remember(refreshTick, rev, port) {
+                    PhysicalAction.entries.count { GbcaPrefs.getKeyCodeForAction(it, port) != 0 }
+                }
+                val padForPort = connectedPads.firstOrNull { it.assignedPort == port }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (selected) accentCol.copy(alpha = 0.16f) else colors.surface2)
+                        .border(if (selected) 1.8.dp else 1.dp, if (selected) accentCol else colors.line, RoundedCornerShape(14.dp))
+                        .clickable { onSelectPlayer(port) }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(lblRes),
+                            color = if (selected) accentCol else colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(accentCol.copy(alpha = 0.22f))
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                        ) {
+                            Text(
+                                text = "${port}P",
+                                color = accentCol,
+                                fontFamily = SpaceGrotesk,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                            )
+                        }
+                    }
+                    Text(
+                        text = padForPort?.name ?: stringResource(R.string.input_mapped_count_fmt, portCount, PhysicalAction.entries.size),
+                        color = colors.text2,
+                        fontSize = 10.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(colors.surface2)
+                .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                .clickable {
+                    GbcaPrefs.swapPlayerKeyMappings()
+                    refreshTick++
+                    Toast.makeText(context, context.getString(R.string.toast_players_swapped), Toast.LENGTH_SHORT).show()
+                }
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Icon(Icons.Filled.SwapHoriz, contentDescription = null, tint = colors.green, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.input_swap_players),
+                color = colors.text,
+                fontFamily = SpaceGrotesk,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+
+        if (connectedPads.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.surface2)
+                    .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.input_connected_devices),
+                    color = colors.text2,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                connectedPads.forEach { pad ->
+                    val badgeColor = if (pad.assignedPort == 2) p2Emerald else p1Cyan
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(colors.surface)
+                            .clickable {
+                                val nextPort = if (pad.assignedPort == 1) 2 else 1
+                                GbcaPrefs.setDevicePortAssignment(pad.deviceKey, nextPort)
+                                refreshTick++
+                            }
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = pad.name,
+                            color = colors.text,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(end = 8.dp),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(badgeColor.copy(alpha = 0.22f))
+                                .border(1.dp, badgeColor.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                        ) {
+                            Text(
+                                text = "${pad.assignedPort}P",
+                                color = badgeColor,
+                                fontFamily = SpaceGrotesk,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         // STORM DS-Style 3D Summary Card (A, B, L, R Mini 3D Caps + Mapped Count + Auto-Map / Clear All)
         InputSummaryCard3D(
             mappedCount = mappedCount,
             totalCount = PhysicalAction.entries.size,
             style = activeStyle,
             onAutoMap = {
-                GbcaPrefs.resetKeyMappings()
+                GbcaPrefs.resetKeyMappings(activePlayer)
                 refreshTick++
             },
             onClearAll = {
-                GbcaPrefs.clearAllKeyMappings()
+                GbcaPrefs.clearAllKeyMappings(activePlayer)
                 refreshTick++
             },
         )
@@ -209,7 +429,7 @@ fun PhysicalInputSetupContent(
             accent = activeStyle.glow,
         )
         CONSOLE_ACTIONS.forEach { action ->
-            val keyCode = remember(refreshTick, awaitingAction) { GbcaPrefs.getKeyCodeForAction(action) }
+            val keyCode = remember(refreshTick, awaitingAction, activePlayer, rev) { GbcaPrefs.getKeyCodeForAction(action, activePlayer) }
             InputRow3D(
                 action = action,
                 keyCode = keyCode,
@@ -217,7 +437,7 @@ fun PhysicalInputSetupContent(
                 isBeingConfigured = awaitingAction == action,
                 onClick = { onStartBind(action) },
                 onClearClick = {
-                    GbcaPrefs.clearKeyCodeForAction(action)
+                    GbcaPrefs.clearKeyCodeForAction(action, activePlayer)
                     refreshTick++
                 },
             )
@@ -233,6 +453,19 @@ fun PhysicalInputSetupContent(
         )
         val coreCfg = GbcaPrefs.coreConfigState.value
         StormDsSeekBarPreferenceCard(
+            title = stringResource(R.string.input_gamepad_deadzone),
+            valueText = "${coreCfg.gamepadDeadzonePercent}%",
+            value = coreCfg.gamepadDeadzonePercent.toFloat(),
+            valueRange = 10f..60f,
+            steps = 9,
+            formatValue = { "${kotlin.math.round(it).toInt().coerceIn(10, 60)}%" },
+            horizontalPadding = 0.dp,
+            onValueChangeFinished = { v ->
+                val dz = kotlin.math.round(v).toInt().coerceIn(10, 60)
+                GbcaPrefs.updateCoreConfig { it.copy(gamepadDeadzonePercent = dz) }
+            },
+        )
+        StormDsSeekBarPreferenceCard(
             title = stringResource(R.string.ctrl_turbo_rate),
             valueText = "${coreCfg.turboRateHz} Hz",
             value = coreCfg.turboRateHz.toFloat(),
@@ -246,7 +479,7 @@ fun PhysicalInputSetupContent(
             },
         )
         TURBO_ACTIONS.forEach { action ->
-            val keyCode = remember(refreshTick, awaitingAction) { GbcaPrefs.getKeyCodeForAction(action) }
+            val keyCode = remember(refreshTick, awaitingAction, activePlayer, rev) { GbcaPrefs.getKeyCodeForAction(action, activePlayer) }
             InputRow3D(
                 action = action,
                 keyCode = keyCode,
@@ -254,7 +487,7 @@ fun PhysicalInputSetupContent(
                 isBeingConfigured = awaitingAction == action,
                 onClick = { onStartBind(action) },
                 onClearClick = {
-                    GbcaPrefs.clearKeyCodeForAction(action)
+                    GbcaPrefs.clearKeyCodeForAction(action, activePlayer)
                     refreshTick++
                 },
             )
@@ -269,7 +502,7 @@ fun PhysicalInputSetupContent(
             accent = activeStyle.glow,
         )
         POKEMINI_ACTIONS.forEach { action ->
-            val keyCode = remember(refreshTick, awaitingAction) { GbcaPrefs.getKeyCodeForAction(action) }
+            val keyCode = remember(refreshTick, awaitingAction, activePlayer, rev) { GbcaPrefs.getKeyCodeForAction(action, activePlayer) }
             InputRow3D(
                 action = action,
                 keyCode = keyCode,
@@ -277,7 +510,7 @@ fun PhysicalInputSetupContent(
                 isBeingConfigured = awaitingAction == action,
                 onClick = { onStartBind(action) },
                 onClearClick = {
-                    GbcaPrefs.clearKeyCodeForAction(action)
+                    GbcaPrefs.clearKeyCodeForAction(action, activePlayer)
                     refreshTick++
                 },
             )
@@ -292,7 +525,7 @@ fun PhysicalInputSetupContent(
             accent = colors.green,
         )
         HOTKEY_ACTIONS.forEach { action ->
-            val keyCode = remember(refreshTick, awaitingAction) { GbcaPrefs.getKeyCodeForAction(action) }
+            val keyCode = remember(refreshTick, awaitingAction, activePlayer, rev) { GbcaPrefs.getKeyCodeForAction(action, activePlayer) }
             InputRow3D(
                 action = action,
                 keyCode = keyCode,
@@ -300,7 +533,7 @@ fun PhysicalInputSetupContent(
                 isBeingConfigured = awaitingAction == action,
                 onClick = { onStartBind(action) },
                 onClearClick = {
-                    GbcaPrefs.clearKeyCodeForAction(action)
+                    GbcaPrefs.clearKeyCodeForAction(action, activePlayer)
                     refreshTick++
                 },
             )

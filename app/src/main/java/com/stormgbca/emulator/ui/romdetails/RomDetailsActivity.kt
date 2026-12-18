@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -146,6 +147,7 @@ class RomDetailsActivity : AppCompatActivity() {
         setContent {
             StormWatermelonTheme {
                 val rom = romState.value ?: return@StormWatermelonTheme
+                var showDeleteConfirm by remember { mutableStateOf(false) }
                 val installedMeta = remember(rom.uriString) {
                     GbcaPrefs.getSgwInstalledMeta()[rom.uriString]
                 }
@@ -177,6 +179,11 @@ class RomDetailsActivity : AppCompatActivity() {
                     onResetPlayStats = {
                         updateCurrentRom { it.copy(lastPlayedEpochMs = 0L, totalPlaySeconds = 0L) }
                     },
+                    onDeleteRom = {
+                        if (!rom.isCloudSgw) {
+                            showDeleteConfirm = true
+                        }
+                    },
                     onOpenRaLogin = { showRaLoginState.value = true },
                     onRetryRaLoad = { loadRaSession(rom) },
                 )
@@ -198,6 +205,36 @@ class RomDetailsActivity : AppCompatActivity() {
                             showRaLoginState.value = false
                             romState.value?.let { loadRaSession(it) }
                         },
+                    )
+                }
+
+                if (showDeleteConfirm && !rom.isCloudSgw) {
+                    val colors = watermelon
+                    val title = rom.formattedTitle(GbcaPrefs.coreConfigState.value.romDisplayNameMode == 1)
+                    StormDsCompactConfirmDialog(
+                        onDismiss = { showDeleteConfirm = false },
+                        onConfirm = {
+                            showDeleteConfirm = false
+                            lifecycleScope.launch {
+                                val deleted = RomRepository.deleteLocalRomFile(this@RomDetailsActivity, rom)
+                                Toast.makeText(
+                                    this@RomDetailsActivity,
+                                    getString(if (deleted) R.string.rom_deleted_toast else R.string.rom_delete_failed_toast),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                                if (deleted) {
+                                    finish()
+                                }
+                            }
+                        },
+                        title = stringResource(R.string.rom_delete_confirm_title),
+                        subtitle = title,
+                        message = stringResource(R.string.rom_delete_confirm_msg, title, rom.fileName),
+                        icon = Icons.Filled.DeleteForever,
+                        iconTint = colors.red,
+                        cancelLabel = stringResource(R.string.cancel),
+                        confirmLabel = stringResource(R.string.rom_action_delete),
+                        confirmColor = colors.red,
                     )
                 }
 

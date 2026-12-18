@@ -159,6 +159,7 @@ public class StormGbcaMainView : Grid
         StormGbcaUiState.Instance.UpdateCheckRequested += manual => _ = CheckAndShowUpdateModalAsync(manual);
         StormGbcaUiState.Instance.RomModalRequested += ShowRomModal;
         StormGbcaUiState.Instance.CoverViewerRequested += ShowCoverViewer;
+        StormGbcaUiState.Instance.RomDeleteRequested += ShowDeleteConfirmModal;
         GbcaLoc.LanguageChanged += _ => Dispatcher.UIThread.Post(ApplyHeaderTextsAndTheme);
         StormThemeBrushes.BindTheme(this, ApplyHeaderTextsAndTheme);
 
@@ -175,7 +176,7 @@ public class StormGbcaMainView : Grid
         try
         {
             await StormGbcaUiState.Instance.Library.ScanDirectoriesAsync(StormGbcaUiState.Instance.Settings.RomDirectories);
-            if (StormGbcaUiState.Instance.Settings.AutoCheckGameUpdates)
+            if (StormGbcaUiState.Instance.Settings.AutoCheckGameUpdates || StormGbcaUiState.Instance.Settings.SgwDirectPlayEnabled)
             {
                 await StormGbcaUiState.Instance.RefreshCatalogAndUpdatesAsync(forceRefresh: false);
             }
@@ -422,8 +423,8 @@ public class StormGbcaMainView : Grid
         AddLink(GbcaLoc.T("ThirdPartyLicensesLink"), "https://github.com/ReiKatari/STORM_GBCA/blob/main/THIRD_PARTY_LICENSES.md");
         sp.Children.Add(linkRow);
 
-        var closeBtn = new AuroraVolumetricButton { Height = 32, Width = 140, HorizontalAlignment = HorizontalAlignment.Right };
-        closeBtn.Content = new TextBlock { Text = GbcaLoc.T("ActionClose"), FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var closeBtn = new AuroraVolumetricButton { Height = 34, MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Center };
+        closeBtn.Content = new TextBlock { Text = GbcaLoc.T("BackButtonLabel"), FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         closeBtn.Click += (_, _) => _modalHost.Dismiss();
         sp.Children.Add(closeBtn);
         card.Content = sp;
@@ -542,6 +543,54 @@ public class StormGbcaMainView : Grid
         var viewer = new CoverViewerModal(rom);
         viewer.CloseRequested += () => _modalHost.Dismiss();
         _modalHost.Show(viewer);
+    }
+
+    private void ShowDeleteConfirmModal(GbcaRomRecord rom)
+    {
+        if (rom.IsCloudSgw) return;
+        var card = new AuroraGlassCard { Width = 440, Padding = new Thickness(22), SpotlightEnabled = true };
+        var sp = new StackPanel { Spacing = 12 };
+        sp.Children.Add(new TextBlock
+        {
+            Text = GbcaLoc.T("DeleteGameConfirmTitle"),
+            FontSize = 16,
+            FontWeight = FontWeight.Bold,
+            Foreground = new SolidColorBrush(Color.Parse("#EF4444")),
+            TextWrapping = TextWrapping.Wrap,
+        });
+        sp.Children.Add(new TextBlock
+        {
+            Text = string.Format(System.Globalization.CultureInfo.CurrentCulture, GbcaLoc.T("DeleteGameConfirmMsg"), rom.GetDisplayTitle(), rom.FileName),
+            FontSize = 12.5,
+            Foreground = StormThemeBrushes.BodyText,
+            TextWrapping = TextWrapping.Wrap,
+        });
+        var btns = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 12,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Margin = new Thickness(0, 6, 0, 0),
+        };
+        var cancelBtn = new AuroraVolumetricButton { Height = 36, MinWidth = 120 };
+        cancelBtn.Content = new TextBlock { Text = GbcaLoc.T("ActionCancel"), FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        cancelBtn.Click += (_, _) => _modalHost.Dismiss();
+        var confirmBtn = new AuroraVolumetricButton { Height = 36, MinWidth = 140 };
+        confirmBtn.Content = new TextBlock { Text = GbcaLoc.T("CtxDeleteGame"), FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(Color.Parse("#EF4444")), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        confirmBtn.Click += (_, _) =>
+        {
+            _modalHost.Dismiss();
+            if (StormGbcaUiState.Instance.Library.DeleteLocalRom(rom, StormGbcaUiState.Instance.Settings))
+            {
+                StormGbcaUiState.Instance.SelectRom(null);
+                StormGbcaUiState.Instance.NotifyStatus(GbcaLoc.T("ToastGameDeleted"));
+            }
+        };
+        btns.Children.Add(cancelBtn);
+        btns.Children.Add(confirmBtn);
+        sp.Children.Add(btns);
+        card.Content = sp;
+        _modalHost.Show(card);
     }
 
     private void OnNavSectionChanged(NavSectionKind section)

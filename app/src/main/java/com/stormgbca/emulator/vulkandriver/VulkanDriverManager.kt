@@ -17,6 +17,7 @@ import okhttp3.Request
 import org.json.JSONObject
 import java.io.File
 import java.io.InputStream
+import java.security.MessageDigest
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -48,7 +49,7 @@ object VulkanDriverManager {
             .build()
     }
 
-    private data class DriverMetadata(
+    internal data class DriverMetadata(
         val name: String? = null,
         val description: String? = null,
         val author: String? = null,
@@ -112,6 +113,31 @@ object VulkanDriverManager {
         }
         val ext = lower.substringAfterLast('.', "")
         return ext.isNotEmpty() && ext in KNOWN_NON_ZIP_EXTENSIONS
+    }
+
+
+    fun computeFileSha256(file: File): String {
+        val md = MessageDigest.getInstance("SHA-256")
+        val buf = ByteArray(STREAM_BUFFER_BYTES)
+        file.inputStream().use { input ->
+            while (true) {
+                val read = input.read(buf)
+                if (read <= 0) break
+                md.update(buf, 0, read)
+            }
+        }
+        return md.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private fun verifyOptionalSha256(file: File, expectedSha256: String?) {
+        val cleanExpected = expectedSha256?.trim()?.lowercase(Locale.ROOT).orEmpty()
+        if (cleanExpected.length != 64 || !cleanExpected.all { it in '0'..'9' || it in 'a'..'f' }) {
+            return
+        }
+        val actual = computeFileSha256(file)
+        if (!actual.equals(cleanExpected, ignoreCase = true)) {
+            throw DriverException(DriverException.Reason.InvalidArchive)
+        }
     }
 
     private fun validateArchiveFile(file: File) {
@@ -317,6 +343,12 @@ object VulkanDriverManager {
         profile: GpuDeviceProfile,
     ): InstalledVulkanDriver {
         validateArchiveFile(zipFile)
+        // Verify optional companion .sha256 sidecar if present
+        val sidecar = File(zipFile.parentFile, zipFile.name + ".sha256")
+        if (sidecar.isFile) {
+            val digest = runCatching { sidecar.readText().trim().split(Regex("\\s+")).firstOrNull() }.getOrNull()
+            verifyOptionalSha256(zipFile, digest)
+        }
 
         val root = driversRoot(context)
         cleanupStalePendingDirectories(root)
@@ -400,7 +432,7 @@ object VulkanDriverManager {
                 displayName = importedDisplayName,
                 author = metadata.author,
                 vendor = metadata.vendor,
-                driverVersion = metadata.driverVersion,
+                driverVersion = metadata.driverVersion ?: metadata.packageVersion,
                 description = resolvedDesc,
                 minApi = metadata.minApi,
                 sourceRepo = sourceRepo,
@@ -530,32 +562,13 @@ object VulkanDriverManager {
         }
     }
 
-    private fun readDriverMetadata(root: File): DriverMetadata {
-        val direct = File(root, "meta.json")
-        val metaFile = if (direct.isFile) {
-            direct
-        } else {
-            root.walkTopDown().maxDepth(2)
-                .firstOrNull { it.isFile && it.name.equals("meta.json", ignoreCase = true) }
-                ?: return DriverMetadata()
-        }
-        if (metaFile.length() > MAX_META_SIZE_BYTES) return DriverMetadata()
-
-        return runCatching {
-            val json = JSONObject(metaFile.readText(Charsets.UTF_8))
-            DriverMetadata(
-                name = json.optString("name").takeIf { it.isNotBlank() },
-                description = json.optString("description").takeIf { it.isNotBlank() },
-                author = json.optString("author").takeIf { it.isNotBlank() },
-                packageVersion = json.optString("packageVersion").takeIf { it.isNotBlank() },
-                vendor = json.optString("vendor").takeIf { it.isNotBlank() },
-                driverVersion = json.optString("driverVersion").takeIf { it.isNotBlank() },
-                minApi = if (json.has("minApi") && !json.isNull("minApi")) {
-                    json.optInt("minApi", -1).takeIf { it > 0 }
-                } else null,
-                libraryName = json.optString("libraryName").takeIf { it.isNotBlank() },
-            )
-        }.getOrDefault(DriverMetadata())
+    internal fun readDriverMetadata(root: File): DriverMetadata {
+        val p = VulkanDriverMetaHelper.readMetadata(root)
+        return DriverMetadata(
+            name = p.name, description = p.description, author = p.author,
+            packageVersion = p.packageVersion, vendor = p.vendor,
+            driverVersion = p.driverVersion, minApi = p.minApi, libraryName = p.libraryName,
+        )
     }
 
     private fun copyCompanionConfigsIfNeeded(root: File, driverDir: File) {

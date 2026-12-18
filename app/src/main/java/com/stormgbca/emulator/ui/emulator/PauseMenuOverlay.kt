@@ -1,4 +1,6 @@
 package com.stormgbca.emulator.ui.emulator
+import com.stormgbca.emulator.ui.common.stormGamepadTextField
+import androidx.compose.ui.focus.FocusRequester
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -20,6 +22,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -121,6 +124,7 @@ import com.stormgbca.emulator.ui.common.StormChoiceOption
 import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
 import com.stormgbca.emulator.ui.common.StormDsPreferenceCard
 import com.stormgbca.emulator.ui.common.StormDsSwitch
+import com.stormgbca.emulator.ui.common.StormModalBackBarLandscapeReservedHeight
 import com.stormgbca.emulator.ui.common.StormModalBackBarReservedHeight
 import com.stormgbca.emulator.ui.common.StormSettingsChoiceDialog
 import com.stormgbca.emulator.ui.common.stormHorizontalSafePadding
@@ -239,15 +243,19 @@ fun PauseMenuOverlay(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
     val cfg = GbcaPrefs.coreConfigState.value
+    @Suppress("UNUSED_VARIABLE")
+    val prefsRev = GbcaPrefs.prefsRevisionState.intValue
     val uiPrefs = remember(context) { context.getSharedPreferences("gbca_ui_prefs", Context.MODE_PRIVATE) }
 
     var subDialog by remember { mutableStateOf(PauseSubDialog.NONE) }
     var confirmAction by remember { mutableStateOf(ConfirmAction.NONE) }
     var activeQuickSlot by remember { mutableIntStateOf(GbcaPrefs.getActiveQuickSlot()) }
-    var hiddenKeys by remember { mutableStateOf(GbcaPrefs.getHiddenPauseTiles()) }
+    val hiddenKeys = GbcaPrefs.hiddenPauseTilesState.value
     var tileOrder by remember {
+        val fromPrefs = GbcaPrefs.pauseTileOrderState.value
         val raw = uiPrefs.getString("pause_tile_order", "") ?: ""
-        mutableStateOf(raw.split(',').map { it.trim() }.filter { it.isNotEmpty() })
+        val fallback = raw.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        mutableStateOf(if (fromPrefs.isNotEmpty()) fromPrefs else fallback)
     }
     val isExtended = cfg.extendedPauseMenu
 
@@ -298,7 +306,8 @@ fun PauseMenuOverlay(
         val unlocked = if (raHardcoreActive) it.hardcoreUnlockedCount else it.unlockedCount
         "$unlocked/${it.totalCount}"
     }
-    val rwBadge = if (raHardcoreActive) "HC" else if (rewindAvailableFrames > 0) stringResource(R.string.unit_frames_short, rewindAvailableFrames) else null
+    val rwSpeedStr = com.stormgbca.emulator.ui.common.formatRewindSpeedLabel(cfg.rewindSpeedMultiplier)
+    val rwBadge = if (raHardcoreActive) "HC" else if (rewindAvailableFrames > 0) "$rwSpeedStr \u2022 ${stringResource(R.string.unit_frames_short, rewindAvailableFrames)}" else rwSpeedStr
 
     val allTiles = listOf(
         PauseTileItem("save_state", stringResource(R.string.pause_save_state), Icons.Filled.Download, "#$activeQuickSlot") {
@@ -381,21 +390,7 @@ fun PauseMenuOverlay(
                 onOpenRamFinder()
             }
         },
-        PauseTileItem(
-            key = "patch",
-            label = stringResource(R.string.pause_patch),
-            icon = Icons.Filled.Build,
-            badge = if (raHardcoreActive) "HC" else null,
-            extendedOnly = true,
-            lockedInHardcore = raHardcoreActive,
-        ) {
-            if (raHardcoreActive) {
-                onHardcoreBlocked(context.getString(R.string.ra_hardcore_blocked_patch))
-            } else {
-                onApplySoftPatch()
-            }
-        },
-        PauseTileItem("sensors", stringResource(R.string.pause_sensors), Icons.Filled.Sensors, extendedOnly = true) {
+PauseTileItem("sensors", stringResource(R.string.pause_sensors), Icons.Filled.Sensors, extendedOnly = true) {
             subDialog = PauseSubDialog.SENSORS
         },
         *(if (system == ConsoleSystem.POKEMON_MINI && onTriggerShake != null) {
@@ -459,6 +454,7 @@ fun PauseMenuOverlay(
     val horizontalEdge = if (isLandscape) 16.dp else 12.dp
     val compactHeight = displayedTiles.size > 12
 
+    val reservedBackH = if (isLandscape) StormModalBackBarLandscapeReservedHeight else StormModalBackBarReservedHeight
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -471,15 +467,16 @@ fun PauseMenuOverlay(
                 .stormTopSystemBarPadding()
                 .stormHorizontalSafePadding()
                 .padding(
-                    top = if (isLandscape) 4.dp else 8.dp,
-                    bottom = if (isLandscape) 8.dp else StormModalBackBarReservedHeight,
+                    top = if (isLandscape) 4.dp else 6.dp,
+                    bottom = reservedBackH,
                 ),
-            contentAlignment = if (isLandscape) Alignment.Center else Alignment.BottomCenter,
+            contentAlignment = if (isLandscape) Alignment.TopCenter else Alignment.BottomCenter,
         ) {
             Column(
                 modifier = Modifier
                     .widthIn(max = panelMaxWidth)
                     .fillMaxWidth()
+                    .then(if (isLandscape) Modifier.fillMaxHeight() else Modifier)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { /* consume */ },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -705,29 +702,23 @@ fun PauseMenuOverlay(
                 verticalArrangement = Arrangement.spacedBy(7.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f, fill = false)
-                    .heightIn(max = if (isLandscape) 260.dp else 430.dp)
-                    .padding(horizontal = horizontalEdge, vertical = 4.dp),
+                    .then(if (isLandscape) Modifier.weight(1f) else Modifier.weight(1f, fill = false).heightIn(max = 430.dp))
+                    .padding(horizontal = horizontalEdge, vertical = if (isLandscape) 3.dp else 4.dp),
             ) {
                 items(displayedTiles, key = { it.key }) { tile ->
                     PauseTileCard(tile = tile, compactHeight = compactHeight)
                 }
             }
 
-            // 4. Bottom Controls Row: Back (Landscape) + Quick Slot (Landscape) + Extended Menu Toggle + Customize
+            // 4. Bottom Controls Row: Quick Slot (Landscape) + Extended Menu Toggle + Customize (Touch Overlay is strictly 1P)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = horizontalEdge, vertical = 4.dp),
+                    .padding(horizontal = horizontalEdge, vertical = if (isLandscape) 3.dp else 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (isLandscape) {
-                    UnifiedBackButton(
-                        onClick = onResume,
-                        size = 38.dp,
-                        iconSize = 18.dp,
-                    )
                     Row(
                         modifier = Modifier
                             .height(38.dp)
@@ -802,16 +793,14 @@ fun PauseMenuOverlay(
             }
         }
 
-        if (!isLandscape) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .stormHorizontalSafePadding()
-                    .padding(bottom = StormBackButtonBottomPadding),
-                contentAlignment = Alignment.Center,
-            ) {
-                UnifiedBackButton(onClick = onResume)
-            }
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .stormHorizontalSafePadding()
+                .padding(bottom = StormBackButtonBottomPadding),
+            contentAlignment = Alignment.Center,
+        ) {
+            UnifiedBackButton(onClick = onResume)
         }
     }
 
@@ -885,10 +874,9 @@ fun PauseMenuOverlay(
             hiddenKeys = hiddenKeys,
             onToggleHidden = { key ->
                 if (key == "settings") return@PauseCustomizerDialog
-                val next = hiddenKeys.toMutableSet()
+                val next = GbcaPrefs.hiddenPauseTilesState.value.toMutableSet()
                 if (next.contains(key)) next.remove(key) else next.add(key)
-                hiddenKeys = next
-                GbcaPrefs.setHiddenPauseTiles(next)
+                GbcaPrefs.setHiddenPauseTiles(next.toSet())
             },
             onMoveTile = { fromIndex, delta ->
                 val targetIndex = fromIndex + delta
@@ -897,13 +885,14 @@ fun PauseMenuOverlay(
                     val moved = keys.removeAt(fromIndex)
                     keys.add(targetIndex, moved)
                     tileOrder = keys
+                    GbcaPrefs.setPauseTileOrder(keys)
                     uiPrefs.edit().putString("pause_tile_order", keys.joinToString(",")).apply()
                 }
             },
             onResetAll = {
-                hiddenKeys = emptySet()
                 tileOrder = emptyList()
                 GbcaPrefs.setHiddenPauseTiles(emptySet())
+                GbcaPrefs.setPauseTileOrder(emptyList())
                 uiPrefs.edit().remove("pause_tile_order").apply()
             },
             onDismiss = { subDialog = PauseSubDialog.NONE },
@@ -940,7 +929,7 @@ private fun PauseTileCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(if (compactHeight) 62.dp else 72.dp)
+            .height(if (compactHeight) 68.dp else 78.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(tileSurface)
             .border(if (isFocused) 1.5.dp else 1.dp, borderCol, RoundedCornerShape(14.dp))
@@ -968,7 +957,7 @@ private fun PauseTileCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Icon(tile.icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(if (compactHeight) 20.dp else 22.dp))
+            StormPauseTileIcon(tileKey = tile.key, fallback = tile.icon, destructive = tile.destructive, locked = tile.lockedInHardcore, badgeSize = if (compactHeight) 28.dp else 32.dp, iconSize = if (compactHeight) 16.dp else 18.dp)
             Spacer(Modifier.height(4.dp))
             Text(
                 text = tile.label,
@@ -1013,6 +1002,8 @@ private fun PauseCustomizerDialog(
                 allTiles.forEachIndexed { idx, tile ->
                     val isLockedSettings = tile.key == "settings"
                     val visible = isLockedSettings || !hiddenKeys.contains(tile.key)
+                    val liveHidden = GbcaPrefs.hiddenPauseTilesState.value
+                    val liveVisible = isLockedSettings || !liveHidden.contains(tile.key)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
@@ -1062,7 +1053,7 @@ private fun PauseCustomizerDialog(
                             Spacer(Modifier.width(6.dp))
                         }
                         StormDsSwitch(
-                            checked = visible,
+                            checked = liveVisible,
                             enabled = !isLockedSettings,
                             onCheckedChange = { if (!isLockedSettings) onToggleHidden(tile.key) },
                         )
@@ -2130,6 +2121,8 @@ private fun CheatsDialog(
     val key = remember(rom) { RomRepository.getRomStorageKey(rom) }
     var cheats by remember { mutableStateOf(GbcaPrefs.getCheatsForRom(key)) }
     var newName by remember { mutableStateOf("") }
+    val nameFocus = remember { FocusRequester() }
+    val codeFocus = remember { FocusRequester() }
     var newCode by remember { mutableStateOf("") }
 
     StormDsDialogScaffold(
@@ -2149,8 +2142,8 @@ private fun CheatsDialog(
                 focusedLabelColor = colors.green,
                 unfocusedLabelColor = colors.text2,
             )
-            OutlinedTextField(value = newName, onValueChange = { newName = it }, label = { Text(stringResource(R.string.cheat_name_hint)) }, singleLine = true, colors = tfColors, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = newCode, onValueChange = { newCode = it }, label = { Text(stringResource(R.string.cheat_code_hint)) }, colors = tfColors, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = newName, onValueChange = { newName = it }, label = { Text(stringResource(R.string.cheat_name_hint)) }, singleLine = true, colors = tfColors, modifier = Modifier.fillMaxWidth().stormGamepadTextField(nameFocus, singleLine = true))
+            OutlinedTextField(value = newCode, onValueChange = { newCode = it }, label = { Text(stringResource(R.string.cheat_code_hint)) }, colors = tfColors, modifier = Modifier.fillMaxWidth().stormGamepadTextField(codeFocus, singleLine = false))
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

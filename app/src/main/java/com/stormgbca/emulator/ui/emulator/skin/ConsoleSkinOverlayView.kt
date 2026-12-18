@@ -118,15 +118,24 @@ enum class GbcaSkinId(
     fun localizedLabel(): String = stringResource(labelRes)
 
     companion object {
-        fun forSystem(system: ConsoleSystem): List<GbcaSkinId> =
-            entries.filter { it.system == system || it.system?.matchesLinkedGroup(system) == true } + listOf(NONE)
+        fun forSystem(system: ConsoleSystem): List<GbcaSkinId> {
+            val base = when (system) {
+                ConsoleSystem.SGB -> ConsoleSystem.GB
+                else -> system
+            }
+            return entries.filter {
+                it.system == system || it.system == base || it.system?.matchesLinkedGroup(system) == true
+            } + listOf(NONE)
+        }
 
         fun fromKey(key: String?, system: ConsoleSystem): GbcaSkinId {
             val found = entries.firstOrNull { it.key.equals(key, ignoreCase = true) }
             if (found == NONE) return NONE
-            if (found != null && found.system == system) return found
+            val base = if (system == ConsoleSystem.SGB) ConsoleSystem.GB else system
+            if (found != null && (found.system == system || found.system == base)) return found
             return when (system) {
-                ConsoleSystem.GB, ConsoleSystem.SGB, ConsoleSystem.ANALOGUE_POCKET -> DMG_CLASSIC
+                ConsoleSystem.SGB -> SGB_FRAME
+                ConsoleSystem.GB, ConsoleSystem.ANALOGUE_POCKET -> DMG_CLASSIC
                 ConsoleSystem.GBC -> GBC_ATOMIC_PURPLE
                 ConsoleSystem.GBA -> GBA_INDIGO
                 ConsoleSystem.POKEMON_MINI -> PM_WOOPER_BLUE

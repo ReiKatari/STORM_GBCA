@@ -58,12 +58,33 @@ object RemovableStorageHelper {
 
     fun getRemovableStoragePath(context: Context, idString: String): String? {
         val key = idString.uppercase()
+        if (key == "PRIMARY") {
+            return Environment.getExternalStorageDirectory()?.absolutePath ?: "/storage/emulated/0"
+        }
 
-        if (!scanned) {
+        if (!scanned || !pathCache.containsKey(key)) {
+            scanned = false
             scanVolumes(context)
         }
 
         return pathCache[key]
+    }
+
+    fun getReadableVolumeRoots(context: Context): List<File> {
+        val result = mutableListOf<File>()
+        val seen = HashSet<String>()
+        for (vol in listStorageVolumes(context)) {
+            if (vol.kind == StorageVolumeKind.INTERNAL) continue
+            val p = vol.path ?: continue
+            val dir = File(p)
+            if (dir.isDirectory && dir.canRead()) {
+                val canonical = runCatching { dir.canonicalPath }.getOrDefault(dir.absolutePath)
+                if (seen.add(canonical)) {
+                    result.add(dir)
+                }
+            }
+        }
+        return result
     }
 
     fun listStorageVolumes(context: Context): List<StorageVolumeDescriptor> {

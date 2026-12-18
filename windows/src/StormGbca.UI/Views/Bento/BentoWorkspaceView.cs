@@ -30,6 +30,8 @@ public class BentoWorkspaceView : Grid
         Gbc = 2,
         Gba = 3,
         Mini = 4,
+        Sgb = 5,
+        AnaloguePocket = 6,
         Favorites = 7,
         RusTranslations = 8,
         WithAchievements = 9,
@@ -39,6 +41,7 @@ public class BentoWorkspaceView : Grid
     }
 
     private readonly WrapPanel _chipsPanel;
+    private ComboBox? _platformCombo;
     private readonly WrapPanel _modChipsPanel;
     private readonly WrapPanel _romsWrapPanel;
     private readonly ScrollViewer _cardsScrollViewer;
@@ -81,11 +84,9 @@ public class BentoWorkspaceView : Grid
         };
 
         _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        _platformCombo = CreatePlatformCombo();
+        _chipsPanel.Children.Add(_platformCombo);
         AddChip(WorkspaceFilterKind.All, AuroraIconKind.FilterFunnel, GbcaLoc.T("FilterAll"), Color.Parse("#38BDF8"));
-        AddChip(WorkspaceFilterKind.Gb, AuroraIconKind.RomCartridge, "GB", Color.Parse("#8BAC0F"));
-        AddChip(WorkspaceFilterKind.Gbc, AuroraIconKind.ThemePalette, "GBC", Color.Parse("#7B42F6"));
-        AddChip(WorkspaceFilterKind.Gba, AuroraIconKind.GamepadController, "GBA", Color.Parse("#4F46E5"));
-        AddChip(WorkspaceFilterKind.Mini, AuroraIconKind.BatteryPower, GbcaLoc.T("FilterMini"), Color.Parse("#0EA5E9"));
         AddChip(WorkspaceFilterKind.Favorites, AuroraIconKind.StarFavorite, GbcaLoc.T("FilterFavorites"), Color.Parse("#EF4444"));
         AddChip(WorkspaceFilterKind.RecentlyPlayed, AuroraIconKind.RecentClock, GbcaLoc.T("FilterRecentPlayed"), Color.Parse("#38BDF8"));
         AddChip(WorkspaceFilterKind.Unplayed, AuroraIconKind.FilterFunnel, GbcaLoc.T("FilterUnplayed"), Color.Parse("#A855F7"));
@@ -321,11 +322,47 @@ public class BentoWorkspaceView : Grid
         RefreshGrid();
     }
 
+    private ComboBox CreatePlatformCombo()
+    {
+        var items = new List<BitmapHelper.IconDropdownItem>
+        {
+            new((int)WorkspaceFilterKind.All, GbcaLoc.T("FilterAllPlatforms"), "ic_plat_all"),
+            new((int)WorkspaceFilterKind.Gb, StormPlatform.Gb.GetDisplayName(), "ic_plat_gb"),
+            new((int)WorkspaceFilterKind.Sgb, StormPlatform.Sgb.GetDisplayName(), "ic_plat_sgb"),
+            new((int)WorkspaceFilterKind.AnaloguePocket, StormPlatform.AnaloguePocket.GetDisplayName(), "ic_plat_analogue_pocket"),
+            new((int)WorkspaceFilterKind.Gbc, StormPlatform.Gbc.GetDisplayName(), "ic_plat_gbc"),
+            new((int)WorkspaceFilterKind.Gba, StormPlatform.Gba.GetDisplayName(), "ic_plat_gba"),
+            new((int)WorkspaceFilterKind.Mini, StormPlatform.PokemonMini.GetDisplayName(), "ic_plat_pokemon_mini"),
+        };
+        int curKey = _activeWorkspaceFilter is WorkspaceFilterKind.Gb or WorkspaceFilterKind.Sgb or WorkspaceFilterKind.AnaloguePocket or WorkspaceFilterKind.Gbc or WorkspaceFilterKind.Gba or WorkspaceFilterKind.Mini
+            ? (int)_activeWorkspaceFilter
+            : (int)WorkspaceFilterKind.All;
+        var combo = BitmapHelper.CreateIconDropdown(items, curKey, key =>
+        {
+            var wf = (WorkspaceFilterKind)key;
+            _activeWorkspaceFilter = wf;
+            var coreFilter = wf switch
+            {
+                WorkspaceFilterKind.Gb => GbcaPlatformFilter.Gb,
+                WorkspaceFilterKind.Sgb => GbcaPlatformFilter.Sgb,
+                WorkspaceFilterKind.AnaloguePocket => GbcaPlatformFilter.AnaloguePocket,
+                WorkspaceFilterKind.Gbc => GbcaPlatformFilter.Gbc,
+                WorkspaceFilterKind.Gba => GbcaPlatformFilter.Gba,
+                _ => GbcaPlatformFilter.All,
+            };
+            StormGbcaUiState.Instance.SetFilter(coreFilter);
+            UpdateChipStyles();
+        }, minWidth: 220);
+        combo.Margin = new Thickness(0, 0, 8, 6);
+        return combo;
+    }
+
     private IReadOnlyList<GbcaRomRecord> GetWorkspaceFilteredRoms()
     {
         var list = StormGbcaUiState.Instance.GetFilteredRoms();
         return _activeWorkspaceFilter switch
         {
+            WorkspaceFilterKind.Sgb => list.Where(r => r.Platform == StormPlatform.Sgb || r.HardwareFlags.HasFlag(StormHwFlags.Sgb)).ToList(),
             WorkspaceFilterKind.Mini => list.Where(r => r.Platform == StormPlatform.PokemonMini).ToList(),
             WorkspaceFilterKind.RusTranslations => list.Where(r => StormGbca.Core.Subsystems.SgwCatalogService.HasRussianTranslationMarker(r)).ToList(),
             WorkspaceFilterKind.WithAchievements => list.Where(r => !string.IsNullOrWhiteSpace(r.RaHash)).ToList(),
@@ -349,6 +386,15 @@ public class BentoWorkspaceView : Grid
                 WorkspaceFilterKind.WithAchievements => GbcaLoc.T("FilterWithAchievements"),
                 _ => item.Label.Text,
             };
+        }
+        if (_platformCombo != null)
+        {
+            int idx = _chipsPanel.Children.IndexOf(_platformCombo);
+            if (idx >= 0)
+            {
+                _platformCombo = CreatePlatformCombo();
+                _chipsPanel.Children[idx] = _platformCombo;
+            }
         }
         _scanLabel.Text = GbcaLoc.T("BtnAddFolder");
         _viewToggleLabel.Text = GbcaLoc.T("ViewToggleLabel");

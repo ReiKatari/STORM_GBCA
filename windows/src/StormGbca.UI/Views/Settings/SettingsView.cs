@@ -48,6 +48,7 @@ public class SettingsView : Grid
     private int _activeTabIndex;
     private string _filterQuery = string.Empty;
     private string? _listeningActionKey;
+    private int _activeBindingPlayer = 1;
     private bool _pendingDebouncedBanner;
     private bool _isCompactLayout;
     private bool _isWideInputCols = true;
@@ -208,8 +209,8 @@ public class SettingsView : Grid
     {
         if (width <= 0) return;
 
-        bool compact = width < 640;
-        string railCols = width < 780 ? "230,*" : "268,*";
+        bool compact = width < 620;
+        string railCols = width < 800 ? "214,*" : "238,*";
         if (compact != _isCompactLayout)
         {
             _isCompactLayout = compact;
@@ -255,7 +256,7 @@ public class SettingsView : Grid
             ColumnDefinitions = new ColumnDefinitions(railCols);
         }
 
-        bool wideInput = width >= 900;
+        bool wideInput = width >= 760;
         if (wideInput != _isWideInputCols)
         {
             _isWideInputCols = wideInput;
@@ -593,6 +594,15 @@ public class SettingsView : Grid
         }
         p.Children.Add(rwCheck);
         p.Children.Add(CreateSlider(GbcaLoc.T("SetRewindBufLabel"), 8, 64, s.RewindBufferMb, GbcaLoc.T("UnitMb"), v => s.RewindBufferMb = (int)v));
+        float[] rwSpeedOpts = [0.5f, 1.0f, 2.0f, 3.0f, 4.0f];
+        string[] rwSpeedLabels = ["0.5x", "1x", "2x", "3x", "4x"];
+        int rwSpeedIdx = Array.FindIndex(rwSpeedOpts, v => Math.Abs(v - s.RewindSpeedMultiplier) < 0.2f);
+        if (rwSpeedIdx < 0) rwSpeedIdx = 1;
+        p.Children.Add(CreateCombo(GbcaLoc.T("RewindSpeedLabel"), rwSpeedLabels, rwSpeedIdx, idx =>
+        {
+            s.RewindSpeedMultiplier = rwSpeedOpts[Math.Clamp(idx, 0, rwSpeedOpts.Length - 1)];
+            StormGbcaUiState.Instance.Emulator.SetRewindSpeedMultiplier(s.RewindSpeedMultiplier);
+        }));
         p.Children.Add(CreateSlider(GbcaLoc.T("SetFastForwardLabel"), 1, 8, s.FastForwardMultiplier, "x", v => s.FastForwardMultiplier = (float)v));
         p.Children.Add(CreateCombo(GbcaLoc.T("SetFfModeLabel"), [GbcaLoc.T("FfModeToggle"), GbcaLoc.T("FfModeHold")], string.Equals(s.FastForwardMode, "hold", StringComparison.OrdinalIgnoreCase) ? 1 : 0, i => s.FastForwardMode = i == 1 ? "hold" : "toggle"));
         p.Children.Add(CreateCheck(GbcaLoc.T("SetShowTouchTitle"), s.ShowTouchControls, v => { s.ShowTouchControls = v; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
@@ -1158,10 +1168,20 @@ public class SettingsView : Grid
             ("fsr1", "upscale", GbcaLoc.T("FilterFsr1"), GbcaLoc.T("FilterFsr1Desc"), StormVideoFilter.Fsr1, string.Empty),
             ("fsr3", "upscale", GbcaLoc.T("FilterFsr3"), GbcaLoc.T("FilterFsr3Desc"), StormVideoFilter.Fsr3, string.Empty),
         };
+        var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seenCustomPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var baseEntry in catalogEntries)
+        {
+            seenIds.Add(baseEntry.Id);
+        }
         foreach (var shPath in RetroArchSkslShaderEngine.DiscoverAllShaders())
         {
+            string normSh = RetroArchSkslShaderEngine.NormalizeShaderPath(shPath);
+            if (string.IsNullOrEmpty(normSh) || !seenCustomPaths.Add(normSh)) continue;
+            string id = "custom:" + normSh;
+            if (!seenIds.Add(id)) continue;
             catalogEntries.Add((
-                "custom:" + shPath,
+                id,
                 "custom",
                 Path.GetFileNameWithoutExtension(shPath),
                 Path.GetFileName(shPath),
@@ -1173,11 +1193,21 @@ public class SettingsView : Grid
         {
             string modeKey = StormShaderPreviewControl.ResolveModeFromPath(stagedCustomShader, stagedFilter.ToString());
             previewControl.SetPreviewState(modeKey, stagedCustomShader, shaderAccent);
-            bool hasPending = stagedFilter != s.VideoFilter || !string.Equals(stagedCustomShader, activeShaderPath, StringComparison.OrdinalIgnoreCase);
+            string normStaged = RetroArchSkslShaderEngine.NormalizeShaderPath(stagedCustomShader);
+            string normActive = RetroArchSkslShaderEngine.NormalizeShaderPath(activeShaderPath);
+            bool hasPending = stagedFilter != s.VideoFilter || !string.Equals(normStaged, normActive, StringComparison.OrdinalIgnoreCase);
             applyShaderBtn.IsEnabled = hasPending;
             applyShaderBtn.Opacity = hasPending ? 1.0 : 0.48;
             cancelShaderBtn.IsEnabled = hasPending;
             cancelShaderBtn.Opacity = hasPending ? 1.0 : 0.48;
+
+            string? selectedEntryId = !string.IsNullOrEmpty(normStaged)
+                ? catalogEntries.FirstOrDefault(e =>
+                    !string.IsNullOrEmpty(e.CustomPath) &&
+                    string.Equals(RetroArchSkslShaderEngine.NormalizeShaderPath(e.CustomPath), normStaged, StringComparison.OrdinalIgnoreCase)).Id
+                : catalogEntries.FirstOrDefault(e =>
+                    string.IsNullOrEmpty(e.CustomPath) &&
+                    e.Filter == stagedFilter).Id;
 
             string stagedName = !string.IsNullOrWhiteSpace(stagedCustomShader)
                 ? Path.GetFileName(stagedCustomShader)
@@ -1218,9 +1248,8 @@ public class SettingsView : Grid
             {
                 if (activeCategory != "all" && !string.Equals(entry.Category, activeCategory, StringComparison.Ordinal)) continue;
                 if (!string.IsNullOrEmpty(q) && !entry.Title.Contains(q, StringComparison.OrdinalIgnoreCase) && !entry.Desc.Contains(q, StringComparison.OrdinalIgnoreCase)) continue;
-                bool selected = !string.IsNullOrWhiteSpace(entry.CustomPath)
-                    ? string.Equals(stagedCustomShader, entry.CustomPath, StringComparison.OrdinalIgnoreCase)
-                    : (string.IsNullOrWhiteSpace(stagedCustomShader) && stagedFilter == entry.Filter);
+                bool selected = !string.IsNullOrEmpty(selectedEntryId) &&
+                    string.Equals(entry.Id, selectedEntryId, StringComparison.Ordinal);
                 var card = new Border
                 {
                     Padding = new Thickness(10, 6),
@@ -1456,6 +1485,39 @@ public class SettingsView : Grid
         var lib = StormGbcaUiState.Instance.Library;
         p.Children.Add(CreateSectionTitle(GbcaLoc.T("RomFoldersTitle")));
         p.Children.Add(BuildRomFoldersCard(s));
+        var sgwCard = new Border
+        {
+            Padding = new Thickness(12, 10),
+            Margin = new Thickness(0, 6, 0, 4),
+            CornerRadius = new CornerRadius(10),
+            Background = StormThemeBrushes.RowSurface,
+            BorderBrush = StormThemeBrushes.SubtleBorder,
+            BorderThickness = new Thickness(1),
+        };
+        var sgwCol = new StackPanel { Spacing = 4 };
+        sgwCol.Children.Add(CreateCheck(GbcaLoc.T("SgwDirectPlayTitle"), s.SgwDirectPlayEnabled, v =>
+        {
+            s.SgwDirectPlayEnabled = v;
+            CommitSave();
+            if (v)
+            {
+                _ = StormGbcaUiState.Instance.RefreshCatalogAndUpdatesAsync(forceRefresh: false);
+            }
+            else
+            {
+                StormGbcaUiState.Instance.NotifySkinOrOverlayChanged();
+            }
+        }));
+        sgwCol.Children.Add(new TextBlock
+        {
+            Text = GbcaLoc.T("SgwDirectPlayDesc"),
+            FontSize = 11,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(46, 0, 0, 0),
+        });
+        sgwCard.Child = sgwCol;
+        p.Children.Add(sgwCard);
         p.Children.Add(CreateSectionTitle(GbcaLoc.T("SecCoversTitle")));
         p.Children.Add(CreateCheck(GbcaLoc.T("OptLibretroCovers"), s.ShowLibretroCovers, v =>
         {
@@ -1501,7 +1563,6 @@ public class SettingsView : Grid
         p.Children.Add(covActions);
 
         p.Children.Add(CreateSectionTitle(GbcaLoc.T("SecBadgesTitle")));
-        p.Children.Add(CreateCheck(GbcaLoc.T("OptPlatformBadge"), s.ShowPlatformBadge, v => s.ShowPlatformBadge = v));
         p.Children.Add(CreateCheck(GbcaLoc.T("OptRegionBadge"), s.ShowRegionBadge, v => s.ShowRegionBadge = v));
         p.Children.Add(CreateCheck(GbcaLoc.T("OptHardwareBadges"), s.ShowHardwareBadges, v => s.ShowHardwareBadges = v));
         p.Children.Add(CreateCheck(GbcaLoc.T("OptRaBadge"), s.ShowRaBadge, v => s.ShowRaBadge = v));
@@ -1743,9 +1804,21 @@ public class SettingsView : Grid
         var s = StormGbcaUiState.Instance.Settings;
         p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecKeyboard")));
 
+        var playerSwitchRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 2, 0, 6) };
+        var p1BindBtn = new AuroraVolumetricButton { IsHero = _activeBindingPlayer == 1, Height = 32, Padding = new Thickness(14, 0) };
+        p1BindBtn.Content = new TextBlock { Text = GbcaLoc.T("Player1Title"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = _activeBindingPlayer == 1 ? Brushes.White : StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+        p1BindBtn.Click += (_, _) => { _activeBindingPlayer = 1; _listeningActionKey = null; ReloadActiveTabPreservingScroll(); };
+        var p2BindBtn = new AuroraVolumetricButton { IsHero = _activeBindingPlayer == 2, Height = 32, Padding = new Thickness(14, 0) };
+        p2BindBtn.Content = new TextBlock { Text = GbcaLoc.T("Player2Title"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = _activeBindingPlayer == 2 ? Brushes.White : StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+        p2BindBtn.Click += (_, _) => { _activeBindingPlayer = 2; _listeningActionKey = null; ReloadActiveTabPreservingScroll(); };
+        playerSwitchRow.Children.Add(p1BindBtn);
+        playerSwitchRow.Children.Add(p2BindBtn);
+        p.Children.Add(playerSwitchRow);
+
+        var activeMap = _activeBindingPlayer == 2 ? s.Player2KeyBindings : s.KeyBindings;
         var grid = new UniformGrid { Columns = _isWideInputCols ? 2 : 1 };
         _inputBindingsGrid = grid;
-        (string Key, string Label)[] bindings =
+        (string Key, string Label)[] allBindings =
         [
             ("Up", GbcaLoc.T("KeyUpLabel")),
             ("Down", GbcaLoc.T("KeyDownLabel")),
@@ -1771,12 +1844,15 @@ public class SettingsView : Grid
             ("LockScreenView", GbcaLoc.T("KeyLockScreenView")),
             ("Rewind", GbcaLoc.T("KeyRewindLabel")),
             ("QuickSave", GbcaLoc.T("MenuQuickSave")),
-            ("QuickLoad", GbcaLoc.T("MenuQuickLoad"))
+            ("QuickLoad", GbcaLoc.T("MenuQuickLoad")),
+            ("SlowMotion", GbcaLoc.T("KeySlowMotionLabel")),
+            ("FrameAdvance", GbcaLoc.T("KeyFrameAdvanceLabel"))
         ];
+        var bindings = _activeBindingPlayer == 2 ? allBindings.Take(10).ToArray() : allBindings;
 
         foreach (var b in bindings)
         {
-            string currentKey = s.KeyBindings.TryGetValue(b.Key, out string? k) ? k : "-";
+            string currentKey = activeMap.TryGetValue(b.Key, out string? k) ? k : "-";
             bool listening = _listeningActionKey == b.Key;
 
             var row = new Border
@@ -1821,9 +1897,18 @@ public class SettingsView : Grid
         resetKeysBtn.Click += (_, _) =>
         {
             AuroraTactileFeedbackService.Instance.PlayClick();
-            var defaults = new GbcaAppSettings().KeyBindings;
-            s.KeyBindings.Clear();
-            foreach (var kv in defaults) s.KeyBindings[kv.Key] = kv.Value;
+            if (_activeBindingPlayer == 2)
+            {
+                var defaultsP2 = new GbcaAppSettings().Player2KeyBindings;
+                s.Player2KeyBindings.Clear();
+                foreach (var kv in defaultsP2) s.Player2KeyBindings[kv.Key] = kv.Value;
+            }
+            else
+            {
+                var defaults = new GbcaAppSettings().KeyBindings;
+                s.KeyBindings.Clear();
+                foreach (var kv in defaults) s.KeyBindings[kv.Key] = kv.Value;
+            }
             _listeningActionKey = null;
             CommitSave(showBanner: true);
             ReloadActiveTabPreservingScroll();
@@ -1831,9 +1916,60 @@ public class SettingsView : Grid
         p.Children.Add(resetKeysBtn);
 
         p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecXinput")));
+        var gpSvc = StormGbcaUiState.Instance.Emulator.Gamepad;
+        var connected = gpSvc.GetConnectedControllers();
+        var portsGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,*"), ColumnSpacing = 10, Margin = new Thickness(0, 4, 0, 6) };
+        static Border BuildPortCard(string title, int portIdx, Color accent, bool active) => new()
+        {
+            Padding = new Thickness(12, 10),
+            CornerRadius = new CornerRadius(10),
+            Background = new SolidColorBrush(Color.FromArgb(30, accent.R, accent.G, accent.B)),
+            BorderBrush = new SolidColorBrush(accent),
+            BorderThickness = new Thickness(1.2),
+            Child = new StackPanel
+            {
+                Spacing = 3,
+                Children =
+                {
+                    new TextBlock { Text = title, FontSize = 12, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(accent) },
+                    new TextBlock { Text = $"XInput #{portIdx + 1} {(active ? "(OK)" : "(-)")}", FontSize = 11, Foreground = StormThemeBrushes.PrimaryText }
+                }
+            }
+        };
+        portsGrid.Children.Add(BuildPortCard(GbcaLoc.T("Player1Title"), s.Player1GamepadIndex, Color.Parse("#00E5FF"), connected.Contains(s.Player1GamepadIndex)));
+        var swapBtn = new AuroraVolumetricButton { Height = 34, Padding = new Thickness(12, 0), VerticalAlignment = VerticalAlignment.Center };
+        swapBtn.Content = new TextBlock { Text = GbcaLoc.T("SwapPlayersP1P2"), FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.PrimaryText, VerticalAlignment = VerticalAlignment.Center };
+        swapBtn.Click += (_, _) =>
+        {
+            (s.Player1GamepadIndex, s.Player2GamepadIndex) = (s.Player2GamepadIndex, s.Player1GamepadIndex);
+            StormGbcaUiState.Instance.Emulator.ApplySettings(s);
+            CommitSave(showBanner: true);
+            ReloadActiveTabPreservingScroll();
+        };
+        portsGrid.Children.Add(swapBtn);
+        Grid.SetColumn(swapBtn, 1);
+        var p2Card = BuildPortCard(GbcaLoc.T("Player2Title"), s.Player2GamepadIndex, Color.Parse("#10B981"), connected.Contains(s.Player2GamepadIndex));
+        portsGrid.Children.Add(p2Card);
+        Grid.SetColumn(p2Card, 2);
+        p.Children.Add(portsGrid);
+        string[] padPorts = ["XInput #1", "XInput #2", "XInput #3", "XInput #4"];
+        p.Children.Add(CreateCombo(GbcaLoc.T("Player1Title"), padPorts, Math.Clamp(s.Player1GamepadIndex, 0, 3), i => { s.Player1GamepadIndex = i; StormGbcaUiState.Instance.Emulator.ApplySettings(s); ReloadActiveTabPreservingScroll(); }));
+        p.Children.Add(CreateCombo(GbcaLoc.T("Player2Title"), padPorts, Math.Clamp(s.Player2GamepadIndex, 0, 3), i => { s.Player2GamepadIndex = i; StormGbcaUiState.Instance.Emulator.ApplySettings(s); ReloadActiveTabPreservingScroll(); }));
+        p.Children.Add(CreateSlider(GbcaLoc.T("SetGamepadDeadzoneLabel"), 10, 60, Math.Clamp(s.GamepadDeadzonePercent, 10, 60), "%", v =>
+        {
+            s.GamepadDeadzonePercent = Math.Clamp((int)Math.Round(v), 10, 60);
+            StormGbcaUiState.Instance.Emulator.ApplySettings(s);
+        }));
         p.Children.Add(new TextBlock
         {
-            Text = $"{GbcaLoc.T("SetXinputStatusLabel")} {(StormGbcaUiState.Instance.Emulator.Gamepad.IsSupported ? GbcaLoc.T("SetXinputActive") : GbcaLoc.T("SetXinputUnavail"))}",
+            Text = $"{GbcaLoc.T("ConnectedGamepads")}: {(connected.Count == 0 ? "-" : string.Join(", ", connected.Select(i => $"XInput #{i + 1}")))}",
+            FontSize = 11,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap
+        });
+        p.Children.Add(new TextBlock
+        {
+            Text = $"{GbcaLoc.T("SetXinputStatusLabel")} {(gpSvc.IsSupported ? GbcaLoc.T("SetXinputActive") : GbcaLoc.T("SetXinputUnavail"))}",
             FontSize = 11.5,
             Foreground = StormThemeBrushes.SecondaryText,
             TextWrapping = TextWrapping.Wrap
@@ -1927,7 +2063,9 @@ public class SettingsView : Grid
         if (string.IsNullOrWhiteSpace(_listeningActionKey)) return;
         if (e.Key != Key.Escape)
         {
-            StormGbcaUiState.Instance.Settings.KeyBindings[_listeningActionKey] = e.Key.ToString();
+            var s = StormGbcaUiState.Instance.Settings;
+            var targetMap = _activeBindingPlayer == 2 ? s.Player2KeyBindings : s.KeyBindings;
+            targetMap[_listeningActionKey] = e.Key.ToString();
             CommitSave();
         }
         _listeningActionKey = null;
@@ -2372,6 +2510,21 @@ public class SettingsView : Grid
             }
         };
         aboutCol.Children.Add(copyDiagBtn);
+        aboutCol.Children.Add(new TextBlock
+        {
+            Text = GbcaLoc.T("AboutCreditsTitle"),
+            FontSize = 12,
+            FontWeight = FontWeight.Bold,
+            Foreground = StormThemeBrushes.Accent,
+            Margin = new Thickness(0, 4, 0, 0),
+        });
+        aboutCol.Children.Add(new TextBlock
+        {
+            Text = GbcaLoc.T("AboutCreditsBody"),
+            FontSize = 11,
+            Foreground = StormThemeBrushes.SecondaryText,
+            TextWrapping = TextWrapping.Wrap,
+        });
         var linksWrap = new WrapPanel { Orientation = Orientation.Horizontal };
         linksWrap.Children.Add(CreateExternalLinkBtn($"{GbcaLoc.T("PrivacyPolicyLink")} (PRIVACY_POLICY.md)", "https://github.com/ReiKatari/STORM_GBCA/blob/main/PRIVACY_POLICY.md"));
         linksWrap.Children.Add(CreateExternalLinkBtn($"{GbcaLoc.T("ThirdPartyLicensesLink")} (THIRD_PARTY_LICENSES.md)", "https://github.com/ReiKatari/STORM_GBCA/blob/main/THIRD_PARTY_LICENSES.md"));

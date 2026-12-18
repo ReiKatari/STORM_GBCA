@@ -1,8 +1,13 @@
 // Copyright (c) 2026 STORM TEAM. All rights reserved.
 // Licensed under the Mozilla Public License, Version 2.0 (MPL-2.0).
 
+using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Templates;
+using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using SkiaSharp;
@@ -70,5 +75,140 @@ public static class BitmapHelper
         {
             handle.Free();
         }
+    }
+
+    private static readonly ConcurrentDictionary<string, Bitmap?> s_dropdownIconCache = new(StringComparer.OrdinalIgnoreCase);
+
+    public static Bitmap? LoadDropdownIcon(string iconName)
+    {
+        if (string.IsNullOrWhiteSpace(iconName)) return null;
+        return s_dropdownIconCache.GetOrAdd(iconName, name =>
+        {
+            try
+            {
+                var uri = new Uri($"avares://StormGbca.UI/Assets/Icons/Dropdowns/{name}.png");
+                if (AssetLoader.Exists(uri))
+                {
+                    using var s = AssetLoader.Open(uri);
+                    return new Bitmap(s);
+                }
+            }
+            catch
+            {
+            }
+            try
+            {
+                string diskPath = Path.Combine(AppContext.BaseDirectory, "assets", "icons", "dropdowns", name + ".png");
+                if (File.Exists(diskPath))
+                {
+                    using var fs = File.OpenRead(diskPath);
+                    return new Bitmap(fs);
+                }
+            }
+            catch
+            {
+            }
+            return null;
+        });
+    }
+
+    public static string GetRegionIconName(string? regionCode) => (regionCode ?? string.Empty).Trim().ToUpperInvariant() switch
+    {
+        "" or "ALL" => "ic_reg_all",
+        "US" or "USA" or "U" => "ic_reg_usa",
+        "EU" or "EUR" or "EUROPE" or "E" => "ic_reg_eur",
+        "JP" or "JPN" or "JAPAN" or "J" => "ic_reg_jpn",
+        "BR" or "BRA" or "BRAZIL" => "ic_reg_bra",
+        "KR" or "KOR" or "KOREA" => "ic_reg_kor",
+        "WW" or "WORLD" or "WLD" or "W" => "ic_reg_ww",
+        _ => "ic_reg_ww",
+    };
+
+    public static string GetSourceIconName(string? sourceKey) => (sourceKey ?? string.Empty).Trim().ToLowerInvariant() switch
+    {
+        "" or "all" => "ic_src_all",
+        "storm_team" or "storm team" => "ic_src_storm_team",
+        "translations" => "ic_cat_translations",
+        "installed" => "ic_src_installed",
+        _ => "ic_src_other_team",
+    };
+
+    public static string GetPlatformIconName(StormGbca.Core.Native.StormPlatform plat) => plat switch
+    {
+        StormGbca.Core.Native.StormPlatform.Gb => "ic_plat_gb",
+        StormGbca.Core.Native.StormPlatform.Sgb => "ic_plat_sgb",
+        StormGbca.Core.Native.StormPlatform.AnaloguePocket => "ic_plat_analogue_pocket",
+        StormGbca.Core.Native.StormPlatform.Gbc => "ic_plat_gbc",
+        StormGbca.Core.Native.StormPlatform.Gba => "ic_plat_gba",
+        StormGbca.Core.Native.StormPlatform.PokemonMini => "ic_plat_pokemon_mini",
+        _ => "ic_plat_all",
+    };
+
+    public sealed record IconDropdownItem(int Key, string Label, string IconName);
+
+    public static ComboBox CreateIconDropdown(
+        IReadOnlyList<IconDropdownItem> items,
+        int selectedKey,
+        Action<int> onSelected,
+        double minWidth = 210)
+    {
+        int selIdx = 0;
+        for (int i = 0; i < items.Count; i++)
+        {
+            if (items[i].Key == selectedKey)
+            {
+                selIdx = i;
+                break;
+            }
+        }
+        var combo = new ComboBox
+        {
+            ItemsSource = items,
+            SelectedIndex = selIdx,
+            MinWidth = minWidth,
+            Height = 34,
+            VerticalAlignment = VerticalAlignment.Center,
+            ItemTemplate = new FuncDataTemplate<IconDropdownItem>((item, _) =>
+            {
+                var sp = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Spacing = 8,
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                if (item != null)
+                {
+                    var bmp = LoadDropdownIcon(item.IconName);
+                    if (bmp != null)
+                    {
+                        sp.Children.Add(new Image
+                        {
+                            Source = bmp,
+                            Width = 18,
+                            Height = 18,
+                            Stretch = Stretch.Uniform,
+                            VerticalAlignment = VerticalAlignment.Center,
+                        });
+                    }
+                    sp.Children.Add(new TextBlock
+                    {
+                        Text = item.Label,
+                        FontSize = 12,
+                        FontWeight = FontWeight.SemiBold,
+                        Foreground = StormThemeBrushes.PrimaryText,
+                        VerticalAlignment = VerticalAlignment.Center,
+                    });
+                }
+                return sp;
+            })
+        };
+        combo.SelectionChanged += (_, _) =>
+        {
+            if (combo.SelectedItem is IconDropdownItem chosen)
+            {
+                onSelected(chosen.Key);
+            }
+        };
+        return combo;
     }
 }

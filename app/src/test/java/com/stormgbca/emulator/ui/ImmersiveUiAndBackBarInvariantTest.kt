@@ -3,8 +3,11 @@ package com.stormgbca.emulator.ui
 import androidx.compose.ui.unit.dp
 import com.stormgbca.emulator.ui.common.StormBackButtonBottomPadding
 import com.stormgbca.emulator.ui.common.StormBackButtonIconSize
+import com.stormgbca.emulator.ui.common.StormBackButtonLandscapeIconSize
+import com.stormgbca.emulator.ui.common.StormBackButtonLandscapeSize
 import com.stormgbca.emulator.ui.common.StormBackButtonSize
 import com.stormgbca.emulator.ui.common.StormBackButtonTopPadding
+import com.stormgbca.emulator.ui.common.StormModalBackBarLandscapeReservedHeight
 import com.stormgbca.emulator.ui.common.StormModalBackBarReservedHeight
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,11 +41,14 @@ class ImmersiveUiAndBackBarInvariantTest {
 
     @Test
     fun canonicalBackButtonMetricsMatchStormDs() {
-        assertEquals(44.dp, StormBackButtonSize)
+        assertEquals(42.dp, StormBackButtonSize)
+        assertEquals(38.dp, StormBackButtonLandscapeSize)
         assertEquals(20.dp, StormBackButtonIconSize)
-        assertEquals(12.dp, StormBackButtonTopPadding)
-        assertEquals(16.dp, StormBackButtonBottomPadding)
-        assertEquals(76.dp, StormModalBackBarReservedHeight)
+        assertEquals(19.dp, StormBackButtonLandscapeIconSize)
+        assertEquals(5.dp, StormBackButtonTopPadding)
+        assertEquals(5.dp, StormBackButtonBottomPadding)
+        assertEquals(53.dp, StormModalBackBarReservedHeight)
+        assertEquals(49.dp, StormModalBackBarLandscapeReservedHeight)
     }
 
     @Test
@@ -74,8 +80,8 @@ class ImmersiveUiAndBackBarInvariantTest {
             val content = file.readText(Charsets.UTF_8)
             if (rawDialogCall.containsMatchIn(content)) {
                 assertTrue(
-                    "Raw Dialog in ${file.name} must invoke StormDialogImmersiveEffect()",
-                    content.contains("StormDialogImmersiveEffect()"),
+                    "Raw Dialog in ${file.name} must invoke StormDialogImmersiveEffect(",
+                    content.contains("StormDialogImmersiveEffect("),
                 )
             }
             if (dropdownMenuCall.containsMatchIn(content)) {

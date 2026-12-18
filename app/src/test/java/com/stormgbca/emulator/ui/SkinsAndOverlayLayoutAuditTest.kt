@@ -262,13 +262,17 @@ class SkinsAndOverlayLayoutAuditTest {
     fun phase2BrandingCompilerAndRegionBadgesHoldAcrossPlatforms() {
         val repoRoot = resolveRepoRoot()
 
-        // 1. No upstream core names in SettingsActivity credits or Windows SettingsView
+        // 1. Rule 5: Real open-source project names ONLY in Credits (no STORM CORE in credits, no core-selector UI)
         val settingsKt = File(repoRoot, "app/src/main/java/com/stormgbca/emulator/ui/settings/SettingsActivity.kt")
             .readText(Charsets.UTF_8)
-        assertFalse("SettingsActivity must not mention mGBA", settingsKt.contains("\"mGBA\""))
-        assertFalse("SettingsActivity must not mention SameBoy", settingsKt.contains("\"SameBoy\""))
-        assertFalse("SettingsActivity must not mention PokeMini", settingsKt.contains("\"PokeMini\""))
-        assertTrue("SettingsActivity credits must list STORM CORE", settingsKt.contains("\"STORM CORE\""))
+        val creditsIdx = settingsKt.indexOf("val creditsList = listOf(")
+        assertTrue("SettingsActivity missing creditsList", creditsIdx >= 0)
+        val creditsEnd = settingsKt.indexOf(")", startIndex = creditsIdx + 24)
+        val creditsBlock = settingsKt.substring(creditsIdx, creditsEnd)
+        assertTrue("Credits must list mGBA", creditsBlock.contains("\"mGBA\""))
+        assertTrue("Credits must list SameBoy", creditsBlock.contains("\"SameBoy\""))
+        assertTrue("Credits must list PokeMini", creditsBlock.contains("\"PokeMini\""))
+        assertFalse("Credits must NOT list STORM CORE", creditsBlock.contains("\"STORM CORE\""))
 
         // 2. Windows SettingsView & BentoHardwareCard wire all 5 STORM COMPILER profiles
         val winSettings = File(repoRoot, "windows/src/StormGbca.UI/Views/Settings/SettingsView.cs")

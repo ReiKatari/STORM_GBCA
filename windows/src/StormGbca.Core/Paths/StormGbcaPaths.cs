@@ -196,6 +196,38 @@ public static class StormGbcaPaths
                     discovered.Add(candidate);
                 }
             }
+
+            try
+            {
+                string[] subPaths =
+                [
+                    Path.Combine("GAMES", "HANDHELDS", "Nintendo Game Boy"),
+                    Path.Combine("GAMES", "HANDHELDS", "Nintendo Super Game Boy"),
+                    Path.Combine("GAMES", "HANDHELDS", "Nintendo Game Boy Color"),
+                    Path.Combine("GAMES", "HANDHELDS", "Nintendo Game Boy Advance"),
+                    Path.Combine("GAMES", "HANDHELDS", "Nintendo Pokemon Mini"),
+                    Path.Combine("ROMs", "GBA"),
+                    Path.Combine("ROMs", "GBC"),
+                    Path.Combine("ROMs", "GB"),
+                ];
+                foreach (var drv in DriveInfo.GetDrives())
+                {
+                    if (!drv.IsReady) continue;
+                    if (drv.DriveType != DriveType.Removable && drv.DriveType != DriveType.Fixed) continue;
+                    string rootDir = drv.RootDirectory.FullName;
+                    foreach (string sub in subPaths)
+                    {
+                        string cand = Path.Combine(rootDir, sub);
+                        if (Directory.Exists(cand) && !discovered.Contains(cand, StringComparer.OrdinalIgnoreCase))
+                        {
+                            discovered.Add(cand);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
         }
 
         return discovered;

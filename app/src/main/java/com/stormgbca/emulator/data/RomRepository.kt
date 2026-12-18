@@ -11,6 +11,12 @@ import androidx.documentfile.provider.DocumentFile
 import com.stormgbca.emulator.R
 import com.stormgbca.emulator.StormGbcaApplication
 import com.stormgbca.emulator.model.RomEntry
+import com.stormgbca.emulator.sgw.SgwApiClient
+import com.stormgbca.emulator.sgw.SgwGameEntry
+import com.stormgbca.emulator.sgw.SgwPlatform
+import com.stormgbca.emulator.sgw.SgwSourceKind
+import com.stormgbca.emulator.sgw.SgwVersionMatcher
+import com.stormgbca.emulator.utils.RemovableStorageHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.apache.commons.compress.archivers.sevenz.SevenZFile
@@ -25,10 +31,12 @@ object RomRepository {
     private val ARCHIVE_EXTENSIONS = setOf("zip", "7z")
     private val AUTO_DISCOVERY_SUBDIRS = listOf(
         "HANDHELDS/Nintendo Game Boy",
+        "HANDHELDS/Nintendo Super Game Boy",
         "HANDHELDS/Nintendo Game Boy Color",
         "HANDHELDS/Nintendo Game Boy Advance",
         "HANDHELDS/Nintendo Pokemon Mini",
     )
+    private const val SGW_STREAM_CACHE_MAX_BYTES = 128L * 1024L * 1024L
     private val VALID_PLATFORMS = setOf(
         NativeCore.PLATFORM_GB,
         NativeCore.PLATFORM_GBC,
@@ -48,11 +56,16 @@ object RomRepository {
         } == true
     }
 
-    fun getAutoDiscoveredDirs(): List<File> {
+    fun getAutoDiscoveredDirs(context: Context? = null): List<File> {
         val gamesRoots = buildList {
             add(File("/storage/emulated/0/GAMES"))
             runCatching { Environment.getExternalStorageDirectory() }.getOrNull()?.let { ext ->
                 add(File(ext, "GAMES"))
+            }
+            if (context != null) {
+                for (remRoot in RemovableStorageHelper.getReadableVolumeRoots(context)) {
+                    add(File(remRoot, "GAMES"))
+                }
             }
         }.distinctBy { runCatching { it.canonicalPath }.getOrDefault(it.absolutePath) }
 
@@ -76,7 +89,7 @@ object RomRepository {
     fun hasAnyScanSource(context: Context): Boolean =
         GbcaPrefs.getRomFolders().isNotEmpty() ||
             hasLocalFallbackRoms(context) ||
-            getAutoDiscoveredDirs().isNotEmpty()
+            getAutoDiscoveredDirs(context).isNotEmpty()
 
     suspend fun scanFolders(context: Context, forceRescan: Boolean = false): List<RomEntry> = withContext(Dispatchers.IO) {
         val existingByUri = GbcaPrefs.getCachedRoms().associateBy { it.uriString }
@@ -116,7 +129,7 @@ object RomRepository {
             }
         }
 
-        for (autoDir in getAutoDiscoveredDirs()) {
+        for (autoDir in getAutoDiscoveredDirs(context)) {
             val canonical = runCatching { autoDir.canonicalPath }.getOrDefault(autoDir.absolutePath)
             if (scannedLocalDirKeys.add(canonical)) {
                 scanLocalDir(context, autoDir, existingByUri, result, depth = 0, forceRescan = forceRescan)
@@ -128,7 +141,7 @@ object RomRepository {
         val deduped = ArrayList<RomEntry>(result.size)
         for (entry in result) {
             if (!seenUris.add(entry.uriString)) continue
-            val physicalKey = resolvePhysicalPathKey(entry.uriString)
+            val physicalKey = resolvePhysicalPathKey(context, entry.uriString)
             if (physicalKey != null && !seenPhysicalKeys.add(physicalKey)) continue
             deduped.add(entry)
         }
@@ -136,7 +149,7 @@ object RomRepository {
         deduped
     }
 
-    private fun resolvePhysicalPathKey(uriString: String): String? {
+    private fun resolvePhysicalPathKey(context: Context, uriString: String): String? {
         val uri = runCatching { Uri.parse(uriString) }.getOrNull() ?: return null
         if (uri.scheme == "file") {
             val p = uri.path ?: return null
@@ -144,9 +157,11 @@ object RomRepository {
         }
         if (uri.scheme == "content" && uri.authority == "com.android.externalstorage.documents") {
             val docId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull() ?: return null
-            if (docId.startsWith("primary:")) {
-                val rel = docId.removePrefix("primary:").trimStart('/')
-                val f = File("/storage/emulated/0", rel)
+            if (docId.contains(':')) {
+                val volId = docId.substringBefore(':')
+                val rel = docId.substringAfter(':').trimStart('/')
+                val basePath = RemovableStorageHelper.getRemovableStoragePath(context, volId) ?: return null
+                val f = File(basePath, rel)
                 return runCatching { f.canonicalPath }.getOrDefault(f.absolutePath)
             }
         }
@@ -280,6 +295,9 @@ object RomRepository {
     }
 
     suspend fun materializeRomToCache(context: Context, rom: RomEntry): File? = withContext(Dispatchers.IO) {
+        if (rom.isCloudSgw) {
+            return@withContext materializeCloudSgwRom(context, rom)
+        }
         val uri = Uri.parse(rom.uriString)
         val ext = rom.fileName.substringAfterLast('.', "").lowercase()
         val pair = runCatching { extractRomBytes(context, uri, rom.fileName, ext) }.getOrNull() ?: return@withContext null
@@ -289,6 +307,120 @@ object RomRepository {
         val outFile = File(cacheDir, safeName)
         FileOutputStream(outFile).use { it.write(bytes) }
         outFile
+    }
+
+    private suspend fun materializeCloudSgwRom(context: Context, rom: RomEntry): File? {
+        if (rom.sgwDownloadUrl.isBlank()) return null
+        val cacheDir = File(context.cacheDir, "sgw_stream_cache").apply { mkdirs() }
+        val cacheKey = "${rom.platform}_${rom.sgwGameId}_${rom.sgwReleaseId}"
+        val existingCached = cacheDir.listFiles()?.firstOrNull { f ->
+            f.isFile && f.length() > 0L && f.name.startsWith("${cacheKey}_") && !f.name.endsWith(".part")
+        }
+        if (existingCached != null) {
+            runCatching { existingCached.setLastModified(System.currentTimeMillis()) }
+            return existingCached
+        }
+
+        val sgwPlatform = SgwPlatform.fromNativePlatform(rom.platform)
+        val entry = SgwGameEntry(
+            id = rom.sgwGameId,
+            title = rom.displayTitle,
+            normalizedTitle = SgwVersionMatcher.normalizeTitle(rom.cleanTitleBeforeYear),
+            platform = sgwPlatform,
+            version = rom.sgwTranslationVersion ?: "1.0",
+            releaseYear = null,
+            fileSizeBytes = rom.romSize,
+            coverUrl = rom.sgwCoverUrl,
+            downloadUrl = rom.sgwDownloadUrl,
+            fallbackDownloadUrl = rom.sgwFallbackDownloadUrls.firstOrNull(),
+            sourceKind = if (rom.sgwReleaseId > 0) SgwSourceKind.TRANSLATION else SgwSourceKind.MAIN_CATALOG,
+            hasTranslation = rom.sgwReleaseId > 0,
+            translatorTeam = rom.sgwTranslatorTeam,
+            translationReleaseId = rom.sgwReleaseId.takeIf { it > 0 },
+            isStormTeam = rom.sgwIsStormTeam,
+            translationVersion = rom.sgwTranslationVersion,
+            translationType = rom.sgwTranslationType,
+            translationProgress = rom.sgwTranslationProgress,
+            fallbackDownloadUrls = rom.sgwFallbackDownloadUrls,
+            md5 = rom.md5.takeIf { it.isNotBlank() },
+            fileName = rom.fileName,
+        )
+        val safeDownloadName = rom.fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val partFile = File(cacheDir, "${cacheKey}_${safeDownloadName}.part")
+        val outcome = SgwApiClient.downloadWithResume(
+            entry = entry,
+            partFile = partFile,
+            onProgress = { _, _ -> },
+            isCancelled = { false },
+        )
+        if (!outcome.success || !partFile.isFile || partFile.length() <= 0L) {
+            partFile.delete()
+            return null
+        }
+
+        val resolvedName = outcome.suggestedFileName?.takeIf { it.isNotBlank() } ?: rom.fileName
+        val ext = resolvedName.substringAfterLast('.', "").lowercase()
+        val pair = runCatching {
+            extractRomBytes(context, Uri.fromFile(partFile), resolvedName, ext)
+        }.getOrNull()
+        partFile.delete()
+        if (pair == null) return null
+
+        val (bytes, innerName) = pair
+        val safeInner = innerName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val outFile = File(cacheDir, "${cacheKey}_${safeInner}")
+        FileOutputStream(outFile).use { it.write(bytes) }
+        runCatching { outFile.setLastModified(System.currentTimeMillis()) }
+        trimSgwStreamCache(cacheDir, protectedFile = outFile)
+        return outFile
+    }
+
+    private fun trimSgwStreamCache(cacheDir: File, protectedFile: File? = null) {
+        val files = cacheDir.listFiles()?.filter { it.isFile }?.sortedBy { it.lastModified() } ?: return
+        var totalBytes = files.sumOf { it.length() }
+        for (f in files) {
+            if (totalBytes <= SGW_STREAM_CACHE_MAX_BYTES) break
+            if (protectedFile != null && f.absolutePath == protectedFile.absolutePath) continue
+            val len = f.length()
+            if (f.delete()) {
+                totalBytes -= len
+            }
+        }
+    }
+
+    suspend fun deleteLocalRomFile(context: Context, rom: RomEntry): Boolean = withContext(Dispatchers.IO) {
+        if (rom.isCloudSgw) return@withContext false
+        val uri = runCatching { Uri.parse(rom.uriString) }.getOrNull() ?: return@withContext false
+        val deleted = when (uri.scheme) {
+            null, "file" -> {
+                val p = uri.path ?: rom.uriString
+                File(p).delete()
+            }
+            else -> {
+                val docDeleted = runCatching {
+                    DocumentFile.fromSingleUri(context, uri)?.delete() == true
+                }.getOrDefault(false)
+                if (docDeleted) {
+                    true
+                } else {
+                    val contractDeleted = runCatching {
+                        DocumentsContract.deleteDocument(context.contentResolver, uri)
+                    }.getOrDefault(false)
+                    if (contractDeleted) {
+                        true
+                    } else {
+                        val phys = resolvePhysicalPathKey(context, rom.uriString)
+                        phys != null && File(phys).delete()
+                    }
+                }
+            }
+        }
+        if (deleted) {
+            val remaining = GbcaPrefs.getCachedRoms().filterNot { it.uriString == rom.uriString }
+            GbcaPrefs.saveCachedRoms(remaining)
+            GbcaPrefs.removeSgwInstalledMeta(rom.uriString)
+        }
+        deleted
     }
 
     suspend fun materializeUriToCache(context: Context, uri: Uri, prefix: String): File? = withContext(Dispatchers.IO) {

@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -69,6 +71,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -80,6 +83,7 @@ import com.stormgbca.emulator.data.GbcaPrefs
 import com.stormgbca.emulator.model.ConsoleSystem
 import com.stormgbca.emulator.model.SystemOverlayProfile
 import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
+import com.stormgbca.emulator.ui.common.StormPlatformDropdown
 import com.stormgbca.emulator.ui.theme.Manrope
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.WatermelonMono
@@ -117,19 +121,42 @@ object BezelRepository {
         override fun sizeOf(key: String, value: ImageBitmap): Int = (value.width * value.height * 4).coerceAtLeast(1)
     }
 
+    fun resolvePlatformFolder(system: ConsoleSystem): String = when (system) {
+        ConsoleSystem.GB -> if (GbcaPrefs.coreConfigState.value.gbModel == ru.stormgames.gbca.NativeCore.GB_MODEL_MGB) "gbpocket" else "gb_dmg"
+        ConsoleSystem.ANALOGUE_POCKET -> "gbpocket"
+        ConsoleSystem.GBC -> "gbc"
+        ConsoleSystem.SGB -> "sgb"
+        ConsoleSystem.GBA -> "gba"
+        ConsoleSystem.POKEMON_MINI -> "pokemini"
+    }
+
     fun loadStudioBezelBitmap(
         context: Context,
         styleKey: String,
         isPortrait: Boolean,
         maxW: Int,
         maxH: Int,
+        system: ConsoleSystem = ConsoleSystem.GBA,
     ): ImageBitmap? {
         if (styleKey.isBlank() || styleKey == "none" || styleKey == "custom") return null
+        val folder = resolvePlatformFolder(system)
         val suffix = if (isPortrait) "_portrait.webp" else ".webp"
-        val cacheKey = "${styleKey}${suffix}_${maxW.coerceAtLeast(64)}x${maxH.coerceAtLeast(64)}"
+        val cacheKey = "${folder}_${styleKey}${suffix}_${maxW.coerceAtLeast(64)}x${maxH.coerceAtLeast(64)}"
         studioCache.get(cacheKey)?.let { return it }
 
-        val candidates = if (isPortrait) listOf("bezels/${styleKey}_portrait.webp", "bezels/${styleKey}.webp") else listOf("bezels/${styleKey}.webp")
+        val candidates = if (isPortrait) {
+            listOf(
+                "bezels/$folder/${styleKey}_portrait.webp",
+                "bezels/$folder/${styleKey}.webp",
+                "bezels/${styleKey}_portrait.webp",
+                "bezels/${styleKey}.webp",
+            )
+        } else {
+            listOf(
+                "bezels/$folder/${styleKey}.webp",
+                "bezels/${styleKey}.webp",
+            )
+        }
         for (rel in candidates) {
             val bmp = runCatching {
                 context.assets.open(rel).use { stream ->
@@ -294,12 +321,12 @@ fun ConsoleBezelOverlayView(
         if (wInt <= 1 || hInt <= 1) return@BoxWithConstraints
 
         val isPortraitLayout = hInt > wInt
-        val studioBmp = remember(style, isPortraitLayout, profile.customBezelPath, wInt, hInt) {
+        val studioBmp = remember(system, style, isPortraitLayout, profile.customBezelPath, wInt, hInt) {
             if (style == SystemBezelStyle.CUSTOM) {
                 BezelRepository.loadScaledBitmap(profile.customBezelPath, wInt, hInt)
-                    ?: BezelRepository.loadStudioBezelBitmap(context, SystemBezelStyle.HARDWARE_ART.key, isPortraitLayout, wInt, hInt)
+                    ?: BezelRepository.loadStudioBezelBitmap(context, SystemBezelStyle.HARDWARE_ART.key, isPortraitLayout, wInt, hInt, system)
             } else {
-                BezelRepository.loadStudioBezelBitmap(context, style.key, isPortraitLayout, wInt, hInt)
+                BezelRepository.loadStudioBezelBitmap(context, style.key, isPortraitLayout, wInt, hInt, system)
             }
         }
 
@@ -858,9 +885,9 @@ fun BezelMiniPreview(
                 } else {
                     val previewBmp = if (style == SystemBezelStyle.CUSTOM) {
                         BezelRepository.loadScaledBitmap(customPath, wPx, hPx)
-                            ?: BezelRepository.loadStudioBezelBitmap(ctx, SystemBezelStyle.HARDWARE_ART.key, false, wPx, hPx)
+                            ?: BezelRepository.loadStudioBezelBitmap(ctx, SystemBezelStyle.HARDWARE_ART.key, false, wPx, hPx, system)
                     } else {
-                        BezelRepository.loadStudioBezelBitmap(ctx, style.key, false, wPx, hPx)
+                        BezelRepository.loadStudioBezelBitmap(ctx, style.key, false, wPx, hPx, system)
                     }
                     val hole = Path().apply { addRoundRect(RoundRect(rect, CornerRadius(4f, 4f))) }
                     clipPath(hole, ClipOp.Difference) {
@@ -922,8 +949,10 @@ fun BezelPickerDialog(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
@@ -932,33 +961,12 @@ fun BezelPickerDialog(
                 fontSize = 11.5.sp,
             )
 
-            // Per-system tabs
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                ConsoleSystem.entries.forEach { sys ->
-                    val sel = sys == activeTab
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(if (sel) colors.green else colors.surface2)
-                            .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
-                            .clickable { activeTab = sys }
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
-                    ) {
-                        Text(
-                            text = sys.label,
-                            color = if (sel) Color(0xFF05060A) else colors.text,
-                            fontFamily = SpaceGrotesk,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                        )
-                    }
-                }
-            }
+            // Per-system platform dropdown with left platform icon
+            StormPlatformDropdown(
+                selectedSystem = activeTab,
+                onSelectSystem = { activeTab = it },
+                compact = true,
+            )
 
             // Custom PNG Bezel Import + Opacity Dimming Slider
             Row(
@@ -1021,14 +1029,14 @@ fun BezelPickerDialog(
                 base.chunked(2)
             }
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 rows.forEach { pair ->
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         pair.forEach { style ->
@@ -1036,6 +1044,7 @@ fun BezelPickerDialog(
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
+                                    .fillMaxHeight()
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(if (selected) colors.greenDim else colors.surface2)
                                     .border(
@@ -1083,15 +1092,18 @@ fun BezelPickerDialog(
                                     fontFamily = Manrope,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                    lineHeight = 15.sp,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    modifier = Modifier.fillMaxWidth(),
                                 )
                                 Text(
                                     text = stringResource(style.descRes),
                                     color = colors.text2,
-                                    fontSize = 10.sp,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
+                                    fontSize = 10.5.sp,
+                                    lineHeight = 13.5.sp,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth(),
                                 )
                             }
                         }

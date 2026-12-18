@@ -15,6 +15,18 @@ enum class ConsoleSystem(
     GBA("Nintendo Game Boy Advance", "Nintendo Game Boy Advance", "gba"),
     POKEMON_MINI("Nintendo Pokemon Mini", "Nintendo Pokemon Mini", "pokemon_mini");
 
+    val isArcadeSystem: Boolean
+        get() = false
+
+    fun supportedLeftControlModes(): List<Int> =
+        if (isArcadeSystem) listOf(1, 2) else listOf(0, 1, 2)
+
+    fun nextLeftControlMode(current: Int): Int {
+        val modes = supportedLeftControlModes()
+        val idx = modes.indexOf(current)
+        return modes[(idx + 1) % modes.size]
+    }
+
     fun matchesLinkedGroup(other: ConsoleSystem): Boolean =
         this == other || linkedGroup == other.linkedGroup
 
@@ -280,6 +292,7 @@ data class SystemOverlayProfile(
     val separateABButtons: Boolean = false,
     val abSpacingPercent: Int = 132, // 100..180% ergonomic thumb gap so A/B & TA/TB never collide
     val useAnalogStick: Boolean = false,
+    val leftControlMode: Int = 0, // 0=D-Pad, 1=Virtual Stick, 2=Invisible Floating Stick
     val swapDpadAndStick: Boolean = false,
     val showRightStick: Boolean = false,
     val rightStickMapping: String = RightStickMapping.AB_LR.key,
@@ -332,6 +345,17 @@ data class RomEntry(
     val customName: String = "",
     val lastPlayedEpochMs: Long = 0L,
     val totalPlaySeconds: Long = 0L,
+    val isCloudSgw: Boolean = false,
+    val sgwGameId: Int = 0,
+    val sgwReleaseId: Int = 0,
+    val sgwDownloadUrl: String = "",
+    val sgwFallbackDownloadUrls: List<String> = emptyList(),
+    val sgwCoverUrl: String? = null,
+    val sgwTranslatorTeam: String? = null,
+    val sgwTranslationVersion: String? = null,
+    val sgwTranslationType: String? = null,
+    val sgwTranslationProgress: Int? = null,
+    val sgwIsStormTeam: Boolean = false,
 ) {
     val consoleSystem: ConsoleSystem get() = ConsoleSystem.fromPlatform(platform)
 
@@ -392,6 +416,7 @@ data class GbcaCoreConfig(
     val rewindEnabled: Boolean = true,
     val rewindBufferMb: Int = 16,
     val rewindInterval: Int = 1,
+    val rewindSpeedMultiplier: Float = 1.0f,
     val biosGbPath: String = "",
     val biosGbcPath: String = "",
     val biosGbaPath: String = "",
@@ -409,7 +434,7 @@ data class GbcaCoreConfig(
     // Separate Cover & Badge toggles (informational badges ON by default, identical to STORM DS!)
     val showLibretroCovers: Boolean = true,
     val showRaCovers: Boolean = false,
-    val showPlatformBadge: Boolean = true,
+    val showPlatformBadge: Boolean = false,
     val showRegionBadge: Boolean = true,
     val showHardwareBadges: Boolean = true,
     val showRaBadge: Boolean = true,
@@ -439,6 +464,7 @@ data class GbcaCoreConfig(
     val updateChannel: String = "stable", // "stable" | "beta"
     val updateSourcePref: String = "auto", // "auto" | "storm" | "github"
     val autoCheckGameUpdates: Boolean = true,
+    val sgwDirectPlayEnabled: Boolean = false,
 
     // Multiplayer defaults
     val mpRoomName: String = "STORM GBCA Room",
@@ -464,6 +490,7 @@ data class GbcaCoreConfig(
     val showTouchControls: Boolean = true,
     val hideTouchOnGamepad: Boolean = true,
     val keepHotkeysOnGamepad: Boolean = false,
+    val gamepadDeadzonePercent: Int = 25,
     val fastForwardMode: String = FastForwardMode.TOGGLE.prefValue, // "toggle" | "hold"
     val screenViewLocked: Boolean = false,
 )

@@ -193,6 +193,31 @@ public class RomDetailsModal : AuroraGlassCard
         BentoRomCard.AddHardwareBadges(badges, _rom.HardwareFlags);
         if (badges.Children.Count > 0) stack.Children.Add(badges);
 
+        if (!_rom.IsCloudSgw)
+        {
+            var delBtn = new AuroraVolumetricButton
+            {
+                Height = 34,
+                Padding = new Thickness(14, 0),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Margin = new Thickness(0, 6, 0, 0),
+            };
+            delBtn.Content = new TextBlock
+            {
+                Text = GbcaLoc.T("CtxDeleteGame"),
+                FontSize = 11.5,
+                FontWeight = FontWeight.Bold,
+                Foreground = new SolidColorBrush(Color.Parse("#EF4444")),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            delBtn.Click += (_, _) =>
+            {
+                CloseRequested?.Invoke();
+                StormGbcaUiState.Instance.RequestDeleteRom(_rom);
+            };
+            stack.Children.Add(delBtn);
+        }
+
         var sgwUpdate = StormGbcaUiState.Instance.GetUpdateForRom(_rom);
         if (sgwUpdate != null)
         {

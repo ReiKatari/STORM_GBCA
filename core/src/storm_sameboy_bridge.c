@@ -167,8 +167,7 @@ void storm_sb_reset(StormSameboyHandle* h) {
     GB_set_analogue_pocket_mode(h->gb, h->analogue_pocket_mode != 0);
 }
 
-void storm_sb_set_keys(StormSameboyHandle* h, uint32_t storm_key_mask) {
-    if (!h || !h->gb) return;
+static unsigned map_storm_to_sb_mask(uint32_t storm_key_mask) {
     unsigned sb_mask = 0;
     if (storm_key_mask & STORM_KEY_RIGHT)  sb_mask |= GB_KEY_RIGHT_MASK;
     if (storm_key_mask & STORM_KEY_LEFT)   sb_mask |= GB_KEY_LEFT_MASK;
@@ -178,7 +177,18 @@ void storm_sb_set_keys(StormSameboyHandle* h, uint32_t storm_key_mask) {
     if (storm_key_mask & STORM_KEY_B)      sb_mask |= GB_KEY_B_MASK;
     if (storm_key_mask & STORM_KEY_SELECT) sb_mask |= GB_KEY_SELECT_MASK;
     if (storm_key_mask & STORM_KEY_START)  sb_mask |= GB_KEY_START_MASK;
-    GB_set_key_mask(h->gb, (GB_key_mask_t)sb_mask);
+    return sb_mask;
+}
+
+void storm_sb_set_keys(StormSameboyHandle* h, uint32_t storm_key_mask) {
+    if (!h || !h->gb) return;
+    GB_set_key_mask(h->gb, (GB_key_mask_t)map_storm_to_sb_mask(storm_key_mask));
+}
+
+void storm_sb_set_player_keys(StormSameboyHandle* h, int player, uint32_t storm_key_mask) {
+    if (!h || !h->gb) return;
+    unsigned p = (player < 0) ? 0u : (player > 3 ? 3u : (unsigned)player);
+    GB_set_key_mask_for_player(h->gb, (GB_key_mask_t)map_storm_to_sb_mask(storm_key_mask), p);
 }
 
 void storm_sb_run_frame(StormSameboyHandle* h, int collect_audio) {

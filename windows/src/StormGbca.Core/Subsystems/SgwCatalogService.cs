@@ -2895,7 +2895,7 @@ public sealed class SgwCatalogService
         return s;
     }
 
-    private static string NormalizeRegionTag(string? raw)
+    public static string NormalizeRegionTag(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
         string u = raw.Trim().ToUpperInvariant();
@@ -2903,6 +2903,8 @@ public sealed class SgwCatalogService
         if (u is "EUROPE" or "EU" or "EUR" or "E") return "EU";
         if (u is "JAPAN" or "JP" or "JPN" or "J") return "JP";
         if (u is "AUSTRALIA" or "AU" or "AUS") return "AU";
+        if (u is "BRAZIL" or "BR" or "BRA") return "BR";
+        if (u is "KOREA" or "KR" or "KOR") return "KR";
         if (u is "WORLD" or "WW" or "WLD" or "W") return "WW";
         if (u is "RUSSIA" or "RU" or "RUS" or "R") return "RU";
         return u;

@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_GBCA_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_GBCA_VERSION_STRING "2.12.0"
+#define STORM_GBCA_VERSION_STRING "2.13.2"
 
 /* Key bitmask */
 enum {
@@ -313,6 +313,7 @@ STORM_GBCA_API void storm_gbca_free_buffer(void* ptr);
 
 /* Execution */
 STORM_GBCA_API void storm_gbca_set_keys(StormGbcaContext* ctx, uint32_t mask);
+STORM_GBCA_API void storm_gbca_set_player_keys(StormGbcaContext* ctx, int port, uint32_t mask);
 STORM_GBCA_API int storm_gbca_run_frame(StormGbcaContext* ctx);
 STORM_GBCA_API void storm_gbca_set_fast_forward(StormGbcaContext* ctx, float mult);
 
@@ -338,6 +339,7 @@ STORM_GBCA_API int storm_gbca_is_sram_dirty(const StormGbcaContext* ctx);
 
 /* Rewind */
 STORM_GBCA_API int storm_gbca_rewind_step(StormGbcaContext* ctx);
+STORM_GBCA_API int storm_gbca_rewind_step_speed(StormGbcaContext* ctx, float speed_mult);
 STORM_GBCA_API int storm_gbca_rewind_available_frames(const StormGbcaContext* ctx);
 
 /* Sensors & Peripherals */
@@ -513,6 +515,9 @@ STORM_GBCA_API int  storm_gbca_netplay_get_status(const StormGbcaContext* ctx, S
 STORM_GBCA_API void storm_gbca_netplay_stop(StormGbcaContext* ctx);
 STORM_GBCA_API int  storm_gbca_netplay_send_input(StormGbcaContext* ctx, uint32_t frame, uint8_t player_slot, uint32_t pad_mask);
 STORM_GBCA_API int  storm_gbca_netplay_poll_input(StormGbcaContext* ctx, uint32_t* out_frame, uint8_t* out_player_slot, uint32_t* out_pad_mask);
+STORM_GBCA_API int  storm_gbca_netplay_pop_outbound_packet(StormGbcaContext* ctx, uint32_t* out_frame, uint16_t* out_channel,
+                                                  uint8_t* out_player_slot, uint8_t* out_flags,
+                                                  uint8_t* out_payload, int max_payload_len);
 STORM_GBCA_API int  storm_gbca_netplay_set_relay_info(StormGbcaContext* ctx, int player_count, int ping_ms);
 
 STORM_GBCA_API const char* storm_gbca_b2_detect_simd(int* out_hw_simd);

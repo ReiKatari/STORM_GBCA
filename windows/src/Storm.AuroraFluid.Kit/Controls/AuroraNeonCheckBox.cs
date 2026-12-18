@@ -67,8 +67,8 @@ public class AuroraNeonCheckBox : Border
 
         _boxGlyph = new NeonBoxGlyph(this)
         {
-            Width = 20,
-            Height = 20,
+            Width = 40,
+            Height = 22,
             VerticalAlignment = VerticalAlignment.Center
         };
         row.Children.Add(_boxGlyph);
@@ -185,37 +185,41 @@ public class AuroraNeonCheckBox : Border
             var theme = AuroraThemeManager.Instance.CurrentTheme;
             var (accentPrimary, accentSec) = AuroraThemeManager.ResolveAccentColors(theme, AuroraThemeManager.Instance.CurrentAccentOverride);
 
-            double boxSize = 18.0;
-            double topOffset = (Bounds.Height - boxSize) / 2.0;
-            var boxRect = new Rect(1, topOffset, boxSize, boxSize);
-            float cr = 4.0f;
+            double trackW = 36.0;
+            double trackH = 20.0;
+            double topOffset = (Bounds.Height - trackH) / 2.0;
+            var trackRect = new Rect(2, topOffset, trackW, trackH);
+            float trackRadius = 10.0f;
+            double thumbD = 14.0;
+            double thumbY = topOffset + (trackH - thumbD) / 2.0;
 
             if (owner.IsChecked)
             {
                 var neonBrush = new LinearGradientBrush
                 {
                     StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                    EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+                    EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
                     GradientStops =
                     {
                         new GradientStop(accentPrimary, 0.0),
                         new GradientStop(accentSec, 1.0)
                     }
                 };
-
-                var glowBrush = new SolidColorBrush(Color.FromArgb(90, accentPrimary.R, accentPrimary.G, accentPrimary.B));
-                context.DrawRectangle(glowBrush, null, new Rect(0, topOffset - 1, boxSize + 2, boxSize + 2), cr + 1, cr + 1);
-                context.DrawRectangle(neonBrush, null, boxRect, cr, cr);
-
-                var specPen = new Pen(new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)), 0.8);
-                context.DrawLine(specPen, new Point(boxRect.Left + 2, boxRect.Top + 1), new Point(boxRect.Right - 2, boxRect.Top + 1));
+                var glowBrush = new SolidColorBrush(Color.FromArgb(80, accentPrimary.R, accentPrimary.G, accentPrimary.B));
+                context.DrawRectangle(glowBrush, null, new Rect(1, topOffset - 1, trackW + 2, trackH + 2), trackRadius + 1, trackRadius + 1);
+                context.DrawRectangle(neonBrush, null, trackRect, trackRadius, trackRadius);
+                double thumbX = trackRect.Right - thumbD - 3.0;
+                context.DrawRectangle(Brushes.White, null, new Rect(thumbX, thumbY, thumbD, thumbD), 7.0f, 7.0f);
             }
             else
             {
                 var bgCol = theme.CardColor;
-                var uncheckBg = new SolidColorBrush(Color.FromArgb(220, bgCol.R, bgCol.G, bgCol.B));
-                var borderPen = new Pen(new SolidColorBrush(owner._isPointerOver ? accentPrimary : theme.BorderColor), 1.2);
-                context.DrawRectangle(uncheckBg, borderPen, boxRect, cr, cr);
+                var uncheckBg = new SolidColorBrush(Color.FromArgb(230, bgCol.R, bgCol.G, bgCol.B));
+                var borderPen = new Pen(new SolidColorBrush(owner._isPointerOver ? accentPrimary : theme.BorderColor), 1.3);
+                context.DrawRectangle(uncheckBg, borderPen, trackRect, trackRadius, trackRadius);
+                double thumbX = trackRect.Left + 3.0;
+                var thumbCol = new SolidColorBrush(owner._isPointerOver ? accentPrimary : theme.TextSecondaryColor);
+                context.DrawRectangle(thumbCol, null, new Rect(thumbX, thumbY, thumbD, thumbD), 7.0f, 7.0f);
             }
         }
     }

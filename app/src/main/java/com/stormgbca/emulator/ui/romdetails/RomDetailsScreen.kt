@@ -96,6 +96,7 @@ fun RomDetailsScreen(
     onSendSaveFile: () -> Unit,
     onImportSaveFile: () -> Unit,
     onResetPlayStats: () -> Unit,
+    onDeleteRom: () -> Unit = {},
     onOpenRaLogin: () -> Unit,
     onRetryRaLoad: () -> Unit,
 ) {
@@ -206,6 +207,7 @@ fun RomDetailsScreen(
                         onSendSaveFile = onSendSaveFile,
                         onImportSaveFile = onImportSaveFile,
                         onResetPlayStats = onResetPlayStats,
+                        onDeleteRom = onDeleteRom,
                         modifier = Modifier
                             .fillMaxSize()
                             .focusRequester(pageFocusRequester),

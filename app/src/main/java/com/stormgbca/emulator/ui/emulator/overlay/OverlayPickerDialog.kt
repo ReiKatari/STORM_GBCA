@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import androidx.documentfile.provider.DocumentFile
 import com.stormgbca.emulator.R
 import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
+import com.stormgbca.emulator.ui.common.StormPlatformDropdown
 import com.stormgbca.emulator.ui.common.StormShaderGalleryInlineContent
 import com.stormgbca.emulator.data.GbcaPrefs
 import com.stormgbca.emulator.data.RetroArchShaderPreset
@@ -136,47 +137,20 @@ fun OverlayPickerDialog(
         maxHeightFraction = 0.85f,
         showBottomBackButton = true,
     ) {
-        Spacer(Modifier.height(10.dp))
-
-        // Scrollable [GB] [GBC] [GBA] [MINI] Tabs
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp),
-        ) {
-            ConsoleSystem.entries.forEach { sys ->
-                val selected = sys == activeTab
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (selected) colors.green else colors.surface2)
-                        .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
-                        .clickable { activeTab = sys }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = sys.label,
-                        color = if (selected) Color(0xFF05060A) else colors.text,
-                        fontFamily = WatermelonMono,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
-
         Column(
             modifier = Modifier
                 .weight(1f, fill = false)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+                    StormPlatformDropdown(
+                        selectedSystem = activeTab,
+                        onSelectSystem = { activeTab = it },
+                        compact = true,
+                    )
+
                     // Open Interactive Screen Size + Position + Buttons Editor
                     Box(
                         modifier = Modifier
@@ -489,14 +463,50 @@ fun OverlayPickerDialog(
                         colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green, inactiveTrackColor = colors.surface3),
                     )
 
+                    val effLeftMode = if (profile.leftControlMode in 0..2) {
+                        if (profile.leftControlMode == 0 && profile.useAnalogStick) 1 else profile.leftControlMode
+                    } else 0
+                    Text(stringResource(R.string.overlay_left_control_mode), color = colors.text2, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        listOf(
+                            0 to R.string.left_mode_dpad,
+                            1 to R.string.left_mode_stick,
+                            2 to R.string.left_mode_floating_stick,
+                        ).forEach { (modeId, lblRes) ->
+                            val selected = effLeftMode == modeId
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (selected) colors.green else colors.surface2)
+                                    .border(1.dp, if (selected) colors.green else colors.line, RoundedCornerShape(10.dp))
+                                    .clickable {
+                                        GbcaPrefs.updateOverlayProfile(activeTab) {
+                                            it.copy(leftControlMode = modeId, useAnalogStick = modeId != 0)
+                                        }
+                                    }
+                                    .padding(vertical = 8.dp, horizontal = 6.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    stringResource(lblRes),
+                                    color = if (selected) Color(0xFF05060A) else colors.text,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                            Text(stringResource(R.string.overlay_use_analog_stick), color = colors.text, fontSize = 13.sp)
-                            Text(stringResource(R.string.overlay_use_analog_stick_sub), color = colors.text2, fontSize = 10.5.sp)
+                            Text(stringResource(R.string.overlay_swap_hands), color = colors.text, fontSize = 13.sp)
+                            Text(stringResource(R.string.overlay_swap_hands_sub), color = colors.text2, fontSize = 10.5.sp)
                         }
                         WatermelonSwitch(
-                            checked = profile.useAnalogStick,
-                            onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(useAnalogStick = c) } },
+                            checked = profile.swapDpadAndStick,
+                            onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(activeTab) { it.copy(swapDpadAndStick = c) } },
                         )
                     }
 

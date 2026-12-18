@@ -186,11 +186,13 @@ object NativeCore {
     @JvmStatic external fun nativeSetPokemonMiniConfig(handle: Long, biosMinPath: String?, paletteIndex: Int): Int
 
     @JvmStatic external fun nativeSetKeys(handle: Long, mask: Int)
+    @JvmStatic external fun nativeSetPlayerKeys(handle: Long, port: Int, mask: Int)
     @JvmStatic external fun nativeRunFrame(handle: Long): Int
     @JvmStatic external fun nativeSetFastForward(handle: Long, mult: Float)
     @JvmStatic external fun nativeGetVideoInfo(handle: Long, outWH: IntArray): Float
     @JvmStatic external fun nativeCopyFrame(handle: Long, dstPixels: IntArray, dstStridePx: Int, pixelFormat: Int): Int
     @JvmStatic external fun nativeRewindStep(handle: Long): Int
+    @JvmStatic external fun nativeRewindStepSpeed(handle: Long, speedMult: Float): Int
     @JvmStatic external fun nativeRewindAvailableFrames(handle: Long): Int
 
     @JvmStatic external fun nativeSaveStateFile(handle: Long, path: String): Int
@@ -404,6 +406,8 @@ object NativeCore {
     @JvmStatic external fun nativeNetplayStartInternet(handle: Long, mode: Int, roomCode: String, playerSlot: Int, gameTitle: String): Int
     @JvmStatic external fun nativeNetplayDiscoverLan(timeoutMs: Int): Array<String>?
     @JvmStatic external fun nativeNetplayPushRelayPacket(handle: Long, frame: Int, channel: Int, playerSlot: Int, flags: Int, payload: ByteArray?): Int
+    @JvmStatic external fun nativeNetplayPopOutboundPackets(handle: Long): Array<String>?
+    @JvmStatic external fun nativeNetplaySetRelayInfo(handle: Long, playerCount: Int, pingMs: Int): Int
     @JvmStatic external fun nativeNetplayGetStatus(handle: Long): String?
     @JvmStatic external fun nativeNetplayStop(handle: Long)
 

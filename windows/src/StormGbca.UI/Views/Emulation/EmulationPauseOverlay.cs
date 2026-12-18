@@ -143,6 +143,20 @@ public class EmulationPauseOverlay : Border
         leftBottom.Children.Add(rstBtn);
         bottom.Children.Add(leftBottom);
 
+        var s = StormGbcaUiState.Instance.Settings;
+        var rwSpeedBtn = CreateActionPill($"{GbcaLoc.T("RewindSpeedLabel")}: {s.RewindSpeedMultiplier:0.#}x", Color.Parse("#38BDF8"), () =>
+        {
+            float[] opts = [0.5f, 1.0f, 2.0f, 3.0f, 4.0f];
+            int idx = Array.FindIndex(opts, v => Math.Abs(v - s.RewindSpeedMultiplier) < 0.2f);
+            s.RewindSpeedMultiplier = opts[(idx + 1) % opts.Length];
+            StormGbcaUiState.Instance.Emulator.SetRewindSpeedMultiplier(s.RewindSpeedMultiplier);
+            StormGbcaUiState.Instance.SaveSettings();
+            RefreshTab();
+        });
+        rwSpeedBtn.Margin = new Thickness(0, 0, 8, 4);
+        leftBottom.Children.Add(rwSpeedBtn);
+        _bottomPills.Add(rwSpeedBtn);
+
         var exitBtn = CreateActionPill(GbcaLoc.T("PauseBtnExitLib"), Color.Parse("#EF4444"), () => StopRequested?.Invoke());
         _bottomExitLabel = (TextBlock)exitBtn.Child!;
         exitBtn.Margin = new Thickness(0, 0, 0, 4);

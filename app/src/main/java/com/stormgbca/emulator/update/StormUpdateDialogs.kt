@@ -63,7 +63,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.stormgbca.emulator.BuildConfig
 import com.stormgbca.emulator.R
-import com.stormgbca.emulator.ui.common.StormDialogImmersiveEffect
+import com.stormgbca.emulator.ui.common.StormModalDialog
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.WatermelonColors
 import com.stormgbca.emulator.ui.theme.WatermelonMono
@@ -761,8 +761,9 @@ fun StormUpdateProgressDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
 
                 when (downloadState) {
@@ -922,8 +923,9 @@ fun StormUpdateInfoDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (!isError) {
                     Box(
@@ -1005,25 +1007,18 @@ private fun StormUpdateDialogCardShell(
     showHeaderClose: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Dialog(
+    StormModalDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        showBottomBackButton = true,
+        maxWidth = 560.dp.coerceAtLeast(maxWidth),
     ) {
-        StormDialogImmersiveEffect()
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 20.dp),
-            contentAlignment = Alignment.Center,
+                .clip(RoundedCornerShape(20.dp))
+                .background(colors.surface)
+                .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 560.dp.coerceAtLeast(maxWidth))
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(colors.surface)
-                    .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
-            ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -1083,7 +1078,6 @@ private fun StormUpdateDialogCardShell(
                 }
             }
             content()
-            }
         }
     }
 }

@@ -51,7 +51,8 @@ public static class StormPlatformExtensions
 
     public static string GetLinkedGroup(this StormPlatform platform) => platform switch
     {
-        StormPlatform.Gb or StormPlatform.Sgb or StormPlatform.AnaloguePocket => "gb_family",
+        StormPlatform.Gb or StormPlatform.AnaloguePocket => "gb_family",
+        StormPlatform.Sgb => "sgb",
         StormPlatform.Gbc => "gbc",
         StormPlatform.Gba => "gba",
         StormPlatform.PokemonMini => "pokemon_mini",
@@ -675,9 +676,16 @@ public static unsafe class NativeCoreBindings
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int storm_gbca_is_sram_dirty(nint ctx);
 
+    // Player Keys & Rewind Speed
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void storm_gbca_set_player_keys(nint ctx, int player, uint mask);
+
     // Rewind
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int storm_gbca_rewind_step(nint ctx);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int storm_gbca_rewind_step_speed(nint ctx, float speed_mult);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     public static extern int storm_gbca_rewind_available_frames(nint ctx);

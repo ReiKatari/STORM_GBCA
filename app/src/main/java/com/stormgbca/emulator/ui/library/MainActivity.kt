@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -51,7 +52,9 @@ import com.stormgbca.emulator.model.RomModTagExtractor
 import com.stormgbca.emulator.model.RomSortMode
 import com.stormgbca.emulator.model.RomViewMode
 import com.stormgbca.emulator.sgw.SgwCatalogRepository
+import com.stormgbca.emulator.sgw.SgwGameEntry
 import com.stormgbca.emulator.sgw.SgwInstalledMeta
+import com.stormgbca.emulator.sgw.SgwPlatform
 import com.stormgbca.emulator.sgw.SgwVersionMatcher
 import com.stormgbca.emulator.ui.common.StormDsCompactConfirmDialog
 import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
@@ -118,6 +121,7 @@ class MainActivity : AppCompatActivity() {
     private var pendingCoverRom: RomEntry? = null
     private var pendingImportSaveTargetRom: RomEntry? = null
     private val pendingImportSaveConfirmState = mutableStateOf<Pair<RomEntry, Uri>?>(null)
+    private val pendingDeleteRomState = mutableStateOf<RomEntry?>(null)
     private val quickResumeHasSaveState = mutableStateOf(false)
     private val quickResumeTimestampState = mutableStateOf<Long?>(null)
 
@@ -144,7 +148,14 @@ class MainActivity : AppCompatActivity() {
         val rom = pendingPatchRom ?: return@registerForActivityResult
         pendingPatchRom = null
         if (uri != null) {
-            runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            runCatching {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }.onFailure {
+                runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            }
             val updated = romsState.value.map {
                 if (it.uriString == rom.uriString) it.copy(softPatchUri = uri.toString()) else it
             }
@@ -207,6 +218,14 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 val sgwSnapshot by SgwCatalogRepository.snapshot.collectAsState()
+                LaunchedEffect(coreCfg.sgwDirectPlayEnabled) {
+                    if (coreCfg.sgwDirectPlayEnabled && sgwSnapshot.allMainGames.isEmpty()) {
+                        SgwCatalogRepository.refreshCatalog(romsState.value, forceRefresh = false)
+                    }
+                }
+                val displayRoms = remember(romsState.value, sgwSnapshot.allMainGames, coreCfg.sgwDirectPlayEnabled) {
+                    mergeLocalAndCloudRoms(romsState.value, sgwSnapshot.allMainGames, coreCfg.sgwDirectPlayEnabled)
+                }
                 val sgwUpdatesMap = remember(sgwSnapshot.updates, coreCfg.autoCheckGameUpdates) {
                     if (coreCfg.autoCheckGameUpdates) {
                         sgwSnapshot.updates.associateBy { it.localRom.uriString }
@@ -214,17 +233,17 @@ class MainActivity : AppCompatActivity() {
                         emptyMap()
                     }
                 }
-                val continuePlayingRoms = remember(romsState.value) {
-                    romsState.value
+                val continuePlayingRoms = remember(displayRoms) {
+                    displayRoms
                         .filter { it.lastPlayedEpochMs > 0L }
                         .sortedByDescending { it.lastPlayedEpochMs }
                         .take(10)
                 }
-                val (availableModOptions, totalModRomsCount) = remember(romsState.value) {
-                    RomModTagExtractor.collectAvailableModOptions(romsState.value)
+                val (availableModOptions, totalModRomsCount) = remember(displayRoms) {
+                    RomModTagExtractor.collectAvailableModOptions(displayRoms)
                 }
                 val filteredRoms = remember(
-                    romsState.value,
+                    displayRoms,
                     filterState.value,
                     modFilterState.value,
                     sortModeState.value,
@@ -237,7 +256,7 @@ class MainActivity : AppCompatActivity() {
                 ) {
                     val q = searchQueryState.value.trim().lowercase()
                     val useHeader = coreCfg.romDisplayNameMode == 1
-                    romsState.value
+                    displayRoms
                         .filter { rom ->
                             val matchesFilter = when (val activeFilter = filterState.value) {
                                 RomFilter.ALL -> true
@@ -434,12 +453,46 @@ class MainActivity : AppCompatActivity() {
                         }
                     },
                     hasCustomCover = { rom -> BoxArtRepository.hasCustomCover(this@MainActivity, rom) },
+                    onDeleteRom = { rom ->
+                        if (!rom.isCloudSgw) {
+                            pendingDeleteRomState.value = rom
+                        }
+                    },
                     onOpenMultiplayer = { showMultiplayerHub = true },
                     hasNearbyRooms = hasNearbyRooms,
                 )
 
                 if (showMultiplayerHub) {
                     MultiplayerHubOverlay(onDismiss = { showMultiplayerHub = false })
+                }
+
+                pendingDeleteRomState.value?.let { targetRom ->
+                    val colors = watermelon
+                    val title = targetRom.formattedTitle(GbcaPrefs.coreConfigState.value.romDisplayNameMode == 1)
+                    StormDsCompactConfirmDialog(
+                        onDismiss = { pendingDeleteRomState.value = null },
+                        onConfirm = {
+                            pendingDeleteRomState.value = null
+                            lifecycleScope.launch {
+                                val deleted = RomRepository.deleteLocalRomFile(this@MainActivity, targetRom)
+                                if (deleted) {
+                                    romsState.value = romsState.value.filterNot { it.uriString == targetRom.uriString }
+                                    boxArtMap.remove(targetRom.uriString)
+                                    installedMetaByUriState.value = GbcaPrefs.getSgwInstalledMeta()
+                                }
+                                val msgRes = if (deleted) R.string.rom_deleted_toast else R.string.rom_delete_failed_toast
+                                Toast.makeText(this@MainActivity, getString(msgRes), Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        title = stringResource(R.string.rom_delete_confirm_title),
+                        subtitle = title,
+                        message = stringResource(R.string.rom_delete_confirm_msg, title, targetRom.fileName),
+                        icon = Icons.Filled.DeleteForever,
+                        iconTint = colors.red,
+                        cancelLabel = stringResource(R.string.cancel),
+                        confirmLabel = stringResource(R.string.rom_action_delete),
+                        confirmColor = colors.red,
+                    )
                 }
 
                 pendingImportSaveConfirmState.value?.let { (targetRom, importUri) ->
@@ -670,17 +723,84 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkSgwGameUpdates(roms: List<RomEntry>) {
-        if (!GbcaPrefs.coreConfigState.value.autoCheckGameUpdates) {
+        val cfg = GbcaPrefs.coreConfigState.value
+        if (!cfg.autoCheckGameUpdates && !cfg.sgwDirectPlayEnabled) {
             return
         }
         sgwUpdateCheckJob?.cancel()
         sgwUpdateCheckJob = lifecycleScope.launch {
-            if (roms.isEmpty()) {
+            if (roms.isEmpty() && !cfg.sgwDirectPlayEnabled) {
                 SgwCatalogRepository.recomputeUpdates(emptyList())
             } else {
                 SgwCatalogRepository.refreshCatalog(roms, forceRefresh = false)
             }
         }
+    }
+
+    private fun sgwPlatformToNative(plat: SgwPlatform): Int = when (plat) {
+        SgwPlatform.GB -> NativeCore.PLATFORM_GB
+        SgwPlatform.SGB -> NativeCore.PLATFORM_SGB
+        SgwPlatform.ANALOGUE_POCKET -> NativeCore.PLATFORM_ANALOGUE_POCKET
+        SgwPlatform.GBC -> NativeCore.PLATFORM_GBC
+        SgwPlatform.GBA -> NativeCore.PLATFORM_GBA
+        SgwPlatform.POKEMON_MINI -> NativeCore.PLATFORM_POKEMON_MINI
+    }
+
+    private fun mergeLocalAndCloudRoms(
+        localRoms: List<RomEntry>,
+        cloudCatalog: List<SgwGameEntry>,
+        directPlayEnabled: Boolean,
+    ): List<RomEntry> {
+        if (!directPlayEnabled || cloudCatalog.isEmpty()) return localRoms
+        val localMd5s = localRoms.mapNotNull { r -> r.md5.trim().lowercase().takeIf { it.length == 32 } }.toHashSet()
+        val localKeys = localRoms.map { r ->
+            val group = SgwPlatform.fromNativePlatform(r.platform).linkedGroup
+            val norm = SgwVersionMatcher.normalizeTitle(r.cleanTitleBeforeYear)
+            "$group|$norm"
+        }.toHashSet()
+
+        val cloudEntries = ArrayList<RomEntry>(cloudCatalog.size)
+        for (entry in cloudCatalog) {
+            if (entry.downloadUrl.isBlank()) continue
+            val md5 = entry.md5?.trim()?.lowercase().orEmpty()
+            if (md5.length == 32 && md5 in localMd5s) continue
+            val key = "${entry.platform.linkedGroup}|${entry.normalizedTitle.ifBlank { SgwVersionMatcher.normalizeTitle(entry.title) }}"
+            if (key in localKeys) continue
+            val ext = when (entry.platform) {
+                SgwPlatform.GBA -> "gba"
+                SgwPlatform.GBC -> "gbc"
+                SgwPlatform.SGB -> "sgb"
+                SgwPlatform.POKEMON_MINI -> "min"
+                SgwPlatform.GB, SgwPlatform.ANALOGUE_POCKET -> "gb"
+            }
+            val fileName = entry.fileName?.takeIf { it.isNotBlank() } ?: "${entry.title}.$ext"
+            cloudEntries.add(
+                RomEntry(
+                    uriString = "sgw://cloud/${entry.platform.name}/${entry.id}/${entry.translationReleaseId ?: 0}",
+                    fileName = fileName,
+                    internalTitle = entry.title,
+                    platform = sgwPlatformToNative(entry.platform),
+                    gameCode = entry.serialId.orEmpty(),
+                    region = entry.regions.firstOrNull().orEmpty().ifBlank { "WW" },
+                    crc32 = entry.crc?.trim()?.removePrefix("0x")?.toLongOrNull(16) ?: 0L,
+                    md5 = md5,
+                    romSize = entry.fileSizeBytes,
+                    hwFlags = 0,
+                    isCloudSgw = true,
+                    sgwGameId = entry.id,
+                    sgwReleaseId = entry.translationReleaseId ?: 0,
+                    sgwDownloadUrl = entry.downloadUrl,
+                    sgwFallbackDownloadUrls = (entry.fallbackDownloadUrls + listOfNotNull(entry.fallbackDownloadUrl)).distinct(),
+                    sgwCoverUrl = entry.coverUrl,
+                    sgwTranslatorTeam = entry.translatorTeam,
+                    sgwTranslationVersion = entry.translationVersion,
+                    sgwTranslationType = entry.translationType,
+                    sgwTranslationProgress = entry.translationProgress,
+                    sgwIsStormTeam = entry.isStormTeam,
+                )
+            )
+        }
+        return localRoms + cloudEntries
     }
 
     private fun openStormGamesWorld(openUpdates: Boolean = false, highlightRomUri: String? = null) {
@@ -792,7 +912,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openRomFromUri(uri: Uri) {
-        runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        runCatching {
+            contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+        }.onFailure {
+            runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        }
         lifecycleScope.launch {
             val entry = withContext(Dispatchers.IO) { RomRepository.inspectUri(this@MainActivity, uri) }
             if (entry != null) {
@@ -804,6 +931,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun launchRom(rom: RomEntry) {
+        if (rom.isCloudSgw) {
+            Toast.makeText(this, getString(R.string.sgw_streaming_toast), Toast.LENGTH_SHORT).show()
+        }
         val intent = Intent(this, EmulatorActivity::class.java).apply {
             putExtra(EmulatorActivity.EXTRA_ROM_JSON, json.encodeToString(rom))
         }

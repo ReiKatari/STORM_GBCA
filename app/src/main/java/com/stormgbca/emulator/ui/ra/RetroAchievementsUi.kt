@@ -1,4 +1,6 @@
 package com.stormgbca.emulator.ui.ra
+import com.stormgbca.emulator.ui.common.stormGamepadTextField
+import androidx.compose.ui.focus.FocusRequester
 
 import android.content.Intent
 import android.net.Uri
@@ -88,6 +90,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -115,6 +118,7 @@ import com.stormgbca.emulator.data.RaUserProfile
 import com.stormgbca.emulator.data.RetroAchievementsClient
 import com.stormgbca.emulator.ui.common.GamepadHint
 import com.stormgbca.emulator.ui.common.GamepadHintsFooter
+import com.stormgbca.emulator.ui.common.StormBackButtonBottomPadding
 import com.stormgbca.emulator.ui.common.StormChoiceOption
 import com.stormgbca.emulator.ui.common.StormDialogImmersiveEffect
 import com.stormgbca.emulator.ui.common.StormDsCompactConfirmDialog
@@ -780,6 +784,8 @@ fun RetroAchievementsLoginModal(
     var username by rememberSaveable { mutableStateOf(existingUsername.orEmpty()) }
     var password by rememberSaveable { mutableStateOf("") }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
+    val userFocus = remember { FocusRequester() }
+    val passFocus = remember { FocusRequester() }
     var busy by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
@@ -1990,7 +1996,9 @@ fun GameAchievementsDialog(
             decorFitsSystemWindows = false,
         ),
     ) {
-        StormDialogImmersiveEffect()
+        StormDialogImmersiveEffect(onBack = onDismiss)
+        val cfg = LocalConfiguration.current
+        val isLandscape = cfg.screenWidthDp > cfg.screenHeightDp
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -2007,9 +2015,13 @@ fun GameAchievementsDialog(
                 modifier = Modifier
                     .widthIn(max = 760.dp)
                     .fillMaxWidth()
+                    .then(if (isLandscape) Modifier.fillMaxHeight() else Modifier)
                     .stormTopSystemBarPadding()
                     .stormHorizontalSafePadding()
-                    .padding(bottom = 16.dp)
+                    .padding(
+                        top = if (isLandscape) 4.dp else 0.dp,
+                        bottom = StormBackButtonBottomPadding,
+                    )
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -2019,9 +2031,12 @@ fun GameAchievementsDialog(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f, fill = false)
-                        .fillMaxHeight(0.85f)
-                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                        .weight(1f, fill = isLandscape)
+                        .then(if (isLandscape) Modifier.fillMaxHeight() else Modifier.fillMaxHeight(0.85f))
+                        .padding(
+                            horizontal = if (isLandscape) 10.dp else 14.dp,
+                            vertical = if (isLandscape) 4.dp else 6.dp,
+                        )
                         .clip(RoundedCornerShape(20.dp))
                         .background(colors.surface)
                         .border(1.dp, colors.line, RoundedCornerShape(20.dp)),
@@ -2031,7 +2046,12 @@ fun GameAchievementsDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
+                                .padding(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    top = if (isLandscape) 8.dp else 14.dp,
+                                    bottom = if (isLandscape) 8.dp else 12.dp,
+                                ),
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.EmojiEvents,
@@ -2189,7 +2209,7 @@ fun GameAchievementsDialog(
                         }
                     }
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(4.dp))
                 UnifiedBackButton(onClick = handleBack)
             }
         }

@@ -467,6 +467,28 @@ class StormInternetRelayClient(
         return postJson(payload).map { Unit }
     }
 
+    private fun drainNativeOutbound(nativeHandle: Long) {
+        if (nativeHandle == 0L) return
+        val lines = runCatching { NativeCore.nativeNetplayPopOutboundPackets(nativeHandle) }.getOrNull() ?: return
+        for (line in lines) {
+            val parts = line.split('|', limit = 5)
+            if (parts.size < 5) continue
+            val frame = parts[0].toLongOrNull()?.toInt() ?: 0
+            val channel = parts[1].toIntOrNull() ?: 0
+            val slot = parts[2].toIntOrNull() ?: activePlayerSlot
+            val flags = parts[3].toIntOrNull() ?: 0
+            val hex = parts[4]
+            val payload = if (hex.length >= 2 && hex.length % 2 == 0) {
+                ByteArray(hex.length / 2) { idx ->
+                    val hi = hex[idx * 2].digitToIntOrNull(16) ?: 0
+                    val lo = hex[idx * 2 + 1].digitToIntOrNull(16) ?: 0
+                    ((hi shl 4) or lo).toByte()
+                }
+            } else ByteArray(0)
+            enqueueOutboundPacket(frame, channel, slot, flags, payload)
+        }
+    }
+
     fun startRelayLoop(
         scope: CoroutineScope,
         nativeHandle: Long,
@@ -476,13 +498,20 @@ class StormInternetRelayClient(
         relayJob = scope.launch(Dispatchers.IO) {
             var tick = 0
             while (isActive && activeRoomCode.isNotBlank()) {
+                drainNativeOutbound(nativeHandle)
                 flushOutboundPackets()
                 val pull = pullPackets(nativeHandle)
                 pull.onSuccess { resp ->
+                    if (nativeHandle != 0L) {
+                        runCatching { NativeCore.nativeNetplaySetRelayInfo(nativeHandle, resp.playerCount, lastPingMs) }
+                    }
                     onTelemetry?.invoke(resp.playerCount, lastPingMs)
                 }
                 if (tick % 40 == 0) {
                     heartbeat().onSuccess { (players, _) ->
+                        if (nativeHandle != 0L) {
+                            runCatching { NativeCore.nativeNetplaySetRelayInfo(nativeHandle, players, lastPingMs) }
+                        }
                         onTelemetry?.invoke(players, lastPingMs)
                     }
                 }
@@ -498,4 +527,9 @@ class StormInternetRelayClient(
         outboundQueue.clear()
         activeRoomCode = ""
     }
+}
+
+object StormNetplaySessionManager {
+    val scope = CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+    val relayClient = StormInternetRelayClient(defaultEmulator = "GBCA")
 }

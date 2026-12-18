@@ -129,11 +129,12 @@ public class BentoRomCard : AuroraGlassCard
         };
         artLayer.Children.Add(topGloss);
 
-        // Top-left Platform Badge inside boxart (independent toggle)
-        _platPill = CreateTagBadge(rom.PlatformShortName, platColor, isSolid: true);
+        // Ecosystem Rule 9: NO platform badges on game covers; show SGW Cloud badge when streaming
+        _platPill = CreateTagBadge(GbcaLoc.T("SgwCloudBadge"), Color.Parse("#06B6D4"), isSolid: true);
         _platPill.HorizontalAlignment = HorizontalAlignment.Left;
         _platPill.VerticalAlignment = VerticalAlignment.Top;
         _platPill.Margin = new Thickness(8, 8, 0, 0);
+        _platPill.IsVisible = rom.IsCloudSgw;
         artLayer.Children.Add(_platPill);
 
         // Bottom-right RetroAchievements Trophy Badge (independent toggle)
@@ -298,7 +299,29 @@ public class BentoRomCard : AuroraGlassCard
 
         Content = rootGrid;
 
-        PointerPressed += (_, _) =>
+        var ctxMenu = new ContextMenu();
+        var miPlay = new MenuItem { Header = GbcaLoc.T("LaunchGame") };
+        miPlay.Click += (_, _) => StormGbcaUiState.Instance.StartEmulation(_rom);
+        ctxMenu.Items.Add(miPlay);
+        if (!_rom.IsCloudSgw)
+        {
+            var miFav = new MenuItem { Header = GbcaLoc.T("NavFavorites") };
+            miFav.Click += (_, _) => { StormGbcaUiState.Instance.ToggleFavorite(_rom); UpdateFavoriteVisual(); };
+            ctxMenu.Items.Add(miFav);
+        }
+        var miDetails = new MenuItem { Header = GbcaLoc.T("InspectorBtnProps") };
+        miDetails.Click += (_, _) => StormGbcaUiState.Instance.RequestRomModal(_rom, 0);
+        ctxMenu.Items.Add(miDetails);
+        if (!_rom.IsCloudSgw)
+        {
+            ctxMenu.Items.Add(new Separator());
+            var miDel = new MenuItem { Header = GbcaLoc.T("CtxDeleteGame"), Foreground = new SolidColorBrush(Color.Parse("#EF4444")) };
+            miDel.Click += (_, _) => StormGbcaUiState.Instance.RequestDeleteRom(_rom);
+            ctxMenu.Items.Add(miDel);
+        }
+        ContextMenu = ctxMenu;
+
+        PointerPressed += (_, e) =>
         {
             AuroraTactileFeedbackService.Instance.PlayClick();
             StormGbcaUiState.Instance.SelectRom(_rom);
@@ -390,8 +413,8 @@ public class BentoRomCard : AuroraGlassCard
     private void RefreshBadgesAndCover()
     {
         var s = StormGbcaUiState.Instance.Settings;
-        _platPill.IsVisible = s.ShowPlatformBadge;
-        _raPill.IsVisible = s.ShowRaBadge;
+        _platPill.IsVisible = _rom.IsCloudSgw;
+        _raPill.IsVisible = s.ShowRaBadge && !_rom.IsCloudSgw;
         _hwRow.Children.Clear();
         if (s.ShowRegionBadge)
         {

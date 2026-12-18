@@ -31,6 +31,7 @@ import androidx.compose.material.IconButton
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.CloudQueue
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SystemUpdateAlt
@@ -68,7 +69,6 @@ import com.stormgbca.emulator.sgw.SgwVersionMatcher
 import com.stormgbca.emulator.ui.common.StormBoxArtAspectRatio
 import com.stormgbca.emulator.ui.common.StormColorPill
 import com.stormgbca.emulator.ui.common.StormCoverModPill
-import com.stormgbca.emulator.ui.common.StormCoverPlatformPill
 import com.stormgbca.emulator.ui.common.platformCoverPillColor
 import com.stormgbca.emulator.ui.common.rememberStormPillPalette
 import com.stormgbca.emulator.ui.theme.AppThemeManager
@@ -341,10 +341,15 @@ fun RomGridCard(
                 onLongClick = onLongPress,
             ),
     ) {
-        if (!boxArtPath.isNullOrBlank()) {
-            val imageRequest = remember(boxArtPath) {
+        val coverSource: Any? = when {
+            !boxArtPath.isNullOrBlank() -> File(boxArtPath)
+            !rom.sgwCoverUrl.isNullOrBlank() -> rom.sgwCoverUrl
+            else -> null
+        }
+        if (coverSource != null) {
+            val imageRequest = remember(coverSource) {
                 ImageRequest.Builder(context)
-                    .data(File(boxArtPath))
+                    .data(coverSource)
                     .size(400, 400)
                     .allowRgb565(true)
                     .crossfade(false)
@@ -485,16 +490,38 @@ fun RomGridCard(
                     .padding(end = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                if (cfg.showPlatformBadge || cfg.showRegionBadge) {
+                if (cfg.showRegionBadge || rom.isCloudSgw) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        if (cfg.showPlatformBadge) {
-                            StormCoverPlatformPill(
-                                text = rom.platformLabel,
-                                accent = platformCoverPillColor(rom.platform),
-                            )
+                        if (rom.isCloudSgw) {
+                            val cloudShape = RoundedCornerShape(5.dp)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                modifier = Modifier
+                                    .clip(cloudShape)
+                                    .background(Color(0xE60B253A))
+                                    .border(0.7.dp, Color(0xCC00E5FF), cloudShape)
+                                    .padding(horizontal = 4.dp, vertical = 1.5.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.CloudQueue,
+                                    contentDescription = null,
+                                    tint = Color(0xFF00E5FF),
+                                    modifier = Modifier.size(9.dp),
+                                )
+                                Text(
+                                    text = stringResource(R.string.sgw_cloud_badge),
+                                    color = Color(0xFF00E5FF),
+                                    fontFamily = Manrope,
+                                    fontSize = 7.sp,
+                                    lineHeight = 9.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1,
+                                )
+                            }
                         }
                         if (cfg.showRegionBadge) {
                             RegionBadge(flag = regFlag, code = regCode)
@@ -747,10 +774,15 @@ fun RomListRow(
                     .background(remember(title) { fallbackGradient(title) }),
                 contentAlignment = Alignment.Center,
             ) {
-                if (!boxArtPath.isNullOrBlank()) {
-                    val imageRequest = remember(boxArtPath) {
+                val rowCoverSource: Any? = when {
+                    !boxArtPath.isNullOrBlank() -> File(boxArtPath)
+                    !rom.sgwCoverUrl.isNullOrBlank() -> rom.sgwCoverUrl
+                    else -> null
+                }
+                if (rowCoverSource != null) {
+                    val imageRequest = remember(rowCoverSource) {
                         ImageRequest.Builder(context)
-                            .data(File(boxArtPath))
+                            .data(rowCoverSource)
                             .size(240, 240)
                             .allowRgb565(true)
                             .crossfade(false)
@@ -776,16 +808,21 @@ fun RomListRow(
 
                 ScanlinesOverlay()
 
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(3.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    if (cfg.showPlatformBadge) {
-                        StormCoverPlatformPill(
-                            text = rom.platformLabel,
-                            accent = platformCoverPillColor(rom.platform),
+                if (rom.isCloudSgw) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(3.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color(0xE60B253A))
+                            .border(0.6.dp, Color(0xCC00E5FF), RoundedCornerShape(4.dp))
+                            .padding(horizontal = 3.dp, vertical = 1.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.CloudQueue,
+                            contentDescription = stringResource(R.string.sgw_cloud_badge),
+                            tint = Color(0xFF00E5FF),
+                            modifier = Modifier.size(9.dp),
                         )
                     }
                 }

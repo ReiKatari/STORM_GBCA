@@ -259,7 +259,7 @@ fun VulkanDriverManagerSheet(
         val liveRelease = repoGroups.firstOrNull { it.spec.id == "storm_driver" }?.releases?.firstOrNull()
         val liveAsset = liveRelease?.assets?.firstOrNull()
         val urls = if (liveAsset != null) {
-            if (liveAsset.name.equals("STORM_DRIVER_12.0.0.zip", ignoreCase = true)) {
+            if (liveAsset.name.equals("STORM_DRIVER_13.0.0.zip", ignoreCase = true)) {
                 (liveAsset.allUrls() + VulkanDriverRepository.STORM_DRIVER_MIRRORS).distinct()
             } else {
                 liveAsset.allUrls()
@@ -270,10 +270,10 @@ fun VulkanDriverManagerSheet(
         startInstall(
             PendingDriverInstall(
                 downloadKey = "storm_quick",
-                displayName = liveRelease?.title ?: "STORM DRIVER 12.0.0",
+                displayName = liveRelease?.title ?: "STORM DRIVER 13.0.0",
                 urls = urls,
                 sourceRepo = "storm_driver",
-                assetFileName = liveAsset?.name ?: "STORM_DRIVER_12.0.0.zip",
+                assetFileName = liveAsset?.name ?: "STORM_DRIVER_13.0.0.zip",
             )
         )
     }

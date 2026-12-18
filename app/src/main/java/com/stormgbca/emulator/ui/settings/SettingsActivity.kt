@@ -1,5 +1,8 @@
 package com.stormgbca.emulator.ui.settings
 
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.focusGroup
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -192,6 +195,8 @@ private data class SettingsSearchEntry(
 
 class SettingsActivity : AppCompatActivity() {
     private val awaitingActionState = mutableStateOf<PhysicalAction?>(null)
+    private val activeInputPlayerState = mutableIntStateOf(1)
+    private val restingAxisBaselines = HashMap<Int, Float>()
     private var pendingBiosTarget: String? = null
     private var pendingShaderSystem: ConsoleSystem = ConsoleSystem.GBA
     private var pendingBezelSystem: ConsoleSystem = ConsoleSystem.GBA
@@ -287,6 +292,8 @@ class SettingsActivity : AppCompatActivity() {
             StormWatermelonTheme {
                 SettingsScreen(
                     awaitingAction = awaitingActionState.value,
+                    activeInputPlayer = activeInputPlayerState.intValue,
+                    onSelectInputPlayer = { activeInputPlayerState.intValue = it.coerceIn(1, 2) },
                     shaderTick = shaderRefreshTick.intValue,
                     launchedInGame = launchedInGame,
                     onReturnToGame = {
@@ -312,7 +319,7 @@ class SettingsActivity : AppCompatActivity() {
                         }
                         startActivity(intent)
                     },
-                    onStartBindKey = { action -> awaitingActionState.value = action },
+                    onStartBindKey = { action -> restingAxisBaselines.clear(); awaitingActionState.value = action },
                     onCancelBindKey = { awaitingActionState.value = null },
                     onExportBackup = { backupExportPicker.launch("storm_gbca_backup.json") },
                     onAddRomFolder = { initialUri ->
@@ -348,7 +355,7 @@ class SettingsActivity : AppCompatActivity() {
                 awaitingActionState.value = null
                 return true
             }
-            GbcaPrefs.setKeyCodeForAction(action, keyCode)
+            GbcaPrefs.setKeyCodeForAction(action, keyCode, player = activeInputPlayerState.intValue)
             awaitingActionState.value = null
             val cleanKey = KeyEvent.keyCodeToString(keyCode).replace("KEYCODE_", "").replace("BUTTON_", "").replace("_", " ")
             Toast.makeText(this, "${getString(actionLabelRes(action))}: $cleanKey", Toast.LENGTH_SHORT).show()
@@ -385,12 +392,19 @@ class SettingsActivity : AppCompatActivity() {
             )
             for (axis in candidateAxes) {
                 val value = ev.getAxisValue(axis)
+                val baseline = restingAxisBaselines.getOrPut(axis) {
+                    if (axis in triggerAxes && value < 0.25f) 0f
+                    else if (kotlin.math.abs(value) < 0.35f) value
+                    else 0f
+                }
+                val delta = value - baseline
                 val isTrigger = axis in triggerAxes
-                val triggered = if (isTrigger) value >= 0.55f else kotlin.math.abs(value) >= 0.55f
+                val triggered = if (isTrigger) (value >= 0.55f && delta >= 0.35f) else (kotlin.math.abs(delta) >= 0.55f)
                 if (triggered) {
-                    val encoded = GamepadAxisBinding.encode(axis, isTrigger || value >= 0f)
-                    GbcaPrefs.setKeyCodeForAction(action, encoded)
+                    val encoded = GamepadAxisBinding.encode(axis, isTrigger || delta >= 0f)
+                    GbcaPrefs.setKeyCodeForAction(action, encoded, player = activeInputPlayerState.intValue)
                     awaitingActionState.value = null
+                    restingAxisBaselines.clear()
                     Toast.makeText(
                         this,
                         "${getString(actionLabelRes(action))}: ${GamepadAxisBinding.formatAxisChip(encoded)}",
@@ -437,11 +451,15 @@ private enum class SettingsChoiceKind {
     FPS_POSITION,
     UPDATE_CHANNEL,
     UPDATE_SOURCE,
+    REWIND_SPEED,
+    LEFT_CONTROL_MODE,
 }
 
 @Composable
 private fun SettingsScreen(
     awaitingAction: PhysicalAction?,
+    activeInputPlayer: Int = 1,
+    onSelectInputPlayer: (Int) -> Unit = {},
     shaderTick: Int,
     launchedInGame: Boolean = false,
     onReturnToGame: () -> Unit = {},
@@ -466,6 +484,22 @@ private fun SettingsScreen(
     var currentPageName by rememberSaveable { mutableStateOf(SettingsPage.HOME.name) }
     val currentPage = remember(currentPageName) {
         runCatching { SettingsPage.valueOf(currentPageName) }.getOrDefault(SettingsPage.HOME)
+    }
+    val pageContentFocus = remember { FocusRequester() }
+    val pageScrollState = rememberScrollState()
+    val settingsView = LocalView.current
+    val settingsCtx = LocalContext.current
+    val settingsIsTv = remember(settingsCtx) { (((settingsCtx.getSystemService(android.content.Context.UI_MODE_SERVICE) as? android.app.UiModeManager)?.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) || settingsCtx.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)) }
+    LaunchedEffect(currentPageName, settingsIsTv) {
+        runCatching { pageScrollState.scrollTo(0) }
+        val wantFocus = settingsIsTv || !settingsView.isInTouchMode || android.view.InputDevice.getDeviceIds().any { id -> val d = android.view.InputDevice.getDevice(id); d != null && !d.isVirtual && ((d.sources and android.view.InputDevice.SOURCE_GAMEPAD) == android.view.InputDevice.SOURCE_GAMEPAD || (d.sources and android.view.InputDevice.SOURCE_JOYSTICK) == android.view.InputDevice.SOURCE_JOYSTICK) }
+        if (!wantFocus) return@LaunchedEffect
+        for (attempt in 0 until 6) {
+            withFrameNanos { }
+            val ok = runCatching { pageContentFocus.requestFocus(); true }.getOrDefault(false)
+            if (ok) break
+            kotlinx.coroutines.delay(30L)
+        }
     }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -646,10 +680,22 @@ private fun SettingsScreen(
     val activeThemeName = themeOptionLabel(AppThemeManager.themeState.value)
     val langTagLabel = when (cfg.appLanguage) {
         "system", "" -> stringResource(R.string.language_system)
-        else -> cfg.appLanguage
+        "en" -> "English"
+        "ru" -> "Русский"
+        "de" -> "Deutsch"
+        "fr" -> "Français"
+        "es" -> "Español"
+        "it" -> "Italiano"
+        "pt-BR" -> "Português (BR)"
+        "id" -> "Bahasa Indonesia"
+        "ja" -> "日本語"
+        "zh-Hans" -> "简体中文"
+        "ko" -> "한국어"
+        "hi" -> "हिन्दी"
+        else -> stringResource(R.string.language_system)
     }
     val generalLiveSub = "$activeThemeName \u2022 $langTagLabel"
-    val channelLabel = stringResource(if (cfg.updateChannel == "beta") R.string.update_channel_beta else R.string.update_channel_stable)
+    val channelLabel = stringResource(R.string.update_channel_stable)
     val aboutLiveSub = "STORM GBCA $cleanAppVer \u2022 $channelLabel"
     val raUser = GbcaPrefs.getRaUsername()
     val raLiveSub = if (raUser.isNotBlank() && GbcaPrefs.getRaToken().isNotBlank()) {
@@ -800,7 +846,7 @@ private fun SettingsScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .stormHorizontalSafePadding()
-                .verticalScroll(rememberScrollState())
+                .focusRequester(pageContentFocus).focusGroup().verticalScroll(pageScrollState)
                 .padding(bottom = 16.dp),
         ) {
             when (currentPage) {
@@ -974,6 +1020,13 @@ private fun SettingsScreen(
                         checked = cfg.rewindEnabled,
                         onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(rewindEnabled = c) } },
                     )
+                    if (cfg.rewindEnabled) {
+                        StormDsPreferenceCard(
+                            title = stringResource(R.string.sys_rewind_speed),
+                            summary = com.stormgbca.emulator.ui.common.formatRewindSpeedLabel(cfg.rewindSpeedMultiplier),
+                            onClick = { activeChoiceDialog = SettingsChoiceKind.REWIND_SPEED },
+                        )
+                    }
 
                     StormDsPreferenceCategory(stringResource(R.string.sys_cat_bios))
                     StormDsSwitchPreferenceCard(
@@ -1059,12 +1112,12 @@ private fun SettingsScreen(
                         StormDsPreferenceCategory(stringResource(R.string.vid_vulkan_driver_cat))
                         val installedDrivers = GbcaPrefs.installedVulkanDriversState.value
                         val activeDriverObj = cfg.customVulkanDriverPath.takeIf { it.isNotBlank() }?.let { path ->
-                            installedDrivers.firstOrNull { it.soPath == path }
+                            com.stormgbca.emulator.vulkandriver.VulkanDriverMetaHelper.findInstalledDriverByPath(path, installedDrivers)
                         }
                         val activeDriverSub = if (cfg.customVulkanDriverPath.isBlank()) {
                             stringResource(R.string.vid_driver_active_system)
                         } else {
-                            val name = activeDriverObj?.displayName ?: java.io.File(cfg.customVulkanDriverPath).name
+                            val name = activeDriverObj?.formattedDetailedLabel() ?: java.io.File(cfg.customVulkanDriverPath).name
                             stringResource(R.string.vid_driver_active_custom_fmt, name)
                         }
                         StormDsPreferenceCard(
@@ -1489,11 +1542,24 @@ private fun SettingsScreen(
                         summary = ButtonThemeManager.resolve(ov.buttonStyle).localizedLabel(),
                         onClick = { overlayDialogSystem = selectedSys },
                     )
+                    val effLeftMode = if (ov.leftControlMode == 2) 2 else if (ov.leftControlMode == 1 || ov.useAnalogStick) 1 else 0
+                    val leftModeLabel = stringResource(
+                        when (effLeftMode) {
+                            1 -> R.string.left_mode_stick
+                            2 -> R.string.left_mode_floating_stick
+                            else -> R.string.left_mode_dpad
+                        },
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.overlay_left_control_mode),
+                        summary = leftModeLabel,
+                        onClick = { activeChoiceDialog = SettingsChoiceKind.LEFT_CONTROL_MODE },
+                    )
                     StormDsSwitchPreferenceCard(
-                        title = stringResource(R.string.overlay_use_analog_stick),
-                        summary = stringResource(R.string.overlay_use_analog_stick_sub),
-                        checked = ov.useAnalogStick,
-                        onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(selectedSys) { it.copy(useAnalogStick = c) } },
+                        title = stringResource(R.string.overlay_swap_hands),
+                        summary = stringResource(R.string.overlay_swap_hands_sub),
+                        checked = ov.swapDpadAndStick,
+                        onCheckedChange = { c -> GbcaPrefs.updateOverlayProfile(selectedSys) { it.copy(swapDpadAndStick = c) } },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.overlay_show_right_stick),
@@ -1554,7 +1620,12 @@ private fun SettingsScreen(
 
                     StormDsPreferenceCategory(stringResource(R.string.ctrl_gamepad))
                     StormDsPreferenceCard(
-                        title = stringResource(R.string.ctrl_gamepad),
+                        title = "${stringResource(R.string.ctrl_gamepad)} - P1",
+                        summary = stringResource(R.string.ctrl_gamepad_sub),
+                        onClick = { currentPageName = SettingsPage.GAMEPAD.name },
+                    )
+                    StormDsPreferenceCard(
+                        title = "${stringResource(R.string.ctrl_gamepad)} - P2",
                         summary = stringResource(R.string.ctrl_gamepad_sub),
                         onClick = { currentPageName = SettingsPage.GAMEPAD.name },
                     )
@@ -1566,6 +1637,8 @@ private fun SettingsScreen(
                             awaitingAction = awaitingAction,
                             onStartBind = onStartBindKey,
                             onCancelBind = onCancelBindKey,
+                            activePlayer = activeInputPlayer,
+                            onSelectPlayer = onSelectInputPlayer,
                         )
                     }
                 }
@@ -1679,6 +1752,13 @@ private fun SettingsScreen(
                             onDismiss = { showVolumeDialog = false },
                         )
                     }
+
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.sgw_direct_play_title),
+                        summary = stringResource(R.string.sgw_direct_play_sub),
+                        checked = cfg.sgwDirectPlayEnabled,
+                        onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(sgwDirectPlayEnabled = c) } },
+                    )
 
                     StormDsPreferenceCategory(stringResource(R.string.sec_covers))
                     StormDsSwitchPreferenceCard(
@@ -1927,13 +2007,7 @@ private fun SettingsScreen(
                         checked = cfg.autoCheckUpdates,
                         onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(autoCheckUpdates = c) } },
                     )
-                    if (cfg.autoCheckUpdates) {
-                        StormDsPreferenceCard(
-                            title = stringResource(R.string.update_channel_title),
-                            summary = stringResource(if (cfg.updateChannel == "beta") R.string.update_channel_beta else R.string.update_channel_stable),
-                            onClick = { activeChoiceDialog = SettingsChoiceKind.UPDATE_CHANNEL },
-                        )
-                    }
+
                     StormDsPreferenceCard(
                         title = stringResource(R.string.update_source_default),
                         summary = updateSourceLabel,
@@ -1963,7 +2037,9 @@ private fun SettingsScreen(
                         },
                     )
                     val creditsList = listOf(
-                        "STORM CORE" to "MPL-2.0 / MIT / GPL-3.0 - Unified GB, SGB, GBC, GBA & Pokemon Mini emulation core",
+                        "mGBA" to "MPL-2.0 - Game Boy Advance & Game Boy hardware emulation foundation",
+                        "SameBoy" to "MIT - Cycle-accurate Game Boy, Game Boy Color & Super Game Boy accuracy",
+                        "PokeMini" to "GPL-3.0 - Nintendo Pokemon Mini handheld emulation",
                         "rcheevos" to "MIT - RetroAchievements runtime & memory evaluation",
                         "Oboe" to "Apache-2.0 - Low-latency Android C++ audio engine",
                         "librashader" to "MPL-2.0/GPL-3.0 - RetroArch .slangp shader runtime",
@@ -2871,6 +2947,50 @@ private fun SettingsChoiceDialogHost(
             options = opts,
             selectedIndex = selIdx,
             onSelect = { idx -> GbcaPrefs.updateCoreConfig { it.copy(fpsCounterPosition = idx) } },
+            onDismiss = onDismiss,
+        )
+    }
+
+    if (kind == SettingsChoiceKind.REWIND_SPEED) {
+        val speeds = com.stormgbca.emulator.ui.common.STORM_REWIND_SPEED_OPTIONS
+        val selIdx = speeds.indexOfFirst { kotlin.math.abs(it - cfg.rewindSpeedMultiplier) < 0.15f }.coerceAtLeast(1)
+        val opts = speeds.map { spd ->
+            StormChoiceOption(title = com.stormgbca.emulator.ui.common.formatRewindSpeedLabel(spd))
+        }
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.sys_rewind_speed),
+            subtitle = opts[selIdx].title,
+            icon = Icons.Filled.Speed,
+            options = opts,
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosen = speeds.getOrElse(idx) { 1.0f }
+                GbcaPrefs.updateCoreConfig { it.copy(rewindSpeedMultiplier = chosen) }
+            },
+            onDismiss = onDismiss,
+        )
+    }
+
+    if (kind == SettingsChoiceKind.LEFT_CONTROL_MODE) {
+        val ov = GbcaPrefs.getOverlayProfile(controlsTabSystem)
+        val effMode = if (ov.leftControlMode == 2) 2 else if (ov.leftControlMode == 1 || ov.useAnalogStick) 1 else 0
+        val modes = listOf(
+            0 to R.string.left_mode_dpad,
+            1 to R.string.left_mode_stick,
+            2 to R.string.left_mode_floating_stick,
+        )
+        val opts = modes.map { (_, resId) -> StormChoiceOption(title = stringResource(resId)) }
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.overlay_left_control_mode),
+            subtitle = opts[effMode.coerceIn(0, 2)].title,
+            icon = Icons.Filled.Gamepad,
+            options = opts,
+            selectedIndex = effMode.coerceIn(0, 2),
+            onSelect = { idx ->
+                GbcaPrefs.updateOverlayProfile(controlsTabSystem) {
+                    it.copy(leftControlMode = idx.coerceIn(0, 2), useAnalogStick = idx != 0)
+                }
+            },
             onDismiss = onDismiss,
         )
     }

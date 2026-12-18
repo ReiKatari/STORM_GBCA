@@ -91,6 +91,7 @@ import com.stormgbca.emulator.model.ScreenRectConfig
 import com.stormgbca.emulator.ui.common.StormBackButtonBottomPadding
 import com.stormgbca.emulator.ui.common.StormBottomBackBar
 import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
+import com.stormgbca.emulator.ui.common.StormPlatformDropdown
 import com.stormgbca.emulator.ui.common.UnifiedBackButton
 import com.stormgbca.emulator.ui.common.WatermelonSwitch
 import com.stormgbca.emulator.ui.common.stormBottomSystemBarPadding
@@ -280,7 +281,12 @@ private fun LayoutEditorScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        UnifiedBackButton(onClick = ::requestExit)
+                        StormPlatformDropdown(
+                            selectedSystem = activeSystem,
+                            onSelectSystem = { activeSystem = it },
+                            compact = true,
+                            modifier = Modifier.width(210.dp),
+                        )
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -288,18 +294,6 @@ private fun LayoutEditorScreen(
                                 .weight(1f)
                                 .horizontalScroll(rememberScrollState()),
                         ) {
-                            ConsoleSystem.entries.forEach { sys ->
-                                val sel = sys == activeSystem
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(if (sel) colors.green else colors.surface2)
-                                        .clickable { activeSystem = sys }
-                                        .padding(horizontal = 8.dp, vertical = 5.dp),
-                                ) {
-                                    Text(sys.label, color = if (sel) Color(0xFF05060A) else colors.text, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
-                                }
-                            }
                             Spacer(Modifier.width(4.dp))
                             LayoutEditorActionChips(
                                 panelExpanded = panelExpanded,
@@ -328,26 +322,12 @@ private fun LayoutEditorScreen(
                         }
                     }
                 } else {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                    ) {
-                        ConsoleSystem.entries.forEach { sys ->
-                            val sel = sys == activeSystem
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(if (sel) colors.green else colors.surface2)
-                                    .clickable { activeSystem = sys }
-                                    .padding(horizontal = 8.dp, vertical = 5.dp),
-                            ) {
-                                Text(sys.label, color = if (sel) Color(0xFF05060A) else colors.text, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
-                            }
-                        }
-                    }
+                    StormPlatformDropdown(
+                        selectedSystem = activeSystem,
+                        onSelectSystem = { activeSystem = it },
+                        compact = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -426,7 +406,7 @@ private fun LayoutEditorScreen(
                 EditorElement.MENU -> currentControls.menuBtnPos
             }
             val selLabel = when (selEl) {
-                EditorElement.DPAD -> stringResource(if (profile.useAnalogStick) R.string.layout_stick else R.string.layout_dpad)
+                EditorElement.DPAD -> stringResource(if (profile.leftControlMode != 0 || profile.useAnalogStick) R.string.layout_stick else R.string.layout_dpad)
                 EditorElement.RIGHT_STICK -> stringResource(R.string.layout_rstick)
                 EditorElement.AB_CLUSTER -> "B / A"
                 EditorElement.BTN_A -> "A"
@@ -634,6 +614,13 @@ private fun LayoutEditorScreen(
                     )
                     gy += gridStep
                 }
+                for (tick in 1..19) {
+                    val f = tick * 0.05f
+                    val major = tick % 2 == 0
+                    val tickLen = if (major) 14f else 7f
+                    drawLine(colors.green.copy(alpha = 0.55f), Offset(size.width * f, 0f), Offset(size.width * f, tickLen), strokeWidth = if (major) 1.6f else 1f)
+                    drawLine(colors.green.copy(alpha = 0.55f), Offset(0f, size.height * f), Offset(tickLen, size.height * f), strokeWidth = if (major) 1.6f else 1f)
+                }
             }
             val dash = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
             drawLine(
@@ -771,7 +758,7 @@ private fun LayoutEditorScreen(
 
         // Draggable & Resizable Main Virtual Controls (per-orientation!)
         if (profile.showDpad) {
-            val dpadLabel = stringResource(if (profile.useAnalogStick) R.string.layout_stick else R.string.layout_dpad)
+            val dpadLabel = stringResource(if (profile.leftControlMode != 0 || profile.useAnalogStick) R.string.layout_stick else R.string.layout_dpad)
             DraggableNode(
                 label = dpadLabel,
                 pos = currentControls.dpadPos,
@@ -1142,6 +1129,15 @@ private fun LayoutEditorScreen(
             )
         }
 
+        if (isLandscape) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = StormBackButtonBottomPadding),
+            ) {
+                UnifiedBackButton(onClick = ::requestExit)
+            }
+        }
         } // End canvas BoxWithConstraints
 
         if (!isLandscape) {
@@ -1430,12 +1426,38 @@ private fun LayoutEditorScreen(
                     WatermelonSwitch(checked = profile.showDpad, onCheckedChange = { c -> setDraftProfile(profile.copy(showDpad = c)) })
                 }
                 if (profile.showDpad) {
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(stringResource(R.string.overlay_use_analog_stick), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            Text(stringResource(R.string.overlay_use_analog_stick_sub), color = colors.text2, fontSize = 10.sp)
+                    val effLeftMode = if (profile.leftControlMode in 0..2) {
+                        if (profile.leftControlMode == 0 && profile.useAnalogStick) 1 else profile.leftControlMode
+                    } else 0
+                    Text(stringResource(R.string.overlay_left_control_mode), color = colors.text2, fontFamily = WatermelonMono, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        listOf(
+                            0 to R.string.left_mode_dpad,
+                            1 to R.string.left_mode_stick,
+                            2 to R.string.left_mode_floating_stick,
+                        ).forEach { (modeId, lblRes) ->
+                            val sel = effLeftMode == modeId
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(if (sel) colors.green else colors.surface2)
+                                    .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
+                                    .clickable {
+                                        setDraftProfile(profile.copy(leftControlMode = modeId, useAnalogStick = modeId != 0))
+                                    }
+                                    .padding(vertical = 7.dp, horizontal = 4.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    stringResource(lblRes),
+                                    color = if (sel) Color(0xFF05060A) else colors.text,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                )
+                            }
                         }
-                        WatermelonSwitch(checked = profile.useAnalogStick, onCheckedChange = { c -> setDraftProfile(profile.copy(useAnalogStick = c)) })
                     }
                     ScreenSliderRow(stringResource(R.string.layout_stick) + " / " + stringResource(R.string.layout_dpad), "${(currentControls.dpadPos.scale * 100f).roundToInt()}%", currentControls.dpadPos.scale, 0.60f..1.60f) { s ->
                         updateControls(recordUndo = false) { it.copy(dpadPos = it.dpadPos.copy(scale = s)) }

@@ -125,6 +125,10 @@ void StormNetplayTransport::stop() {
         std::lock_guard<std::mutex> lk(rx_mu_);
         rx_queue_.clear();
     }
+    {
+        std::lock_guard<std::mutex> lk(tx_mu_);
+        tx_queue_.clear();
+    }
 }
 
 bool StormNetplayTransport::start_local_loopback(const std::string& emulator_name, const std::string& game_title) {
@@ -364,6 +368,11 @@ bool StormNetplayTransport::send_packet(const StormMpPacket& pkt) {
             code = room_code_;
         }
         if (cb) return cb(code, pkt);
+        {
+            std::lock_guard<std::mutex> tlk(tx_mu_);
+            if (tx_queue_.size() >= 256) tx_queue_.pop_front();
+            tx_queue_.push_back(pkt);
+        }
         return true;
     }
 
@@ -385,6 +394,14 @@ bool StormNetplayTransport::poll_packet(StormMpPacket& out_pkt) {
     if (rx_queue_.empty()) return false;
     out_pkt = std::move(rx_queue_.front());
     rx_queue_.pop_front();
+    return true;
+}
+
+bool StormNetplayTransport::pop_outbound_packet(StormMpPacket& out_pkt) {
+    std::lock_guard<std::mutex> lk(tx_mu_);
+    if (tx_queue_.empty()) return false;
+    out_pkt = std::move(tx_queue_.front());
+    tx_queue_.pop_front();
     return true;
 }
 

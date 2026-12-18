@@ -88,7 +88,7 @@ public sealed partial class GbcaRomLibrary
 
     public GbcaRomLibrary()
     {
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-GBCA/2.12.0 (Windows)");
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("STORM-GBCA/2.13.2 (Windows)");
         try
         {
             var initial = GbcaSettingsStore.Load();
@@ -140,7 +140,8 @@ public sealed partial class GbcaRomLibrary
             Directory.CreateDirectory(StormGbcaPaths.CacheDirectory);
             lock (_syncLock)
             {
-                string json = JsonSerializer.Serialize(_roms, GbcaJsonContext.Default.ListGbcaRomRecord);
+                var localOnly = _roms.Where(r => !r.IsCloudSgw).ToList();
+                string json = JsonSerializer.Serialize(localOnly, GbcaJsonContext.Default.ListGbcaRomRecord);
                 File.WriteAllText(StormGbcaPaths.LibraryCachePath, json);
             }
         }
@@ -594,7 +595,7 @@ public sealed partial class GbcaRomLibrary
         q = filter switch
         {
             GbcaPlatformFilter.Gb => q.Where(r => StormPlatform.Gb.MatchesLinkedGroup(r.Platform)),
-            GbcaPlatformFilter.Sgb => q.Where(r => StormPlatform.Sgb.MatchesLinkedGroup(r.Platform)),
+            GbcaPlatformFilter.Sgb => q.Where(r => r.Platform == StormPlatform.Sgb || r.HardwareFlags.HasFlag(StormHwFlags.Sgb)),
             GbcaPlatformFilter.AnaloguePocket => q.Where(r => StormPlatform.AnaloguePocket.MatchesLinkedGroup(r.Platform)),
             GbcaPlatformFilter.Gbc => q.Where(r => r.Platform == StormPlatform.Gbc),
             GbcaPlatformFilter.Gba => q.Where(r => r.Platform == StormPlatform.Gba),
@@ -622,6 +623,155 @@ public sealed partial class GbcaRomLibrary
         };
 
         return q.ToList();
+    }
+
+    public bool DeleteLocalRom(GbcaRomRecord rom, GbcaAppSettings settings)
+    {
+        if (rom == null || rom.IsCloudSgw || string.IsNullOrWhiteSpace(rom.FilePath)) return false;
+        try
+        {
+            if (File.Exists(rom.FilePath))
+            {
+                File.Delete(rom.FilePath);
+            }
+        }
+        catch
+        {
+            return false;
+        }
+        lock (_syncLock)
+        {
+            _roms.RemoveAll(r => string.Equals(r.FilePath, rom.FilePath, StringComparison.OrdinalIgnoreCase));
+        }
+        settings.FavoriteRoms.RemoveAll(p => string.Equals(p, rom.FilePath, StringComparison.OrdinalIgnoreCase));
+        settings.RecentRoms.RemoveAll(p => string.Equals(p, rom.FilePath, StringComparison.OrdinalIgnoreCase));
+        SaveCache();
+        GbcaSettingsStore.Save(settings);
+        LibraryChanged?.Invoke();
+        return true;
+    }
+
+    public List<GbcaRomRecord> GetMergedWithCloud(IReadOnlyList<GbcaRomRecord> localRoms, IReadOnlyList<SgwCatalogGame> catalog, bool directPlayEnabled)
+    {
+        var merged = new List<GbcaRomRecord>(localRoms);
+        if (!directPlayEnabled || catalog.Count == 0) return merged;
+        var localMd5s = new HashSet<string>(localRoms.Where(r => !string.IsNullOrWhiteSpace(r.Md5)).Select(r => r.Md5.Trim().ToLowerInvariant()), StringComparer.Ordinal);
+        var localKeys = new HashSet<string>(localRoms.Select(r => $"{r.Platform.GetLinkedGroup()}|{NormalizeForMatch(r.GetCleanTitleBeforeYear())}"), StringComparer.Ordinal);
+        foreach (var entry in catalog)
+        {
+            if (string.IsNullOrWhiteSpace(entry.DownloadUrl)) continue;
+            string md5 = entry.Md5?.Trim().ToLowerInvariant() ?? string.Empty;
+            if (md5.Length == 32 && localMd5s.Contains(md5)) continue;
+            string key = $"{entry.Platform.GetLinkedGroup()}|{NormalizeForMatch(entry.Title)}";
+            if (localKeys.Contains(key)) continue;
+            string ext = entry.Platform switch
+            {
+                StormPlatform.Gba => "gba",
+                StormPlatform.Gbc => "gbc",
+                StormPlatform.Sgb => "sgb",
+                StormPlatform.PokemonMini => "min",
+                _ => "gb",
+            };
+            merged.Add(new GbcaRomRecord
+            {
+                FilePath = $"sgw://cloud/{entry.Platform}/{entry.GameId}/{entry.TranslationReleaseId}",
+                FileName = $"{(!string.IsNullOrWhiteSpace(entry.FinalTitle) ? entry.FinalTitle : entry.Title)}.{ext}",
+                Platform = entry.Platform,
+                Title = entry.Title,
+                GameCode = entry.SerialId ?? string.Empty,
+                Region = entry.Regions.FirstOrDefault() ?? "WW",
+                Md5 = md5,
+                RomSize = (uint)Math.Clamp(entry.FileSizeBytes, 0, uint.MaxValue),
+                IsCloudSgw = true,
+                SgwGameId = entry.GameId,
+                SgwReleaseId = entry.TranslationReleaseId,
+                SgwDownloadUrl = entry.DownloadUrl,
+                SgwFallbackUrls = entry.FallbackDownloadUrls.ToList(),
+                SgwCoverUrl = entry.CoverUrl ?? string.Empty,
+            });
+        }
+        return merged;
+    }
+
+    private static string NormalizeForMatch(string raw)
+    {
+        string clean = s_parensTagRegex.Replace(raw ?? string.Empty, string.Empty).ToLowerInvariant();
+        return s_nonAlnumRegex.Replace(clean, string.Empty);
+    }
+
+    public async Task<string?> MaterializeCloudRomAsync(GbcaRomRecord rom, SgwCatalogService catalogService, CancellationToken ct = default)
+    {
+        if (!rom.IsCloudSgw || string.IsNullOrWhiteSpace(rom.SgwDownloadUrl)) return rom.FilePath;
+        string cacheDir = Path.Combine(StormGbcaPaths.CacheDirectory, "sgw_stream_cache");
+        Directory.CreateDirectory(cacheDir);
+        string prefix = $"{(int)rom.Platform}_{rom.SgwGameId}_{rom.SgwReleaseId}_";
+        string? existing = Directory.EnumerateFiles(cacheDir, prefix + "*").FirstOrDefault(f => !f.EndsWith(".part", StringComparison.OrdinalIgnoreCase) && new FileInfo(f).Length > 0);
+        if (existing != null)
+        {
+            try { File.SetLastWriteTimeUtc(existing, DateTime.UtcNow); } catch { }
+            return existing;
+        }
+        var urls = new List<string> { rom.SgwDownloadUrl };
+        urls.AddRange(rom.SgwFallbackUrls.Where(u => !string.IsNullOrWhiteSpace(u)));
+        string partPath = Path.Combine(cacheDir, prefix + StormGbcaPaths.SanitizeFileKey(rom.FileName) + ".part");
+        using var dlHttp = SgwCatalogService.CreateSgwHttpClient(TimeSpan.FromSeconds(45), System.Net.DecompressionMethods.None);
+        bool downloaded = false;
+        foreach (string url in urls.Distinct())
+        {
+            try
+            {
+                using var resp = await dlHttp.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+                if (!resp.IsSuccessStatusCode) continue;
+                await using var net = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+                await using var fs = File.Create(partPath);
+                await net.CopyToAsync(fs, ct).ConfigureAwait(false);
+                downloaded = new FileInfo(partPath).Length > 0;
+                if (downloaded) break;
+            }
+            catch
+            {
+            }
+        }
+        if (!downloaded)
+        {
+            try { if (File.Exists(partPath)) File.Delete(partPath); } catch { }
+            return null;
+        }
+        string outPath = Path.Combine(cacheDir, prefix + StormGbcaPaths.SanitizeFileKey(rom.FileName));
+        string ext = Path.GetExtension(rom.FileName).ToLowerInvariant();
+        if (ext == ".zip" && TryExtractRomFromZip(partPath, out byte[] zipBytes, out string innerName))
+        {
+            outPath = Path.Combine(cacheDir, prefix + StormGbcaPaths.SanitizeFileKey(innerName));
+            await File.WriteAllBytesAsync(outPath, zipBytes, ct).ConfigureAwait(false);
+            try { File.Delete(partPath); } catch { }
+        }
+        else if (ext == ".7z" && TryExtractRomFrom7z(partPath, out byte[] szBytes, out string innerSz))
+        {
+            outPath = Path.Combine(cacheDir, prefix + StormGbcaPaths.SanitizeFileKey(innerSz));
+            await File.WriteAllBytesAsync(outPath, szBytes, ct).ConfigureAwait(false);
+            try { File.Delete(partPath); } catch { }
+        }
+        else
+        {
+            File.Move(partPath, outPath, overwrite: true);
+        }
+        // Trim LRU cache to 128 MB
+        try
+        {
+            var files = new DirectoryInfo(cacheDir).GetFiles().OrderBy(f => f.LastWriteTimeUtc).ToList();
+            long total = files.Sum(f => f.Length);
+            const long maxBytes = 128L * 1024L * 1024L;
+            foreach (var f in files)
+            {
+                if (total <= maxBytes) break;
+                if (string.Equals(f.FullName, outPath, StringComparison.OrdinalIgnoreCase)) continue;
+                long len = f.Length;
+                f.Delete();
+                total -= len;
+            }
+        }
+        catch { }
+        return outPath;
     }
 
     public void SyncFavoritesAndRecents(GbcaAppSettings settings)

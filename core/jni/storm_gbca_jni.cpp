@@ -337,6 +337,11 @@ Java_ru_stormgames_gbca_NativeCore_nativeSetKeys(JNIEnv*, jclass, jlong handle, 
     storm_gbca_set_keys(reinterpret_cast<StormGbcaContext*>(handle), static_cast<uint32_t>(mask));
 }
 
+JNIEXPORT void JNICALL
+Java_ru_stormgames_gbca_NativeCore_nativeSetPlayerKeys(JNIEnv*, jclass, jlong handle, jint port, jint mask) {
+    storm_gbca_set_player_keys(reinterpret_cast<StormGbcaContext*>(handle), static_cast<int>(port), static_cast<uint32_t>(mask));
+}
+
 JNIEXPORT jint JNICALL
 Java_ru_stormgames_gbca_NativeCore_nativeRunFrame(JNIEnv*, jclass, jlong handle) {
     static thread_local uint32_t tl_policy_gen = 0;
@@ -397,7 +402,16 @@ Java_ru_stormgames_gbca_NativeCore_nativeCopyFrame(JNIEnv* env, jclass, jlong ha
 
 JNIEXPORT jint JNICALL
 Java_ru_stormgames_gbca_NativeCore_nativeRewindStep(JNIEnv*, jclass, jlong handle) {
-    return storm_gbca_rewind_step(reinterpret_cast<StormGbcaContext*>(handle));
+    int rc = storm_gbca_rewind_step(reinterpret_cast<StormGbcaContext*>(handle));
+    if (rc == 0) storm::pp_bump_frame_seq();
+    return rc;
+}
+
+JNIEXPORT jint JNICALL
+Java_ru_stormgames_gbca_NativeCore_nativeRewindStepSpeed(JNIEnv*, jclass, jlong handle, jfloat speedMult) {
+    int rc = storm_gbca_rewind_step_speed(reinterpret_cast<StormGbcaContext*>(handle), static_cast<float>(speedMult));
+    if (rc == 0) storm::pp_bump_frame_seq();
+    return rc;
 }
 
 JNIEXPORT jint JNICALL
@@ -1339,6 +1353,47 @@ JNIEXPORT void JNICALL
 Java_ru_stormgames_gbca_NativeCore_nativeNetplayStop(JNIEnv*, jclass, jlong handle) {
     auto* ctx = reinterpret_cast<StormGbcaContext*>(handle);
     storm_gbca_netplay_stop(ctx);
+}
+
+JNIEXPORT jint JNICALL
+Java_ru_stormgames_gbca_NativeCore_nativeNetplaySetRelayInfo(JNIEnv*, jclass, jlong handle, jint playerCount, jint pingMs) {
+    auto* ctx = reinterpret_cast<StormGbcaContext*>(handle);
+    return static_cast<jint>(storm_gbca_netplay_set_relay_info(ctx, static_cast<int>(playerCount), static_cast<int>(pingMs)));
+}
+
+JNIEXPORT jobjectArray JNICALL
+Java_ru_stormgames_gbca_NativeCore_nativeNetplayPopOutboundPackets(JNIEnv* env, jclass, jlong handle) {
+    auto* ctx = reinterpret_cast<StormGbcaContext*>(handle);
+    jclass strCls = env->FindClass("java/lang/String");
+    if (!ctx) return env->NewObjectArray(0, strCls, nullptr);
+    std::vector<std::string> items;
+    items.reserve(16);
+    uint8_t buf[256]{};
+    for (int i = 0; i < 16; ++i) {
+        uint32_t frame = 0;
+        uint16_t channel = 0;
+        uint8_t slot = 0;
+        uint8_t flags = 0;
+        int len = storm_gbca_netplay_pop_outbound_packet(ctx, &frame, &channel, &slot, &flags, buf, sizeof(buf));
+        if (len <= 0) break;
+        static constexpr char kHex[] = "0123456789abcdef";
+        std::string hex;
+        hex.reserve(static_cast<size_t>(len) * 2);
+        for (int b = 0; b < len; ++b) {
+            hex.push_back(kHex[(buf[b] >> 4) & 0xF]);
+            hex.push_back(kHex[buf[b] & 0xF]);
+        }
+        char hdr[96]{};
+        std::snprintf(hdr, sizeof(hdr), "%u|%u|%u|%u|",
+                      static_cast<unsigned>(frame), static_cast<unsigned>(channel),
+                      static_cast<unsigned>(slot), static_cast<unsigned>(flags));
+        items.push_back(std::string(hdr) + hex);
+    }
+    jobjectArray arr = env->NewObjectArray(static_cast<jsize>(items.size()), strCls, nullptr);
+    for (size_t i = 0; i < items.size(); ++i) {
+        env->SetObjectArrayElement(arr, static_cast<jsize>(i), safe_new_string_utf(env, items[i].c_str()));
+    }
+    return arr;
 }
 
 } // extern "C"

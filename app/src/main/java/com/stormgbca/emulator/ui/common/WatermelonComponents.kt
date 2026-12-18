@@ -92,6 +92,23 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stormgbca.emulator.R
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.material.DropdownMenu
+import androidx.compose.material.DropdownMenuItem
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import com.stormgbca.emulator.model.ConsoleSystem
 import com.stormgbca.emulator.ui.theme.AppThemeManager
 import com.stormgbca.emulator.ui.theme.Manrope
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
@@ -294,15 +311,19 @@ fun Modifier.stormAllSystemBarsPadding(): Modifier = composed {
     this.windowInsetsPadding(stormAllSystemBarsInsets())
 }
 
-val StormBackButtonSize: Dp = 44.dp
+val StormBackButtonSize: Dp = 42.dp
+val StormBackButtonLandscapeSize: Dp = 38.dp
 val StormBackButtonIconSize: Dp = 20.dp
-val StormBackButtonTopPadding: Dp = 12.dp
-val StormBackButtonBottomPadding: Dp = 16.dp
-val StormModalBackBarReservedHeight: Dp = StormBackButtonSize + StormBackButtonBottomPadding + 16.dp
+val StormBackButtonLandscapeIconSize: Dp = 19.dp
+val StormBackButtonTopPadding: Dp = 5.dp
+val StormBackButtonBottomPadding: Dp = 5.dp
+val StormModalBackBarReservedHeight: Dp = StormBackButtonSize + StormBackButtonBottomPadding + 6.dp
+val StormModalBackBarLandscapeReservedHeight: Dp = StormBackButtonLandscapeSize + StormBackButtonBottomPadding + 6.dp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun StormDialogImmersiveEffect() {
+fun StormDialogImmersiveEffect(onBack: (() -> Unit)? = null) {
+    StormDialogGamepadInputEffect(onBack = onBack)
     val view = LocalView.current
     val context = LocalContext.current
     val dialogWindow = (view.parent as? DialogWindowProvider)?.window
@@ -382,13 +403,17 @@ fun StormPopupImmersiveEffect() {
 fun UnifiedBackButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    size: Dp = StormBackButtonSize,
-    iconSize: Dp = StormBackButtonIconSize,
+    size: Dp = Dp.Unspecified,
+    iconSize: Dp = Dp.Unspecified,
 ) {
     val colors = watermelon
+    val cfg = LocalConfiguration.current
+    val isLandscape = cfg.screenWidthDp > cfg.screenHeightDp
+    val resolvedSize = if (size != Dp.Unspecified) size else if (isLandscape) StormBackButtonLandscapeSize else StormBackButtonSize
+    val resolvedIconSize = if (iconSize != Dp.Unspecified) iconSize else if (isLandscape) StormBackButtonLandscapeIconSize else StormBackButtonIconSize
     Box(
         modifier = modifier
-            .size(size)
+            .size(resolvedSize)
             .clip(CircleShape)
             .background(colors.surface2)
             .border(1.5.dp, colors.green, CircleShape)
@@ -399,7 +424,7 @@ fun UnifiedBackButton(
             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
             contentDescription = stringResource(R.string.back),
             tint = colors.text,
-            modifier = Modifier.size(iconSize),
+            modifier = Modifier.size(resolvedIconSize),
         )
     }
 }
@@ -411,8 +436,8 @@ fun StormBottomBackBar(
     backgroundColor: Color = watermelon.bg,
     showDivider: Boolean = false,
     applyNavigationBarPadding: Boolean = true,
-    size: Dp = StormBackButtonSize,
-    iconSize: Dp = StormBackButtonIconSize,
+    size: Dp = Dp.Unspecified,
+    iconSize: Dp = Dp.Unspecified,
 ) {
     Column(modifier = modifier.fillMaxWidth().background(backgroundColor)) {
         if (showDivider) {
@@ -439,6 +464,13 @@ fun StormModalDialog(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colors = watermelon
+    val cfg = LocalConfiguration.current
+    val isLandscape = cfg.screenWidthDp > cfg.screenHeightDp
+    val reservedBottom = if (showBottomBackButton) {
+        if (isLandscape) StormModalBackBarLandscapeReservedHeight else StormModalBackBarReservedHeight
+    } else {
+        StormBackButtonBottomPadding
+    }
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(
@@ -463,10 +495,10 @@ fun StormModalDialog(
                     .stormTopSystemBarPadding()
                     .stormHorizontalSafePadding()
                     .padding(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 12.dp,
-                        bottom = if (showBottomBackButton) StormModalBackBarReservedHeight else StormBackButtonBottomPadding,
+                        start = if (isLandscape) 12.dp else 16.dp,
+                        end = if (isLandscape) 12.dp else 16.dp,
+                        top = if (isLandscape) 4.dp else 10.dp,
+                        bottom = reservedBottom,
                     ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -1148,7 +1180,9 @@ fun StormDsDialogScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = watermelon
-    val screenHeightDp = LocalConfiguration.current.screenHeightDp
+    val cfg = LocalConfiguration.current
+    val screenHeightDp = cfg.screenHeightDp
+    val isLandscape = cfg.screenWidthDp > cfg.screenHeightDp
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -1166,44 +1200,58 @@ fun StormDsDialogScaffold(
                     indication = null,
                     onClick = onDismiss,
                 ),
-            contentAlignment = if (fillHeight) Alignment.BottomCenter else Alignment.Center,
+            contentAlignment = if (isLandscape || fillHeight) Alignment.BottomCenter else Alignment.Center,
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .widthIn(max = maxWidth)
                     .fillMaxWidth()
+                    .then(if (isLandscape) Modifier.fillMaxHeight() else Modifier)
                     .navigationBarsPadding()
                     .stormTopSystemBarPadding()
                     .stormHorizontalSafePadding()
-                    .padding(bottom = 16.dp)
+                    .padding(
+                        top = if (isLandscape) 4.dp else 0.dp,
+                        bottom = StormBackButtonBottomPadding,
+                    )
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = {},
                     ),
             ) {
-                val cardHeightModifier = if (fillHeight) {
-                    Modifier.fillMaxHeight(maxHeightFraction)
-                } else {
-                    Modifier.heightIn(max = (screenHeightDp * maxHeightFraction).dp)
+                val cardHeightModifier = when {
+                    isLandscape -> Modifier.fillMaxHeight()
+                    fillHeight -> Modifier.fillMaxHeight(maxHeightFraction)
+                    else -> Modifier.heightIn(max = (screenHeightDp * maxHeightFraction).dp)
                 }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f, fill = false)
+                        .weight(1f, fill = isLandscape)
                         .then(cardHeightModifier)
-                        .padding(start = 14.dp, end = 14.dp, top = 20.dp, bottom = 12.dp)
+                        .padding(
+                            start = if (isLandscape) 10.dp else 14.dp,
+                            end = if (isLandscape) 10.dp else 14.dp,
+                            top = if (isLandscape) 4.dp else 10.dp,
+                            bottom = if (isLandscape) 5.dp else 6.dp,
+                        )
                         .clip(RoundedCornerShape(20.dp))
                         .background(colors.surface)
                         .border(1.2.dp, colors.line, RoundedCornerShape(20.dp)),
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = if (isLandscape || fillHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
                         Row(
                             verticalAlignment = Alignment.Top,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
+                                .padding(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    top = if (isLandscape) 8.dp else 12.dp,
+                                    bottom = if (isLandscape) 8.dp else 10.dp,
+                                ),
                         ) {
                             Box(
                                 modifier = Modifier
@@ -1428,3 +1476,416 @@ val POKEMINI_PALETTE_RES_IDS: List<Int> = listOf(
     R.string.pm_palette_12,
     R.string.pm_palette_13,
 )
+
+
+fun platformIconRes(system: ConsoleSystem?): Int = when (system) {
+    null -> R.drawable.ic_plat_all
+    ConsoleSystem.GB -> R.drawable.ic_plat_gb
+    ConsoleSystem.SGB -> R.drawable.ic_plat_sgb
+    ConsoleSystem.ANALOGUE_POCKET -> R.drawable.ic_plat_analogue_pocket
+    ConsoleSystem.GBC -> R.drawable.ic_plat_gbc
+    ConsoleSystem.GBA -> R.drawable.ic_plat_gba
+    ConsoleSystem.POKEMON_MINI -> R.drawable.ic_plat_pokemon_mini
+}
+
+data class StormDropdownItem<T>(
+    val value: T,
+    val label: String,
+    val iconRes: Int = 0,
+    val badge: String? = null,
+    val iconVector: ImageVector? = null,
+)
+
+@Composable
+fun <T> StormIconDropdown(
+    items: List<StormDropdownItem<T>>,
+    selectedValue: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+) {
+    val colors = watermelon
+    var expanded by remember { mutableStateOf(false) }
+    val selectedItem = items.firstOrNull { it.value == selectedValue } ?: items.firstOrNull() ?: return
+
+    Box(modifier = modifier) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(if (compact) 36.dp else 42.dp)
+                .clip(RoundedCornerShape(if (compact) 10.dp else 12.dp))
+                .background(colors.surface2)
+                .border(1.dp, if (expanded) colors.green else colors.line, RoundedCornerShape(if (compact) 10.dp else 12.dp))
+                .clickable { expanded = true }
+                .padding(horizontal = 10.dp),
+        ) {
+            if (selectedItem.iconRes != 0) {
+                Image(
+                    painter = painterResource(id = selectedItem.iconRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(if (compact) 20.dp else 24.dp),
+                )
+            } else if (selectedItem.iconVector != null) {
+                Icon(
+                    imageVector = selectedItem.iconVector,
+                    contentDescription = null,
+                    tint = colors.green,
+                    modifier = Modifier.size(if (compact) 18.dp else 20.dp),
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = selectedItem.label,
+                color = colors.text,
+                fontFamily = SpaceGrotesk,
+                fontSize = if (compact) 11.5.sp else 12.5.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (!selectedItem.badge.isNullOrBlank()) {
+                Spacer(Modifier.width(6.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(colors.greenDim)
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = selectedItem.badge,
+                        color = colors.green,
+                        fontFamily = WatermelonMono,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+            Spacer(Modifier.width(4.dp))
+            Icon(
+                imageVector = Icons.Filled.ArrowDropDown,
+                contentDescription = null,
+                tint = colors.green,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier
+                .background(colors.surface)
+                .widthIn(min = 220.dp, max = 360.dp),
+        ) {
+            StormPopupImmersiveEffect()
+            items.forEach { item ->
+                val isSel = item.value == selectedValue
+                DropdownMenuItem(
+                    onClick = {
+                        expanded = false
+                        onSelect(item.value)
+                    },
+                    modifier = Modifier.background(if (isSel) colors.greenDim else colors.surface),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        if (item.iconRes != 0) {
+                            Image(
+                                painter = painterResource(id = item.iconRes),
+                                contentDescription = null,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        } else if (item.iconVector != null) {
+                            Icon(
+                                imageVector = item.iconVector,
+                                contentDescription = null,
+                                tint = if (isSel) colors.green else colors.text2,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = item.label,
+                            color = if (isSel) colors.green else colors.text,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 12.5.sp,
+                            fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (!item.badge.isNullOrBlank()) {
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = item.badge,
+                                color = colors.text2,
+                                fontFamily = WatermelonMono,
+                                fontSize = 10.5.sp,
+                            )
+                        }
+                        if (isSel) {
+                            Spacer(Modifier.width(8.dp))
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null,
+                                tint = colors.green,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun StormPlatformDropdown(
+    selectedSystem: ConsoleSystem,
+    onSelectSystem: (ConsoleSystem) -> Unit,
+    modifier: Modifier = Modifier,
+    systems: List<ConsoleSystem> = ConsoleSystem.entries,
+    compact: Boolean = false,
+) {
+    val items = remember(systems) {
+        systems.map { sys ->
+            StormDropdownItem(
+                value = sys,
+                label = sys.label,
+                iconRes = platformIconRes(sys),
+            )
+        }
+    }
+    StormIconDropdown(
+        items = items,
+        selectedValue = selectedSystem,
+        onSelect = onSelectSystem,
+        modifier = modifier,
+        compact = compact,
+    )
+}
+
+val STORM_REWIND_SPEED_OPTIONS = listOf(0.5f, 1.0f, 2.0f, 3.0f, 4.0f)
+val STORM_FAST_FORWARD_SPEED_OPTIONS = listOf(1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f)
+
+fun formatRewindSpeedLabel(speed: Float): String = when {
+    speed <= 0.75f -> "0.5x"
+    speed <= 1.5f -> "1x"
+    speed <= 2.5f -> "2x"
+    speed <= 3.5f -> "3x"
+    else -> "4x"
+}
+
+fun formatFastForwardSpeedLabel(speed: Float): String = when {
+    speed <= 1.75f -> "1.5x"
+    speed <= 2.5f -> "2x"
+    speed <= 3.5f -> "3x"
+    speed <= 5.0f -> "4x"
+    speed <= 7.0f -> "6x"
+    else -> "8x"
+}
+
+@Composable
+fun StormCircularSpeedRadialWheel(
+    title: String,
+    hint: String,
+    options: List<Float>,
+    currentSpeed: Float,
+    accent: Color,
+    formatLabel: (Float) -> String,
+    onSelectSpeed: (Float) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = watermelon
+    val density = LocalDensity.current
+    val wheelSizeDp = 256.dp
+    val nodeSizeDp = 52.dp
+    val hubSizeDp = 88.dp
+    val ringRadiusPx = with(density) { 88.dp.toPx() }
+    val nodeHalfPx = with(density) { (nodeSizeDp * 0.5f).toPx() }
+    val centerPx = with(density) { (wheelSizeDp * 0.5f).toPx() }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        StormDialogImmersiveEffect()
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.62f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .padding(20.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                    ),
+            ) {
+                Box(
+                    modifier = Modifier.size(wheelSizeDp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val c = Offset(size.width * 0.5f, size.height * 0.5f)
+                        drawCircle(
+                            color = colors.surface.copy(alpha = 0.92f),
+                            radius = ringRadiusPx + nodeHalfPx * 0.72f,
+                            center = c,
+                        )
+                        drawCircle(
+                            color = accent.copy(alpha = 0.36f),
+                            radius = ringRadiusPx,
+                            center = c,
+                            style = Stroke(width = 2.dp.toPx()),
+                        )
+                        drawCircle(
+                            color = colors.line,
+                            radius = ringRadiusPx + nodeHalfPx * 0.72f,
+                            center = c,
+                            style = Stroke(width = 1.2.dp.toPx()),
+                        )
+                    }
+
+                    // Center Hub
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .size(hubSizeDp)
+                            .clip(CircleShape)
+                            .background(colors.surface2)
+                            .border(1.5.dp, accent.copy(alpha = 0.75f), CircleShape)
+                            .padding(6.dp),
+                    ) {
+                        Text(
+                            text = formatLabel(currentSpeed),
+                            color = accent,
+                            fontFamily = WatermelonMono,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = title,
+                            color = colors.text2,
+                            fontFamily = SpaceGrotesk,
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+
+                    // Circular Radial Nodes
+                    val count = options.size.coerceAtLeast(1)
+                    options.forEachIndexed { idx, spd ->
+                        val angleRad = (-PI * 0.5) + (2.0 * PI * idx / count)
+                        val cx = centerPx + (ringRadiusPx * cos(angleRad)).toFloat()
+                        val cy = centerPx + (ringRadiusPx * sin(angleRad)).toFloat()
+                        val selected = abs(currentSpeed - spd) < 0.25f
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .offset {
+                                    IntOffset(
+                                        (cx - nodeHalfPx).roundToInt(),
+                                        (cy - nodeHalfPx).roundToInt(),
+                                    )
+                                }
+                                .size(nodeSizeDp)
+                                .clip(CircleShape)
+                                .background(if (selected) accent else colors.surface2)
+                                .border(
+                                    width = if (selected) 2.dp else 1.2.dp,
+                                    color = if (selected) Color.White.copy(alpha = 0.85f) else accent.copy(alpha = 0.45f),
+                                    shape = CircleShape,
+                                )
+                                .bouncingClickable {
+                                    onSelectSpeed(spd)
+                                    onDismiss()
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = formatLabel(spd),
+                                color = if (selected) Color(0xFF05060A) else colors.text,
+                                fontFamily = WatermelonMono,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.surface.copy(alpha = 0.92f))
+                        .border(1.dp, colors.line, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                ) {
+                    Text(
+                        text = hint,
+                        color = colors.text2,
+                        fontSize = 11.sp,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun StormRewindRadialMenu(
+    currentSpeed: Float,
+    onSelectSpeed: (Float) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    StormCircularSpeedRadialWheel(
+        title = stringResource(R.string.sys_rewind_speed),
+        hint = stringResource(R.string.ff_radial_hint),
+        options = STORM_REWIND_SPEED_OPTIONS,
+        currentSpeed = currentSpeed,
+        accent = Color(0xFF00E5FF),
+        formatLabel = ::formatRewindSpeedLabel,
+        onSelectSpeed = onSelectSpeed,
+        onDismiss = onDismiss,
+    )
+}
+
+@Composable
+fun StormFastForwardRadialMenu(
+    currentSpeed: Float,
+    onSelectSpeed: (Float) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    StormCircularSpeedRadialWheel(
+        title = stringResource(R.string.sys_ff_speed),
+        hint = stringResource(R.string.ff_radial_hint),
+        options = STORM_FAST_FORWARD_SPEED_OPTIONS,
+        currentSpeed = currentSpeed,
+        accent = watermelon.green,
+        formatLabel = ::formatFastForwardSpeedLabel,
+        onSelectSpeed = onSelectSpeed,
+        onDismiss = onDismiss,
+    )
+}

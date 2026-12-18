@@ -157,6 +157,7 @@ public sealed class SystemOverlayProfile
     public bool SeparateABButtons { get; set; } = false;
     public int AbSpacingPercent { get; set; } = 128; // 95..200%
     public bool ShowTurboButtons { get; set; } = true;
+    public int LeftControlMode { get; set; } = 0; // 0=D-Pad, 1=Virtual Stick, 2=Invisible Floating Stick
     public SystemBezelTheme BezelTheme { get; set; } = SystemBezelTheme.None;
     public string CustomBezelPath { get; set; } = string.Empty;
     public int BezelDimmingPercent { get; set; } = 100;
@@ -199,11 +200,13 @@ public sealed class GbcaAppSettings
     // Separate Cover & Badge toggles (Covers OFF by default; Badges ON by default, matching STORM DS!)
     public bool ShowLibretroCovers { get; set; } = true;
     public bool ShowRaCovers { get; set; } = false;
-    public bool ShowPlatformBadge { get; set; } = true;
+    public bool ShowPlatformBadge { get; set; } = false;
     public bool ShowRegionBadge { get; set; } = true;
     public bool ShowHardwareBadges { get; set; } = true;
     public bool ShowRaBadge { get; set; } = true;
     public int UiBadgeDefaultsVersion { get; set; } = 0;
+    public string UpdateChannel { get; set; } = "stable";
+    public bool SgwDirectPlayEnabled { get; set; } = false;
 
     // Hardware Optimization Profile (Old & New PCs)
     public StormOptimizationProfile OptimizationProfile { get; set; } = StormOptimizationProfile.Balanced;
@@ -229,7 +232,12 @@ public sealed class GbcaAppSettings
     public bool RewindEnabled { get; set; } = true;
     public int RewindBufferMb { get; set; } = 16;
     public int RewindInterval { get; set; } = 1;
+    public float RewindSpeedMultiplier { get; set; } = 1.0f;
     public float FastForwardMultiplier { get; set; } = 3.0f;
+    public int ActiveVirtualPort { get; set; } = 1;
+    public int Player1GamepadIndex { get; set; } = 0;
+    public int Player2GamepadIndex { get; set; } = 1;
+    public int GamepadDeadzonePercent { get; set; } = 25;
     public bool ShowTouchControls { get; set; } = true;
     public bool HideTouchOnGamepad { get; set; } = true;
     public string FastForwardMode { get; set; } = "toggle"; // "toggle" | "hold"
@@ -365,6 +373,26 @@ public sealed class GbcaAppSettings
         ["Rewind"] = "R",
         ["QuickSave"] = "F5",
         ["QuickLoad"] = "F8",
+        ["SlowMotion"] = "F4",
+        ["FrameAdvance"] = "F10",
+        ["SlotPrev"] = "F6",
+        ["SlotNext"] = "F7",
+        ["LockRotation"] = "F11",
+        ["CycleLayout"] = "L",
+    };
+
+    public Dictionary<string, string> Player2KeyBindings { get; set; } = new()
+    {
+        ["Up"] = "I",
+        ["Down"] = "K",
+        ["Left"] = "J",
+        ["Right"] = "L",
+        ["A"] = "O",
+        ["B"] = "U",
+        ["L"] = "D7",
+        ["R"] = "D9",
+        ["Start"] = "P",
+        ["Select"] = "Y",
     };
 
     // RetroAchievements
@@ -419,6 +447,12 @@ public sealed class GbcaRomRecord
     public int PlayCount { get; set; }
     public long PlayTimeSeconds { get; set; }
     public DateTime? LastPlayedUtc { get; set; }
+    public bool IsCloudSgw { get; set; }
+    public int SgwGameId { get; set; }
+    public int SgwReleaseId { get; set; }
+    public string SgwDownloadUrl { get; set; } = string.Empty;
+    public List<string> SgwFallbackUrls { get; set; } = [];
+    public string SgwCoverUrl { get; set; } = string.Empty;
 
     [JsonIgnore]
     public string Crc32Hex => $"{Crc32:X8}";
@@ -566,13 +600,13 @@ public static class GbcaSettingsStore
 
     private static void MigrateBadgeDefaultsIfNeeded(GbcaAppSettings settings)
     {
-        if (settings.UiBadgeDefaultsVersion < 1)
+        if (settings.UiBadgeDefaultsVersion < 2)
         {
-            settings.ShowPlatformBadge = true;
+            settings.ShowPlatformBadge = false;
             settings.ShowRegionBadge = true;
             settings.ShowHardwareBadges = true;
             settings.ShowRaBadge = true;
-            settings.UiBadgeDefaultsVersion = 1;
+            settings.UiBadgeDefaultsVersion = 2;
             Save(settings);
         }
     }
@@ -628,6 +662,29 @@ public static class GbcaSettingsStore
         s.KeyBindings.TryAdd("TurboB", "B");
         s.KeyBindings.TryAdd("TurboL", "Q");
         s.KeyBindings.TryAdd("TurboR", "E");
+        s.KeyBindings.TryAdd("SlowMotion", "F4");
+        s.KeyBindings.TryAdd("FrameAdvance", "F10");
+        s.KeyBindings.TryAdd("SlotPrev", "F6");
+        s.KeyBindings.TryAdd("SlotNext", "F7");
+        s.KeyBindings.TryAdd("LockRotation", "F11");
+        s.KeyBindings.TryAdd("CycleLayout", "L");
+        s.Player2KeyBindings ??= new Dictionary<string, string>();
+        s.Player2KeyBindings.TryAdd("Up", "I");
+        s.Player2KeyBindings.TryAdd("Down", "K");
+        s.Player2KeyBindings.TryAdd("Left", "J");
+        s.Player2KeyBindings.TryAdd("Right", "L");
+        s.Player2KeyBindings.TryAdd("A", "O");
+        s.Player2KeyBindings.TryAdd("B", "U");
+        s.Player2KeyBindings.TryAdd("L", "D7");
+        s.Player2KeyBindings.TryAdd("R", "D9");
+        s.Player2KeyBindings.TryAdd("Start", "P");
+        s.Player2KeyBindings.TryAdd("Select", "Y");
+        s.ShowPlatformBadge = false;
+        s.UpdateChannel = "stable";
+        s.RewindSpeedMultiplier = Math.Clamp(s.RewindSpeedMultiplier <= 0f ? 1.0f : s.RewindSpeedMultiplier, 0.5f, 4.0f);
+        s.ActiveVirtualPort = Math.Clamp(s.ActiveVirtualPort, 1, 2);
+        s.Player1GamepadIndex = Math.Clamp(s.Player1GamepadIndex, 0, 3);
+        s.Player2GamepadIndex = Math.Clamp(s.Player2GamepadIndex, 0, 3);
         s.TurboRateHz = Math.Clamp(s.TurboRateHz, 5, 30);
         if (string.IsNullOrWhiteSpace(s.RightStickLeftAction)) s.RightStickLeftAction = "Rewind";
         if (string.IsNullOrWhiteSpace(s.RightStickRightAction)) s.RightStickRightAction = "FastForward";

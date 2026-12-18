@@ -156,7 +156,7 @@ public static class GbcaOverlayRenderer
         DrawBezelOverlay(canvas, screenRect, profile.OverlayLayout, pal, alpha);
 
         // 2. Interactive / Live Status Button Deck
-        if (profile.ShowControlsDeck)
+        if (profile.ShowControlsDeck && !hideControlsDeck)
         {
             var hitboxes = ComputeHitboxes(w, h, profile, platform);
             DrawButtonDeck(canvas, w, h, profile, pal, hitboxes, pressedMask, alpha, platform, pressedTurboMask);
@@ -273,6 +273,8 @@ public static class GbcaOverlayRenderer
             canvas.DrawRoundRect(new SKRoundRect(deckRect, 14f), rim);
         }
 
+        bool drewVirtualStick = false;
+        int leftMode = Math.Clamp(profile.LeftControlMode, 0, 2);
         foreach (var box in hitboxes)
         {
             var r = new SKRect((float)box.Bounds.X, (float)box.Bounds.Y, (float)box.Bounds.Right, (float)box.Bounds.Bottom);
@@ -318,6 +320,33 @@ public static class GbcaOverlayRenderer
                 };
                 DrawPillButton(canvas, r, fill.WithAlpha(alpha), pal.GlyphColor.WithAlpha(alpha), label, pressed, pal.GlowColor);
             }
+            else if (leftMode == 1)
+            {
+                if (!drewVirtualStick)
+                {
+                    drewVirtualStick = true;
+                    double s = Math.Clamp(profile.Scale, 0.5, 2.0);
+                    double deckH = Math.Clamp(h * 0.19 * s, 72, 155);
+                    float cy = (float)(h - deckH * 0.54);
+                    float dpadR = (float)Math.Clamp(deckH * 0.34, 24, 50);
+                    float dpadCx = (float)Math.Clamp(w * 0.085, dpadR + 14, 128);
+                    DrawAnalogStick(canvas, dpadCx, cy, dpadR, pal, pressedMask, alpha);
+                }
+            }
+            else if (leftMode == 2)
+            {
+                uint dirBits = pressedMask & (uint)(StormKeyMask.Up | StormKeyMask.Down | StormKeyMask.Left | StormKeyMask.Right);
+                if (dirBits != 0 && !drewVirtualStick)
+                {
+                    drewVirtualStick = true;
+                    double s = Math.Clamp(profile.Scale, 0.5, 2.0);
+                    double deckH = Math.Clamp(h * 0.19 * s, 72, 155);
+                    float cy = (float)(h - deckH * 0.54);
+                    float dpadR = (float)Math.Clamp(deckH * 0.34, 24, 50);
+                    float dpadCx = (float)Math.Clamp(w * 0.085, dpadR + 14, 128);
+                    DrawAnalogStick(canvas, dpadCx, cy, dpadR, pal, pressedMask, alpha);
+                }
+            }
             else
             {
                 SKColor fill = pressed ? pal.GlowColor : pal.DpadColor;
@@ -331,6 +360,26 @@ public static class GbcaOverlayRenderer
                 DrawDpadSegment(canvas, r, fill.WithAlpha(alpha), pal.GlyphColor.WithAlpha(alpha), arrow, pressed);
             }
         }
+    }
+
+    private static void DrawAnalogStick(SKCanvas canvas, float cx, float cy, float radius, ButtonStylePalette pal, uint pressedMask, byte alpha)
+    {
+        using var wellPaint = new SKPaint { Color = pal.DeckFill.WithAlpha(alpha), IsAntialias = true };
+        canvas.DrawCircle(cx, cy, radius, wellPaint);
+        using var wellRim = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 1.4f, Color = pal.GlowColor.WithAlpha((byte)(alpha * 0.65)), IsAntialias = true };
+        canvas.DrawCircle(cx, cy, radius, wellRim);
+
+        float dx = 0f, dy = 0f;
+        if ((pressedMask & (uint)StormKeyMask.Left) != 0) dx -= 1f;
+        if ((pressedMask & (uint)StormKeyMask.Right) != 0) dx += 1f;
+        if ((pressedMask & (uint)StormKeyMask.Up) != 0) dy -= 1f;
+        if ((pressedMask & (uint)StormKeyMask.Down) != 0) dy += 1f;
+        float len = MathF.Sqrt(dx * dx + dy * dy);
+        if (len > 1f) { dx /= len; dy /= len; }
+        float tx = cx + dx * radius * 0.40f;
+        float ty = cy + dy * radius * 0.40f;
+        bool active = len > 0.01f;
+        DrawRoundButton(canvas, tx, ty, radius * 0.48f, (active ? pal.GlowColor : pal.DpadColor).WithAlpha(alpha), pal.GlyphColor.WithAlpha(alpha), string.Empty, active, pal.GlowColor);
     }
 
     private static void DrawRoundButton(SKCanvas canvas, float cx, float cy, float radius, SKColor fill, SKColor glyphCol, string text, bool pressed, SKColor glow)

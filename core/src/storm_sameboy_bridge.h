@@ -17,6 +17,7 @@ void storm_sb_destroy(StormSameboyHandle* h);
 int storm_sb_load_rom_buffer(StormSameboyHandle* h, const uint8_t* data, size_t size);
 void storm_sb_reset(StormSameboyHandle* h);
 void storm_sb_set_keys(StormSameboyHandle* h, uint32_t storm_key_mask);
+void storm_sb_set_player_keys(StormSameboyHandle* h, int player, uint32_t storm_key_mask);
 void storm_sb_run_frame(StormSameboyHandle* h, int collect_audio);
 
 void storm_sb_get_video_size(const StormSameboyHandle* h, int* out_w, int* out_h, float* out_fps);

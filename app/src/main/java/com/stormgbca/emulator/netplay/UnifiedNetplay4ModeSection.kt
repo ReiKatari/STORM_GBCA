@@ -70,10 +70,8 @@ fun UnifiedNetplay4ModeSection(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val relayClient = remember { StormInternetRelayClient(defaultEmulator = "GBCA") }
-    DisposableEffect(Unit) {
-        onDispose { relayClient.stopRelayLoop() }
-    }
+    val relayClient = StormNetplaySessionManager.relayClient
+    val relayScope = StormNetplaySessionManager.scope
 
     var selectedMode by remember { mutableStateOf(UnifiedMultiplayerMode.LOCAL) }
     var roomName by remember { mutableStateOf("STORM-GBCA") }
@@ -415,7 +413,7 @@ fun UnifiedNetplay4ModeSection(
                                                 NativeCore.nativeNetplayStartInternet(nativeHandle, nativeMode, session.roomCode, session.playerSlot, titleForNetplay)
                                             }
                                         }
-                                        relayClient.startRelayLoop(scope, nativeHandle) { players, ping ->
+                                        relayClient.startRelayLoop(relayScope, nativeHandle) { players, ping ->
                                             relayPlayers = players
                                             relayPing = ping
                                         }
@@ -442,7 +440,7 @@ fun UnifiedNetplay4ModeSection(
                                                 NativeCore.nativeNetplayStartInternet(nativeHandle, nativeMode, session.roomCode, session.playerSlot, session.gameTitle.ifBlank { titleForNetplay })
                                             }
                                         }
-                                        relayClient.startRelayLoop(scope, nativeHandle) { players, ping ->
+                                        relayClient.startRelayLoop(relayScope, nativeHandle) { players, ping ->
                                             relayPlayers = players
                                             relayPing = ping
                                         }
@@ -576,4 +574,9 @@ private fun Np4ActionButton(
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+object StormNetplayUiSync {
+    val statusVersion = androidx.compose.runtime.mutableIntStateOf(0)
+    fun bump() { statusVersion.intValue = statusVersion.intValue + 1 }
 }

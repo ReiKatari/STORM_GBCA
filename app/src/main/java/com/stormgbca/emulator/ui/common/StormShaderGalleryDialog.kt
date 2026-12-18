@@ -33,6 +33,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
@@ -248,6 +249,33 @@ private fun resolvePreviewEffect(filterMode: Int, slangpPath: String): PreviewEf
         NativeCore.FILTER_FSR1, NativeCore.FILTER_FSR3 -> PreviewEffectKind.FSR_SHARP
         else -> PreviewEffectKind.NEAREST
     }
+}
+
+
+private fun isBitmapVisuallyNonBlack(bmp: Bitmap?): Boolean {
+    if (bmp == null || bmp.isRecycled || bmp.width <= 0 || bmp.height <= 0) return false
+    return runCatching {
+        val stepX = (bmp.width / 8).coerceAtLeast(1)
+        val stepY = (bmp.height / 8).coerceAtLeast(1)
+        var nonDarkSamples = 0
+        var y = 0
+        while (y < bmp.height) {
+            var x = 0
+            while (x < bmp.width) {
+                val px = bmp.getPixel(x, y)
+                val r = AndroidColor.red(px)
+                val g = AndroidColor.green(px)
+                val b = AndroidColor.blue(px)
+                if (r > 12 || g > 12 || b > 12) {
+                    nonDarkSamples++
+                    if (nonDarkSamples >= 4) return@runCatching true
+                }
+                x += stepX
+            }
+            y += stepY
+        }
+        false
+    }.getOrDefault(false)
 }
 
 private fun buildGbaSampleBitmap(): Bitmap {
@@ -546,7 +574,7 @@ fun ShaderBeforeAfterPreviewCard(
     var splitFraction by remember { mutableFloatStateOf(0.5f) }
 
     val sourceBitmap = remember(liveFrameBitmap) {
-        if (liveFrameBitmap != null && !liveFrameBitmap.isRecycled) liveFrameBitmap else buildGbaSampleBitmap()
+        if (isBitmapVisuallyNonBlack(liveFrameBitmap)) liveFrameBitmap!!.copy(Bitmap.Config.ARGB_8888, false) else buildGbaSampleBitmap()
     }
     val effect = remember(filterMode, slangpPath) { resolvePreviewEffect(filterMode, slangpPath) }
 
@@ -555,7 +583,7 @@ fun ShaderBeforeAfterPreviewCard(
 
     LaunchedEffect(sourceBitmap, effect) {
         val (origBmp, procBmp) = withContext(Dispatchers.Default) {
-            sourceBitmap.asImageBitmap() to buildProcessedPreviewBitmap(sourceBitmap, effect).asImageBitmap()
+            sourceBitmap.copy(Bitmap.Config.ARGB_8888, false).asImageBitmap() to buildProcessedPreviewBitmap(sourceBitmap, effect).asImageBitmap()
         }
         beforeImg = origBmp
         afterImg = procBmp
@@ -813,8 +841,9 @@ fun StormShaderGalleryInlineContent(
     }
 
     val activeLabel = remember(stagedFilter, stagedSlangpPath, raPresets) {
-        if (stagedSlangpPath.isNotBlank()) {
-            raPresets.firstOrNull { it.path == stagedSlangpPath }?.displayName
+        val normStaged = ShaderRepository.normalizeShaderPath(stagedSlangpPath)
+        if (normStaged.isNotBlank()) {
+            raPresets.firstOrNull { ShaderRepository.normalizeShaderPath(it.path).equals(normStaged, ignoreCase = true) }?.displayName
                 ?: stagedSlangpPath.substringAfterLast('/').substringAfterLast('\\')
         } else {
             val def = BUILTIN_DISPLAY_FILTERS.firstOrNull { it.mode == stagedFilter }
@@ -825,6 +854,8 @@ fun StormShaderGalleryInlineContent(
     val queryLower = searchQuery.trim().lowercase()
     val filteredEntries = remember(activeCategory, queryLower, raPresets, isMaxPerformance) {
         val list = ArrayList<GalleryEntry>()
+        val seenKeys = HashSet<String>()
+        val seenSlangPaths = HashSet<String>()
         for (def in BUILTIN_DISPLAY_FILTERS) {
             val catMatch = when (activeCategory) {
                 ShaderGalleryCategory.ALL, ShaderGalleryCategory.BUILTIN -> true
@@ -835,19 +866,45 @@ fun StormShaderGalleryInlineContent(
             val name = context.getString(def.titleRes)
             val desc = context.getString(def.descRes)
             if (queryLower.isBlank() || name.lowercase().contains(queryLower) || desc.lowercase().contains(queryLower)) {
-                list.add(GalleryEntry.BuiltinFilter(def))
+                val entry = GalleryEntry.BuiltinFilter(def)
+                if (seenKeys.add(entry.stableKey)) {
+                    list.add(entry)
+                }
             }
         }
         for (preset in raPresets) {
             if (preset.path.isBlank()) continue // Handled by built-in display filters
             if (!presetMatchesCategory(preset, activeCategory)) continue
+            val normPath = ShaderRepository.normalizeShaderPath(preset.path).lowercase()
+            if (normPath.isBlank() || !seenSlangPaths.add(normPath)) continue
             val name = preset.localizedName(context)
             val desc = if (preset.descriptionRes != 0) context.getString(preset.descriptionRes) else preset.description
             if (queryLower.isBlank() || name.lowercase().contains(queryLower) || desc.lowercase().contains(queryLower) || preset.id.lowercase().contains(queryLower)) {
-                list.add(GalleryEntry.SlangpPreset(preset))
+                val entry = GalleryEntry.SlangpPreset(preset)
+                if (seenKeys.add(entry.stableKey)) {
+                    list.add(entry)
+                }
             }
         }
         list
+    }
+
+    val normalizedStagedPath = remember(stagedSlangpPath) {
+        ShaderRepository.normalizeShaderPath(stagedSlangpPath)
+    }
+    val selectedStableKey = remember(filteredEntries, stagedFilter, normalizedStagedPath) {
+        if (normalizedStagedPath.isNotBlank()) {
+            filteredEntries.filterIsInstance<GalleryEntry.SlangpPreset>()
+                .firstOrNull {
+                    ShaderRepository.normalizeShaderPath(it.preset.path)
+                        .equals(normalizedStagedPath, ignoreCase = true)
+                }
+                ?.stableKey
+        } else {
+            filteredEntries.filterIsInstance<GalleryEntry.BuiltinFilter>()
+                .firstOrNull { it.def.mode == stagedFilter }
+                ?.stableKey
+        }
     }
 
     Column(
@@ -1021,16 +1078,16 @@ fun StormShaderGalleryInlineContent(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 items(filteredEntries, key = { it.stableKey }) { entry ->
+                    val isRowSelected = entry.stableKey == selectedStableKey
                     when (entry) {
                         is GalleryEntry.BuiltinFilter -> {
                             val def = entry.def
                             val locked = def.mode == NativeCore.FILTER_FSR3 && isMaxPerformance
-                            val selected = stagedSlangpPath.isBlank() && stagedFilter == def.mode
                             ShaderGalleryItemRow(
                                 title = stringResource(def.titleRes),
                                 subtitle = stringResource(def.descRes),
                                 badge = stringResource(R.string.shader_cat_builtin),
-                                selected = selected,
+                                selected = isRowSelected,
                                 locked = locked,
                                 onClick = {
                                     if (!locked) {
@@ -1041,13 +1098,12 @@ fun StormShaderGalleryInlineContent(
                         }
                         is GalleryEntry.SlangpPreset -> {
                             val p = entry.preset
-                            val selected = stagedSlangpPath == p.path
                             val badgeText = if (p.isBuiltIn) ".slangp" else stringResource(R.string.shader_cat_custom_short)
                             ShaderGalleryItemRow(
                                 title = p.localizedName(),
                                 subtitle = p.localizedDescription(),
                                 badge = badgeText,
-                                selected = selected,
+                                selected = isRowSelected,
                                 locked = false,
                                 onClick = { onSelectSlangpPreset(p) },
                             )
@@ -1173,39 +1229,25 @@ fun StormShaderGalleryDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f, fill = false),
+                .weight(1f, fill = false)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (showSystemTabs) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    ConsoleSystem.entries.forEach { sys ->
-                        val sel = activeSystem == sys
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(if (sel) colors.greenDim else colors.surface2)
-                                .border(1.dp, if (sel) colors.green else colors.line, RoundedCornerShape(9.dp))
-                                .clickable { activeSystem = sys }
-                                .padding(horizontal = 10.dp, vertical = 5.dp),
-                        ) {
-                            Text(
-                                text = sys.label,
-                                color = if (sel) colors.green else colors.text2,
-                                fontFamily = SpaceGrotesk,
-                                fontSize = 11.sp,
-                                fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
-                            )
-                        }
-                    }
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (showSystemTabs) {
+                    StormPlatformDropdown(
+                        selectedSystem = activeSystem,
+                        onSelectSystem = { activeSystem = it },
+                        compact = true,
+                    )
                 }
-            }
 
-            Box(modifier = Modifier.weight(1f, fill = false)) {
                 StormShaderGalleryInlineContent(
                     stagedFilter = stagedFilter,
                     stagedSlangpPath = stagedSlangpPath,

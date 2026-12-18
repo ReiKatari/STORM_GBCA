@@ -80,6 +80,7 @@ public sealed class StormGbcaUiState
     public event Action<bool>? UpdateCheckRequested;
     public event Action<GbcaRomRecord, int>? RomModalRequested;
     public event Action<GbcaRomRecord>? CoverViewerRequested;
+    public event Action<GbcaRomRecord>? RomDeleteRequested;
     public event Action<bool>? HiddenToTrayChanged;
     public event Action? SettingsSaved;
     public event Action<string>? StatusNotification;
@@ -282,6 +283,40 @@ public sealed class StormGbcaUiState
             return false;
         }
 
+        if (target.IsCloudSgw)
+        {
+            SelectRom(target);
+            NotifyStatus(GbcaLoc.T("CatalogLoadingMsg"));
+            _ = Task.Run(async () =>
+            {
+                string? localPath = await Library.MaterializeCloudRomAsync(target, CatalogService).ConfigureAwait(false);
+                await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    if (string.IsNullOrWhiteSpace(localPath) || !File.Exists(localPath))
+                    {
+                        NotifyStatus(GbcaLoc.Format("UiLaunchFailedFmt", target.FileName));
+                        return;
+                    }
+                    var launchRec = new GbcaRomRecord
+                    {
+                        FilePath = localPath,
+                        FileName = Path.GetFileName(localPath),
+                        Platform = target.Platform,
+                        Title = target.Title,
+                        GameCode = target.GameCode,
+                        Region = target.Region,
+                        Md5 = target.Md5,
+                        RomSize = target.RomSize,
+                        HardwareFlags = target.HardwareFlags,
+                        IsFavorite = target.IsFavorite,
+                        IsCloudSgw = false,
+                    };
+                    StartEmulation(launchRec);
+                });
+            });
+            return true;
+        }
+
         SelectRom(target);
         bool ok = Emulator.LoadAndStartRom(target, Settings, Cheats, RetroAchievements);
         if (!ok)
@@ -408,6 +443,10 @@ public sealed class StormGbcaUiState
     }
     public void RequestRomModal(GbcaRomRecord rom, int tabIndex = 0) => RomModalRequested?.Invoke(rom, tabIndex);
     public void RequestCoverViewer(GbcaRomRecord rom) => CoverViewerRequested?.Invoke(rom);
+    public void RequestDeleteRom(GbcaRomRecord rom)
+    {
+        if (!rom.IsCloudSgw) RomDeleteRequested?.Invoke(rom);
+    }
 
     public SgwGameUpdateInfo? GetUpdateForRom(GbcaRomRecord? rom)
     {
@@ -484,7 +523,36 @@ public sealed class StormGbcaUiState
 
     public IReadOnlyList<GbcaRomRecord> GetFilteredRoms()
     {
-        var list = Library.Query(SearchQuery, ActiveFilter, ActiveSort);
+        IReadOnlyList<GbcaRomRecord> baseList = Library.Query(SearchQuery, ActiveFilter, ActiveSort);
+        IEnumerable<GbcaRomRecord> combined = baseList;
+        if (Settings.SgwDirectPlayEnabled && CatalogGames.Count > 0)
+        {
+            var cloudOnly = Library.GetMergedWithCloud([], CatalogGames, true);
+            var localKeys = new HashSet<string>(Library.AllRoms.Select(r => $"{r.Platform}|{r.GetCleanTitleBeforeYear().ToLowerInvariant()}"), StringComparer.Ordinal);
+            var filteredCloud = cloudOnly.Where(c =>
+            {
+                if (localKeys.Contains($"{c.Platform}|{c.GetCleanTitleBeforeYear().ToLowerInvariant()}")) return false;
+                bool matchPlat = ActiveFilter switch
+                {
+                    GbcaPlatformFilter.Gb => StormPlatform.Gb.MatchesLinkedGroup(c.Platform),
+                    GbcaPlatformFilter.Sgb => c.Platform == StormPlatform.Sgb || c.HardwareFlags.HasFlag(StormHwFlags.Sgb),
+                    GbcaPlatformFilter.AnaloguePocket => StormPlatform.AnaloguePocket.MatchesLinkedGroup(c.Platform),
+                    GbcaPlatformFilter.Gbc => c.Platform == StormPlatform.Gbc,
+                    GbcaPlatformFilter.Gba => c.Platform == StormPlatform.Gba,
+                    GbcaPlatformFilter.Favorites => false,
+                    _ => true,
+                };
+                if (!matchPlat) return false;
+                if (!string.IsNullOrWhiteSpace(SearchQuery))
+                {
+                    string q = SearchQuery.Trim();
+                    return c.GetDisplayTitle().Contains(q, StringComparison.OrdinalIgnoreCase) || c.Title.Contains(q, StringComparison.OrdinalIgnoreCase);
+                }
+                return true;
+            });
+            combined = baseList.Concat(filteredCloud);
+        }
+        var list = combined.ToList();
         if (!string.IsNullOrWhiteSpace(ActiveModFilter))
         {
             list = list.Where(r => RomModTagExtractor.MatchesFilter(r.FileName, r.Title, ActiveModFilter)).ToList();

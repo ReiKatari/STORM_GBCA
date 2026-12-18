@@ -1,5 +1,9 @@
 package com.stormgbca.emulator.ui.library
 
+import com.stormgbca.emulator.ui.common.stormTvFocusRing
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import android.os.Process
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -104,9 +108,11 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.SortByAlpha
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
@@ -257,6 +263,7 @@ fun RomBrowserScreen(
     onPickCustomCover: (RomEntry) -> Unit,
     onClearCustomCover: (RomEntry) -> Unit = {},
     hasCustomCover: (RomEntry) -> Boolean = { false },
+    onDeleteRom: (RomEntry) -> Unit = {},
     onOpenMultiplayer: (() -> Unit)? = null,
     hasNearbyRooms: Boolean = false,
     onReportProblem: (() -> Unit)? = null,
@@ -490,12 +497,24 @@ fun RomBrowserScreen(
                             .fillMaxHeight()
                             .padding(start = 10.dp, end = 8.dp),
                     ) {
-                        FilterChipsRow(
-                            selected = filter,
-                            onFilterSelected = onFilterChange,
-                            hasActiveModFilter = modFilter != RomModFilter.NONE,
-                            contentPadding = PaddingValues(start = 6.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
+                        ) {
+                            LibraryPlatformDropdown(
+                                selectedFilter = filter,
+                                onSelectFilter = onFilterChange,
+                                modifier = Modifier.widthIn(min = 148.dp, max = 210.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            FilterChipsRow(
+                                selected = filter,
+                                onFilterSelected = onFilterChange,
+                                hasActiveModFilter = modFilter != RomModFilter.NONE,
+                                contentPadding = PaddingValues(end = 6.dp),
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                         if (availableModOptions.isNotEmpty()) {
                             ModFilterChipsRow(
                                 selected = modFilter,
@@ -558,11 +577,26 @@ fun RomBrowserScreen(
                 }
             } else {
                 // Portrait mode
-                FilterChipsRow(
-                    selected = filter,
-                    onFilterSelected = onFilterChange,
-                    hasActiveModFilter = modFilter != RomModFilter.NONE,
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FilterChipsRow(
+                        selected = filter,
+                        onFilterSelected = onFilterChange,
+                        hasActiveModFilter = modFilter != RomModFilter.NONE,
+                        contentPadding = PaddingValues(0.dp),
+                        modifier = Modifier.weight(1f),
+                    )
+                    LibraryPlatformDropdown(
+                        selectedFilter = filter,
+                        onSelectFilter = onFilterChange,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 if (availableModOptions.isNotEmpty()) {
                     ModFilterChipsRow(
                         selected = modFilter,
@@ -656,6 +690,7 @@ fun RomBrowserScreen(
             onClearCustomCover = { onClearCustomCover(rom); contextRom = null },
             onViewCover = { contextRom = null; fullscreenCoverRom = rom },
             onShowInfo = { contextRom = null; infoRom = rom },
+            onDeleteRom = { contextRom = null; onDeleteRom(rom) },
         )
     }
 
@@ -1000,6 +1035,8 @@ private fun WatermelonLibraryHeader(
 ) {
     val colors = watermelon
     var overflowOpen by remember { mutableStateOf(false) }
+    var showFullExitConfirm by remember { mutableStateOf(false) }
+    val hostActivity = LocalContext.current as? Activity
     val searchFocusRequester = remember { FocusRequester() }
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     val compactBar = screenWidthDp < 400
@@ -1201,6 +1238,46 @@ private fun WatermelonLibraryHeader(
                 IconButton(onClick = onOpenSettings, modifier = Modifier.size(barBtnSize)) {
                     Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.settings), tint = colors.text2, modifier = Modifier.size(barIconSize))
                 }
+                val exitBtnSrc = remember { MutableInteractionSource() }
+                IconButton(
+                    onClick = { showFullExitConfirm = true },
+                    interactionSource = exitBtnSrc,
+                    modifier = Modifier.size(barBtnSize).stormTvFocusRing(exitBtnSrc, CircleShape),
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ExitToApp,
+                        contentDescription = stringResource(R.string.pause_exit),
+                        tint = colors.red,
+                        modifier = Modifier.size(barIconSize),
+                    )
+                }
+                if (showFullExitConfirm) {
+                    StormModalDialog(onDismissRequest = { showFullExitConfirm = false }, maxWidth = 380.dp) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(colors.surface)
+                                .border(1.dp, colors.line, RoundedCornerShape(18.dp))
+                                .padding(20.dp),
+                        ) {
+                            Text(stringResource(R.string.pause_exit), color = colors.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(8.dp))
+                            Text(stringResource(R.string.pause_exit) + "?", color = colors.text2, fontSize = 14.sp)
+                            Spacer(Modifier.height(16.dp))
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                val noSrc = remember { MutableInteractionSource() }
+                                TextButton(onClick = { showFullExitConfirm = false }, interactionSource = noSrc, modifier = Modifier.stormTvFocusRing(noSrc, RoundedCornerShape(10.dp))) {
+                                    Text(stringResource(R.string.cancel), color = colors.text)
+                                }
+                                val yesSrc = remember { MutableInteractionSource() }
+                                TextButton(onClick = { showFullExitConfirm = false; hostActivity?.finishAffinity(); Process.killProcess(Process.myPid()) }, interactionSource = yesSrc, modifier = Modifier.stormTvFocusRing(yesSrc, RoundedCornerShape(10.dp))) {
+                                    Text(stringResource(R.string.pause_exit), color = colors.red, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
@@ -1266,67 +1343,120 @@ private fun WatermelonChip(
 }
 
 @Composable
+private fun LibraryPlatformDropdown(
+    selectedFilter: RomFilter,
+    onSelectFilter: (RomFilter) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val allLabel = stringResource(R.string.filter_all_platforms)
+    val items = remember(allLabel) {
+        listOf(
+            com.stormgbca.emulator.ui.common.StormDropdownItem(
+                value = RomFilter.ALL,
+                label = allLabel,
+                iconRes = R.drawable.ic_plat_all,
+            ),
+            com.stormgbca.emulator.ui.common.StormDropdownItem(
+                value = RomFilter.GB,
+                label = com.stormgbca.emulator.model.ConsoleSystem.GB.label,
+                iconRes = R.drawable.ic_plat_gb,
+            ),
+            com.stormgbca.emulator.ui.common.StormDropdownItem(
+                value = RomFilter.SGB,
+                label = com.stormgbca.emulator.model.ConsoleSystem.SGB.label,
+                iconRes = R.drawable.ic_plat_sgb,
+            ),
+            com.stormgbca.emulator.ui.common.StormDropdownItem(
+                value = RomFilter.ANALOGUE_POCKET,
+                label = com.stormgbca.emulator.model.ConsoleSystem.ANALOGUE_POCKET.label,
+                iconRes = R.drawable.ic_plat_analogue_pocket,
+            ),
+            com.stormgbca.emulator.ui.common.StormDropdownItem(
+                value = RomFilter.GBC,
+                label = com.stormgbca.emulator.model.ConsoleSystem.GBC.label,
+                iconRes = R.drawable.ic_plat_gbc,
+            ),
+            com.stormgbca.emulator.ui.common.StormDropdownItem(
+                value = RomFilter.GBA,
+                label = com.stormgbca.emulator.model.ConsoleSystem.GBA.label,
+                iconRes = R.drawable.ic_plat_gba,
+            ),
+            com.stormgbca.emulator.ui.common.StormDropdownItem(
+                value = RomFilter.POKEMON_MINI,
+                label = com.stormgbca.emulator.model.ConsoleSystem.POKEMON_MINI.label,
+                iconRes = R.drawable.ic_plat_pokemon_mini,
+            ),
+        )
+    }
+    val currentVal = if (selectedFilter.targetSystem != null) selectedFilter else RomFilter.ALL
+    com.stormgbca.emulator.ui.common.StormIconDropdown(
+        items = items,
+        selectedValue = currentVal,
+        onSelect = onSelectFilter,
+        modifier = modifier,
+        compact = true,
+    )
+}
+
+@Composable
 private fun FilterChipsRow(
     selected: RomFilter,
     onFilterSelected: (RomFilter) -> Unit,
     modifier: Modifier = Modifier,
     hasActiveModFilter: Boolean = false,
-    contentPadding: PaddingValues = PaddingValues(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 6.dp),
+    contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 4.dp),
 ) {
-    val items = remember {
+    val categoryItems = remember {
         listOf(
             RomFilter.ALL,
             RomFilter.FAVORITES,
             RomFilter.RECENTLY_PLAYED,
             RomFilter.UNPLAYED,
             RomFilter.HAS_SAVES,
-            RomFilter.GB,
-            RomFilter.SGB,
-            RomFilter.ANALOGUE_POCKET,
-            RomFilter.GBC,
-            RomFilter.GBA,
-            RomFilter.POKEMON_MINI,
             RomFilter.RUS_TRANSLATIONS,
             RomFilter.RETRO_ACHIEVEMENTS,
         )
     }
     val accentColor = Color(AppThemeManager.getAccentColor())
-    LazyRow(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(items) { filter ->
-            val displayText = when (filter) {
-                RomFilter.ALL -> "🎮 ${stringResource(R.string.rom_filter_all)}"
-                RomFilter.FAVORITES -> "★ ${stringResource(R.string.rom_filter_favorites)}"
-                RomFilter.RECENTLY_PLAYED -> "🕒 ${stringResource(R.string.library_filter_recent)}"
-                RomFilter.UNPLAYED -> "✨ ${stringResource(R.string.library_filter_unplayed)}"
-                RomFilter.HAS_SAVES -> "💾 ${stringResource(R.string.library_filter_has_saves)}"
-                RomFilter.GB -> "🎮 ${stringResource(R.string.sgw_tab_gb)}"
-                RomFilter.SGB -> "📺 ${stringResource(R.string.sgw_tab_sgb)}"
-                RomFilter.ANALOGUE_POCKET -> "🕹️ ${stringResource(R.string.sgw_tab_pocket)}"
-                RomFilter.GBC -> "🎨 ${stringResource(R.string.sgw_tab_gbc)}"
-                RomFilter.GBA -> "🕹️ ${stringResource(R.string.sgw_tab_gba)}"
-                RomFilter.POKEMON_MINI -> "👾 ${stringResource(R.string.filter_pokemon_mini)}"
-                RomFilter.RUS_TRANSLATIONS -> "🇷🇺 ${stringResource(R.string.library_filter_rus)}"
-                RomFilter.RETRO_ACHIEVEMENTS -> "🏆 ${stringResource(R.string.library_filter_ra)}"
-            }
-            val isSelected = if (filter == RomFilter.ALL) {
-                selected == RomFilter.ALL && !hasActiveModFilter
-            } else {
-                filter == selected
-            }
-            WatermelonChip(
-                label = displayText,
-                selected = isSelected,
-                selectedBg = accentColor,
-                fontSize = 10.5.sp,
-                horizontalPadding = 13.dp,
-                onClick = { onFilterSelected(filter) },
-            )
+    val categoryOptions = categoryItems.map { filter ->
+        val displayText = when (filter) {
+            RomFilter.ALL -> stringResource(R.string.rom_filter_all)
+            RomFilter.FAVORITES -> stringResource(R.string.rom_filter_favorites)
+            RomFilter.RECENTLY_PLAYED -> stringResource(R.string.library_filter_recent)
+            RomFilter.UNPLAYED -> stringResource(R.string.library_filter_unplayed)
+            RomFilter.HAS_SAVES -> stringResource(R.string.library_filter_has_saves)
+            RomFilter.RUS_TRANSLATIONS -> stringResource(R.string.library_filter_rus)
+            RomFilter.RETRO_ACHIEVEMENTS -> stringResource(R.string.library_filter_ra)
+            else -> stringResource(R.string.rom_filter_all)
         }
+        val iconRes = when (filter) {
+            RomFilter.ALL -> R.drawable.ic_cat_all_games
+            RomFilter.FAVORITES -> R.drawable.ic_cat_favorites
+            RomFilter.RECENTLY_PLAYED -> R.drawable.ic_cat_recent
+            RomFilter.UNPLAYED -> R.drawable.ic_cat_unplayed
+            RomFilter.HAS_SAVES -> R.drawable.ic_cat_saves
+            RomFilter.RUS_TRANSLATIONS -> R.drawable.ic_cat_translations
+            RomFilter.RETRO_ACHIEVEMENTS -> R.drawable.ic_cat_achievements
+            else -> R.drawable.ic_cat_all_games
+        }
+        com.stormgbca.emulator.ui.common.StormDropdownItem(
+            value = filter,
+            label = displayText,
+            iconRes = iconRes,
+        )
     }
+    val currentCategory = if (selected in categoryItems && !(selected == RomFilter.ALL && hasActiveModFilter)) selected else RomFilter.ALL
+    @Suppress("UNUSED_VARIABLE")
+    val unusedAccent = accentColor
+    com.stormgbca.emulator.ui.common.StormIconDropdown(
+        items = categoryOptions,
+        selectedValue = currentCategory,
+        onSelect = onFilterSelected,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(contentPadding),
+        compact = true,
+    )
 }
 
 @Composable
@@ -1446,40 +1576,36 @@ private fun LibrarySectionHeader(
             )
         }
         Spacer(Modifier.width(8.dp))
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        val sortArrow = if (sortAscending) " ↑" else " ↓"
+        val sortOptions = listOf(
+            com.stormgbca.emulator.ui.common.StormDropdownItem(
+                value = RomSortMode.TITLE,
+                label = "A-Z" + if (sortMode == RomSortMode.TITLE) sortArrow else "",
+                iconVector = Icons.Filled.SortByAlpha,
+            ),
+            com.stormgbca.emulator.ui.common.StormDropdownItem(
+                value = RomSortMode.RECENT,
+                label = stringResource(R.string.library_sort_recent_chip) + if (sortMode == RomSortMode.RECENT) sortArrow else "",
+                iconVector = Icons.Filled.Schedule,
+            ),
+            com.stormgbca.emulator.ui.common.StormDropdownItem(
+                value = RomSortMode.PLAY_TIME,
+                label = stringResource(R.string.library_sort_most_played_chip) + if (sortMode == RomSortMode.PLAY_TIME) sortArrow else "",
+                iconVector = Icons.Filled.BarChart,
+            ),
+            com.stormgbca.emulator.ui.common.StormDropdownItem(
+                value = RomSortMode.PLATFORM,
+                label = stringResource(R.string.sort_platform) + if (sortMode == RomSortMode.PLATFORM) sortArrow else "",
+                iconRes = R.drawable.ic_plat_all,
+            ),
+        )
+        com.stormgbca.emulator.ui.common.StormIconDropdown(
+            items = sortOptions,
+            selectedValue = sortMode,
+            onSelect = onSortSelected,
             modifier = Modifier.weight(1f),
-        ) {
-            items(
-                listOf(
-                    RomSortMode.TITLE to "A-Z",
-                    RomSortMode.RECENT to null,
-                    RomSortMode.PLAY_TIME to null,
-                ),
-            ) { (mode, literal) ->
-                val base = literal ?: when (mode) {
-                    RomSortMode.RECENT -> stringResource(R.string.library_sort_recent_chip)
-                    RomSortMode.PLAY_TIME -> stringResource(R.string.library_sort_most_played_chip)
-                    else -> ""
-                }
-                val active = sortMode == mode
-                val arrow = if (active) {
-                    if (sortAscending) " ↑" else " ↓"
-                } else {
-                    ""
-                }
-                WatermelonChip(
-                    label = base.uppercase() + arrow,
-                    selected = active,
-                    selectedBg = colors.green,
-                    onClick = { onSortSelected(mode) },
-                    fontSize = 8.5.sp,
-                    cornerRadius = 12.dp,
-                    horizontalPadding = 8.dp,
-                    verticalPadding = 4.dp,
-                )
-            }
-        }
+            compact = true,
+        )
         Spacer(Modifier.width(6.dp))
         Text(
             text = stringResource(R.string.rom_games_count, gamesCount),
@@ -1845,10 +1971,6 @@ private fun ContinuePlayingCard(
                     .padding(start = 6.dp, top = 6.dp, end = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                StormCoverPlatformPill(
-                    text = rom.platformLabel,
-                    accent = platformCoverPillColor(rom.platform),
-                )
                 if (continueModLabel != null) {
                     StormCoverModPill(
                         text = continueModLabel,
@@ -2023,10 +2145,6 @@ private fun ContinuePlayingLandscapeColumn(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            StormCoverPlatformPill(
-                                text = rom.platformLabel,
-                                accent = platformCoverPillColor(rom.platform),
-                            )
                             val rel = if (rom.lastPlayedEpochMs > 0L) {
                                 DateUtils.getRelativeTimeSpanString(
                                     rom.lastPlayedEpochMs,
@@ -2688,6 +2806,7 @@ private fun RomContextDialog(
     onClearCustomCover: () -> Unit,
     onViewCover: () -> Unit,
     onShowInfo: () -> Unit,
+    onDeleteRom: () -> Unit = {},
 ) {
     val colors = watermelon
     val context = LocalContext.current
@@ -2841,6 +2960,15 @@ private fun RomContextDialog(
                             label = stringResource(R.string.custom_cover_reset),
                             subtitle = stringResource(R.string.v870_ctx_sub_reset_cover),
                             onClick = onClearCustomCover,
+                        )
+                    }
+                    if (!rom.isCloudSgw) {
+                        ContextMenuItem(
+                            icon = Icons.Filled.DeleteForever,
+                            iconTint = colors.red,
+                            label = stringResource(R.string.rom_action_delete),
+                            subtitle = stringResource(R.string.rom_action_delete_sub),
+                            onClick = onDeleteRom,
                         )
                     }
                 }

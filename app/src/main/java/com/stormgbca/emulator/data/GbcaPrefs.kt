@@ -62,6 +62,11 @@ object GbcaPrefs {
     val raHardcoreState = mutableStateOf(false)
     val installedVulkanDriversState = mutableStateOf<List<InstalledVulkanDriver>>(emptyList())
     val coverCacheGenState = mutableStateOf(0)
+    val prefsRevisionState = mutableIntStateOf(0)
+    val hiddenPauseTilesState = mutableStateOf<Set<String>>(emptySet())
+    val pauseTileOrderState = mutableStateOf<List<String>>(emptyList())
+    val activeVirtualPortState = mutableIntStateOf(1)
+    val devicePortAssignmentsState = mutableStateOf<Map<String, Int>>(emptyMap())
     private var romFoldersDirty: Boolean = false
 
     fun consumeRomFoldersDirty(): Boolean {
@@ -160,16 +165,16 @@ object GbcaPrefs {
                 .apply()
         }
         // One-time migration: enable informational badges by default (STORM DS parity)
-        if (prefs.getInt("ui_badge_defaults_version", 0) < 1) {
+        if (prefs.getInt("ui_badge_defaults_version", 0) < 2) {
             loaded = loaded.copy(
-                showPlatformBadge = true,
+                showPlatformBadge = false,
                 showRegionBadge = true,
                 showHardwareBadges = true,
                 showRaBadge = true,
             )
             prefs.edit()
                 .putString("core_config_json", json.encodeToString(loaded))
-                .putInt("ui_badge_defaults_version", 1)
+                .putInt("ui_badge_defaults_version", 2)
                 .apply()
         }
         if (prefs.getInt("ui_cover_defaults_version", 0) < 1) {
@@ -203,6 +208,10 @@ object GbcaPrefs {
         installedVulkanDriversState.value = loadInstalledVulkanDrivers()
         _cachedRomsFlow.value = getCachedRoms()
         _sgwInstalledMetaFlow.value = getSgwInstalledMeta()
+        hiddenPauseTilesState.value = loadHiddenPauseTilesInternal()
+        pauseTileOrderState.value = loadPauseTileOrderInternal()
+        activeVirtualPortState.intValue = 1
+        devicePortAssignmentsState.value = loadDevicePortAssignmentsInternal()
     }
 
     private fun bundledBiosDir(context: Context): java.io.File =
@@ -285,6 +294,15 @@ object GbcaPrefs {
             depth3dMode = cfg.depth3dMode.coerceIn(0, 3),
             depth3dStrength = allowedStrength,
             turboRateHz = cfg.turboRateHz.coerceIn(5, 30),
+            gamepadDeadzonePercent = cfg.gamepadDeadzonePercent.coerceIn(10, 60),
+            rewindSpeedMultiplier = when {
+                cfg.rewindSpeedMultiplier <= 0.75f -> 0.5f
+                cfg.rewindSpeedMultiplier <= 1.5f -> 1.0f
+                cfg.rewindSpeedMultiplier <= 2.5f -> 2.0f
+                cfg.rewindSpeedMultiplier <= 3.5f -> 3.0f
+                else -> 4.0f
+            },
+            updateChannel = "stable",
             stormCompilerMode = if (cfg.enableStormCompiler) {
                 cfg.stormCompilerMode.coerceIn(NativeCore.COMPILER_COMPATIBILITY, NativeCore.COMPILER_AUTO)
             } else {
@@ -325,6 +343,7 @@ object GbcaPrefs {
         val next = sanitizeCoreConfig(transform(coreConfigState.value))
         coreConfigState.value = next
         prefs.edit().putString("core_config_json", json.encodeToString(next)).apply()
+        prefsRevisionState.intValue++
     }
 
     fun getSkinKey(system: ConsoleSystem): String = when (system) {
@@ -507,6 +526,7 @@ object GbcaPrefs {
             ConsoleSystem.POKEMON_MINI -> pmOverlayState.value = profile
         }
         prefs.edit().putString(overlayPrefKey(system), json.encodeToString(profile)).apply()
+        prefsRevisionState.intValue++
     }
 
     fun updateOverlayProfile(system: ConsoleSystem, transform: (SystemOverlayProfile) -> SystemOverlayProfile) {
@@ -514,7 +534,19 @@ object GbcaPrefs {
         if (!next.bezelStyle.equals("none", ignoreCase = true) && coreConfigState.value.consoleSkinEnabled) {
             updateCoreConfig { it.copy(consoleSkinEnabled = false) }
         }
-        saveOverlayProfile(system, next)
+        val supportedModes = system.supportedLeftControlModes()
+        val syncedMode = if (next.leftControlMode != getOverlayProfile(system).leftControlMode) {
+            next.leftControlMode.coerceIn(0, 2)
+        } else if (next.useAnalogStick != getOverlayProfile(system).useAnalogStick) {
+            if (next.useAnalogStick) 1 else 0
+        } else {
+            next.leftControlMode.coerceIn(0, 2)
+        }.let { m -> if (m in supportedModes) m else supportedModes.first() }
+        val finalProfile = next.copy(
+            leftControlMode = syncedMode,
+            useAnalogStick = syncedMode != 0,
+        )
+        saveOverlayProfile(system, finalProfile)
     }
 
     fun resetAllSettings() {
@@ -599,9 +631,10 @@ object GbcaPrefs {
 
     fun saveCachedRoms(roms: List<RomEntry>) {
         if (!::prefs.isInitialized) return
+        val localOnly = roms.filterNot { it.isCloudSgw }
         synchronized(romCacheLock) {
-            prefs.edit().putString("cached_roms_json", json.encodeToString(roms)).apply()
-            _cachedRomsFlow.value = roms
+            prefs.edit().putString("cached_roms_json", json.encodeToString(localOnly)).apply()
+            _cachedRomsFlow.value = localOnly
         }
     }
 
@@ -627,6 +660,7 @@ object GbcaPrefs {
 
     private fun doesRomExistOnDisk(context: Context, uriStr: String): Boolean {
         if (uriStr.isBlank()) return false
+        if (uriStr.startsWith("sgw://")) return false
         val uri = runCatching { Uri.parse(uriStr) }.getOrNull() ?: return false
         val scheme = uri.scheme
         if (scheme == null || scheme == "file") {
@@ -644,10 +678,14 @@ object GbcaPrefs {
         if (fdExists) return true
         if (scheme == "content" && uri.authority == "com.android.externalstorage.documents") {
             val docId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
-            if (docId != null && docId.startsWith("primary:")) {
-                val rel = docId.removePrefix("primary:").trimStart('/')
-                val f = File("/storage/emulated/0", rel)
-                return f.exists() && f.isFile && f.length() > 0L
+            if (docId != null && docId.contains(':')) {
+                val volId = docId.substringBefore(':')
+                val rel = docId.substringAfter(':').trimStart('/')
+                val basePath = com.stormgbca.emulator.utils.RemovableStorageHelper.getRemovableStoragePath(context, volId)
+                if (!basePath.isNullOrBlank()) {
+                    val f = File(basePath, rel)
+                    return f.exists() && f.isFile && f.length() > 0L
+                }
             }
         }
         return false
@@ -699,33 +737,114 @@ object GbcaPrefs {
         prefs.edit().putString("rom_view_mode", mode.name).apply()
     }
 
-    fun getKeyCodeForAction(action: PhysicalAction): Int =
-        prefs.getInt("key_map_${action.name}", action.defaultKeyCode)
+    private fun keyPrefName(action: PhysicalAction, player: Int): String =
+        if (player == 2) "key_map_p2_${action.name}" else "key_map_${action.name}"
 
-    fun setKeyCodeForAction(action: PhysicalAction, keyCode: Int) {
-        prefs.edit().putInt("key_map_${action.name}", keyCode).apply()
+    fun getKeyCodeForAction(action: PhysicalAction, player: Int = 1): Int =
+        prefs.getInt(keyPrefName(action, player), if (player == 2) 0 else action.defaultKeyCode)
+
+    fun setKeyCodeForAction(action: PhysicalAction, keyCode: Int, player: Int = 1) {
+        prefs.edit().putInt(keyPrefName(action, player), keyCode).apply()
+        prefsRevisionState.intValue++
     }
 
-    fun clearKeyCodeForAction(action: PhysicalAction) {
-        prefs.edit().putInt("key_map_${action.name}", 0).apply()
+    fun clearKeyCodeForAction(action: PhysicalAction, player: Int = 1) {
+        prefs.edit().putInt(keyPrefName(action, player), 0).apply()
+        prefsRevisionState.intValue++
     }
 
-    fun clearAllKeyMappings() {
+    fun clearAllKeyMappings(player: Int = 1) {
         val edit = prefs.edit()
-        PhysicalAction.entries.forEach { edit.putInt("key_map_${it.name}", 0) }
+        PhysicalAction.entries.forEach { edit.putInt(keyPrefName(it, player), 0) }
         edit.apply()
+        prefsRevisionState.intValue++
     }
 
-    fun resetKeyMappings() {
+    fun resetKeyMappings(player: Int = 1) {
         val edit = prefs.edit()
-        PhysicalAction.entries.forEach { edit.remove("key_map_${it.name}") }
+        PhysicalAction.entries.forEach { edit.remove(keyPrefName(it, player)) }
         edit.apply()
+        prefsRevisionState.intValue++
     }
 
-    // --- Pause Menu Tile Customization (STORM DS parity) ---
-    fun getHiddenPauseTiles(): Set<String> = prefs.getStringSet("pause_menu_hidden_tiles", emptySet()) ?: emptySet()
+    fun swapPlayerKeyMappings() {
+        val edit = prefs.edit()
+        PhysicalAction.entries.forEach { action ->
+            val p1 = getKeyCodeForAction(action, 1)
+            val p2 = getKeyCodeForAction(action, 2)
+            edit.putInt(keyPrefName(action, 1), p2)
+            edit.putInt(keyPrefName(action, 2), p1)
+        }
+        edit.apply()
+        swapDevicePortAssignments()
+        prefsRevisionState.intValue++
+    }
+
+    fun setActiveVirtualPort(@Suppress("UNUSED_PARAMETER") port: Int) {
+        activeVirtualPortState.intValue = 1
+        prefs.edit().putInt("active_virtual_port", 1).apply()
+        prefsRevisionState.intValue++
+    }
+
+    private fun loadDevicePortAssignmentsInternal(): Map<String, Int> {
+        val raw = prefs.getString("device_port_assignments_json", null) ?: return emptyMap()
+        return runCatching { json.decodeFromString<Map<String, Int>>(raw) }.getOrDefault(emptyMap())
+    }
+
+    fun getDevicePortAssignment(deviceKey: String): Int? =
+        devicePortAssignmentsState.value[deviceKey]?.takeIf { it == 1 || it == 2 }
+
+    fun setDevicePortAssignment(deviceKey: String, port: Int) {
+        val p = port.coerceIn(1, 2)
+        val next = devicePortAssignmentsState.value.toMutableMap()
+        next[deviceKey] = p
+        devicePortAssignmentsState.value = next
+        prefs.edit().putString("device_port_assignments_json", json.encodeToString(next)).apply()
+        prefsRevisionState.intValue++
+    }
+
+    fun swapDevicePortAssignments() {
+        val cur = devicePortAssignmentsState.value
+        if (cur.isEmpty()) return
+        val next = cur.mapValues { (_, p) -> if (p == 2) 1 else 2 }
+        devicePortAssignmentsState.value = next
+        prefs.edit().putString("device_port_assignments_json", json.encodeToString(next)).apply()
+    }
+
+    // --- Pause Menu Tile Customization (STORM DS parity, reactive JSON + StringSet backed) ---
+    private fun loadHiddenPauseTilesInternal(): Set<String> {
+        val rawJson = prefs.getString("pause_menu_hidden_tiles_json", null)
+        if (!rawJson.isNullOrBlank()) {
+            runCatching { return json.decodeFromString<List<String>>(rawJson).toSet() }
+        }
+        return (prefs.getStringSet("pause_menu_hidden_tiles", emptySet()) ?: emptySet()).toSet()
+    }
+
+    fun getHiddenPauseTiles(): Set<String> = hiddenPauseTilesState.value.ifEmpty { loadHiddenPauseTilesInternal() }
+
     fun setHiddenPauseTiles(keys: Set<String>) {
-        prefs.edit().putStringSet("pause_menu_hidden_tiles", keys).apply()
+        val immutable = keys.filter { it != "settings" }.toSet()
+        hiddenPauseTilesState.value = immutable
+        prefs.edit()
+            .putStringSet("pause_menu_hidden_tiles", HashSet(immutable))
+            .putString("pause_menu_hidden_tiles_json", json.encodeToString(immutable.toList()))
+            .apply()
+        prefsRevisionState.intValue++
+    }
+
+    private fun loadPauseTileOrderInternal(): List<String> {
+        val raw = prefs.getString("pause_tile_order_json", null)
+        if (!raw.isNullOrBlank()) {
+            runCatching { return json.decodeFromString<List<String>>(raw) }
+        }
+        return emptyList()
+    }
+
+    fun setPauseTileOrder(order: List<String>) {
+        val clean = order.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        pauseTileOrderState.value = clean
+        prefs.edit().putString("pause_tile_order_json", json.encodeToString(clean)).apply()
+        prefsRevisionState.intValue++
     }
     fun getActiveQuickSlot(): Int = prefs.getInt("active_quick_slot", 1).coerceIn(1, 10)
     fun setActiveQuickSlot(slot: Int) {
@@ -889,7 +1008,7 @@ object GbcaPrefs {
 
     fun saveInstalledVulkanDrivers(drivers: List<InstalledVulkanDriver>) {
         installedVulkanDriversState.value = drivers
-        prefs.edit().putString("installed_vulkan_drivers", json.encodeToString(drivers)).apply()
+        prefs.edit().putString("installed_vulkan_drivers", json.encodeToString(drivers)).commit()
     }
 
     fun getFsrSharpness(): Int = coreConfigState.value.fsrSharpness.coerceIn(0, 100)

@@ -81,17 +81,17 @@
     <string name="sec_badges">卡片角标</string>
     <string name="toggle_libretro_covers">Libretro 官方封面</string>
     <string name="toggle_libretro_covers_sub">从内置 9,132 款 GB/GBC/GBA 索引下载官方封面</string>
-    <string name="toggle_ra_covers">RetroAchievements 封面</string>
-    <string name="toggle_ra_covers_sub">按 ROM 哈希从 RetroAchievements 下载封面</string>
+    <string name="toggle_ra_covers">RetroAchievements 徽章</string>
+    <string name="toggle_ra_covers_sub">根据 ROM 哈希值从 RetroAchievements 下载官方游戏徽章</string>
     <string name="toggle_platform_badge">平台角标 (GB / GBC / GBA / Mini)</string>
     <string name="toggle_region_badge">地区角标 (USA / EUR / JPN / RUS)</string>
     <string name="toggle_hw_badges">硬件特性角标 (RTC / SOLAR / RUMBLE / GYRO)</string>
     <string name="toggle_ra_badge">RetroAchievements 奖杯角标</string>
     <string name="clear_cover_cache">清除封面缓存</string>
     <string name="card_style_title">Library Card Style</string>
-    <string name="card_style_3d">3D Boxart</string>
-    <string name="card_style_glass">Glassmorphism</string>
-    <string name="card_style_minimal">Flat Minimal</string>
+    <string name="card_style_3d">3D 立体封面</string>
+    <string name="card_style_glass">毛玻璃效果</string>
+    <string name="card_style_minimal">扁平极简</string>
     <string name="display_name_mode">Game Title Display</string>
     <string name="display_name_file">文件名</string>
     <string name="display_name_header">内部标题 (ROM 头文件)</string>
@@ -237,7 +237,7 @@
     <string name="update_latest">已是最新版本 %s</string>
     <string name="update_available_fmt">有可用更新: %s</string>
     <string name="update_dialog_title">发现新版本</string>
-    <string name="update_dialog_size_mb_fmt">%.1f MB</string>
+    <string name="update_dialog_size_mb_fmt">大小 %.1f MB</string>
     <string name="update_now">更新</string>
     <string name="update_skip">跳过此版本</string>
     <string name="update_install">安装更新</string>
@@ -298,10 +298,10 @@
     <string name="preset_floating_glass">悬浮玻璃</string>
     <string name="preset_custom">自定义布局</string>
     <string name="filter_rgb_subpixel">LCD 子像素</string>
-    <string name="filter_lcd_grid">LCD</string>
+    <string name="filter_lcd_grid">LCD 网格</string>
     <string name="filter_sharp_bilinear">锐利双线性</string>
     <string name="filter_crt_scanlines">扫描线</string>
-    <string name="filter_xbrz_lite">xBRZ-Lite</string>
+    <string name="filter_xbrz_lite">xBRZ-Lite (轻量)</string>
     <string name="filter_nearest">无 (Nearest)</string>
     <string name="filter_bilinear">线性过滤</string>
     <string name="layout_screen_title_fmt">%1$s 屏幕 (%2$s)</string>
@@ -432,8 +432,8 @@
     <string name="about_privacy_policy_sub">在 GitHub 查看 STORM GBCA 隐私政策</string>
     <string name="about_third_party_licenses">开源核心与许可证</string>
     <string name="about_third_party_licenses_sub">rcheevos、librashader、Oboe 等开源许可</string>
-    <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + RCAS sharpening)</string>
-    <string name="shader_desc_fsr3">AMD FidelityFX Super Resolution 3.1 (Reactive Mask + Temporal + RCAS)</string>
+    <string name="shader_desc_fsr1">AMD FidelityFX Super Resolution 1 (EASU + RCAS 锐化)</string>
+    <string name="shader_desc_fsr3">AMD FidelityFX Super Resolution 3.1 (响应遮罩 + 时域 + RCAS)</string>
     <string name="filter_fsr1">AMD FSR 1 (EASU + RCAS)</string>
     <string name="filter_fsr3">AMD FSR 3.1 (时间抗锯齿 + 反应遮罩 + RCAS)</string>
     <string name="vid_builtin_filter">过滤器</string>
@@ -450,7 +450,7 @@
     <string name="vid_fsr_q_balanced">平衡 (59%)</string>
     <string name="vid_fsr_q_performance">性能 (50%)</string>
     <string name="vid_fsr_q_ultra">超级质量 (80%)</string>
-    <string name="vid_fsr_sharpness">FSR 3.1 RCAS Sharpness</string>
+    <string name="vid_fsr_sharpness">FSR 3.1 RCAS 锐度</string>
     <string name="vid_frame_gen_title">帧生成 (60 -&gt; 120 FPS)</string>
     <string name="vid_frame_gen_sub">适用于 120 Hz 屏幕的光流帧插值 (会增加约 16.7 ms 输入延迟)</string>
     <string name="vk_mgr_title">Vulkan 驱动中心</string>
@@ -551,7 +551,7 @@
     <string name="sgw_meta_region">地区</string>
     <string name="sgw_meta_version">版本</string>
     <string name="sgw_meta_codename">代号</string>
-    <string name="sgw_meta_title_id">Title ID</string>
+    <string name="sgw_meta_title_id">游戏 ID</string>
     <string name="sgw_meta_translator">翻译团队</string>
     <string name="sgw_meta_translation_version">翻译版本</string>
     <string name="sgw_meta_size">文件大小</string>
@@ -567,7 +567,7 @@
     <string name="video_interlock_locked_by_slangp">已被当前 .slangp 预设锁定</string>
     <string name="video_interlock_locked_by_max_perf_tag">高性能模式中已锁定</string>
     <string name="video_interlock_frame_gen_locked_max_perf">在高性能模式中已锁定。请将优化模式切换为均衡或高精度</string>
-    <string name="fsr_interlock_requires_fsr">Available only when AMD FSR 1 or AMD FSR 3.1 is selected</string>
+    <string name="fsr_interlock_requires_fsr">仅在选择 AMD FSR 1 或 AMD FSR 3.1 时可用</string>
     <string name="video_interlock_frame_gen_vulkan_hz_warn">Vulkan 需要 90+ Hz 屏幕; 60 Hz 请使用 OpenGL ES 3.2</string>
     <string name="sgw_trans_type_text_and_textures">文本和贴图</string>
     <string name="sgw_trans_type_text_only">仅文本</string>
@@ -745,8 +745,8 @@
     <string name="rom_filter_mod_empty">未找到符合所选 MOD 筛选条件的游戏。</string>
     <string name="update_dialog_update_now">更新</string>
     <string name="update_dialog_preparing">正在准备下载...</string>
-    <string name="update_dialog_speed_fmt">%1$.1f MB/s</string>
-    <string name="update_dialog_unit_mb">MB</string>
+    <string name="update_dialog_speed_fmt">%1$.1f MB/秒</string>
+    <string name="update_dialog_unit_mb">MB (兆字节)</string>
     <string name="update_move_to_background">转入后台下载</string>
     <string name="update_progress_title">正在下载更新</string>
     <string name="update_up_to_date_title">已安装最新版本</string>
@@ -781,8 +781,8 @@
     <string name="vk_mgr_series_840">推荐: Turnip Gen 8 (Adreno 840) 或系统驱动</string>
     <string name="vk_mgr_series_8xx">推荐: Kimchi / K11MCH1 (Adreno 8xx)、MrPurple v32+ 或 Qualcomm 8 Elite</string>
     <string name="vk_mgr_series_710">推荐: K11MCH1 A710/A720 Fix、Vauzi Adreno 710 或 Weab-chan</string>
-    <string name="vk_mgr_series_7xx">推荐: STORM DRIVER 12.0.0、Kimchi Turnip 或 Mesa Turnip</string>
-    <string name="vk_mgr_series_6xx">推荐: STORM DRIVER 12.0.0、Kimchi Turnip 或 Weab-chan</string>
+    <string name="vk_mgr_series_7xx">推荐: STORM DRIVER 13.0.0、Kimchi Turnip 或 Mesa Turnip</string>
+    <string name="vk_mgr_series_6xx">推荐: STORM DRIVER 13.0.0、Kimchi Turnip 或 Weab-chan</string>
     <string name="vk_mgr_cat_8xx">Adreno 8xx</string>
     <string name="vk_mgr_cat_710">Adreno 710/720</string>
     <string name="vk_mgr_offline_mirror">离线镜像</string>
@@ -835,7 +835,7 @@
     <string name="btn_style_gba_glacier">GBA 冰川蓝</string>
     <string name="btn_style_gbasp_cobalt">GBA SP 钴蓝</string>
     <string name="btn_style_micro_famicom">Micro 红白机</string>
-    <string name="btn_style_storm_neon">STORM NEON</string>
+    <string name="btn_style_storm_neon">STORM 霓虹</string>
     <string name="btn_style_matte_dark">哑光黑</string>
     <string name="btn_style_crystal_glass">水晶玻璃</string>
     <string name="btn_style_cyberpunk">赛博朋克</string>
@@ -877,7 +877,7 @@
     <string name="shader_name_pocket">Game Boy Pocket</string>
     <string name="upscaler_nearest">邻近 (清晰)</string>
     <string name="upscaler_xbrz">xBRZ 高清</string>
-    <string name="upscaler_scale2x">Scale2x / EPX</string>
+    <string name="upscaler_scale2x">Scale2x / EPX 放大</string>
     <string name="upscaler_mmpx">MMPX 锐化</string>
     <string name="upscaler_lcd_hd">LCD 子像素 HD</string>
     <string name="upscaler_crt_hd">CRT 扫描线 HD</string>
@@ -889,7 +889,7 @@
     <string name="region_usa">USA</string>
     <string name="region_europe">EUR</string>
     <string name="region_japan">JPN</string>
-    <string name="region_russia">RUS</string>
+    <string name="region_russia">译本</string>
     <string name="region_world">WW</string>
     <string name="hw_rtc">实时时钟</string>
     <string name="hw_rumble">震动</string>
@@ -897,10 +897,10 @@
     <string name="hw_gyro">陀螺仪</string>
     <string name="hw_tilt">倾斜感应</string>
     <string name="unit_frames_short">%d帧</string>
-    <string name="unit_mb_fmt">%.2f MB</string>
-    <string name="unit_kb_fmt">%.1f KB</string>
-    <string name="unit_mb_bytes_fmt">%1$.2f MB (%2$d B)</string>
-    <string name="unit_kb_bytes_fmt">%1$.1f KB (%2$d B)</string>
+    <string name="unit_mb_fmt">%.2f MB (兆字节)</string>
+    <string name="unit_kb_fmt">%.1f KB (千字节)</string>
+    <string name="unit_mb_bytes_fmt">%1$.2f MB (%2$d 字节)</string>
+    <string name="unit_kb_bytes_fmt">%1$.1f KB (%2$d 字节)</string>
     <string name="unit_pts_fmt">%d 分</string>
     <string name="unit_pts_plus_fmt">+%d 分</string>
     <string name="audio_ch_psg1">PSG 1 (方波 1)</string>
@@ -960,18 +960,18 @@
     <string name="set_librashader_fallback">librashader: 回退模式</string>
     <string name="set_core_ver_fmt">核心: %s</string>
     <string name="set_abi_ram_fmt">ABI: %1$s | 内存: %2$d MB</string>
-    <string name="set_android_ver_fmt">Android %1$s (SDK %2$d)</string>
+    <string name="set_android_ver_fmt">Android %1$s (SDK %2$d 版本)</string>
     <string name="set_storage_internal">内部存储</string>
     <string name="set_storage_sd">SD 卡</string>
-    <string name="ram_region_iwram">IWRAM (32 KB)</string>
-    <string name="ram_region_ewram">EWRAM (256 KB)</string>
-    <string name="ram_region_wram">WRAM (8 KB)</string>
-    <string name="ram_region_hram">HRAM</string>
-    <string name="ram_region_sram">SRAM</string>
-    <string name="ram_addr_fmt">RAM %s</string>
+    <string name="ram_region_iwram">IWRAM (32 KB 内部)</string>
+    <string name="ram_region_ewram">EWRAM (256 KB 外部)</string>
+    <string name="ram_region_wram">WRAM (8 KB 工作)</string>
+    <string name="ram_region_hram">HRAM (高速内存)</string>
+    <string name="ram_region_sram">SRAM (电池存档)</string>
+    <string name="ram_addr_fmt">内存 %s</string>
     <string name="rom_tech_info_title">ROM 技术信息</string>
-    <string name="layout_center_x">X=50%</string>
-    <string name="vk_api_fmt">Vulkan API: %s</string>
+    <string name="layout_center_x">水平居中</string>
+    <string name="vk_api_fmt">Vulkan API 版本: %s</string>
     <string name="vk_req_arm64">需要 Android 9+ (64位 arm64-v8a)</string>
     <string name="vk_device_api_fmt">设备 API %s</string>
     <string name="vk_instance_api_fmt">实例 API %s</string>
@@ -981,7 +981,7 @@
     <string name="ra_label_ok">确定</string>
     <string name="bios_ok_fmt">%s 就绪</string>
     <string name="err_network_unavailable">网络不可用</string>
-    <string name="err_http_fmt">HTTP %d</string>
+    <string name="err_http_fmt">HTTP 错误 %d</string>
     <string name="err_empty_body">服务器响应为空</string>
     <string name="err_apk_missing">未找到 APK 安装包</string>
     <string name="err_url_missing">缺少下载链接</string>
@@ -1012,7 +1012,7 @@
     <string name="err_ra_reachable_not_signed_fmt">服务器可连接 (%d ms) - 未登录</string>
     <string name="err_ra_conn_failed">连接失败</string>
     <string name="err_dns_resolve_fmt">无法解析主机: %s</string>
-    <string name="sgw_http_status_fmt">HTTP %d</string>
+    <string name="sgw_http_status_fmt">HTTP 错误 %d</string>
     <!-- 2.0.0 Localization & Multi-System Parity -->
     <string name="about_copy_diagnostics">复制设备与渲染器诊断摘要</string>
     <string name="about_copy_diagnostics_sub">将应用、设备、GPU 与渲染器诊断信息复制到剪贴板</string>
@@ -1025,7 +1025,7 @@
     <string name="aud_interp_linear">线性插值 (Linear)</string>
     <string name="aud_interp_nearest">邻近 (Nearest)</string>
     <string name="aud_interp_title">插值</string>
-    <string name="aud_latency_ms_fmt">%d ms</string>
+    <string name="aud_latency_ms_fmt">%d 毫秒</string>
     <string name="aud_latency_title">音频延迟</string>
     <string name="aud_mute_ff">快进时静音</string>
     <string name="bios_min_label">BIOS Pokemon Mini</string>
@@ -1046,7 +1046,7 @@
     <string name="fps_position_title">FPS 计数器位置</string>
     <string name="general_extended_pause_sub">在暂停菜单中显示所有快捷操作与高级工具</string>
     <string name="input_group_pokemini">Pokemon Mini (C, 电源, 摇晃)</string>
-    <string name="key_c">C</string>
+    <string name="key_c">按键 C</string>
     <string name="key_power">电源</string>
     <string name="key_shake">摇晃</string>
     <string name="layout_discard_exit">放弃并退出</string>
@@ -1118,7 +1118,7 @@
     <string name="sgw_sort_size_asc">大小（最小优先）</string>
     <string name="skin_pm_chikorita_green">菊草叶绿</string>
     <string name="skin_pm_smoochum_purple">迷唇娃紫</string>
-    <string name="skin_pm_storm_aurora">STORM AURORA MINI</string>
+    <string name="skin_pm_storm_aurora">STORM 极光迷你</string>
     <string name="skin_pm_wooper_blue">乌波蓝</string>
     <string name="skin_pm_smoochum_pink">迷唇娃粉</string>
     <string name="skin_pm_pichu_gold">皮丘金</string>
@@ -1131,7 +1131,7 @@
     <string name="stats_systems">按主机平台</string>
     <string name="stats_total_games">游戏总数</string>
     <string name="stats_total_playtime">总游玩时间</string>
-    <string name="update_source_github">GitHub Releases</string>
+    <string name="update_source_github">GitHub 发布页</string>
     <string name="use_global_setting">使用全局设置</string>
     <!-- 2.1.0 STORM DS 1:1 Parity -->
     <string name="about_app_desc">旗舰级 GB / GBC / GBA / Pokemon Mini 模拟器</string>
@@ -1248,10 +1248,10 @@
     <string name="vid_aspect_orig_desc">保持掌机原始屏幕比例不变形</string>
     <string name="vid_aspect_int_desc">严格整数倍缩放，像素锐利无闪烁</string>
     <string name="vid_aspect_full_desc">拉伸游戏画面以填满整个屏幕</string>
-    <string name="vid_fsr_q_ultra_desc">80% internal scale (1.25x) - recommended crisp fidelity with smooth performance</string>
-    <string name="vid_fsr_q_quality_desc">67% internal scale (1.50x) with high visual sharpness and balanced GPU load</string>
-    <string name="vid_fsr_q_balanced_desc">59% internal scale (1.70x) balancing sharpness and frame pacing</string>
-    <string name="vid_fsr_q_performance_desc">50% internal scale (2.00x) for higher FPS on mid-range GPUs</string>
+    <string name="vid_fsr_q_ultra_desc">80% 内部渲染比例 (1.25x) - 推荐的锐利画质与流畅性能组合</string>
+    <string name="vid_fsr_q_quality_desc">67% 内部渲染比例 (1.50x)，兼得高清晰度与均衡 GPU 负载</string>
+    <string name="vid_fsr_q_balanced_desc">59% 内部渲染比例 (1.70x)，兼顾画面锐度与帧率流畅度</string>
+    <string name="vid_fsr_q_performance_desc">50% 内部渲染比例 (2.00x)，为中端 GPU 提供更高帧率</string>
     <string name="vid_depth3d_mode_off_desc">标准 2D 画面输出，无景深视差</string>
     <string name="vid_depth3d_mode_gyro_desc">通过陀螺仪倾斜设备实现动态分层景深</string>
     <string name="vid_depth3d_mode_anaglyph_desc">红/青立体 3D 分离，适用于经典 3D 眼镜</string>
@@ -1263,8 +1263,8 @@
     <string name="filter_crt_scanlines_desc">复古 CRT 扫描线与荧光效果</string>
     <string name="filter_xbrz_lite_desc">轻量级像素画斜边平滑着色器</string>
     <string name="filter_sharp_bilinear_desc">低模糊的锐利双线性缩放</string>
-    <string name="filter_fsr1_desc">AMD FidelityFX Super Resolution 1 (12-tap EASU + RCAS sharpening)</string>
-    <string name="filter_fsr3_desc">AMD FSR 3.1 with Reactive Mask, 16-phase jitter, YCoCg clipping and RCAS</string>
+    <string name="filter_fsr1_desc">AMD FidelityFX Super Resolution 1 (12抽头 EASU + RCAS 锐化)</string>
+    <string name="filter_fsr3_desc">支持响应遮罩、16相位抖动、YCoCg 裁剪和 RCAS 的 AMD FSR 3.1</string>
     <string name="sgw_tab_pokemon_mini">Nintendo Pokemon Mini</string>
     <string name="ctrl_skin_enabled">3D 主机外壳</string>
     <string name="ctrl_skin_enabled_sub">在屏幕周围显示 3D 掌机外壳 (默认关闭)</string>
@@ -1301,7 +1301,7 @@
     <string name="bezel_style_custom_desc">已导入的 RetroArch / Bezel Project 图层</string>
     <string name="shader_name_dot_glsl">dot.glsl (点阵 LCD)</string>
     <string name="shader_desc_dot_glsl">经典 RetroArch dot.glsl 掌机点阵着色器</string>
-    <string name="shader_name_lcd_grid_v2">LCD Grid v2 (RetroArch)</string>
+    <string name="shader_name_lcd_grid_v2">LCD 网格 v2 (RetroArch)</string>
     <string name="shader_desc_lcd_grid_v2">精细 RGB 子像素掌机 LCD 网格</string>
     <string name="shader_name_zfast_lcd">zFast LCD</string>
     <string name="shader_desc_zfast_lcd">高速清晰掌机点阵网格</string>
@@ -1327,9 +1327,9 @@
     <string name="layout_elements_title">控件元素与显示</string>
     <string name="layout_elem_dpad_stick">左十字键 / 摇杆</string>
     <string name="layout_elem_ab">A / B 按键</string>
-    <string name="layout_elem_start_select">START / SELECT</string>
+    <string name="layout_elem_start_select">START / SELECT 按键</string>
     <string name="layout_elem_shoulders">L / R 肩键</string>
-    <string name="layout_elem_power_shake">POWER / SHAKE</string>
+    <string name="layout_elem_power_shake">电源 / 摇动</string>
     <string name="layout_elem_quick_master">快捷热键栏</string>
     <string name="layout_size_fmt">大小: %d%%</string>
     <string name="layout_hide">隐藏</string>
@@ -1360,7 +1360,7 @@
     <string name="bezel_chip_gb">8位 DMG</string>
     <string name="bezel_chip_gbc">彩色 8MHz</string>
     <string name="bezel_chip_gba">32位 ARM7</string>
-    <string name="bezel_chip_pm">S1C88 4MHz</string>
+    <string name="bezel_chip_pm">S1C88 4MHz (掌机)</string>
     <string name="storm_compiler_mode_auto">自动 (自适应)</string>
     <string name="storm_compiler_mode_auto_desc">根据当前设备与性能自动选择最佳 STORM COMPILER 配置</string>
     <string name="storm_compiler_mode_compatibility">兼容性 (安全)</string>

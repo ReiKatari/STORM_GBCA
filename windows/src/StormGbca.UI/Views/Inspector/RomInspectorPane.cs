@@ -397,9 +397,9 @@ public class RomInspectorPane : Border
             _sgwUpdateHint.IsVisible = false;
         }
 
-        if (s.ShowPlatformBadge)
+        if (rom.IsCloudSgw)
         {
-            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(rom.PlatformShortName, BentoRomCard.GetPlatformBadgeColor(rom.Platform), true));
+            _badgesRow.Children.Add(BentoRomCard.CreateTagBadge(GbcaLoc.T("SgwCloudBadge"), Color.Parse("#06B6D4"), true));
         }
         if (s.ShowRegionBadge)
         {

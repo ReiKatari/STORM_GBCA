@@ -12,7 +12,10 @@ public readonly record struct GamepadPollResult(
     float LeftThumbX,
     float LeftThumbY,
     float RightThumbX,
-    float RightThumbY);
+    float RightThumbY,
+    ushort RawButtons = 0,
+    byte LeftTrigger = 0,
+    byte RightTrigger = 0);
 
 /// <summary>
 /// NativeAOT-compatible XInput gamepad reader and force-feedback driver mapping Xbox / XInput
@@ -20,7 +23,7 @@ public readonly record struct GamepadPollResult(
 /// </summary>
 public sealed unsafe class XInputGamepadService
 {
-    private const int Deadzone = 8000;
+    public int StickDeadzone { get; set; } = 8000;
 
     private const ushort XINPUT_GAMEPAD_DPAD_UP = 0x0001;
     private const ushort XINPUT_GAMEPAD_DPAD_DOWN = 0x0002;
@@ -94,25 +97,53 @@ public sealed unsafe class XInputGamepadService
         }
     }
 
-    /// <summary>
-    /// Reads XInput player 0 full state including turbo buttons and both analog sticks.
-    /// </summary>
-    public GamepadPollResult PollFullState(bool xyAsTurbo)
+    public bool IsControllerConnected(int controllerIndex)
     {
-        if (_xInputGetState == null)
+        if (_xInputGetState == null || controllerIndex < 0 || controllerIndex > 3) return false;
+        XINPUT_STATE st = default;
+        return _xInputGetState((uint)controllerIndex, &st) == 0;
+    }
+
+    public IReadOnlyList<int> GetConnectedControllers()
+    {
+        var list = new List<int>(4);
+        for (int i = 0; i < 4; i++)
         {
-            IsConnected = false;
+            if (IsControllerConnected(i)) list.Add(i);
+        }
+        return list;
+    }
+
+    public bool IsAnyControllerConnected()
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            if (IsControllerConnected(i)) return true;
+        }
+        return false;
+    }
+
+    public GamepadPollResult PollFullState(bool xyAsTurbo) => PollFullState(xyAsTurbo, 0);
+
+    /// <summary>
+    /// Reads XInput controller state for slot 0..3 including turbo buttons, sticks, raw buttons & triggers.
+    /// </summary>
+    public GamepadPollResult PollFullState(bool xyAsTurbo, int controllerIndex)
+    {
+        if (_xInputGetState == null || controllerIndex < 0 || controllerIndex > 3)
+        {
+            if (controllerIndex == 0) IsConnected = false;
             return default;
         }
 
         XINPUT_STATE state = default;
-        if (_xInputGetState(0, &state) != 0)
+        if (_xInputGetState((uint)controllerIndex, &state) != 0)
         {
-            IsConnected = false;
+            if (controllerIndex == 0) IsConnected = false;
             return default;
         }
 
-        IsConnected = true;
+        if (controllerIndex == 0) IsConnected = true;
         float lx = Math.Clamp(state.Gamepad.sThumbLX / 32767f, -1f, 1f);
         float ly = Math.Clamp(state.Gamepad.sThumbLY / 32767f, -1f, 1f);
         float rx = Math.Clamp(state.Gamepad.sThumbRX / 32767f, -1f, 1f);
@@ -137,10 +168,11 @@ public sealed unsafe class XInputGamepadService
         }
         if ((b & XINPUT_GAMEPAD_BACK) != 0) mask |= (uint)StormKeyMask.Select;
 
-        if ((b & XINPUT_GAMEPAD_DPAD_RIGHT) != 0 || state.Gamepad.sThumbLX > Deadzone) mask |= (uint)StormKeyMask.Right;
-        if ((b & XINPUT_GAMEPAD_DPAD_LEFT) != 0 || state.Gamepad.sThumbLX < -Deadzone) mask |= (uint)StormKeyMask.Left;
-        if ((b & XINPUT_GAMEPAD_DPAD_UP) != 0 || state.Gamepad.sThumbLY > Deadzone) mask |= (uint)StormKeyMask.Up;
-        if ((b & XINPUT_GAMEPAD_DPAD_DOWN) != 0 || state.Gamepad.sThumbLY < -Deadzone) mask |= (uint)StormKeyMask.Down;
+        int dz = Math.Clamp(StickDeadzone, 3277, 20000);
+        if ((b & XINPUT_GAMEPAD_DPAD_RIGHT) != 0 || state.Gamepad.sThumbLX > dz) mask |= (uint)StormKeyMask.Right;
+        if ((b & XINPUT_GAMEPAD_DPAD_LEFT) != 0 || state.Gamepad.sThumbLX < -dz) mask |= (uint)StormKeyMask.Left;
+        if ((b & XINPUT_GAMEPAD_DPAD_UP) != 0 || state.Gamepad.sThumbLY > dz) mask |= (uint)StormKeyMask.Up;
+        if ((b & XINPUT_GAMEPAD_DPAD_DOWN) != 0 || state.Gamepad.sThumbLY < -dz) mask |= (uint)StormKeyMask.Down;
 
         if (CurrentPlatform == StormPlatform.PokemonMini)
         {
@@ -155,7 +187,7 @@ public sealed unsafe class XInputGamepadService
             if ((b & XINPUT_GAMEPAD_LEFT_SHOULDER) != 0 || state.Gamepad.bLeftTrigger > 80) mask |= (uint)StormKeyMask.L;
         }
 
-        return new GamepadPollResult(mask, turboMask, lx, ly, rx, ry);
+        return new GamepadPollResult(mask, turboMask, lx, ly, rx, ry, b, state.Gamepad.bLeftTrigger, state.Gamepad.bRightTrigger);
     }
 
     /// <summary>
@@ -169,9 +201,9 @@ public sealed unsafe class XInputGamepadService
         return full.ButtonMask;
     }
 
-    public void SetRumble(float intensity0To1)
+    public void SetRumble(float intensity0To1, int controllerIndex = 0)
     {
-        if (_xInputSetState == null) return;
+        if (_xInputSetState == null || controllerIndex < 0 || controllerIndex > 3) return;
         ushort motor = (ushort)Math.Clamp((int)(Math.Clamp(intensity0To1, 0f, 1f) * 65535f), 0, 65535);
         if (motor == _lastMotor) return;
         _lastMotor = motor;
@@ -181,7 +213,7 @@ public sealed unsafe class XInputGamepadService
             wLeftMotorSpeed = motor,
             wRightMotorSpeed = (ushort)(motor * 3 / 4)
         };
-        _xInputSetState(0, &vib);
+        _xInputSetState((uint)controllerIndex, &vib);
     }
 
     public void StopRumble() => SetRumble(0f);

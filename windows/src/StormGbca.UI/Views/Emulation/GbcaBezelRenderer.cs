@@ -14,7 +14,7 @@ namespace StormGbca.UI.Views.Emulation;
 
 /// <summary>
 /// Per-system multi-variant auto-adapting bezel renderer (Landscape side-art pillars / Portrait header + lower deck)
-/// with custom RetroArch/Bezel Project PNG import support.
+/// with custom PNG bezel import support.
 /// </summary>
 public static class GbcaBezelRenderer
 {
@@ -31,18 +31,34 @@ public static class GbcaBezelRenderer
         _ => "",
     };
 
-    private static SKBitmap? LoadStudioWebp(SystemBezelTheme theme, bool isPortrait)
+    private static string ResolvePlatformFolder(StormPlatform platform, StormGbModel gbModel = StormGbModel.Auto) => platform switch
+    {
+        StormPlatform.Gbc => "gbc",
+        StormPlatform.Gba => "gba",
+        StormPlatform.Sgb => "sgb",
+        StormPlatform.PokemonMini => "pokemini",
+        StormPlatform.AnaloguePocket => "gbpocket",
+        _ => gbModel == StormGbModel.Mgb ? "gbpocket" : "gb_dmg",
+    };
+
+    private static SKBitmap? LoadStudioWebp(StormPlatform platform, SystemBezelTheme theme, bool isPortrait, StormGbModel gbModel = StormGbModel.Auto)
     {
         string key = StyleKeyFor(theme);
         if (string.IsNullOrEmpty(key)) return null;
+        string folder = ResolvePlatformFolder(platform, gbModel);
         string suffix = isPortrait ? "_portrait.webp" : ".webp";
-        string ck = key + suffix;
+        string ck = $"{folder}/{key}{suffix}";
         return s_studioBezelCache.GetOrAdd(ck, _ =>
         {
             string baseDir = AppContext.BaseDirectory;
-            string p1 = Path.Combine(baseDir, "assets", "bezels", key + suffix);
-            string p2 = Path.Combine(baseDir, "assets", "bezels", key + ".webp");
-            string? path = File.Exists(p1) ? p1 : (File.Exists(p2) ? p2 : null);
+            string[] candidates =
+            [
+                Path.Combine(baseDir, "assets", "bezels", folder, key + suffix),
+                Path.Combine(baseDir, "assets", "bezels", folder, key + ".webp"),
+                Path.Combine(baseDir, "assets", "bezels", key + suffix),
+                Path.Combine(baseDir, "assets", "bezels", key + ".webp"),
+            ];
+            string? path = candidates.FirstOrDefault(File.Exists);
             if (path == null) return null;
             try { return SKBitmap.Decode(path); } catch { return null; }
         });
@@ -124,7 +140,7 @@ public static class GbcaBezelRenderer
         else
         {
             var effective = theme == SystemBezelTheme.CustomPng ? SystemBezelTheme.HardwareArt : theme;
-            var studioBmp = LoadStudioWebp(effective, h > w);
+            var studioBmp = LoadStudioWebp(platform, effective, h > w);
             if (studioBmp != null && studioBmp.Width > 0 && studioBmp.Height > 0)
             {
                 using var paint = new SKPaint { IsAntialias = true };
