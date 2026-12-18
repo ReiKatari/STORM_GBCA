@@ -1,0 +1,455 @@
+{
+  "version": 1,
+  "skins": [
+    {
+      "id": "gb_dmg__classic_3d",
+      "platform": "gb_dmg",
+      "style": "classic_3d",
+      "assetFile": "gb_dmg/classic_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.1194,
+          "top": 0.1075,
+          "right": 0.8806,
+          "bottom": 0.4156
+        }
+      ]
+    },
+    {
+      "id": "gb_dmg__pearl_white_3d",
+      "platform": "gb_dmg",
+      "style": "pearl_white_3d",
+      "assetFile": "gb_dmg/pearl_white_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.1194,
+          "top": 0.1075,
+          "right": 0.8806,
+          "bottom": 0.4156
+        }
+      ]
+    },
+    {
+      "id": "gb_dmg__cobalt_matte_3d",
+      "platform": "gb_dmg",
+      "style": "cobalt_matte_3d",
+      "assetFile": "gb_dmg/cobalt_matte_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.1194,
+          "top": 0.1075,
+          "right": 0.8806,
+          "bottom": 0.4156
+        }
+      ]
+    },
+    {
+      "id": "gb_dmg__obsidian_3d",
+      "platform": "gb_dmg",
+      "style": "obsidian_3d",
+      "assetFile": "gb_dmg/obsidian_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.1194,
+          "top": 0.1075,
+          "right": 0.8806,
+          "bottom": 0.4156
+        }
+      ]
+    },
+    {
+      "id": "gb_dmg__atomic_smoke_3d",
+      "platform": "gb_dmg",
+      "style": "atomic_smoke_3d",
+      "assetFile": "gb_dmg/atomic_smoke_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.1194,
+          "top": 0.1075,
+          "right": 0.8806,
+          "bottom": 0.4156
+        }
+      ]
+    },
+    {
+      "id": "gba__classic_3d",
+      "platform": "gba",
+      "style": "classic_3d",
+      "assetFile": "gba/classic_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.12,
+          "right": 0.9403,
+          "bottom": 0.3844
+        }
+      ]
+    },
+    {
+      "id": "gba__pearl_white_3d",
+      "platform": "gba",
+      "style": "pearl_white_3d",
+      "assetFile": "gba/pearl_white_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.12,
+          "right": 0.9403,
+          "bottom": 0.3844
+        }
+      ]
+    },
+    {
+      "id": "gba__cobalt_matte_3d",
+      "platform": "gba",
+      "style": "cobalt_matte_3d",
+      "assetFile": "gba/cobalt_matte_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.12,
+          "right": 0.9403,
+          "bottom": 0.3844
+        }
+      ]
+    },
+    {
+      "id": "gba__obsidian_3d",
+      "platform": "gba",
+      "style": "obsidian_3d",
+      "assetFile": "gba/obsidian_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.12,
+          "right": 0.9403,
+          "bottom": 0.3844
+        }
+      ]
+    },
+    {
+      "id": "gba__atomic_smoke_3d",
+      "platform": "gba",
+      "style": "atomic_smoke_3d",
+      "assetFile": "gba/atomic_smoke_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.12,
+          "right": 0.9403,
+          "bottom": 0.3844
+        }
+      ]
+    },
+    {
+      "id": "gbc__classic_3d",
+      "platform": "gbc",
+      "style": "classic_3d",
+      "assetFile": "gbc/classic_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.1194,
+          "top": 0.1075,
+          "right": 0.8806,
+          "bottom": 0.4156
+        }
+      ]
+    },
+    {
+      "id": "gbc__pearl_white_3d",
+      "platform": "gbc",
+      "style": "pearl_white_3d",
+      "assetFile": "gbc/pearl_white_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.1194,
+          "top": 0.1075,
+          "right": 0.8806,
+          "bottom": 0.4156
+        }
+      ]
+    },
+    {
+      "id": "gbc__cobalt_matte_3d",
+      "platform": "gbc",
+      "style": "cobalt_matte_3d",
+      "assetFile": "gbc/cobalt_matte_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.1194,
+          "top": 0.1075,
+          "right": 0.8806,
+          "bottom": 0.4156
+        }
+      ]
+    },
+    {
+      "id": "gbc__obsidian_3d",
+      "platform": "gbc",
+      "style": "obsidian_3d",
+      "assetFile": "gbc/obsidian_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.1194,
+          "top": 0.1075,
+          "right": 0.8806,
+          "bottom": 0.4156
+        }
+      ]
+    },
+    {
+      "id": "gbc__atomic_smoke_3d",
+      "platform": "gbc",
+      "style": "atomic_smoke_3d",
+      "assetFile": "gbc/atomic_smoke_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.1194,
+          "top": 0.1075,
+          "right": 0.8806,
+          "bottom": 0.4156
+        }
+      ]
+    },
+    {
+      "id": "gbpocket__classic_3d",
+      "platform": "gbpocket",
+      "style": "classic_3d",
+      "assetFile": "gbpocket/classic_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.1194,
+          "top": 0.1075,
+          "right": 0.8806,
+          "bottom": 0.4156
+        }
+      ]
+    },
+    {
+      "id": "gbpocket__pearl_white_3d",
+      "platform": "gbpocket",
+      "style": "pearl_white_3d",
+      "assetFile": "gbpocket/pearl_white_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.1194,
+          "top": 0.1075,
+          "right": 0.8806,
+          "bottom": 0.4156
+        }
+      ]
+    },
+    {
+      "id": "gbpocket__cobalt_matte_3d",
+      "platform": "gbpocket",
+      "style": "cobalt_matte_3d",
+      "assetFile": "gbpocket/cobalt_matte_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.1194,
+          "top": 0.1075,
+          "right": 0.8806,
+          "bottom": 0.4156
+        }
+      ]
+    },
+    {
+      "id": "gbpocket__obsidian_3d",
+      "platform": "gbpocket",
+      "style": "obsidian_3d",
+      "assetFile": "gbpocket/obsidian_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.1194,
+          "top": 0.1075,
+          "right": 0.8806,
+          "bottom": 0.4156
+        }
+      ]
+    },
+    {
+      "id": "gbpocket__atomic_smoke_3d",
+      "platform": "gbpocket",
+      "style": "atomic_smoke_3d",
+      "assetFile": "gbpocket/atomic_smoke_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.1194,
+          "top": 0.1075,
+          "right": 0.8806,
+          "bottom": 0.4156
+        }
+      ]
+    },
+    {
+      "id": "pokemini__classic_3d",
+      "platform": "pokemini",
+      "style": "classic_3d",
+      "assetFile": "pokemini/classic_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "pokemini__pearl_white_3d",
+      "platform": "pokemini",
+      "style": "pearl_white_3d",
+      "assetFile": "pokemini/pearl_white_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "pokemini__cobalt_matte_3d",
+      "platform": "pokemini",
+      "style": "cobalt_matte_3d",
+      "assetFile": "pokemini/cobalt_matte_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "pokemini__obsidian_3d",
+      "platform": "pokemini",
+      "style": "obsidian_3d",
+      "assetFile": "pokemini/obsidian_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "pokemini__atomic_smoke_3d",
+      "platform": "pokemini",
+      "style": "atomic_smoke_3d",
+      "assetFile": "pokemini/atomic_smoke_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.0597,
+          "top": 0.1125,
+          "right": 0.9403,
+          "bottom": 0.41
+        }
+      ]
+    },
+    {
+      "id": "sgb__classic_3d",
+      "platform": "sgb",
+      "style": "classic_3d",
+      "assetFile": "sgb/classic_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.1194,
+          "top": 0.1075,
+          "right": 0.8806,
+          "bottom": 0.4156
+        }
+      ]
+    },
+    {
+      "id": "sgb__pearl_white_3d",
+      "platform": "sgb",
+      "style": "pearl_white_3d",
+      "assetFile": "sgb/pearl_white_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.1194,
+          "top": 0.1075,
+          "right": 0.8806,
+          "bottom": 0.4156
+        }
+      ]
+    },
+    {
+      "id": "sgb__cobalt_matte_3d",
+      "platform": "sgb",
+      "style": "cobalt_matte_3d",
+      "assetFile": "sgb/cobalt_matte_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.1194,
+          "top": 0.1075,
+          "right": 0.8806,
+          "bottom": 0.4156
+        }
+      ]
+    },
+    {
+      "id": "sgb__obsidian_3d",
+      "platform": "sgb",
+      "style": "obsidian_3d",
+      "assetFile": "sgb/obsidian_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.1194,
+          "top": 0.1075,
+          "right": 0.8806,
+          "bottom": 0.4156
+        }
+      ]
+    },
+    {
+      "id": "sgb__atomic_smoke_3d",
+      "platform": "sgb",
+      "style": "atomic_smoke_3d",
+      "assetFile": "sgb/atomic_smoke_3d.webp",
+      "dual": false,
+      "cutouts": [
+        {
+          "left": 0.1194,
+          "top": 0.1075,
+          "right": 0.8806,
+          "bottom": 0.4156
+        }
+      ]
+    }
+  ]
+}

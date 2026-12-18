@@ -1911,7 +1911,7 @@ fun StormFastForwardRadialMenu(
         hint = stringResource(R.string.ff_radial_hint),
         options = STORM_FAST_FORWARD_SPEED_OPTIONS,
         currentSpeed = currentSpeed,
-        accent = watermelon.green,
+        accent = Color(0xFFEF4444),
         formatLabel = ::formatFastForwardSpeedLabel,
         onSelectSpeed = onSelectSpeed,
         onDismiss = onDismiss,

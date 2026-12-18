@@ -44,6 +44,7 @@ object GbcaPrefs {
     private val _sgwInstalledMetaFlow = MutableStateFlow<Map<String, SgwInstalledMeta>>(emptyMap())
     val sgwInstalledMetaFlow: StateFlow<Map<String, SgwInstalledMeta>> = _sgwInstalledMetaFlow.asStateFlow()
 
+    val autoSkinBezelOrientationState = mutableStateOf(false)
     val coreConfigState = mutableStateOf(GbcaCoreConfig())
     val gbSkinState = mutableStateOf("dmg_classic")
     val gbcSkinState = mutableStateOf("gbc_atomic_purple")
@@ -125,6 +126,7 @@ object GbcaPrefs {
         detectDeviceCapabilities(appCtx)
         ensureBundledBiosExtracted(appCtx)
 
+        autoSkinBezelOrientationState.value = prefs.getBoolean("auto_skin_bezel_orientation", false)
         var loaded = loadCoreConfig()
         // Auto-select optimal profile on first run for old vs modern devices
         if (loaded.optimizationProfile < 0) {
@@ -311,12 +313,36 @@ object GbcaPrefs {
         )
     }
 
-    fun setConsoleSkinEnabled(enabled: Boolean) {
+    fun setAutoSkinBezelOrientation(enabled: Boolean) {
+        autoSkinBezelOrientationState.value = enabled
+        if (::prefs.isInitialized) {
+            prefs.edit().putBoolean("auto_skin_bezel_orientation", enabled).apply()
+        }
         if (enabled) {
             ConsoleSystem.entries.forEach { sys ->
                 val cur = getOverlayProfile(sys)
-                if (!cur.bezelStyle.equals("none", ignoreCase = true)) {
-                    saveOverlayProfile(sys, cur.copy(bezelStyle = "none"))
+                if (cur.bezelStyle.isBlank() || cur.bezelStyle.equals("none", ignoreCase = true)) {
+                    saveOverlayProfile(sys, cur.copy(bezelStyle = "hardware_art"))
+                }
+            }
+            updateCoreConfig {
+                it.copy(
+                    consoleSkinEnabled = true,
+                    aspectMode = if (it.aspectMode == 2) 0 else it.aspectMode,
+                    depth3dMode = 0,
+                )
+            }
+        }
+    }
+
+    fun setConsoleSkinEnabled(enabled: Boolean) {
+        if (enabled) {
+            if (!autoSkinBezelOrientationState.value) {
+                ConsoleSystem.entries.forEach { sys ->
+                    val cur = getOverlayProfile(sys)
+                    if (!cur.bezelStyle.equals("none", ignoreCase = true)) {
+                        saveOverlayProfile(sys, cur.copy(bezelStyle = "none"))
+                    }
                 }
             }
             updateCoreConfig {
@@ -531,7 +557,7 @@ object GbcaPrefs {
 
     fun updateOverlayProfile(system: ConsoleSystem, transform: (SystemOverlayProfile) -> SystemOverlayProfile) {
         val next = transform(getOverlayProfile(system))
-        if (!next.bezelStyle.equals("none", ignoreCase = true) && coreConfigState.value.consoleSkinEnabled) {
+        if (!autoSkinBezelOrientationState.value && !next.bezelStyle.equals("none", ignoreCase = true) && coreConfigState.value.consoleSkinEnabled) {
             updateCoreConfig { it.copy(consoleSkinEnabled = false) }
         }
         val supportedModes = system.supportedLeftControlModes()
@@ -569,6 +595,7 @@ object GbcaPrefs {
         resetKeyMappings()
         setHiddenPauseTiles(emptySet())
         setActiveQuickSlot(1)
+        setAutoSkinBezelOrientation(false)
         applyAppLanguage(defaultCfg.appLanguage)
     }
 

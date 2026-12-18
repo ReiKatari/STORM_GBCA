@@ -382,6 +382,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     ConsoleSystem.POKEMON_MINI -> GbcaPrefs.pmOverlayState.value
                 }
                 val coreCfg = GbcaPrefs.coreConfigState.value
+                val autoSkinBezel = GbcaPrefs.autoSkinBezelOrientationState.value
                 val skinId = remember(skinKey, activeSystem, coreCfg.consoleSkinEnabled) {
                     if (coreCfg.consoleSkinEnabled) GbcaSkinId.fromKey(skinKey, activeSystem) else GbcaSkinId.NONE
                 }
@@ -421,6 +422,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     val hPx = with(density) { maxHeight.toPx() }.roundToInt().coerceAtLeast(1)
                     val isLandscape = wPx > hPx
                     val activeScreenCfg = if (isLandscape) overlayProfile.landscapeScreen else overlayProfile.portraitScreen
+                    val orientationSkinId = remember(skinKey, activeSystem, coreCfg.consoleSkinEnabled, autoSkinBezel, isLandscape) {
+                        val skinOn = if (autoSkinBezel) !isLandscape else coreCfg.consoleSkinEnabled
+                        if (skinOn) GbcaSkinId.fromKey(skinKey, activeSystem) else GbcaSkinId.NONE
+                    }
 
                     LaunchedEffect(activeScreenCfg.rotationDeg) {
                         activeRotationDeg = activeScreenCfg.rotationDeg
@@ -436,7 +441,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     val vpSafeR = vpSafeInsets.getRight(vpDensity, vpLayoutDir).toFloat()
                     val vpSafeB = vpSafeInsets.getBottom(vpDensity).toFloat()
                     val screenRect = remember(
-                        wPx, hPx, activeSystem, skinId, aspectMode,
+                        wPx, hPx, activeSystem, orientationSkinId, aspectMode,
                         videoWidthState.intValue, videoHeightState.intValue, activeScreenCfg,
                         vpSafeL, vpSafeT, vpSafeR, vpSafeB,
                     ) {
@@ -444,7 +449,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             containerW = wPx,
                             containerH = hPx,
                             system = activeSystem,
-                            skinId = skinId,
+                            skinId = orientationSkinId,
                             aspectMode = aspectMode,
                             nativeW = videoWidthState.intValue,
                             nativeH = videoHeightState.intValue,
@@ -476,11 +481,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         )
                     }
 
-                    val effectiveSkinId = remember(skinId, activeScreenCfg, screenRect, wPx, hPx) {
+                    val effectiveSkinId = remember(orientationSkinId, activeScreenCfg, screenRect, wPx, hPx) {
                         val isFullscreenMode = activeScreenCfg.screenPreset == 1 ||
                             activeScreenCfg.screenPreset == 2 ||
                             (activeScreenCfg.useCustom && activeScreenCfg.widthFraction >= 0.96f && activeScreenCfg.heightFraction >= 0.88f)
-                        if (isFullscreenMode && activeScreenCfg.hideSkinInFullscreen) GbcaSkinId.NONE else skinId
+                        if (isFullscreenMode && activeScreenCfg.hideSkinInFullscreen) GbcaSkinId.NONE else orientationSkinId
                     }
 
                     ConsoleSkinOverlayView(
@@ -488,9 +493,20 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         screenRect = screenRect,
                         dimmingPercent = skinDim,
                         modifier = Modifier.fillMaxSize(),
+                        skinKeyOverride = if (effectiveSkinId != GbcaSkinId.NONE) skinKey else null,
                     )
-                    if (effectiveSkinId == GbcaSkinId.NONE &&
-                        com.stormgbca.emulator.ui.emulator.skin.SystemBezelStyle.fromKey(overlayProfile.bezelStyle) !=
+                    val effectiveBezelStyle = if (autoSkinBezel && isLandscape) {
+                        if (overlayProfile.bezelStyle.isBlank() || overlayProfile.bezelStyle.equals("none", ignoreCase = true)) {
+                            "hardware_art"
+                        } else {
+                            overlayProfile.bezelStyle
+                        }
+                    } else {
+                        overlayProfile.bezelStyle
+                    }
+                    val showBezel = if (autoSkinBezel) isLandscape else (effectiveSkinId == GbcaSkinId.NONE)
+                    if (showBezel &&
+                        com.stormgbca.emulator.ui.emulator.skin.SystemBezelStyle.fromKey(effectiveBezelStyle) !=
                         com.stormgbca.emulator.ui.emulator.skin.SystemBezelStyle.NONE
                     ) {
                         val isFullscreenMode = activeScreenCfg.screenPreset == 1 ||
@@ -499,7 +515,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         if (!isFullscreenMode || !activeScreenCfg.hideSkinInFullscreen) {
                             com.stormgbca.emulator.ui.emulator.skin.ConsoleBezelOverlayView(
                                 system = activeSystem,
-                                profile = overlayProfile,
+                                profile = overlayProfile.copy(bezelStyle = effectiveBezelStyle),
                                 screenRect = screenRect,
                                 modifier = Modifier.fillMaxSize(),
                             )
@@ -1022,7 +1038,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         val ov = GbcaPrefs.getOverlayProfile(activeSystem)
         val activeScreen = if (isLand) ov.landscapeScreen else ov.portraitScreen
         val skinKey = GbcaPrefs.getSkinKey(activeSystem)
-        val skinId = if (cfg.consoleSkinEnabled) com.stormgbca.emulator.ui.emulator.skin.GbcaSkinId.fromKey(skinKey, activeSystem) else com.stormgbca.emulator.ui.emulator.skin.GbcaSkinId.NONE
+        val autoSkinBezel = GbcaPrefs.autoSkinBezelOrientationState.value
+        val skinOn = if (autoSkinBezel) !isLand else cfg.consoleSkinEnabled
+        val skinId = if (skinOn) com.stormgbca.emulator.ui.emulator.skin.GbcaSkinId.fromKey(skinKey, activeSystem) else com.stormgbca.emulator.ui.emulator.skin.GbcaSkinId.NONE
         val rootInsets = ViewCompat.getRootWindowInsets(window.decorView)
         val safeInsets = rootInsets?.getInsets(WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.systemBars())
         val rect = com.stormgbca.emulator.ui.emulator.skin.computeGameViewportRect(

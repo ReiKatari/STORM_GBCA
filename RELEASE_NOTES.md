@@ -1,3 +1,45 @@
+# STORM GBCA 2.13.5
+
+## Русский (RU)
+- **Круглая панель горячих клавиш (эталон STORM NES):** единая темная панель под экраном в портрете и симметричные крылья 2x2 в ландшафте с круглыми кнопками (34dp/46dp), малиновыми акцентами, бирюзовым кольцом перемотки, анимациями 220/1100 мс и двойным тапом (450 мс) для радиального колеса скорости.
+- **Аутентичная крестовина Game Boy / GBA:** убрано круглое углубление в стиле Sega Genesis, заменено на четкий крестообразный корпус-гнездо.
+- **Фотореалистичные 3D-скины WebP и авто-переключение ориентации:** добавлен кэшированный загрузчик `Skin3DRepository` (5 изданий для каждой из 6 платформ с регулировкой яркости) и переключатель "Авто: 3D-скин (портрет) / Безель (ландшафт)".
+
+## English (EN)
+- **STORM NES Gold-Standard Circular Hotkey Bar:** unified portrait dock and symmetric 2x2 landscape wings with circular buttons (34dp/46dp), crimson accents, cyan Rewind ring, 220ms/1100ms animations, and 450ms double-tap radial speed wheels.
+- **Authentic Game Boy / GBA Cross D-Pad:** removed circular Genesis-style outer well and replaced with a crisp cross-shaped recessed housing.
+- **Photorealistic 3D WebP Skins & Auto Orientation Switching:** added LRU-cached `Skin3DRepository` (5 editions per platform with night dimming and real WebP previews) and the "Auto: 3D Skin (Portrait) / Bezel (Landscape)" switch.
+
+## Español (ES)
+- **STORM GBCA 2.13.5:** Barra circular de accesos rapidos estilo STORM NES (34dp/46dp), cruceta autentica en cruz sin disco circular, skins 3D WebP fotorrealistas con vistas previas reales y cambio automatico entre skin 3D en vertical y bisel en horizontal.
+
+## Français (FR)
+- **STORM GBCA 2.13.5:** Barre de raccourcis circulaire style STORM NES (34dp/46dp), croix directionnelle authentique sans disque circulaire, skins 3D WebP photorealistes avec apercus reels et bascule automatique coque 3D en portrait / bordure en paysage.
+
+## Deutsch (DE)
+- **STORM GBCA 2.13.5:** Kreisfoermige Hotkey-Leiste nach STORM NES-Standard (34dp/46dp), authentisches Kreuz-Steuerkreuz ohne runde Scheibe, fotorealistische 3D-WebP-Skins mit Echtzeit-Vorschau und automatischem Hoch-/Querformat-Wechsel.
+
+## Italiano (IT)
+- **STORM GBCA 2.13.5:** Barra tasti rapidi circolare stile STORM NES (34dp/46dp), croce direzionale autentica senza disco circolare, skin 3D WebP fotorealistiche con anteprime reali e cambio automatico Skin 3D verticale / Cornice orizzontale.
+
+## Português (PT-BR)
+- **STORM GBCA 2.13.5:** Barra circular de atalhos estilo STORM NES (34dp/46dp), direcional em cruz autentico sem disco circular, skins 3D WebP fotorrealistas com previas reais e alternancia automatica de Skin 3D no retrato para Moldura na paisagem.
+
+## Bahasa Indonesia (ID)
+- **STORM GBCA 2.13.5:** Bilah hotkey melingkar standar STORM NES (34dp/46dp), D-Pad silang autentik tanpa cakram bundar, skin 3D WebP fotorealistis dengan pratinjau nyata, dan pergantian otomatis Skin 3D (Potret) / Bezel (Lanskap).
+
+## 日本語 (JA)
+- **STORM GBCA 2.13.5:** STORM NES準拠の円形ホットキーバー(34dp/46dp)、円盤のない純正クロス型十字キー、実写調3D WebPスキンプレビュー、縦3Dスキン/横ベゼル自動切替に対応しました。
+
+## 한국어 (KO)
+- **STORM GBCA 2.13.5:** STORM NES 표준 원형 핫키 바(34dp/46dp), 원형 디스크를 제거한 정통 십자 D-Pad, 실사 3D WebP 스킨 미리보기 및 세로 3D 스킨 / 가로 베젤 자동 전환을 지원합니다.
+
+## 简体中文 (ZH-Hans)
+- **STORM GBCA 2.13.5:** 采用 STORM NES 标准圆形快捷键栏(34dp/46dp)、去除圆盘的正统十字方向键、支持照片级 3D WebP 机身皮肤预览及竖屏 3D 皮肤 / 横屏边框自动切换。
+
+## हिन्दी (HI)
+- **STORM GBCA 2.13.5:** STORM NES मानक गोलाकार हॉटकी बार (34dp/46dp), बिना गोल डिस्क वाला प्रामाणिक क्रॉस D-Pad, 3D WebP स्किन प्रीव्यू और पोर्ट्रेट 3D स्किन / लैंडस्केप बेजल ऑटो-स्विच जोड़ा गया।
+
 # STORM GBCA 2.13.4
 
 ## Русский (RU)

@@ -124,6 +124,9 @@ import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.material.icons.filled.ControlCamera
+import androidx.compose.material.icons.filled.Gamepad
 
 private const val DPAD_DIRECTION_MASK =
     NativeCore.KEY_UP or NativeCore.KEY_DOWN or NativeCore.KEY_LEFT or NativeCore.KEY_RIGHT
@@ -1355,101 +1358,124 @@ fun VirtualGamepadOverlay(
             GbcaPrefs.updateOverlayProfile(system) { it.copy(swapDpadAndStick = !it.swapDpadAndStick) }
         }
 
+        val crimsonAccent = Color(0xFFEF4444)
+        val stickModeIcon = when (leftMode) {
+            2 -> Icons.Filled.ControlCamera
+            1 -> Icons.Filled.SportsEsports
+            else -> Icons.Filled.Gamepad
+        }
+
         if (!isLandscape) {
             // PortraitDockBar: unified full-width edge-to-edge rectangular bar strictly BELOW gameRect.bottom (STORM NES / SNES standard)
             val dockWDp = with(density) { dockBarRect.width.toDp() }
             val dockHDp = with(density) { dockBarRect.height.toDp() }
+            val portraitCount = (
+                (if (profile.showMenuBtn || !showAnyQuick) 1 else 0) +
+                    (if (profile.showQuickSaveBtn && showAnyQuick) 1 else 0) +
+                    (if (profile.showQuickLoadBtn && showAnyQuick) 1 else 0) +
+                    (if (profile.showFastForwardBtn && showAnyQuick) 1 else 0) +
+                    (if (profile.showRewindBtn && showAnyQuick) 1 else 0) +
+                    (if (profile.showScreenshotBtn && showAnyQuick) 1 else 0) +
+                    (if (showAnyQuick) 2 else 0)
+                ).coerceAtLeast(1)
+            val availW = (dockWDp - 16.dp).coerceAtLeast(80.dp)
+            val desiredGap = (6.dp * hotkeyScale).coerceIn(4.dp, 8.dp)
+            val desiredPortBtn = (34.dp * hotkeyScale).coerceIn(28.dp, 38.dp)
+            val portGap = if (portraitCount <= 1) 0.dp else ((availW - desiredPortBtn * portraitCount) / (portraitCount - 1)).coerceIn(4.dp, desiredGap)
+            val maxFitPortBtn = if (portraitCount <= 1) availW else (availW - portGap * (portraitCount - 1)) / portraitCount
+            val portBtnDp = if (maxFitPortBtn >= 28.dp) minOf(desiredPortBtn, maxFitPortBtn).coerceIn(28.dp, 38.dp) else maxFitPortBtn.coerceAtLeast(22.dp)
+
             Row(
                 modifier = Modifier
                     .offset { IntOffset(dockBarRect.left.roundToInt(), dockBarRect.top.roundToInt()) }
                     .size(dockWDp, dockHDp)
                     .background(Color(0xEB0B0F1A))
-                    .border(0.8.dp, style.glow.copy(alpha = 0.35f))
-                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                    .border(0.8.dp, crimsonAccent.copy(alpha = 0.28f))
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
                     .alpha(alpha.coerceIn(0.55f, 1.0f)),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(portGap, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (profile.showMenuBtn || !showAnyQuick) {
-                    StormPortraitBarHotkeyBtn(
+                    StormDrawerIconButton(
                         icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["MENU"]) ?: Icons.Filled.Menu,
                         accent = Color.White,
-                        borderGlow = style.glow,
+                        borderGlow = crimsonAccent,
                         active = false,
+                        sizeDp = portBtnDp,
                         onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onOpenMenu() },
-                        modifier = Modifier.weight(1f),
                     )
                 }
                 if (profile.showQuickSaveBtn && showAnyQuick) {
-                    StormPortraitBarHotkeyBtn(
+                    StormDrawerIconButton(
                         icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["QUICK_SAVE"]) ?: Icons.Filled.Save,
                         accent = Color(0xFF38BDF8),
-                        borderGlow = style.glow,
+                        borderGlow = crimsonAccent,
                         active = false,
+                        sizeDp = portBtnDp,
                         onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onQuickSave() },
-                        modifier = Modifier.weight(1f),
                     )
                 }
                 if (profile.showQuickLoadBtn && showAnyQuick) {
-                    StormPortraitBarHotkeyBtn(
+                    StormDrawerIconButton(
                         icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["QUICK_LOAD"]) ?: Icons.Filled.Upload,
                         accent = Color(0xFFA855F7),
-                        borderGlow = style.glow,
+                        borderGlow = crimsonAccent,
                         active = false,
+                        sizeDp = portBtnDp,
                         onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onQuickLoad() },
-                        modifier = Modifier.weight(1f),
                     )
                 }
                 if (profile.showFastForwardBtn && showAnyQuick) {
-                    StormPortraitBarHotkeyBtn(
+                    StormDrawerIconButton(
                         icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["FAST_FORWARD"]) ?: Icons.Filled.FastForward,
-                        accent = Color(0xFFF59E0B),
-                        borderGlow = style.glow,
-                        active = fastForwardActive,
-                        glowPulse = if (fastForwardActive) ffGlowAlpha else 0f,
+                        accent = crimsonAccent,
+                        borderGlow = crimsonAccent,
+                        active = fastForwardActive || showFastForwardRadial,
+                        pulseWhenActive = true,
+                        sizeDp = portBtnDp,
                         onClick = {},
                         speedController = ffGestureController,
-                        modifier = Modifier.weight(1f),
                     )
                 }
                 if (profile.showRewindBtn && showAnyQuick) {
-                    StormPortraitBarHotkeyBtn(
+                    StormDrawerIconButton(
                         icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["REWIND"]) ?: Icons.Filled.History,
                         accent = Color(0xFFA855F7),
-                        borderGlow = if (rewindActive) Color(0xFF00E5FF) else style.glow,
-                        active = rewindActive,
-                        glowPulse = if (rewindActive) rewindGlowAlpha else 0f,
+                        borderGlow = Color(0xFF00E5FF),
+                        active = rewindActive || showRewindRadial,
+                        pulseWhenActive = true,
+                        sizeDp = portBtnDp,
                         onClick = {},
                         speedController = rewindGestureController,
-                        modifier = Modifier.weight(1f),
                     )
                 }
                 if (profile.showScreenshotBtn && showAnyQuick) {
-                    StormPortraitBarHotkeyBtn(
+                    StormDrawerIconButton(
                         icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["SCREENSHOT"]) ?: Icons.Filled.CameraAlt,
                         accent = Color(0xFF00E5FF),
-                        borderGlow = style.glow,
+                        borderGlow = crimsonAccent,
                         active = false,
+                        sizeDp = portBtnDp,
                         onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onTakeScreenshot() },
-                        modifier = Modifier.weight(1f),
                     )
                 }
                 if (showAnyQuick) {
-                    StormPortraitBarHotkeyBtn(
-                        icon = Icons.Filled.SportsEsports,
-                        accent = style.glow,
-                        borderGlow = style.glow,
+                    StormDrawerIconButton(
+                        icon = stickModeIcon,
+                        accent = crimsonAccent,
+                        borderGlow = crimsonAccent,
                         active = leftMode != 0,
+                        sizeDp = portBtnDp,
                         onClick = toggleStickMode,
-                        modifier = Modifier.weight(1f),
                     )
-                    StormPortraitBarHotkeyBtn(
+                    StormDrawerIconButton(
                         icon = Icons.Filled.SwapHoriz,
-                        accent = style.glow,
-                        borderGlow = style.glow,
+                        accent = crimsonAccent,
+                        borderGlow = crimsonAccent,
                         active = profile.swapDpadAndStick,
+                        sizeDp = portBtnDp,
                         onClick = toggleLeftHanded,
-                        modifier = Modifier.weight(1f),
                     )
                 }
             }
@@ -1469,7 +1495,7 @@ fun VirtualGamepadOverlay(
                         StormDrawerIconButton(
                             icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["MENU"]) ?: Icons.Filled.Menu,
                             accent = Color.White,
-                            borderGlow = style.glow,
+                            borderGlow = crimsonAccent,
                             active = false,
                             sizeDp = symmetricBtnDp,
                             onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onOpenMenu() },
@@ -1479,7 +1505,7 @@ fun VirtualGamepadOverlay(
                         StormDrawerIconButton(
                             icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["QUICK_SAVE"]) ?: Icons.Filled.Save,
                             accent = Color(0xFF38BDF8),
-                            borderGlow = style.glow,
+                            borderGlow = crimsonAccent,
                             active = false,
                             sizeDp = symmetricBtnDp,
                             onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onQuickSave() },
@@ -1492,7 +1518,7 @@ fun VirtualGamepadOverlay(
                             StormDrawerIconButton(
                                 icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["QUICK_LOAD"]) ?: Icons.Filled.Upload,
                                 accent = Color(0xFFA855F7),
-                                borderGlow = style.glow,
+                                borderGlow = crimsonAccent,
                                 active = false,
                                 sizeDp = symmetricBtnDp,
                                 onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onQuickLoad() },
@@ -1501,10 +1527,10 @@ fun VirtualGamepadOverlay(
                         if (profile.showFastForwardBtn) {
                             StormDrawerIconButton(
                                 icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["FAST_FORWARD"]) ?: Icons.Filled.FastForward,
-                                accent = Color(0xFFF59E0B),
-                                borderGlow = style.glow,
-                                active = fastForwardActive,
-                                glowPulse = if (fastForwardActive) ffGlowAlpha else 0f,
+                                accent = crimsonAccent,
+                                borderGlow = crimsonAccent,
+                                active = fastForwardActive || showFastForwardRadial,
+                                pulseWhenActive = true,
                                 sizeDp = symmetricBtnDp,
                                 onClick = {},
                                 speedController = ffGestureController,
@@ -1529,9 +1555,9 @@ fun VirtualGamepadOverlay(
                             StormDrawerIconButton(
                                 icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["REWIND"]) ?: Icons.Filled.History,
                                 accent = Color(0xFFA855F7),
-                                borderGlow = if (rewindActive) Color(0xFF00E5FF) else style.glow,
-                                active = rewindActive,
-                                glowPulse = if (rewindActive) rewindGlowAlpha else 0f,
+                                borderGlow = Color(0xFF00E5FF),
+                                active = rewindActive || showRewindRadial,
+                                pulseWhenActive = true,
                                 sizeDp = symmetricBtnDp,
                                 onClick = {},
                                 speedController = rewindGestureController,
@@ -1541,7 +1567,7 @@ fun VirtualGamepadOverlay(
                             StormDrawerIconButton(
                                 icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["SCREENSHOT"]) ?: Icons.Filled.CameraAlt,
                                 accent = Color(0xFF00E5FF),
-                                borderGlow = style.glow,
+                                borderGlow = crimsonAccent,
                                 active = false,
                                 sizeDp = symmetricBtnDp,
                                 onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onTakeScreenshot() },
@@ -1550,17 +1576,17 @@ fun VirtualGamepadOverlay(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         StormDrawerIconButton(
-                            icon = Icons.Filled.SportsEsports,
-                            accent = style.glow,
-                            borderGlow = style.glow,
+                            icon = stickModeIcon,
+                            accent = crimsonAccent,
+                            borderGlow = crimsonAccent,
                             active = leftMode != 0,
                             sizeDp = symmetricBtnDp,
                             onClick = toggleStickMode,
                         )
                         StormDrawerIconButton(
                             icon = Icons.Filled.SwapHoriz,
-                            accent = style.glow,
-                            borderGlow = style.glow,
+                            accent = crimsonAccent,
+                            borderGlow = crimsonAccent,
                             active = profile.swapDpadAndStick,
                             sizeDp = symmetricBtnDp,
                             onClick = toggleLeftHanded,
@@ -1588,136 +1614,6 @@ fun VirtualGamepadOverlay(
 }
 
 @Composable
-private fun StormPortraitBarHotkeyBtn(
-    icon: ImageVector,
-    accent: Color,
-    borderGlow: Color,
-    active: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    glowPulse: Float = 0f,
-    onLongPress: (() -> Unit)? = null,
-    speedController: SpeedHotkeyGestureController? = null,
-) {
-    val shape = RoundedCornerShape(10.dp)
-    val scope = rememberCoroutineScope()
-    var longPressed by remember { mutableStateOf(false) }
-    var isPressed by remember { mutableStateOf(false) }
-    val highlighted = active || isPressed
-    val activeAccent = lerp(borderGlow, accent, 0.35f)
-    val idleBg = Color(0xCC111827)
-    val bgColor by animateColorAsState(
-        targetValue = when {
-            glowPulse > 0f -> activeAccent.copy(alpha = 0.25f + 0.28f * glowPulse)
-            highlighted -> lerp(idleBg, activeAccent, 0.30f)
-            else -> idleBg
-        },
-        animationSpec = tween(220),
-        label = "gbcaPortHkBg",
-    )
-    val borderColor by animateColorAsState(
-        targetValue = when {
-            glowPulse > 0f -> activeAccent.copy(alpha = glowPulse)
-            highlighted -> activeAccent
-            else -> borderGlow.copy(alpha = 0.44f)
-        },
-        animationSpec = tween(220),
-        label = "gbcaPortHkBorder",
-    )
-    val tintColor by animateColorAsState(
-        targetValue = if (highlighted) lerp(activeAccent, Color.White, 0.25f) else accent,
-        animationSpec = tween(220),
-        label = "gbcaPortHkTint",
-    )
-    val scaleAnim by animateFloatAsState(
-        targetValue = when {
-            isPressed -> 1.07f
-            active -> 1.04f
-            else -> 1.0f
-        },
-        animationSpec = tween(220),
-        label = "gbcaPortHkScale",
-    )
-    Box(
-        modifier = modifier
-            .height(34.dp)
-            .graphicsLayer {
-                scaleX = scaleAnim
-                scaleY = scaleAnim
-            }
-            .drawBehind {
-                if (highlighted || glowPulse > 0f) {
-                    val a = if (glowPulse > 0f) 0.40f * glowPulse else 0.35f
-                    val haloR = size.minDimension * 0.72f
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(activeAccent.copy(alpha = a), Color.Transparent),
-                            center = center,
-                            radius = haloR,
-                        ),
-                        radius = haloR,
-                        center = center,
-                    )
-                }
-            }
-            .clip(shape)
-            .background(bgColor)
-            .border(
-                width = if (highlighted || glowPulse > 0f) 1.5.dp else 1.0.dp,
-                color = borderColor,
-                shape = shape,
-            )
-            .pointerInput(onClick, onLongPress, speedController) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
-                    isPressed = true
-                    try {
-                        if (speedController != null) {
-                            val token = speedController.onPressDown(SystemClock.uptimeMillis())
-                            val holdJob: Job = scope.launch {
-                                delay(speedController.holdThresholdMs)
-                                speedController.onHoldTimeout(token)
-                            }
-                            val up = waitForUpOrCancellation()
-                            holdJob.cancel()
-                            if (up != null) {
-                                speedController.onRelease(SystemClock.uptimeMillis())
-                            } else {
-                                speedController.onCancel()
-                            }
-                        } else {
-                            longPressed = false
-                            val job = if (onLongPress != null) {
-                                scope.launch {
-                                    delay(320L)
-                                    longPressed = true
-                                    onLongPress()
-                                }
-                            } else null
-                            val up = waitForUpOrCancellation()
-                            job?.cancel()
-                            if (up != null && !longPressed) {
-                                onClick()
-                            }
-                        }
-                    } finally {
-                        isPressed = false
-                    }
-                }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = tintColor,
-            modifier = Modifier.size(19.dp),
-        )
-    }
-}
-
-
-@Composable
 private fun StormDrawerIconButton(
     icon: ImageVector,
     accent: Color,
@@ -1725,38 +1621,35 @@ private fun StormDrawerIconButton(
     active: Boolean,
     onClick: () -> Unit,
     sizeDp: androidx.compose.ui.unit.Dp = 42.dp,
-    glowPulse: Float = 0f,
+    pulseWhenActive: Boolean = false,
     onLongPress: (() -> Unit)? = null,
     speedController: SpeedHotkeyGestureController? = null,
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = CircleShape
     val scope = rememberCoroutineScope()
     var longPressed by remember { mutableStateOf(false) }
     var isPressed by remember { mutableStateOf(false) }
     val highlighted = active || isPressed
     val activeAccent = lerp(borderGlow, accent, 0.35f)
     val idleBg = Color(0xCC111827)
+    val glowAlpha by animateFloatAsState(
+        targetValue = if (highlighted) 1f else 0f,
+        animationSpec = tween(durationMillis = 220),
+        label = "gbcaDrawHkGlow",
+    )
     val bgColor by animateColorAsState(
-        targetValue = when {
-            glowPulse > 0f -> activeAccent.copy(alpha = 0.25f + 0.28f * glowPulse)
-            highlighted -> lerp(idleBg, activeAccent, 0.30f)
-            else -> idleBg
-        },
-        animationSpec = tween(220),
+        targetValue = if (highlighted) lerp(idleBg, activeAccent, 0.30f) else idleBg,
+        animationSpec = tween(durationMillis = 220),
         label = "gbcaDrawHkBg",
     )
     val borderColor by animateColorAsState(
-        targetValue = when {
-            glowPulse > 0f -> activeAccent.copy(alpha = glowPulse)
-            highlighted -> activeAccent
-            else -> borderGlow.copy(alpha = 0.44f)
-        },
-        animationSpec = tween(220),
+        targetValue = if (highlighted) activeAccent else borderGlow.copy(alpha = 0.44f),
+        animationSpec = tween(durationMillis = 220),
         label = "gbcaDrawHkBorder",
     )
     val tintColor by animateColorAsState(
         targetValue = if (highlighted) lerp(activeAccent, Color.White, 0.25f) else accent,
-        animationSpec = tween(220),
+        animationSpec = tween(durationMillis = 220),
         label = "gbcaDrawHkTint",
     )
     val scaleAnim by animateFloatAsState(
@@ -1765,9 +1658,24 @@ private fun StormDrawerIconButton(
             active -> 1.05f
             else -> 1.0f
         },
-        animationSpec = tween(220),
+        animationSpec = tween(durationMillis = 220),
         label = "gbcaDrawHkScale",
     )
+    val pulseAlpha = if (active && pulseWhenActive) {
+        val transition = rememberInfiniteTransition(label = "gbcaDrawHkPulse")
+        val p by transition.animateFloat(
+            initialValue = 0.48f,
+            targetValue = 1.0f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1100, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "gbcaDrawHkPulsePhase",
+        )
+        p
+    } else {
+        1.0f
+    }
     Box(
         modifier = Modifier
             .size(sizeDp)
@@ -1776,12 +1684,11 @@ private fun StormDrawerIconButton(
                 scaleY = scaleAnim
             }
             .drawBehind {
-                if (highlighted || glowPulse > 0f) {
-                    val a = if (glowPulse > 0f) 0.42f * glowPulse else 0.38f
-                    val haloR = size.minDimension * 0.72f
+                if (glowAlpha > 0.01f) {
+                    val haloR = size.minDimension * (0.68f + 0.14f * pulseAlpha)
                     drawCircle(
                         brush = Brush.radialGradient(
-                            colors = listOf(activeAccent.copy(alpha = a), Color.Transparent),
+                            colors = listOf(activeAccent.copy(alpha = 0.42f * glowAlpha * pulseAlpha), Color.Transparent),
                             center = center,
                             radius = haloR,
                         ),
@@ -1793,7 +1700,7 @@ private fun StormDrawerIconButton(
             .clip(shape)
             .background(bgColor)
             .border(
-                width = if (highlighted || glowPulse > 0f) 1.6.dp else 1.0.dp,
+                width = if (highlighted) 1.6.dp else 1.0.dp,
                 color = borderColor,
                 shape = shape,
             )
@@ -1841,61 +1748,8 @@ private fun StormDrawerIconButton(
             imageVector = icon,
             contentDescription = null,
             tint = tintColor,
-            modifier = Modifier.size((sizeDp * 0.52f).coerceIn(16.dp, 22.dp)),
+            modifier = Modifier.size((sizeDp * 0.53f).coerceIn(13.dp, 21.dp)),
         )
-    }
-}
-
-private fun buildUnifiedCrossPath(
-    cx: Float,
-    cy: Float,
-    armWidth: Float,
-    armLen: Float,
-    outerCornerRadius: Float,
-    innerFilletRadius: Float,
-): Path {
-    val hw = armWidth * 0.5f
-    val hl = armLen * 0.5f
-    val maxCorner = (hl - hw) * 0.45f
-    val rOut = outerCornerRadius.coerceIn(1f, minOf(hw * 0.85f, maxCorner))
-    val rIn = innerFilletRadius.coerceIn(1f, (hl - hw - rOut).coerceAtLeast(1f))
-
-    val x0 = cx - hl
-    val x1 = cx - hw
-    val x2 = cx + hw
-    val x3 = cx + hl
-    val y0 = cy - hl
-    val y1 = cy - hw
-    val y2 = cy + hw
-    val y3 = cy + hl
-
-    return Path().apply {
-        moveTo(x1 + rOut, y0)
-        lineTo(x2 - rOut, y0)
-        quadraticTo(x2, y0, x2, y0 + rOut)
-        lineTo(x2, y1 - rIn)
-        quadraticTo(x2, y1, x2 + rIn, y1)
-        lineTo(x3 - rOut, y1)
-        quadraticTo(x3, y1, x3, y1 + rOut)
-        lineTo(x3, y2 - rOut)
-        quadraticTo(x3, y2, x3 - rOut, y2)
-        lineTo(x2 + rIn, y2)
-        quadraticTo(x2, y2, x2, y2 + rIn)
-        lineTo(x2, y3 - rOut)
-        quadraticTo(x2, y3, x2 - rOut, y3)
-        lineTo(x1 + rOut, y3)
-        quadraticTo(x1, y3, x1, y3 - rOut)
-        lineTo(x1, y2 + rIn)
-        quadraticTo(x1, y2, x1 - rIn, y2)
-        lineTo(x0 + rOut, y2)
-        quadraticTo(x0, y2, x0, y2 - rOut)
-        lineTo(x0, y1 + rOut)
-        quadraticTo(x0, y1, x0 + rOut, y1)
-        lineTo(x1 - rIn, y1)
-        quadraticTo(x1, y1, x1, y1 - rIn)
-        lineTo(x1, y0 + rOut)
-        quadraticTo(x1, y0, x1 + rOut, y0)
-        close()
     }
 }
 
@@ -1930,17 +1784,7 @@ private fun Modern3DDpad(
     val normalStrokePx = with(density) { 1.5.dp.toPx() }
     val pressedStrokePx = with(density) { 2.4.dp.toPx() }
 
-    val wellBrush = remember(center, wellR, style) {
-        Brush.radialGradient(
-            colors = listOf(
-                Color(0xBB05070D),
-                style.dpadBgBottom.copy(alpha = 0.56f),
-                style.dpadBgBottom.copy(alpha = 0.34f),
-            ),
-            center = center,
-            radius = wellR,
-        )
-    }
+
     val crossBodyBrush = remember(crossBoxHalf, armLen, style) {
         Brush.verticalGradient(
             colors = listOf(style.dpadBgTop, style.dpadBgBottom),
@@ -1966,18 +1810,25 @@ private fun Modern3DDpad(
         val tiltY = downAnim - upAnim
         val press = maxOf(upAnim, downAnim, leftAnim, rightAnim)
 
-        drawCircle(brush = wellBrush, radius = wellR, center = center)
-        drawCircle(
-            color = lerp(style.dpadBorder.copy(alpha = 0.48f), style.glow.copy(alpha = 0.72f), press * 0.45f),
-            radius = wellR,
-            center = center,
+        val socketPad = (armWidth * 0.14f).coerceIn(4f, 11f)
+        val socketPath = buildUnifiedCrossPath(
+            cx = center.x,
+            cy = center.y + 1.5f,
+            armWidth = armWidth + socketPad * 2f,
+            armLen = armLen + socketPad * 2f,
+            outerCornerRadius = outerCornerR + socketPad * 0.35f,
+            innerFilletRadius = (innerFilletR - socketPad * 0.15f).coerceAtLeast(1.5f),
+        )
+        drawPath(socketPath, Color(0xD805070B))
+        drawPath(
+            path = socketPath,
+            color = Color.Black.copy(alpha = 0.72f),
             style = Stroke(width = 2.4f),
         )
-        drawCircle(
-            color = Color.White.copy(alpha = 0.12f),
-            radius = wellR - 2.4f,
-            center = center,
-            style = Stroke(width = 1.2f),
+        drawPath(
+            path = socketPath,
+            color = lerp(style.dpadBorder.copy(alpha = 0.38f), style.glow.copy(alpha = 0.70f), press * 0.50f),
+            style = Stroke(width = 1.5f),
         )
 
         // Contact shadow shifts opposite the depressed side (tighter under pressed arm, deeper under lifted arm)
@@ -2952,5 +2803,58 @@ private fun ShoulderButton(
             fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center,
         )
+    }
+}
+
+private fun buildUnifiedCrossPath(
+    cx: Float,
+    cy: Float,
+    armWidth: Float,
+    armLen: Float,
+    outerCornerRadius: Float,
+    innerFilletRadius: Float,
+): Path {
+    val hw = armWidth * 0.5f
+    val hl = armLen * 0.5f
+    val maxCorner = (hl - hw) * 0.45f
+    val rOut = outerCornerRadius.coerceIn(1f, minOf(hw * 0.85f, maxCorner))
+    val rIn = innerFilletRadius.coerceIn(1f, (hl - hw - rOut).coerceAtLeast(1f))
+
+    val x0 = cx - hl
+    val x1 = cx - hw
+    val x2 = cx + hw
+    val x3 = cx + hl
+    val y0 = cy - hl
+    val y1 = cy - hw
+    val y2 = cy + hw
+    val y3 = cy + hl
+
+    return Path().apply {
+        moveTo(x1 + rOut, y0)
+        lineTo(x2 - rOut, y0)
+        quadraticTo(x2, y0, x2, y0 + rOut)
+        lineTo(x2, y1 - rIn)
+        quadraticTo(x2, y1, x2 + rIn, y1)
+        lineTo(x3 - rOut, y1)
+        quadraticTo(x3, y1, x3, y1 + rOut)
+        lineTo(x3, y2 - rOut)
+        quadraticTo(x3, y2, x3 - rOut, y2)
+        lineTo(x2 + rIn, y2)
+        quadraticTo(x2, y2, x2, y2 + rIn)
+        lineTo(x2, y3 - rOut)
+        quadraticTo(x2, y3, x2 - rOut, y3)
+        lineTo(x1 + rOut, y3)
+        quadraticTo(x1, y3, x1, y3 - rOut)
+        lineTo(x1, y2 + rIn)
+        quadraticTo(x1, y2, x1 - rIn, y2)
+        lineTo(x0 + rOut, y2)
+        quadraticTo(x0, y2, x0, y2 - rOut)
+        lineTo(x0, y1 + rOut)
+        quadraticTo(x0, y1, x0 + rOut, y1)
+        lineTo(x1 - rIn, y1)
+        quadraticTo(x1, y1, x1, y1 - rIn)
+        lineTo(x1, y0 + rOut)
+        quadraticTo(x1, y0, x1 + rOut, y0)
+        close()
     }
 }

@@ -169,6 +169,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.stormgames.gbca.NativeCore
 import kotlin.math.roundToInt
+import com.stormgbca.emulator.ui.emulator.skin.Skin3DRepository
 
 private enum class SettingsPage {
     HOME,
@@ -1170,6 +1171,12 @@ private fun SettingsScreen(
                         summary = aspectLabel,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.ASPECT_MODE },
                     )
+                    StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.auto_skin_bezel_title),
+                        summary = stringResource(R.string.auto_skin_bezel_sub),
+                        checked = GbcaPrefs.autoSkinBezelOrientationState.value,
+                        onCheckedChange = { GbcaPrefs.setAutoSkinBezelOrientation(it) },
+                    )
 
                     // AMD FSR 1/3, RCAS Sharpness & Frame Generation
                     val activeTabSlangp = GbcaPrefs.getOverlayProfile(shaderTabSystem).retroArchShaderPath
@@ -1477,9 +1484,10 @@ private fun SettingsScreen(
                     )
 
                     StormDsPreferenceCategory(stringResource(sectionTitleRes))
+                    val autoSkinBezel = GbcaPrefs.autoSkinBezelOrientationState.value
                     val bezelIsActive = !ov.bezelStyle.equals("none", ignoreCase = true)
-                    val skinLocked = bezelIsActive || cfg.aspectMode == 2 || cfg.depth3dMode != 0
-                    val bezelLocked = cfg.consoleSkinEnabled || cfg.aspectMode == 2
+                    val skinLocked = (!autoSkinBezel && bezelIsActive) || cfg.aspectMode == 2 || cfg.depth3dMode != 0
+                    val bezelLocked = (!autoSkinBezel && cfg.consoleSkinEnabled) || cfg.aspectMode == 2
                     if (bezelIsActive) {
                         InterlockInlineHint(
                             message = stringResource(R.string.video_interlock_locked_by_bezel),
@@ -1496,14 +1504,22 @@ private fun SettingsScreen(
                         )
                     }
                     StormDsSwitchPreferenceCard(
+                        title = stringResource(R.string.auto_skin_bezel_title),
+                        summary = stringResource(R.string.auto_skin_bezel_sub),
+                        checked = autoSkinBezel,
+                        onCheckedChange = { GbcaPrefs.setAutoSkinBezelOrientation(it) },
+                    )
+                    StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.ctrl_skin_enabled),
                         summary = if (skinLocked) stringResource(R.string.video_interlock_locked_by_bezel) else stringResource(R.string.ctrl_skin_enabled_sub),
-                        checked = cfg.consoleSkinEnabled && !bezelIsActive,
+                        checked = cfg.consoleSkinEnabled && (autoSkinBezel || !bezelIsActive),
                         enabled = !skinLocked,
                         onCheckedChange = { c ->
                             GbcaPrefs.setConsoleSkinEnabled(c)
                             if (c) {
-                                GbcaPrefs.updateOverlayProfile(selectedSys) { it.copy(bezelStyle = "none") }
+                                if (!autoSkinBezel) {
+                                    GbcaPrefs.updateOverlayProfile(selectedSys) { it.copy(bezelStyle = "none") }
+                                }
                                 if (cfg.aspectMode == 2 || cfg.depth3dMode != 0) {
                                     GbcaPrefs.updateCoreConfig { it.copy(aspectMode = if (it.aspectMode == 2) 0 else it.aspectMode, depth3dMode = 0) }
                                 }
@@ -1522,7 +1538,7 @@ private fun SettingsScreen(
                         } else if (!cfg.consoleSkinEnabled) {
                             stringResource(R.string.disabled)
                         } else {
-                            "${GbcaSkinId.fromKey(GbcaPrefs.getSkinKey(selectedSys), selectedSys).localizedLabel()} (${GbcaPrefs.getSkinDimming(selectedSys)}%)"
+                            "${Skin3DRepository.displayLabel(context, selectedSys, GbcaPrefs.getSkinKey(selectedSys))} (${GbcaPrefs.getSkinDimming(selectedSys)}%)"
                         },
                         enabled = !skinLocked,
                         onClick = { skinDialogSystem = selectedSys },
