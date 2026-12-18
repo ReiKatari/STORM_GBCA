@@ -456,33 +456,15 @@ fun RomBrowserScreen(
                             .fillMaxHeight()
                             .padding(start = 10.dp, end = 8.dp),
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
-                        ) {
-                            FilterChipsRow(
-                                selected = filter,
-                                onFilterSelected = onFilterChange,
-                                hasActiveModFilter = modFilter != RomModFilter.NONE,
-                                contentPadding = PaddingValues(0.dp),
-                                modifier = Modifier.weight(1f).fillMaxWidth(),
-                            )
-                            LibraryPlatformDropdown(
-                                selectedFilter = filter,
-                                onSelectFilter = onFilterChange,
-                                modifier = Modifier.weight(1f).fillMaxWidth(),
-                            )
-                        }
-                        if (availableModOptions.isNotEmpty()) {
-                            ModFilterChipsRow(
-                                selected = modFilter,
-                                totalModCount = totalModRomsCount,
-                                options = availableModOptions,
-                                onModFilterSelected = onModFilterChange,
-                                contentPadding = PaddingValues(start = 6.dp, end = 8.dp, top = 2.dp, bottom = 4.dp),
-                            )
-                        }
+                        FilterChipsRow(
+                            selected = filter,
+                            onFilterSelected = onFilterChange,
+                            modFilter = modFilter,
+                            totalModCount = totalModRomsCount,
+                            modOptions = availableModOptions,
+                            onModFilterSelected = onModFilterChange,
+                            hasActiveModFilter = modFilter != RomModFilter.NONE,
+                        )
                         if (!searchOpen) {
                             LibrarySectionHeader(
                                 title = folderTitle?.takeIf { inFolder && it.isNotBlank() } ?: stringResource(R.string.library_all_games),
@@ -536,34 +518,15 @@ fun RomBrowserScreen(
                 }
             } else {
                 // Portrait mode
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    FilterChipsRow(
-                        selected = filter,
-                        onFilterSelected = onFilterChange,
-                        hasActiveModFilter = modFilter != RomModFilter.NONE,
-                        contentPadding = PaddingValues(0.dp),
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                    )
-                    LibraryPlatformDropdown(
-                        selectedFilter = filter,
-                        onSelectFilter = onFilterChange,
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                    )
-                }
-                if (availableModOptions.isNotEmpty()) {
-                    ModFilterChipsRow(
-                        selected = modFilter,
-                        totalModCount = totalModRomsCount,
-                        options = availableModOptions,
-                        onModFilterSelected = onModFilterChange,
-                    )
-                }
+                FilterChipsRow(
+                    selected = filter,
+                    onFilterSelected = onFilterChange,
+                    modFilter = modFilter,
+                    totalModCount = totalModRomsCount,
+                    modOptions = availableModOptions,
+                    onModFilterSelected = onModFilterChange,
+                    hasActiveModFilter = modFilter != RomModFilter.NONE,
+                )
                 if (showContinueShelf) {
                     ContinuePlayingShelf(
                         roms = continuePlayingRoms,
@@ -1310,8 +1273,10 @@ private fun LibraryPlatformDropdown(
     selectedFilter: RomFilter,
     onSelectFilter: (RomFilter) -> Unit,
     modifier: Modifier = Modifier,
+    iconOnlyTrigger: Boolean = false,
 ) {
-    val allLabel = stringResource(R.string.filter_all_platforms)
+    val allLabel = "${stringResource(R.string.info_platform)}: ${stringResource(R.string.rom_filter_all)}"
+
     val items = remember(allLabel) {
         listOf(
             com.stormgbca.emulator.ui.common.StormDropdownItem(
@@ -1358,6 +1323,7 @@ private fun LibraryPlatformDropdown(
         onSelect = onSelectFilter,
         modifier = modifier,
         compact = true,
+        iconOnlyTrigger = iconOnlyTrigger,
     )
 }
 
@@ -1366,8 +1332,12 @@ private fun FilterChipsRow(
     selected: RomFilter,
     onFilterSelected: (RomFilter) -> Unit,
     modifier: Modifier = Modifier,
+    modFilter: RomModFilter = RomModFilter.NONE,
+    totalModCount: Int = 0,
+    modOptions: List<RomModFilterOption> = emptyList(),
+    onModFilterSelected: (RomModFilter) -> Unit = {},
     hasActiveModFilter: Boolean = false,
-    contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 4.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
 ) {
     val categoryItems = remember {
         listOf(
@@ -1411,17 +1381,57 @@ private fun FilterChipsRow(
     val currentCategory = if (selected in categoryItems && !(selected == RomFilter.ALL && hasActiveModFilter)) selected else RomFilter.ALL
     @Suppress("UNUSED_VARIABLE")
     val unusedAccent = accentColor
-    com.stormgbca.emulator.ui.common.StormIconDropdown(
-        items = categoryOptions,
-        selectedValue = currentCategory,
-        onSelect = onFilterSelected,
+    val modDropdownOptions = if (modOptions.isNotEmpty()) {
+        val allModsLabel = stringResource(R.string.rom_filter_mods_all)
+        buildList {
+            add(com.stormgbca.emulator.ui.common.StormDropdownItem<RomModFilter>(RomModFilter.NONE, "$allModsLabel ($totalModCount)", iconRes = R.drawable.ic_mod_all))
+            modOptions.forEach { opt ->
+                add(com.stormgbca.emulator.ui.common.StormDropdownItem<RomModFilter>(RomModFilter.SPECIFIC(opt.tag), "${opt.tag} (${opt.count})", iconRes = modTagIconRes(opt.tag)))
+            }
+        }
+    } else {
+        emptyList()
+    }
+    val activeModKey: RomModFilter = when (modFilter) {
+        is RomModFilter.SPECIFIC -> modOptions.firstOrNull { it.tag.equals(modFilter.tag, ignoreCase = true) }?.let { RomModFilter.SPECIFIC(it.tag) } ?: RomModFilter.NONE
+        else -> RomModFilter.NONE
+    }
+
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(contentPadding),
-        compact = true,
-    )
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        com.stormgbca.emulator.ui.common.StormIconDropdown(
+            items = categoryOptions,
+            selectedValue = currentCategory,
+            onSelect = onFilterSelected,
+            compact = true,
+            iconOnlyTrigger = true,
+            modifier = Modifier.weight(1f),
+        )
+        LibraryPlatformDropdown(
+            selectedFilter = selected,
+            onSelectFilter = onFilterSelected,
+            iconOnlyTrigger = true,
+            modifier = Modifier.weight(1f),
+        )
+        if (modDropdownOptions.isNotEmpty()) {
+            com.stormgbca.emulator.ui.common.StormIconDropdown(
+                items = modDropdownOptions,
+                selectedValue = activeModKey,
+                onSelect = { chosen -> if (chosen != modFilter) onModFilterSelected(chosen) },
+                compact = true,
+                iconOnlyTrigger = true,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
 }
 
+@Suppress("unused")
 @Composable
 private fun ModFilterChipsRow(
     selected: RomModFilter,

@@ -173,14 +173,14 @@ data class OrientationControlsLayout(
         }
 
         fun defaultLandscape(): OrientationControlsLayout = OrientationControlsLayout(
-            dpadPos = CustomControlPos(0.058f, 0.665f, 0.76f),
-            abPos = CustomControlPos(0.922f, 0.735f, 0.78f),
+            dpadPos = CustomControlPos(0.065f, 0.665f, 0.76f),
+            abPos = CustomControlPos(0.935f, 0.735f, 0.78f),
             btnAPos = CustomControlPos(0.958f, 0.695f, 0.78f),
             btnBPos = CustomControlPos(0.886f, 0.775f, 0.78f),
-            selectPos = CustomControlPos(0.062f, 0.915f, 0.88f),
-            startPos = CustomControlPos(0.938f, 0.915f, 0.88f),
-            lPos = CustomControlPos(0.062f, 0.340f, 0.88f),
-            rPos = CustomControlPos(0.938f, 0.340f, 0.88f),
+            selectPos = CustomControlPos(0.065f, 0.915f, 0.88f),
+            startPos = CustomControlPos(0.935f, 0.915f, 0.88f),
+            lPos = CustomControlPos(0.065f, 0.340f, 0.88f),
+            rPos = CustomControlPos(0.935f, 0.340f, 0.88f),
             menuBtnPos = CustomControlPos(0.021f, 0.085f, 0.82f),
             rewindBtnPos = CustomControlPos(0.060f, 0.085f, 0.82f),
             fastForwardBtnPos = CustomControlPos(0.099f, 0.085f, 0.82f),
@@ -222,14 +222,14 @@ data class OrientationControlsLayout(
         }
 
         fun defaultLandscapePokemonMini(): OrientationControlsLayout = OrientationControlsLayout(
-            dpadPos = CustomControlPos(0.058f, 0.620f, 0.76f),
-            abPos = CustomControlPos(0.922f, 0.735f, 0.78f),
+            dpadPos = CustomControlPos(0.065f, 0.620f, 0.76f),
+            abPos = CustomControlPos(0.935f, 0.735f, 0.78f),
             btnAPos = CustomControlPos(0.958f, 0.695f, 0.78f),
             btnBPos = CustomControlPos(0.886f, 0.775f, 0.78f),
-            selectPos = CustomControlPos(0.062f, 0.905f, 0.88f),
-            startPos = CustomControlPos(0.938f, 0.905f, 0.88f),
-            lPos = CustomControlPos(0.062f, 0.340f, 0.88f),
-            rPos = CustomControlPos(0.938f, 0.340f, 0.88f),
+            selectPos = CustomControlPos(0.065f, 0.905f, 0.88f),
+            startPos = CustomControlPos(0.935f, 0.905f, 0.88f),
+            lPos = CustomControlPos(0.065f, 0.340f, 0.88f),
+            rPos = CustomControlPos(0.935f, 0.340f, 0.88f),
             menuBtnPos = CustomControlPos(0.021f, 0.085f, 0.82f),
             rewindBtnPos = CustomControlPos(0.060f, 0.085f, 0.82f),
             fastForwardBtnPos = CustomControlPos(0.099f, 0.085f, 0.82f),

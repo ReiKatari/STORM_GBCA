@@ -273,35 +273,35 @@ fun computeOverlayControlRects(
             shkC = Offset(safeLeftPx + safeW * activeControls.shakePos.xFraction, safeTopPx + safeH * activeControls.shakePos.yFraction)
         }
         OverlayLayoutPreset.WIDE_GRIP -> {
-            dpadC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.095f else 0.170f), safeTopPx + safeH * (if (isLandscape) 0.640f else 0.740f))
-            abBase = Offset(safeLeftPx + safeW * (if (isLandscape) 0.905f else 0.830f), safeTopPx + safeH * (if (isLandscape) 0.700f else 0.740f))
-            selectC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.095f else 0.330f), safeTopPx + safeH * (if (isLandscape) 0.910f else 0.922f))
-            startC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.905f else 0.670f), safeTopPx + safeH * (if (isLandscape) 0.910f else 0.922f))
-            lC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.095f else 0.170f), safeTopPx + safeH * (if (isLandscape) 0.340f else 0.560f))
-            rC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.905f else 0.830f), safeTopPx + safeH * (if (isLandscape) 0.340f else 0.560f))
-            cPos = Offset(safeLeftPx + safeW * (if (isLandscape) 0.905f else 0.830f), safeTopPx + safeH * (if (isLandscape) 0.310f else 0.585f))
+            dpadC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.065f else 0.170f), safeTopPx + safeH * (if (isLandscape) 0.640f else 0.740f))
+            abBase = Offset(safeLeftPx + safeW * (if (isLandscape) 0.935f else 0.830f), safeTopPx + safeH * (if (isLandscape) 0.700f else 0.740f))
+            selectC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.065f else 0.330f), safeTopPx + safeH * (if (isLandscape) 0.910f else 0.922f))
+            startC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.935f else 0.670f), safeTopPx + safeH * (if (isLandscape) 0.910f else 0.922f))
+            lC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.065f else 0.170f), safeTopPx + safeH * (if (isLandscape) 0.340f else 0.560f))
+            rC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.935f else 0.830f), safeTopPx + safeH * (if (isLandscape) 0.340f else 0.560f))
+            cPos = Offset(safeLeftPx + safeW * (if (isLandscape) 0.935f else 0.830f), safeTopPx + safeH * (if (isLandscape) 0.340f else 0.585f))
             pwrC = selectC
             shkC = startC
         }
         OverlayLayoutPreset.COMPACT_MINIMAL -> {
-            dpadC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.105f else 0.185f), safeTopPx + safeH * (if (isLandscape) 0.650f else 0.760f))
-            abBase = Offset(safeLeftPx + safeW * (if (isLandscape) 0.895f else 0.815f), safeTopPx + safeH * (if (isLandscape) 0.710f else 0.760f))
-            selectC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.105f else 0.340f), safeTopPx + safeH * (if (isLandscape) 0.915f else 0.930f))
-            startC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.895f else 0.660f), safeTopPx + safeH * (if (isLandscape) 0.915f else 0.930f))
-            lC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.105f else 0.185f), safeTopPx + safeH * (if (isLandscape) 0.340f else 0.580f))
-            rC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.895f else 0.815f), safeTopPx + safeH * (if (isLandscape) 0.340f else 0.580f))
-            cPos = Offset(safeLeftPx + safeW * (if (isLandscape) 0.895f else 0.825f), safeTopPx + safeH * (if (isLandscape) 0.320f else 0.600f))
+            dpadC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.072f else 0.185f), safeTopPx + safeH * (if (isLandscape) 0.650f else 0.760f))
+            abBase = Offset(safeLeftPx + safeW * (if (isLandscape) 0.928f else 0.815f), safeTopPx + safeH * (if (isLandscape) 0.710f else 0.760f))
+            selectC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.072f else 0.340f), safeTopPx + safeH * (if (isLandscape) 0.915f else 0.930f))
+            startC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.928f else 0.660f), safeTopPx + safeH * (if (isLandscape) 0.915f else 0.930f))
+            lC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.072f else 0.185f), safeTopPx + safeH * (if (isLandscape) 0.340f else 0.580f))
+            rC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.928f else 0.815f), safeTopPx + safeH * (if (isLandscape) 0.340f else 0.580f))
+            cPos = Offset(safeLeftPx + safeW * (if (isLandscape) 0.928f else 0.825f), safeTopPx + safeH * (if (isLandscape) 0.340f else 0.600f))
             pwrC = selectC
             shkC = startC
         }
         OverlayLayoutPreset.FLOATING_GLASS -> {
-            dpadC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.110f else 0.190f), safeTopPx + safeH * (if (isLandscape) 0.640f else 0.745f))
-            abBase = Offset(safeLeftPx + safeW * (if (isLandscape) 0.890f else 0.810f), safeTopPx + safeH * (if (isLandscape) 0.700f else 0.745f))
-            selectC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.110f else 0.335f), safeTopPx + safeH * (if (isLandscape) 0.905f else 0.920f))
-            startC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.890f else 0.665f), safeTopPx + safeH * (if (isLandscape) 0.905f else 0.920f))
-            lC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.110f else 0.190f), safeTopPx + safeH * (if (isLandscape) 0.340f else 0.565f))
-            rC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.890f else 0.810f), safeTopPx + safeH * (if (isLandscape) 0.340f else 0.565f))
-            cPos = Offset(safeLeftPx + safeW * (if (isLandscape) 0.890f else 0.820f), safeTopPx + safeH * (if (isLandscape) 0.310f else 0.585f))
+            dpadC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.075f else 0.190f), safeTopPx + safeH * (if (isLandscape) 0.640f else 0.745f))
+            abBase = Offset(safeLeftPx + safeW * (if (isLandscape) 0.925f else 0.810f), safeTopPx + safeH * (if (isLandscape) 0.700f else 0.745f))
+            selectC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.075f else 0.335f), safeTopPx + safeH * (if (isLandscape) 0.905f else 0.920f))
+            startC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.925f else 0.665f), safeTopPx + safeH * (if (isLandscape) 0.905f else 0.920f))
+            lC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.075f else 0.190f), safeTopPx + safeH * (if (isLandscape) 0.340f else 0.565f))
+            rC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.925f else 0.810f), safeTopPx + safeH * (if (isLandscape) 0.340f else 0.565f))
+            cPos = Offset(safeLeftPx + safeW * (if (isLandscape) 0.925f else 0.820f), safeTopPx + safeH * (if (isLandscape) 0.340f else 0.585f))
             pwrC = selectC
             shkC = startC
         }
@@ -1459,7 +1459,8 @@ fun VirtualGamepadOverlay(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .statusBarsPadding()
-                    .padding(top = 6.dp, start = 10.dp)
+                    .padding(horizontal = 6.dp)
+                    .padding(top = 6.dp)
                     .alpha(alpha.coerceIn(0.55f, 1.0f)),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -1517,7 +1518,8 @@ fun VirtualGamepadOverlay(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .statusBarsPadding()
-                        .padding(top = 6.dp, end = 10.dp)
+                        .padding(horizontal = 6.dp)
+                        .padding(top = 6.dp)
                         .alpha(alpha.coerceIn(0.55f, 1.0f)),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     horizontalAlignment = Alignment.End,

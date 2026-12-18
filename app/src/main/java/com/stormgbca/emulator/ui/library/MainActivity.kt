@@ -199,7 +199,7 @@ class MainActivity : AppCompatActivity() {
             ShaderRepository.ensureExtracted(this@MainActivity)
         }
 
-        filterState.value = GbcaPrefs.getRomFilter()
+        filterState.value = RomFilter.ALL
         val initialSort = GbcaPrefs.getRomSortMode()
         sortModeState.value = initialSort
         sortAscendingState.value = initialSort == RomSortMode.TITLE || initialSort == RomSortMode.PLATFORM

@@ -36,29 +36,29 @@
     "hotkey_no_overlap_verified": true,
     "windows_parity_verified": true
   },
-  "version": "2.13.3",
-  "version_code": 21303,
-  "artifact_path": "releases/STORM_GBCA_2.13.3.apk",
-  "artifact_sha256": "4116dddd2bab4c522278f52626bec9a561ed2a9ca5ba9758b877950313be7cc4",
+  "version": "2.13.4",
+  "version_code": 21304,
+  "artifact_path": "releases/STORM_GBCA_2.13.4.apk",
+  "artifact_sha256": "7c1b589cef12632a805b39981fd23c0eb99e74a3227c76953c1e5f8ceb5630be",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_GBCA_2.13.3.apk",
-      "sha256": "4116dddd2bab4c522278f52626bec9a561ed2a9ca5ba9758b877950313be7cc4",
-      "size_bytes": 22681758
+      "path": "releases/STORM_GBCA_2.13.4.apk",
+      "sha256": "7c1b589cef12632a805b39981fd23c0eb99e74a3227c76953c1e5f8ceb5630be",
+      "size_bytes": 22681126
     },
     "windows_setup": {
-      "path": "releases/STORM_GBCA_2.13.3_Setup.exe",
-      "sha256": "271c0312f63e815ef3984fcdac9f5b13652a4845ce717d6e28108d4180b0b6b1",
+      "path": "releases/STORM_GBCA_2.13.4_Setup.exe",
+      "sha256": "5b7ffca34552fdc7e9d6728e6e693a7178402258ab6a2d9a424a5c6061c70a2a",
       "size_bytes": 128094120
     },
     "windows_zip": {
-      "path": "releases/STORM_GBCA_2.13.3_Windows.zip",
-      "sha256": "9e4195861f2dfe9e449b4bdab2e1d3e70441f8ca766cd5be1f37d457d9381a9f",
-      "size_bytes": 76042140
+      "path": "releases/STORM_GBCA_2.13.4_Windows.zip",
+      "sha256": "6f949dc58663d93ad81286f3f8173c1110f3cc72752b803772a937cf310ee551",
+      "size_bytes": 76042104
     }
   },
-  "verified_at_utc": "2026-12-18T10:43:49Z",
-  "previous_version": "2.13.2",
+  "verified_at_utc": "2026-12-18T12:18:20Z",
+  "previous_version": "2.13.3",
   "platforms_verified": [
     {
       "platform": "Nintendo Game Boy",
@@ -97,5 +97,5 @@
       "device": "SM-S938B"
     }
   ],
-  "notes": "EQ8 Ultra 280-rule release: fixed MTK/Mali Vulkan landscape upside-down/clipped preTransform bug (IDENTITY preferred + fixed rot90/rot270), fixed L/R wing clearance, full MaliSX2 SELinux-safe support + panvkPreferred, moved portrait hotkey bar below screen with colored animated icons, full-width 50/50 filters, MOD dropdown, full-width Sort bar, TV-only exit, no top SGW banner, compact title"
+  "notes": "EQ8 Ultra 280-rule release: single-row compact icon-only Home filter dropdowns, Platform: All default on launch, full-height RetroArch-style landscape screen and edge-hugging landscape controls"
 }
