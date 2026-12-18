@@ -1439,11 +1439,11 @@ public:
         uint32_t pw = dst_w, ph = dst_h;
         float pre_rot_steps = 0.0f;
         if (rot90) {
-            px0 = dy0;
-            py0 = std::max(0, sh - (dx0 + static_cast<int>(dst_w)));
+            px0 = std::max(0, sw - (dy0 + static_cast<int>(dst_h)));
+            py0 = dx0;
             pw = dst_h;
             ph = dst_w;
-            pre_rot_steps = 1.0f;
+            pre_rot_steps = 3.0f;
         } else if (rot180) {
             px0 = std::max(0, sw - (dx0 + static_cast<int>(dst_w)));
             py0 = std::max(0, sh - (dy0 + static_cast<int>(dst_h)));
@@ -1451,11 +1451,11 @@ public:
             ph = dst_h;
             pre_rot_steps = 2.0f;
         } else if (rot270) {
-            px0 = std::max(0, sw - (dy0 + static_cast<int>(dst_h)));
-            py0 = dx0;
+            px0 = dy0;
+            py0 = std::max(0, sh - (dx0 + static_cast<int>(dst_w)));
             pw = dst_h;
             ph = dst_w;
-            pre_rot_steps = 3.0f;
+            pre_rot_steps = 1.0f;
         }
         px0 = std::clamp(px0, 0, std::max(0, sw - 1));
         py0 = std::clamp(py0, 0, std::max(0, sh - 1));
@@ -2228,11 +2228,9 @@ private:
         if (vk_.getPhysicalDeviceSurfaceCapabilitiesKHR(phys_, surface_, &caps) != VK_SUCCESS) return false;
 
         const VkSurfaceTransformFlagBitsKHR pre_transform =
-            (caps.supportedTransforms & caps.currentTransform)
-                ? caps.currentTransform
-                : ((caps.supportedTransforms & VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR)
-                    ? VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR
-                    : caps.currentTransform);
+            (caps.supportedTransforms & VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR)
+                ? VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR
+                : caps.currentTransform;
         swap_pre_transform_ = pre_transform;
         swap_current_transform_ = caps.currentTransform;
 
@@ -2369,13 +2367,20 @@ private:
             vk_.destroySwapchainKHR(device_, old_swapchain, nullptr);
             old_swapchain = VK_NULL_HANDLE;
         }
-        if (!created && (caps.supportedTransforms & VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR) &&
-            pre_transform != VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR) {
-            const uint32_t max_w = caps.maxImageExtent.width > 0 ? caps.maxImageExtent.width : raw_req_w;
-            const uint32_t max_h = caps.maxImageExtent.height > 0 ? caps.maxImageExtent.height : raw_req_h;
+        if (!created && pre_transform != caps.currentTransform) {
+            const bool fb_rot_90_270 = (caps.currentTransform == VK_SURFACE_TRANSFORM_ROTATE_90_BIT_KHR ||
+                                        caps.currentTransform == VK_SURFACE_TRANSFORM_ROTATE_270_BIT_KHR);
+            const uint32_t fb_req_w = fb_rot_90_270 ? raw_req_h : raw_req_w;
+            const uint32_t fb_req_h = fb_rot_90_270 ? raw_req_w : raw_req_h;
+            const uint32_t max_w = caps.maxImageExtent.width > 0 ? caps.maxImageExtent.width : fb_req_w;
+            const uint32_t max_h = caps.maxImageExtent.height > 0 ? caps.maxImageExtent.height : fb_req_h;
             const uint32_t min_w = std::min(caps.minImageExtent.width, max_w);
             const uint32_t min_h = std::min(caps.minImageExtent.height, max_h);
-            const VkExtent2D id_ext{ std::clamp(raw_req_w, min_w, max_w), std::clamp(raw_req_h, min_h, max_h) };
+            const VkExtent2D fallback_ext =
+                (caps.currentExtent.width != UINT32_MAX && caps.currentExtent.height != UINT32_MAX &&
+                 caps.currentExtent.width > 0 && caps.currentExtent.height > 0)
+                    ? caps.currentExtent
+                    : VkExtent2D{ std::clamp(fb_req_w, min_w, max_w), std::clamp(fb_req_h, min_h, max_h) };
             for (VkPresentModeKHR pm : ranked_pms) {
                 for (const VkSurfaceFormatKHR& sf : ranked_fmts) {
                     VkSwapchainCreateInfoKHR sci{};
@@ -2384,11 +2389,11 @@ private:
                     sci.minImageCount = img_count;
                     sci.imageFormat = sf.format;
                     sci.imageColorSpace = sf.colorSpace;
-                    sci.imageExtent = id_ext;
+                    sci.imageExtent = fallback_ext;
                     sci.imageArrayLayers = 1;
                     sci.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
                     sci.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
-                    sci.preTransform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
+                    sci.preTransform = caps.currentTransform;
                     sci.compositeAlpha = comp_alpha;
                     sci.presentMode = pm;
                     sci.clipped = VK_TRUE;
@@ -2396,8 +2401,8 @@ private:
                     if (vk_.createSwapchainKHR(device_, &sci, nullptr, &new_swapchain) == VK_SUCCESS &&
                         new_swapchain != VK_NULL_HANDLE) {
                         chosen_fmt = sf;
-                        swap_pre_transform_ = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
-                        swap_extent_ = id_ext;
+                        swap_pre_transform_ = caps.currentTransform;
+                        swap_extent_ = fallback_ext;
                         created = true;
                         break;
                     }

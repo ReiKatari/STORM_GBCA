@@ -67,6 +67,8 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.width
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -275,8 +277,8 @@ fun computeOverlayControlRects(
             abBase = Offset(safeLeftPx + safeW * (if (isLandscape) 0.905f else 0.830f), safeTopPx + safeH * (if (isLandscape) 0.700f else 0.740f))
             selectC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.095f else 0.330f), safeTopPx + safeH * (if (isLandscape) 0.910f else 0.922f))
             startC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.905f else 0.670f), safeTopPx + safeH * (if (isLandscape) 0.910f else 0.922f))
-            lC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.095f else 0.170f), safeTopPx + safeH * (if (isLandscape) 0.275f else 0.560f))
-            rC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.905f else 0.830f), safeTopPx + safeH * (if (isLandscape) 0.275f else 0.560f))
+            lC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.095f else 0.170f), safeTopPx + safeH * (if (isLandscape) 0.340f else 0.560f))
+            rC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.905f else 0.830f), safeTopPx + safeH * (if (isLandscape) 0.340f else 0.560f))
             cPos = Offset(safeLeftPx + safeW * (if (isLandscape) 0.905f else 0.830f), safeTopPx + safeH * (if (isLandscape) 0.310f else 0.585f))
             pwrC = selectC
             shkC = startC
@@ -286,8 +288,8 @@ fun computeOverlayControlRects(
             abBase = Offset(safeLeftPx + safeW * (if (isLandscape) 0.895f else 0.815f), safeTopPx + safeH * (if (isLandscape) 0.710f else 0.760f))
             selectC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.105f else 0.340f), safeTopPx + safeH * (if (isLandscape) 0.915f else 0.930f))
             startC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.895f else 0.660f), safeTopPx + safeH * (if (isLandscape) 0.915f else 0.930f))
-            lC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.105f else 0.185f), safeTopPx + safeH * (if (isLandscape) 0.285f else 0.580f))
-            rC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.895f else 0.815f), safeTopPx + safeH * (if (isLandscape) 0.285f else 0.580f))
+            lC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.105f else 0.185f), safeTopPx + safeH * (if (isLandscape) 0.340f else 0.580f))
+            rC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.895f else 0.815f), safeTopPx + safeH * (if (isLandscape) 0.340f else 0.580f))
             cPos = Offset(safeLeftPx + safeW * (if (isLandscape) 0.895f else 0.825f), safeTopPx + safeH * (if (isLandscape) 0.320f else 0.600f))
             pwrC = selectC
             shkC = startC
@@ -297,8 +299,8 @@ fun computeOverlayControlRects(
             abBase = Offset(safeLeftPx + safeW * (if (isLandscape) 0.890f else 0.810f), safeTopPx + safeH * (if (isLandscape) 0.700f else 0.745f))
             selectC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.110f else 0.335f), safeTopPx + safeH * (if (isLandscape) 0.905f else 0.920f))
             startC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.890f else 0.665f), safeTopPx + safeH * (if (isLandscape) 0.905f else 0.920f))
-            lC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.110f else 0.190f), safeTopPx + safeH * (if (isLandscape) 0.275f else 0.565f))
-            rC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.890f else 0.810f), safeTopPx + safeH * (if (isLandscape) 0.275f else 0.565f))
+            lC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.110f else 0.190f), safeTopPx + safeH * (if (isLandscape) 0.340f else 0.565f))
+            rC = Offset(safeLeftPx + safeW * (if (isLandscape) 0.890f else 0.810f), safeTopPx + safeH * (if (isLandscape) 0.340f else 0.565f))
             cPos = Offset(safeLeftPx + safeW * (if (isLandscape) 0.890f else 0.820f), safeTopPx + safeH * (if (isLandscape) 0.310f else 0.585f))
             pwrC = selectC
             shkC = startC
@@ -424,7 +426,7 @@ fun computeOverlayControlRects(
         startC.x.coerceIn(safeLeftPx + startW * 0.55f + 6f, (w - safeRightPx - startW * 0.55f - 6f).coerceAtLeast(safeLeftPx + startW * 0.55f + 6f)),
         startC.y.coerceIn(safeTopPx + startH + 6f, (h - safeBottomPx - startH - 6f).coerceAtLeast(safeTopPx + startH + 6f)),
     )
-    val landscapeHotkeyReservePx = if (isLandscape && profile.showQuickStrip) dpPx(102f).coerceAtMost(safeH * 0.24f) else 0f
+    val landscapeHotkeyReservePx = if (isLandscape && profile.showQuickStrip) dpPx(112f) else 0f
     val minShLY = safeTopPx + landscapeHotkeyReservePx + shLH * 0.5f + 8f
     val minShRY = safeTopPx + landscapeHotkeyReservePx + shRH * 0.5f + 8f
     val baseLC = Offset(
@@ -492,6 +494,58 @@ fun computeOverlayControlRects(
     )
 }
 
+internal fun computeGbcaPortraitControlsTopPx(
+    system: ConsoleSystem,
+    profile: SystemOverlayProfile,
+    rects: ResolvedControlRects,
+): Float {
+    val isPm = system == ConsoleSystem.POKEMON_MINI
+    val showShoulders = !isPm && profile.showShoulders
+    return listOfNotNull(
+        if (profile.showDpad) rects.dpadCenter.y - rects.dpadRadius else null,
+        if (profile.showRightStick) rects.rightStickCenter.y - rects.rightStickRadius else null,
+        if (profile.showABButtons) rects.btnACenter.y - rects.btnARadius else null,
+        if (profile.showABButtons) rects.btnBCenter.y - rects.btnBRadius else null,
+        if (isPm && profile.showABButtons) rects.btnCCenter.y - rects.btnCRadius else null,
+        if (profile.showTurboButtons) rects.turboACenter.y - rects.turboARadius else null,
+        if (profile.showTurboButtons) rects.turboBCenter.y - rects.turboBRadius else null,
+        if (!isPm && profile.showStartSelect) rects.selectCenter.y - rects.selectH * 0.5f else null,
+        if (!isPm && profile.showStartSelect) rects.startCenter.y - rects.startH * 0.5f else null,
+        if (isPm && profile.showStartSelect) rects.powerCenter.y - rects.powerH * 0.5f else null,
+        if (isPm && profile.showStartSelect) rects.shakeCenter.y - rects.shakeH * 0.5f else null,
+        if (showShoulders) rects.shoulderLCenter.y - rects.shoulderLH * 0.5f else null,
+        if (showShoulders) rects.shoulderRCenter.y - rects.shoulderRH * 0.5f else null,
+    ).minOrNull() ?: 1200f
+}
+
+internal fun computeGbcaPortraitDockRect(
+    screenRect: Rect,
+    controlsTopPx: Float,
+    viewportW: Float,
+    viewportH: Float,
+    safeLeftPx: Float,
+    safeTopPx: Float,
+    safeRightPx: Float,
+    densityPx: Float,
+): Rect {
+    val dockH = 46f * densityPx
+    val gapPx = 6f * densityPx
+    val minTop = safeTopPx + 4f * densityPx
+    val maxTop = (controlsTopPx - dockH - gapPx).coerceAtLeast(minTop)
+    val baseTop = if (!screenRect.isEmpty && screenRect.bottom > 1f) {
+        screenRect.bottom + gapPx
+    } else {
+        minOf(viewportH * 0.44f, maxTop)
+    }
+    val dockTop = baseTop.coerceIn(minTop, maxTop)
+    return Rect(
+        left = safeLeftPx,
+        top = dockTop,
+        right = (viewportW - safeRightPx).coerceAtLeast(safeLeftPx + 100f),
+        bottom = dockTop + dockH,
+    )
+}
+
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun VirtualGamepadOverlay(
@@ -523,6 +577,7 @@ fun VirtualGamepadOverlay(
     onSetRewindActive: (Boolean) -> Unit = { active ->
         if (active) onRewindTap()
     },
+    screenRect: Rect = Rect.Zero,
 ) {
     val context = LocalContext.current
     val vibrator = remember(context) { resolveVibrator(context) }
@@ -1273,7 +1328,21 @@ fun VirtualGamepadOverlay(
         val hotkeyScale = (profile.scalePercent.coerceIn(70, 140) / 100f)
         val desiredBtnDp = (46.dp * hotkeyScale).coerceIn(38.dp, 54.dp)
         val symmetricBtnDp = minOf(desiredBtnDp, 48.dp).coerceIn(36.dp, 54.dp)
-        val dockBarRect = Rect(0f, safeTopPx, w, safeTopPx + with(density) { 52.dp.toPx() })
+        val controlsTopPx = remember(system, profile, rects) {
+            computeGbcaPortraitControlsTopPx(system, profile, rects)
+        }
+        val dockBarRect = remember(screenRect, controlsTopPx, w, h, safeLeftPx, safeTopPx, safeRightPx, densityPx) {
+            computeGbcaPortraitDockRect(
+                screenRect = screenRect,
+                controlsTopPx = controlsTopPx,
+                viewportW = w,
+                viewportH = h,
+                safeLeftPx = safeLeftPx,
+                safeTopPx = safeTopPx,
+                safeRightPx = safeRightPx,
+                densityPx = densityPx,
+            )
+        }
         val toggleStickMode: () -> Unit = {
             triggerHapticTick(vibrator, profile.hapticsEnabled)
             val nextMode = system.nextLeftControlMode(leftMode)
@@ -1287,15 +1356,16 @@ fun VirtualGamepadOverlay(
         }
 
         if (!isLandscape) {
-            // PortraitDockBar: unified full-width edge-to-edge rectangular bar matching STORM NES / SNES
+            // PortraitDockBar: unified full-width edge-to-edge rectangular bar strictly BELOW gameRect.bottom (STORM NES / SNES standard)
+            val dockWDp = with(density) { dockBarRect.width.toDp() }
+            val dockHDp = with(density) { dockBarRect.height.toDp() }
             Row(
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .background(Color(0xE00A0E18))
-                    .statusBarsPadding()
+                    .offset { IntOffset(dockBarRect.left.roundToInt(), dockBarRect.top.roundToInt()) }
+                    .size(dockWDp, dockHDp)
+                    .background(Color(0xEB0B0F1A))
                     .border(0.8.dp, style.glow.copy(alpha = 0.35f))
-                    .padding(horizontal = 6.dp, vertical = 5.dp)
+                    .padding(horizontal = 6.dp, vertical = 4.dp)
                     .alpha(alpha.coerceIn(0.55f, 1.0f)),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1333,7 +1403,7 @@ fun VirtualGamepadOverlay(
                 if (profile.showFastForwardBtn && showAnyQuick) {
                     StormPortraitBarHotkeyBtn(
                         icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["FAST_FORWARD"]) ?: Icons.Filled.FastForward,
-                        accent = if (fastForwardActive) style.glow else Color(0xFF94A3B8),
+                        accent = Color(0xFFF59E0B),
                         borderGlow = style.glow,
                         active = fastForwardActive,
                         glowPulse = if (fastForwardActive) ffGlowAlpha else 0f,
@@ -1345,7 +1415,7 @@ fun VirtualGamepadOverlay(
                 if (profile.showRewindBtn && showAnyQuick) {
                     StormPortraitBarHotkeyBtn(
                         icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["REWIND"]) ?: Icons.Filled.History,
-                        accent = if (rewindActive) Color(0xFF00E5FF) else Color(0xFF94A3B8),
+                        accent = Color(0xFFA855F7),
                         borderGlow = if (rewindActive) Color(0xFF00E5FF) else style.glow,
                         active = rewindActive,
                         glowPulse = if (rewindActive) rewindGlowAlpha else 0f,
@@ -1367,7 +1437,7 @@ fun VirtualGamepadOverlay(
                 if (showAnyQuick) {
                     StormPortraitBarHotkeyBtn(
                         icon = Icons.Filled.SportsEsports,
-                        accent = if (leftMode != 0) style.glow else Color(0xFFE2E8F0),
+                        accent = style.glow,
                         borderGlow = style.glow,
                         active = leftMode != 0,
                         onClick = toggleStickMode,
@@ -1375,7 +1445,7 @@ fun VirtualGamepadOverlay(
                     )
                     StormPortraitBarHotkeyBtn(
                         icon = Icons.Filled.SwapHoriz,
-                        accent = if (profile.swapDpadAndStick) style.glow else Color(0xFFE2E8F0),
+                        accent = style.glow,
                         borderGlow = style.glow,
                         active = profile.swapDpadAndStick,
                         onClick = toggleLeftHanded,
@@ -1430,7 +1500,7 @@ fun VirtualGamepadOverlay(
                         if (profile.showFastForwardBtn) {
                             StormDrawerIconButton(
                                 icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["FAST_FORWARD"]) ?: Icons.Filled.FastForward,
-                                accent = if (fastForwardActive) style.glow else Color(0xFF94A3B8),
+                                accent = Color(0xFFF59E0B),
                                 borderGlow = style.glow,
                                 active = fastForwardActive,
                                 glowPulse = if (fastForwardActive) ffGlowAlpha else 0f,
@@ -1456,7 +1526,7 @@ fun VirtualGamepadOverlay(
                         if (profile.showRewindBtn) {
                             StormDrawerIconButton(
                                 icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["REWIND"]) ?: Icons.Filled.History,
-                                accent = if (rewindActive) Color(0xFF00E5FF) else Color(0xFF94A3B8),
+                                accent = Color(0xFFA855F7),
                                 borderGlow = if (rewindActive) Color(0xFF00E5FF) else style.glow,
                                 active = rewindActive,
                                 glowPulse = if (rewindActive) rewindGlowAlpha else 0f,
@@ -1479,7 +1549,7 @@ fun VirtualGamepadOverlay(
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         StormDrawerIconButton(
                             icon = Icons.Filled.SportsEsports,
-                            accent = if (leftMode != 0) style.glow else Color(0xFFE2E8F0),
+                            accent = style.glow,
                             borderGlow = style.glow,
                             active = leftMode != 0,
                             sizeDp = symmetricBtnDp,
@@ -1487,7 +1557,7 @@ fun VirtualGamepadOverlay(
                         )
                         StormDrawerIconButton(
                             icon = Icons.Filled.SwapHoriz,
-                            accent = if (profile.swapDpadAndStick) style.glow else Color(0xFFE2E8F0),
+                            accent = style.glow,
                             borderGlow = style.glow,
                             active = profile.swapDpadAndStick,
                             sizeDp = symmetricBtnDp,
@@ -1530,52 +1600,106 @@ private fun StormPortraitBarHotkeyBtn(
     val shape = RoundedCornerShape(10.dp)
     val scope = rememberCoroutineScope()
     var longPressed by remember { mutableStateOf(false) }
+    var isPressed by remember { mutableStateOf(false) }
+    val highlighted = active || isPressed
+    val activeAccent = lerp(borderGlow, accent, 0.35f)
+    val idleBg = Color(0xCC111827)
+    val bgColor by animateColorAsState(
+        targetValue = when {
+            glowPulse > 0f -> activeAccent.copy(alpha = 0.25f + 0.28f * glowPulse)
+            highlighted -> lerp(idleBg, activeAccent, 0.30f)
+            else -> idleBg
+        },
+        animationSpec = tween(220),
+        label = "gbcaPortHkBg",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = when {
+            glowPulse > 0f -> activeAccent.copy(alpha = glowPulse)
+            highlighted -> activeAccent
+            else -> borderGlow.copy(alpha = 0.44f)
+        },
+        animationSpec = tween(220),
+        label = "gbcaPortHkBorder",
+    )
+    val tintColor by animateColorAsState(
+        targetValue = if (highlighted) lerp(activeAccent, Color.White, 0.25f) else accent,
+        animationSpec = tween(220),
+        label = "gbcaPortHkTint",
+    )
+    val scaleAnim by animateFloatAsState(
+        targetValue = when {
+            isPressed -> 1.07f
+            active -> 1.04f
+            else -> 1.0f
+        },
+        animationSpec = tween(220),
+        label = "gbcaPortHkScale",
+    )
     Box(
         modifier = modifier
             .height(34.dp)
+            .graphicsLayer {
+                scaleX = scaleAnim
+                scaleY = scaleAnim
+            }
+            .drawBehind {
+                if (highlighted || glowPulse > 0f) {
+                    val a = if (glowPulse > 0f) 0.40f * glowPulse else 0.35f
+                    val haloR = size.minDimension * 0.72f
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(activeAccent.copy(alpha = a), Color.Transparent),
+                            center = center,
+                            radius = haloR,
+                        ),
+                        radius = haloR,
+                        center = center,
+                    )
+                }
+            }
             .clip(shape)
-            .background(
-                when {
-                    glowPulse > 0f -> borderGlow.copy(alpha = 0.25f + 0.30f * glowPulse)
-                    active -> borderGlow.copy(alpha = 0.24f)
-                    else -> Color(0xAA111827)
-                },
-            )
+            .background(bgColor)
             .border(
-                width = if (active || glowPulse > 0f) 1.5.dp else 1.dp,
-                color = if (glowPulse > 0f) borderGlow.copy(alpha = glowPulse) else if (active) borderGlow else borderGlow.copy(alpha = 0.30f),
+                width = if (highlighted || glowPulse > 0f) 1.5.dp else 1.0.dp,
+                color = borderColor,
                 shape = shape,
             )
             .pointerInput(onClick, onLongPress, speedController) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
-                    if (speedController != null) {
-                        val token = speedController.onPressDown(SystemClock.uptimeMillis())
-                        val holdJob: Job = scope.launch {
-                            delay(speedController.holdThresholdMs)
-                            speedController.onHoldTimeout(token)
-                        }
-                        val up = waitForUpOrCancellation()
-                        holdJob.cancel()
-                        if (up != null) {
-                            speedController.onRelease(SystemClock.uptimeMillis())
-                        } else {
-                            speedController.onCancel()
-                        }
-                    } else {
-                        longPressed = false
-                        val job = if (onLongPress != null) {
-                            scope.launch {
-                                delay(320L)
-                                longPressed = true
-                                onLongPress()
+                    isPressed = true
+                    try {
+                        if (speedController != null) {
+                            val token = speedController.onPressDown(SystemClock.uptimeMillis())
+                            val holdJob: Job = scope.launch {
+                                delay(speedController.holdThresholdMs)
+                                speedController.onHoldTimeout(token)
                             }
-                        } else null
-                        val up = waitForUpOrCancellation()
-                        job?.cancel()
-                        if (up != null && !longPressed) {
-                            onClick()
+                            val up = waitForUpOrCancellation()
+                            holdJob.cancel()
+                            if (up != null) {
+                                speedController.onRelease(SystemClock.uptimeMillis())
+                            } else {
+                                speedController.onCancel()
+                            }
+                        } else {
+                            longPressed = false
+                            val job = if (onLongPress != null) {
+                                scope.launch {
+                                    delay(320L)
+                                    longPressed = true
+                                    onLongPress()
+                                }
+                            } else null
+                            val up = waitForUpOrCancellation()
+                            job?.cancel()
+                            if (up != null && !longPressed) {
+                                onClick()
+                            }
                         }
+                    } finally {
+                        isPressed = false
                     }
                 }
             },
@@ -1584,8 +1708,8 @@ private fun StormPortraitBarHotkeyBtn(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (active) borderGlow else accent,
-            modifier = Modifier.size(18.dp),
+            tint = tintColor,
+            modifier = Modifier.size(19.dp),
         )
     }
 }
@@ -1606,52 +1730,106 @@ private fun StormDrawerIconButton(
     val shape = RoundedCornerShape(12.dp)
     val scope = rememberCoroutineScope()
     var longPressed by remember { mutableStateOf(false) }
+    var isPressed by remember { mutableStateOf(false) }
+    val highlighted = active || isPressed
+    val activeAccent = lerp(borderGlow, accent, 0.35f)
+    val idleBg = Color(0xCC111827)
+    val bgColor by animateColorAsState(
+        targetValue = when {
+            glowPulse > 0f -> activeAccent.copy(alpha = 0.25f + 0.28f * glowPulse)
+            highlighted -> lerp(idleBg, activeAccent, 0.30f)
+            else -> idleBg
+        },
+        animationSpec = tween(220),
+        label = "gbcaDrawHkBg",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = when {
+            glowPulse > 0f -> activeAccent.copy(alpha = glowPulse)
+            highlighted -> activeAccent
+            else -> borderGlow.copy(alpha = 0.44f)
+        },
+        animationSpec = tween(220),
+        label = "gbcaDrawHkBorder",
+    )
+    val tintColor by animateColorAsState(
+        targetValue = if (highlighted) lerp(activeAccent, Color.White, 0.25f) else accent,
+        animationSpec = tween(220),
+        label = "gbcaDrawHkTint",
+    )
+    val scaleAnim by animateFloatAsState(
+        targetValue = when {
+            isPressed -> 1.08f
+            active -> 1.05f
+            else -> 1.0f
+        },
+        animationSpec = tween(220),
+        label = "gbcaDrawHkScale",
+    )
     Box(
         modifier = Modifier
             .size(sizeDp)
+            .graphicsLayer {
+                scaleX = scaleAnim
+                scaleY = scaleAnim
+            }
+            .drawBehind {
+                if (highlighted || glowPulse > 0f) {
+                    val a = if (glowPulse > 0f) 0.42f * glowPulse else 0.38f
+                    val haloR = size.minDimension * 0.72f
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(activeAccent.copy(alpha = a), Color.Transparent),
+                            center = center,
+                            radius = haloR,
+                        ),
+                        radius = haloR,
+                        center = center,
+                    )
+                }
+            }
             .clip(shape)
-            .background(
-                when {
-                    glowPulse > 0f -> borderGlow.copy(alpha = 0.25f + 0.30f * glowPulse)
-                    active -> borderGlow.copy(alpha = 0.28f)
-                    else -> Color(0xCC111827)
-                },
-            )
+            .background(bgColor)
             .border(
-                width = if (active || glowPulse > 0f) 1.6.dp else 1.1.dp,
-                color = if (glowPulse > 0f) borderGlow.copy(alpha = glowPulse) else if (active) borderGlow else borderGlow.copy(alpha = 0.42f),
+                width = if (highlighted || glowPulse > 0f) 1.6.dp else 1.0.dp,
+                color = borderColor,
                 shape = shape,
             )
             .pointerInput(onClick, onLongPress, speedController) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
-                    if (speedController != null) {
-                        val token = speedController.onPressDown(SystemClock.uptimeMillis())
-                        val holdJob: Job = scope.launch {
-                            delay(speedController.holdThresholdMs)
-                            speedController.onHoldTimeout(token)
-                        }
-                        val up = waitForUpOrCancellation()
-                        holdJob.cancel()
-                        if (up != null) {
-                            speedController.onRelease(SystemClock.uptimeMillis())
-                        } else {
-                            speedController.onCancel()
-                        }
-                    } else {
-                        longPressed = false
-                        val job = if (onLongPress != null) {
-                            scope.launch {
-                                delay(320L)
-                                longPressed = true
-                                onLongPress()
+                    isPressed = true
+                    try {
+                        if (speedController != null) {
+                            val token = speedController.onPressDown(SystemClock.uptimeMillis())
+                            val holdJob: Job = scope.launch {
+                                delay(speedController.holdThresholdMs)
+                                speedController.onHoldTimeout(token)
                             }
-                        } else null
-                        val up = waitForUpOrCancellation()
-                        job?.cancel()
-                        if (up != null && !longPressed) {
-                            onClick()
+                            val up = waitForUpOrCancellation()
+                            holdJob.cancel()
+                            if (up != null) {
+                                speedController.onRelease(SystemClock.uptimeMillis())
+                            } else {
+                                speedController.onCancel()
+                            }
+                        } else {
+                            longPressed = false
+                            val job = if (onLongPress != null) {
+                                scope.launch {
+                                    delay(320L)
+                                    longPressed = true
+                                    onLongPress()
+                                }
+                            } else null
+                            val up = waitForUpOrCancellation()
+                            job?.cancel()
+                            if (up != null && !longPressed) {
+                                onClick()
+                            }
                         }
+                    } finally {
+                        isPressed = false
                     }
                 }
             },
@@ -1660,8 +1838,8 @@ private fun StormDrawerIconButton(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (active) borderGlow else accent,
-            modifier = Modifier.size(20.dp),
+            tint = tintColor,
+            modifier = Modifier.size((sizeDp * 0.52f).coerceIn(16.dp, 22.dp)),
         )
     }
 }

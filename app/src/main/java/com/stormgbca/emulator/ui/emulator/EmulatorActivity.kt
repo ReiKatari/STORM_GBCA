@@ -564,6 +564,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         onSetRewindActive = { enabled ->
                             applyRewindState(enabled)
                         },
+                        screenRect = screenRect,
                     )
                     }
 
