@@ -343,7 +343,7 @@ fun ConsoleSkinPickerDialog(
 }
 
 @Composable
-private fun SkinMiniPreview(
+internal fun SkinMiniPreview(
     system: ConsoleSystem,
     skinId: GbcaSkinId,
     dimming: Int,

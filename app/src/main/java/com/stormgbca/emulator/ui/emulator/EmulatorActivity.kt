@@ -80,8 +80,8 @@ import com.stormgbca.emulator.ui.emulator.overlay.LayoutEditorActivity
 import com.stormgbca.emulator.ui.emulator.overlay.OverlayPickerDialog
 import com.stormgbca.emulator.ui.emulator.overlay.VirtualGamepadOverlay
 import com.stormgbca.emulator.ui.emulator.skin.ConsoleSkinOverlayView
-import com.stormgbca.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
 import com.stormgbca.emulator.ui.emulator.skin.GbcaSkinId
+import com.stormgbca.emulator.ui.emulator.skin.UnifiedSkinBezelDialog
 import com.stormgbca.emulator.ui.emulator.skin.computeGameViewportRect
 import com.stormgbca.emulator.ui.ra.RaActiveLeaderboardData
 import com.stormgbca.emulator.ui.ra.RaChallengeOverlayStrip
@@ -148,6 +148,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     private val pendingVkRender = AtomicBoolean(false)
     private val vkRenderFailures = java.util.concurrent.atomic.AtomicInteger(0)
     @Volatile private var displayRefreshHz: Float = 60f
+    @Volatile private var lastPauseToggleMs: Long = 0L
     @Volatile private var targetFrameDurationNs: Long = FRAME_DURATION_NS
     @Volatile private var activeGraphicsBackend: Int = 0
     @Volatile private var activeCustomDriverPath: String = ""
@@ -823,8 +824,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                     }
 
                     if (showSkinPickerState.value) {
-                        ConsoleSkinPickerDialog(
+                        UnifiedSkinBezelDialog(
                             initialSystem = activeSystem,
+                            initialSection = 0,
                             onDismiss = { showSkinPickerState.value = false },
                         )
                     }
@@ -954,12 +956,10 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val ccStrength = if (cfg.colorCorrectionMode == NativeCore.CC_DISABLED) 0f else 1f
                 val isGray = activeSystem == ConsoleSystem.GB
                 val intScale = cfg.aspectMode == 1
-                coreLock.withLock {
-                    NativeCore.nativeGlesRender(
-                        h, glVpX, glVpY, glVpW, glVpH,
-                        displayMode, ghosting, ccStrength, isGray, intScale,
-                    )
-                }
+                NativeCore.nativeGlesRender(
+                    h, glVpX, glVpY, glVpW, glVpH,
+                    displayMode, ghosting, ccStrength, isGray, intScale,
+                )
             }
         })
         renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY
@@ -1117,22 +1117,21 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         var rendered = true
         vkLock.withLock {
             if (vulkanReady.get()) {
-                coreLock.withLock {
-                    if (nativeHandle != 0L) {
-                        rendered = NativeCore.nativeVkRender(
-                            nativeHandle,
-                            glVpX,
-                            vkVpY,
-                            glVpW,
-                            glVpH,
-                            displayMode,
-                            activeRotationDeg,
-                            ghosting,
-                            ccStrength,
-                            isGray,
-                            intScale,
-                        )
-                    }
+                val h = nativeHandle
+                if (h != 0L) {
+                    rendered = NativeCore.nativeVkRender(
+                        h,
+                        glVpX,
+                        vkVpY,
+                        glVpW,
+                        glVpH,
+                        displayMode,
+                        activeRotationDeg,
+                        ghosting,
+                        ccStrength,
+                        isGray,
+                        intScale,
+                    )
                 }
             }
         }
@@ -1253,6 +1252,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
                 NativeCore.nativeSetRtc(h, true, System.currentTimeMillis() / 1000L)
                 NativeCore.nativeAudioStart(h)
+                NativeCore.nativeSetAudioLatencyMs(h, GbcaPrefs.coreConfigState.value.audioLatencyMs)
+                NativeCore.nativeSetAudioStereoPanorama(h, GbcaPrefs.coreConfigState.value.audioStereoPanorama)
                 if (GbcaPrefs.coreConfigState.value.audioMuted) {
                     NativeCore.nativeAudioPause(true)
                 }
@@ -1665,6 +1666,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         NativeCore.nativeSetOptimizationProfile(h, GbcaPrefs.getEffectiveOptimizationProfile())
         NativeCore.nativeSetCompilerConfig(h, cfg.enableStormCompiler, cfg.stormCompilerMode)
         NativeCore.nativeSetSolarLux(h, cfg.solarLux)
+        NativeCore.nativeSetAudioLatencyMs(h, cfg.audioLatencyMs)
+        NativeCore.nativeSetAudioStereoPanorama(h, cfg.audioStereoPanorama)
         val wh = IntArray(2)
         val nativeFps = NativeCore.nativeGetVideoInfo(h, wh)
         if (nativeFps in 30f..120f) {
@@ -1979,6 +1982,9 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun togglePauseMenu() {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastPauseToggleMs < 280L) return
+        lastPauseToggleMs = now
         setPaused(!showPauseMenuState.value)
     }
 
@@ -2449,7 +2455,17 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         return super.onKeyUp(keyCode, event)
     }
 
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (com.stormgbca.emulator.ui.theme.isSoftwareKeyboardVisible(window?.decorView)) {
+            return super.dispatchKeyEvent(event)
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        if (com.stormgbca.emulator.ui.theme.isSoftwareKeyboardVisible(window?.decorView)) {
+            return super.dispatchGenericMotionEvent(ev)
+        }
         if (!showPauseMenuState.value &&
             !showSkinPickerState.value &&
             !showOverlayPickerState.value &&

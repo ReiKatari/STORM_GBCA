@@ -141,15 +141,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -208,6 +211,8 @@ import com.stormgbca.emulator.ui.emulator.MultiplayerDialog
 import com.stormgbca.emulator.ui.romdetails.FullScreenCoverDialog
 import com.stormgbca.emulator.ui.theme.AppThemeManager
 import com.stormgbca.emulator.ui.theme.Manrope
+import com.stormgbca.emulator.ui.theme.rememberStormBlockFocusCycle
+import com.stormgbca.emulator.ui.theme.stormBlockFocusCycle
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.WatermelonColors
 import com.stormgbca.emulator.ui.theme.WatermelonMono
@@ -270,6 +275,8 @@ fun RomBrowserScreen(
     inFolder: Boolean = false,
     folderTitle: String? = null,
     onNavigateUp: () -> Unit = {},
+    tvBackgroundActive: Boolean = false,
+    onRegisterFocusCycle: (((Int) -> Boolean)?) -> Unit = {},
 ) {
     val colors = watermelon
     val context = LocalContext.current
@@ -307,14 +314,30 @@ fun RomBrowserScreen(
     val showContinueShelf = !searchOpen && searchQuery.isBlank() && filter == RomFilter.ALL && modFilter == RomModFilter.NONE && continuePlayingRoms.isNotEmpty()
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
+    val focusCycle = rememberStormBlockFocusCycle(4)
+    SideEffect {
+        onRegisterFocusCycle { delta ->
+            if (delta < 0) focusCycle.movePrev() else focusCycle.moveNext()
+        }
+    }
 
-    Surface(color = colors.bg, modifier = Modifier.fillMaxSize()) {
+    Surface(
+        color = if (tvBackgroundActive) colors.bg.copy(alpha = 0.68f) else colors.bg,
+        modifier = Modifier.fillMaxSize().stormBlockFocusCycle(focusCycle),
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .stormAllSystemBarsPadding(),
         ) {
-            WatermelonLibraryHeader(
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focusCycle.blocks[0])
+                    .onFocusChanged { if (it.hasFocus) focusCycle.syncActiveBlock(0) }
+                    .focusGroup(),
+            ) {
+                WatermelonLibraryHeader(
                 searchOpen = searchOpen,
                 searchQuery = searchQuery,
                 sgwUpdateCount = gameUpdatesMap.size,
@@ -347,6 +370,7 @@ fun RomBrowserScreen(
                     if (onReportProblem != null) onReportProblem() else showReportProblemDialog = true
                 },
             )
+            }
 
             if (searchQuery.isNotBlank()) {
                 Row(
@@ -410,6 +434,9 @@ fun RomBrowserScreen(
                         modifier = Modifier
                             .fillMaxWidth(0.38f)
                             .fillMaxHeight()
+                            .focusRequester(focusCycle.blocks[1])
+                            .onFocusChanged { if (it.hasFocus) focusCycle.syncActiveBlock(1) }
+                            .focusGroup()
                             .padding(start = 16.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
                     ) {
                         if (showContinueShelf) {
@@ -456,15 +483,23 @@ fun RomBrowserScreen(
                             .fillMaxHeight()
                             .padding(start = 10.dp, end = 8.dp),
                     ) {
-                        FilterChipsRow(
-                            selected = filter,
-                            onFilterSelected = onFilterChange,
-                            modFilter = modFilter,
-                            totalModCount = totalModRomsCount,
-                            modOptions = availableModOptions,
-                            onModFilterSelected = onModFilterChange,
-                            hasActiveModFilter = modFilter != RomModFilter.NONE,
-                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusRequester(focusCycle.blocks[2])
+                                .onFocusChanged { if (it.hasFocus) focusCycle.syncActiveBlock(2) }
+                                .focusGroup(),
+                        ) {
+                            FilterChipsRow(
+                                selected = filter,
+                                onFilterSelected = onFilterChange,
+                                modFilter = modFilter,
+                                totalModCount = totalModRomsCount,
+                                modOptions = availableModOptions,
+                                onModFilterSelected = onModFilterChange,
+                                hasActiveModFilter = modFilter != RomModFilter.NONE,
+                            )
+                        }
                         if (!searchOpen) {
                             LibrarySectionHeader(
                                 title = folderTitle?.takeIf { inFolder && it.isNotBlank() } ?: stringResource(R.string.library_all_games),
@@ -476,7 +511,6 @@ fun RomBrowserScreen(
                                 viewMode = viewMode,
                                 onToggleViewMode = onToggleViewMode,
                                 onSortSelected = onSortChange,
-                                modifier = Modifier.padding(horizontal = 6.dp),
                             )
                         }
                         LibraryItemsArea(
@@ -512,31 +546,52 @@ fun RomBrowserScreen(
                                     }
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth().weight(1f),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .focusRequester(focusCycle.blocks[3])
+                                .onFocusChanged { if (it.hasFocus) focusCycle.syncActiveBlock(3) }
+                                .focusGroup(),
                         )
                     }
                 }
             } else {
                 // Portrait mode
-                FilterChipsRow(
-                    selected = filter,
-                    onFilterSelected = onFilterChange,
-                    modFilter = modFilter,
-                    totalModCount = totalModRomsCount,
-                    modOptions = availableModOptions,
-                    onModFilterSelected = onModFilterChange,
-                    hasActiveModFilter = modFilter != RomModFilter.NONE,
-                )
-                if (showContinueShelf) {
-                    ContinuePlayingShelf(
-                        roms = continuePlayingRoms,
-                        boxArtMap = boxArtMap,
-                        quickResumeHasSave = quickResumeHasSave,
-                        quickResumeSaveTimestampMs = quickResumeSaveTimestampMs,
-                        onRomClicked = onLaunchRom,
-                        onRomLongPressed = { contextRom = it },
-                        horizontalPadding = 16.dp,
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focusCycle.blocks[2])
+                        .onFocusChanged { if (it.hasFocus) focusCycle.syncActiveBlock(2) }
+                        .focusGroup(),
+                ) {
+                    FilterChipsRow(
+                        selected = filter,
+                        onFilterSelected = onFilterChange,
+                        modFilter = modFilter,
+                        totalModCount = totalModRomsCount,
+                        modOptions = availableModOptions,
+                        onModFilterSelected = onModFilterChange,
+                        hasActiveModFilter = modFilter != RomModFilter.NONE,
                     )
+                }
+                if (showContinueShelf) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(focusCycle.blocks[1])
+                            .onFocusChanged { if (it.hasFocus) focusCycle.syncActiveBlock(1) }
+                            .focusGroup(),
+                    ) {
+                        ContinuePlayingShelf(
+                            roms = continuePlayingRoms,
+                            boxArtMap = boxArtMap,
+                            quickResumeHasSave = quickResumeHasSave,
+                            quickResumeSaveTimestampMs = quickResumeSaveTimestampMs,
+                            onRomClicked = onLaunchRom,
+                            onRomLongPressed = { contextRom = it },
+                            horizontalPadding = 16.dp,
+                        )
+                    }
                 }
                 if (!searchOpen) {
                     LibrarySectionHeader(
@@ -584,7 +639,12 @@ fun RomBrowserScreen(
                             }
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .focusRequester(focusCycle.blocks[3])
+                        .onFocusChanged { if (it.hasFocus) focusCycle.syncActiveBlock(3) }
+                        .focusGroup(),
                 )
             }
         }
@@ -1381,16 +1441,12 @@ private fun FilterChipsRow(
     val currentCategory = if (selected in categoryItems && !(selected == RomFilter.ALL && hasActiveModFilter)) selected else RomFilter.ALL
     @Suppress("UNUSED_VARIABLE")
     val unusedAccent = accentColor
-    val modDropdownOptions = if (modOptions.isNotEmpty()) {
-        val allModsLabel = stringResource(R.string.rom_filter_mods_all)
-        buildList {
-            add(com.stormgbca.emulator.ui.common.StormDropdownItem<RomModFilter>(RomModFilter.NONE, "$allModsLabel ($totalModCount)", iconRes = R.drawable.ic_mod_all))
-            modOptions.forEach { opt ->
-                add(com.stormgbca.emulator.ui.common.StormDropdownItem<RomModFilter>(RomModFilter.SPECIFIC(opt.tag), "${opt.tag} (${opt.count})", iconRes = modTagIconRes(opt.tag)))
-            }
+    val allModsLabel = stringResource(R.string.rom_filter_mods_all)
+    val modDropdownOptions = buildList {
+        add(com.stormgbca.emulator.ui.common.StormDropdownItem<RomModFilter>(RomModFilter.NONE, "$allModsLabel ($totalModCount)", iconRes = R.drawable.ic_mod_all))
+        modOptions.forEach { opt ->
+            add(com.stormgbca.emulator.ui.common.StormDropdownItem<RomModFilter>(RomModFilter.SPECIFIC(opt.tag), "${opt.tag} (${opt.count})", iconRes = modTagIconRes(opt.tag)))
         }
-    } else {
-        emptyList()
     }
     val activeModKey: RomModFilter = when (modFilter) {
         is RomModFilter.SPECIFIC -> modOptions.firstOrNull { it.tag.equals(modFilter.tag, ignoreCase = true) }?.let { RomModFilter.SPECIFIC(it.tag) } ?: RomModFilter.NONE
@@ -1418,16 +1474,14 @@ private fun FilterChipsRow(
             iconOnlyTrigger = true,
             modifier = Modifier.weight(1f),
         )
-        if (modDropdownOptions.isNotEmpty()) {
-            com.stormgbca.emulator.ui.common.StormIconDropdown(
-                items = modDropdownOptions,
-                selectedValue = activeModKey,
-                onSelect = { chosen -> if (chosen != modFilter) onModFilterSelected(chosen) },
-                compact = true,
-                iconOnlyTrigger = true,
-                modifier = Modifier.weight(1f),
-            )
-        }
+        com.stormgbca.emulator.ui.common.StormIconDropdown(
+            items = modDropdownOptions,
+            selectedValue = activeModKey,
+            onSelect = { chosen -> if (chosen != modFilter) onModFilterSelected(chosen) },
+            compact = true,
+            iconOnlyTrigger = true,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 

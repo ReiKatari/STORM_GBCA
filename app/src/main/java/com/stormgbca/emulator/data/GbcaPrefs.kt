@@ -296,6 +296,7 @@ object GbcaPrefs {
             depth3dMode = cfg.depth3dMode.coerceIn(0, 3),
             depth3dStrength = allowedStrength,
             turboRateHz = cfg.turboRateHz.coerceIn(5, 30),
+            audioStereoPanorama = cfg.audioStereoPanorama.coerceIn(0, 12),
             gamepadDeadzonePercent = cfg.gamepadDeadzonePercent.coerceIn(10, 60),
             rewindSpeedMultiplier = when {
                 cfg.rewindSpeedMultiplier <= 0.75f -> 0.5f
@@ -319,19 +320,32 @@ object GbcaPrefs {
             prefs.edit().putBoolean("auto_skin_bezel_orientation", enabled).apply()
         }
         if (enabled) {
+            enableAutoSkinBezelDefaults()
+        } else {
+            val bezelDisabledKey = "none"
+            updateCoreConfig { it.copy(consoleSkinEnabled = false) }
             ConsoleSystem.entries.forEach { sys ->
                 val cur = getOverlayProfile(sys)
-                if (cur.bezelStyle.isBlank() || cur.bezelStyle.equals("none", ignoreCase = true)) {
-                    saveOverlayProfile(sys, cur.copy(bezelStyle = "hardware_art"))
+                if (!cur.bezelStyle.equals(bezelDisabledKey, ignoreCase = true)) {
+                    saveOverlayProfile(sys, cur.copy(bezelStyle = bezelDisabledKey))
                 }
             }
-            updateCoreConfig {
-                it.copy(
-                    consoleSkinEnabled = true,
-                    aspectMode = if (it.aspectMode == 2) 0 else it.aspectMode,
-                    depth3dMode = 0,
-                )
+        }
+    }
+
+    private fun enableAutoSkinBezelDefaults() {
+        ConsoleSystem.entries.forEach { sys ->
+            val cur = getOverlayProfile(sys)
+            if (cur.bezelStyle.isBlank() || cur.bezelStyle.equals("none", ignoreCase = true)) {
+                saveOverlayProfile(sys, cur.copy(bezelStyle = "hardware_art"))
             }
+        }
+        updateCoreConfig {
+            it.copy(
+                consoleSkinEnabled = true,
+                aspectMode = if (it.aspectMode == 2) 0 else it.aspectMode,
+                depth3dMode = 0,
+            )
         }
     }
 

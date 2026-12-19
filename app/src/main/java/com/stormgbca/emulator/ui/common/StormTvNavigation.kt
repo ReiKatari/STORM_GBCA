@@ -213,11 +213,23 @@ fun isSoftwareKeyboardVisible(view: android.view.View?): Boolean {
 }
 
 private class StormDialogWindowCallback(
+    private val window: Window,
     private val delegate: Window.Callback,
     private val dispatcher: StormTvInputDispatcher,
 ) : Window.Callback by delegate {
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean = dispatcher.dispatchKeyEvent(event) { delegate.dispatchKeyEvent(it) }
-    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean = dispatcher.dispatchGenericMotionEvent(event) { delegate.dispatchGenericMotionEvent(it) }
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window.decorView) && event.keyCode != KeyEvent.KEYCODE_BUTTON_B) {
+            return delegate.dispatchKeyEvent(event)
+        }
+        return dispatcher.dispatchKeyEvent(event) { delegate.dispatchKeyEvent(it) }
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window.decorView)) {
+            return delegate.dispatchGenericMotionEvent(event)
+        }
+        return dispatcher.dispatchGenericMotionEvent(event) { delegate.dispatchGenericMotionEvent(it) }
+    }
 }
 
 @Composable
@@ -239,6 +251,7 @@ fun StormDialogGamepadInputEffect(
             val dispatcher = StormTvInputDispatcher(
                 focusManagerProvider = { curFm.value },
                 isGameplayPassthrough = { false },
+                decorViewProvider = { dialogWindow.decorView },
                 onBack = {
                     val cb = curBack.value
                     if (cb != null) { cb(); true } else {
@@ -251,7 +264,7 @@ fun StormDialogGamepadInputEffect(
                 onPrevTab = { val cb = curPrev.value; if (cb != null) { cb(); true } else false },
                 onNextTab = { val cb = curNext.value; if (cb != null) { cb(); true } else false },
             )
-            val wrapped = StormDialogWindowCallback(orig, dispatcher)
+            val wrapped = StormDialogWindowCallback(dialogWindow, orig, dispatcher)
             dialogWindow.callback = wrapped
             onDispose { if (dialogWindow.callback === wrapped) dialogWindow.callback = orig }
         }
@@ -308,6 +321,7 @@ fun Modifier.cancelDpadDownIf(isLastRow: Boolean): Modifier =
 class StormTvInputDispatcher(
     private val focusManagerProvider: () -> FocusManager?,
     private val isGameplayPassthrough: () -> Boolean = { false },
+    private val decorViewProvider: (() -> android.view.View?)? = null,
     private val onBack: () -> Boolean,
     private val onMenu: (() -> Boolean)? = null,
     private val onPrevTab: (() -> Boolean)? = null,
@@ -328,6 +342,9 @@ class StormTvInputDispatcher(
         superDispatch: (KeyEvent) -> Boolean,
     ): Boolean {
         if (isGameplayPassthrough()) {
+            return superDispatch(event)
+        }
+        if (decorViewProvider != null && isSoftwareKeyboardVisible(decorViewProvider()) && event.keyCode != KeyEvent.KEYCODE_BUTTON_B) {
             return superDispatch(event)
         }
         val action = event.action
@@ -385,6 +402,9 @@ class StormTvInputDispatcher(
         superDispatch: (MotionEvent) -> Boolean,
     ): Boolean {
         if (isGameplayPassthrough()) {
+            return superDispatch(event)
+        }
+        if (decorViewProvider != null && isSoftwareKeyboardVisible(decorViewProvider())) {
             return superDispatch(event)
         }
 

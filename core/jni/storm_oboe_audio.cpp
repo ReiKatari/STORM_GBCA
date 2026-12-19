@@ -1,13 +1,60 @@
 #ifdef ANDROID
 
 #include <oboe/Oboe.h>
+#include <sys/system_properties.h>
 #include "storm_gbca_core.h"
+#include "StormAudioStereoPanorama.hpp"
 #include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <mutex>
+#include <string>
 #include <vector>
 
 namespace storm {
+
+namespace {
+
+std::string read_sys_prop_lower(const char* name) {
+    char buf[PROP_VALUE_MAX] = {};
+    const int len = __system_property_get(name, buf);
+    if (len <= 0) return {};
+    std::string out(buf, static_cast<size_t>(len));
+    for (char& ch : out) {
+        ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+    }
+    return out;
+}
+
+bool contains_any(const std::string& haystack, const char* const* needles, size_t count) {
+    for (size_t i = 0; i < count; ++i) {
+        if (haystack.find(needles[i]) != std::string::npos) return true;
+    }
+    return false;
+}
+
+bool detect_mtk_device() {
+    static const char* kMtkTokens[] = {"mt6", "mt8", "helio", "dimensity", "mediatek", "mtk"};
+    const std::string hw = read_sys_prop_lower("ro.hardware");
+    const std::string plat = read_sys_prop_lower("ro.board.platform");
+    const std::string soc = read_sys_prop_lower("ro.soc.manufacturer");
+    return contains_any(hw, kMtkTokens, 6) ||
+           contains_any(plat, kMtkTokens, 6) ||
+           contains_any(soc, kMtkTokens, 6);
+}
+
+bool detect_low_end_or_mali_device() {
+    if (detect_mtk_device()) return true;
+    static const char* kMaliTokens[] = {"mali", "exynos", "kirin", "unisoc", "sprd", "sc98", "ums"};
+    const std::string hw = read_sys_prop_lower("ro.hardware");
+    const std::string plat = read_sys_prop_lower("ro.board.platform");
+    const std::string gpu = read_sys_prop_lower("ro.hardware.egl");
+    return contains_any(hw, kMaliTokens, 7) ||
+           contains_any(plat, kMaliTokens, 7) ||
+           contains_any(gpu, kMaliTokens, 7);
+}
+
+} // namespace
 
 class OboeAudioEngine : public oboe::AudioStreamDataCallback, public oboe::AudioStreamErrorCallback {
 public:
@@ -16,6 +63,10 @@ public:
         stop_locked();
         ctx_.store(ctx, std::memory_order_release);
         sample_rate_ = sample_rate;
+        is_mtk_ = detect_mtk_device();
+        is_low_end_or_mali_ = detect_low_end_or_mali_device();
+        underrun_guard_ = storm::audio::StormOboeUnderrunGuard{};
+        callback_ticks_ = 0;
         return open_and_start_locked();
     }
 
@@ -28,8 +79,23 @@ public:
         paused_.store(paused, std::memory_order_release);
     }
 
+    void set_latency_ms(int latency_ms) {
+        const int clamped = std::clamp(latency_ms, 6, 192);
+        audio_latency_ms_.store(clamped, std::memory_order_relaxed);
+        std::lock_guard<std::mutex> lock(mu_);
+        if (stream_) {
+            const int32_t burst = stream_->getFramesPerBurst();
+            const int32_t cap = stream_->getBufferCapacityInFrames();
+            if (burst > 0 && cap > 0) {
+                const int safe_frames = storm::audio::storm_compute_safe_oboe_buffer_frames(
+                    clamped, sample_rate_, burst, is_low_end_or_mali_, 0);
+                const int32_t target = std::clamp(safe_frames, std::min(burst * 2, cap), cap);
+                stream_->setBufferSizeInFrames(target);
+            }
+        }
+    }
+
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream* stream, void* audioData, int32_t numFrames) override {
-        (void)stream;
         auto* dst = static_cast<int16_t*>(audioData);
         StormGbcaContext* ctx = ctx_.load(std::memory_order_acquire);
         if (!running_.load(std::memory_order_acquire) || paused_.load(std::memory_order_acquire) || !ctx) {
@@ -47,6 +113,25 @@ public:
             last_out_l_ = 0;
             last_out_r_ = 0;
         }
+        if (stream && ((++callback_ticks_ & 15u) == 0u)) {
+            const auto xr = stream->getXRunCount();
+            if (xr) {
+                const int32_t burst = stream->getFramesPerBurst();
+                const int32_t cap = stream->getBufferCapacityInFrames();
+                if (burst > 0 && cap > 0) {
+                    const int safe = underrun_guard_.update_and_compute_frames(
+                        audio_latency_ms_.load(std::memory_order_relaxed),
+                        sample_rate_,
+                        burst,
+                        is_low_end_or_mali_,
+                        xr.value());
+                    const int32_t target = std::clamp(safe, std::min(burst * 2, cap), cap);
+                    if (target > stream->getBufferSizeInFrames()) {
+                        stream->setBufferSizeInFrames(target);
+                    }
+                }
+            }
+        }
         return oboe::DataCallbackResult::Continue;
     }
 
@@ -63,31 +148,66 @@ public:
 
 private:
     bool open_and_start_locked() {
-        oboe::AudioStreamBuilder builder;
-        builder.setDirection(oboe::Direction::Output)
-               ->setPerformanceMode(oboe::PerformanceMode::LowLatency)
-               ->setSharingMode(oboe::SharingMode::Shared)
-               ->setFormat(oboe::AudioFormat::I16)
-               ->setChannelCount(oboe::ChannelCount::Stereo)
-               ->setSampleRate(sample_rate_)
-               ->setDataCallback(this)
-               ->setErrorCallback(this);
+        if (is_mtk_) {
+            // Disable AAudio MMAP on MediaTek SoCs to prevent DMA stall / crackle
+            oboe::OboeExtensions::setMMapEnabled(false);
+        }
+        auto configure_builder = [&](oboe::AudioStreamBuilder& b, oboe::AudioApi api, oboe::PerformanceMode perf) {
+            b.setDirection(oboe::Direction::Output)
+             ->setAudioApi(api)
+             ->setPerformanceMode(perf)
+             ->setSharingMode(oboe::SharingMode::Shared)
+             ->setFormat(oboe::AudioFormat::I16)
+             ->setChannelCount(oboe::ChannelCount::Stereo)
+             ->setSampleRate(sample_rate_)
+             ->setDataCallback(this)
+             ->setErrorCallback(this);
+        };
 
+        oboe::AudioStreamBuilder builder;
+        configure_builder(builder, oboe::AudioApi::Unspecified, oboe::PerformanceMode::LowLatency);
         oboe::Result res = builder.openStream(stream_);
         if (res != oboe::Result::OK || !stream_) {
-            builder.setPerformanceMode(oboe::PerformanceMode::None);
-            res = builder.openStream(stream_);
-            if (res != oboe::Result::OK || !stream_) return false;
+            oboe::AudioStreamBuilder perf_none_builder;
+            configure_builder(perf_none_builder, oboe::AudioApi::Unspecified, oboe::PerformanceMode::None);
+            res = perf_none_builder.openStream(stream_);
+        }
+        // AAudio -> OpenSLES fallback when AAudio fails or is unstable
+        if (res != oboe::Result::OK || !stream_) {
+            oboe::AudioStreamBuilder opensl_builder;
+            configure_builder(opensl_builder, oboe::AudioApi::OpenSLES, oboe::PerformanceMode::LowLatency);
+            res = opensl_builder.openStream(stream_);
+            if (res != oboe::Result::OK || !stream_) {
+                oboe::AudioStreamBuilder opensl_safe_builder;
+                configure_builder(opensl_safe_builder, oboe::AudioApi::OpenSLES, oboe::PerformanceMode::None);
+                res = opensl_safe_builder.openStream(stream_);
+                if (res != oboe::Result::OK || !stream_) return false;
+            }
         }
         {
             const int32_t burst = stream_->getFramesPerBurst();
             const int32_t cap = stream_->getBufferCapacityInFrames();
             if (burst > 0 && cap > 0) {
-                const int32_t target = std::clamp(std::max(burst * 4, 1024), std::min(burst * 2, cap), cap);
+                const int safe_frames = storm::audio::storm_compute_safe_oboe_buffer_frames(
+                    audio_latency_ms_.load(std::memory_order_relaxed),
+                    sample_rate_,
+                    burst,
+                    is_low_end_or_mali_,
+                    0);
+                const int32_t target = std::clamp(safe_frames, std::min(burst * 2, cap), cap);
                 stream_->setBufferSizeInFrames(target);
             }
         }
         res = stream_->requestStart();
+        if (res != oboe::Result::OK && stream_->getAudioApi() == oboe::AudioApi::AAudio) {
+            stream_->close();
+            stream_.reset();
+            oboe::AudioStreamBuilder opensl_builder;
+            configure_builder(opensl_builder, oboe::AudioApi::OpenSLES, oboe::PerformanceMode::None);
+            res = opensl_builder.openStream(stream_);
+            if (res != oboe::Result::OK || !stream_) return false;
+            res = stream_->requestStart();
+        }
         if (res != oboe::Result::OK) {
             stream_->close();
             stream_.reset();
@@ -114,6 +234,11 @@ private:
     int sample_rate_ = 48000;
     std::atomic<bool> running_{false};
     std::atomic<bool> paused_{false};
+    std::atomic<int> audio_latency_ms_{48};
+    bool is_mtk_ = false;
+    bool is_low_end_or_mali_ = false;
+    storm::audio::StormOboeUnderrunGuard underrun_guard_{};
+    uint32_t callback_ticks_ = 0;
     int16_t last_out_l_ = 0;
     int16_t last_out_r_ = 0;
 
@@ -144,6 +269,7 @@ static OboeAudioEngine g_oboe;
 bool android_audio_start(StormGbcaContext* ctx) { return g_oboe.start(ctx, 48000); }
 void android_audio_stop() { g_oboe.stop(); }
 void android_audio_pause(bool paused) { g_oboe.set_paused(paused); }
+void android_audio_set_latency_ms(int latency_ms) { g_oboe.set_latency_ms(latency_ms); }
 
 } // namespace storm
 

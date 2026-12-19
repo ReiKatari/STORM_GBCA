@@ -218,9 +218,13 @@ private fun StormActivityImmersiveGuard() {
 
     DisposableEffect(hostActivity) {
         val decorView = hostActivity.window?.decorView
-        val reapply = Runnable { AppThemeManager.applyImmersiveFullscreen(hostActivity) }
+        val reapply = Runnable {
+            if (!isSoftwareKeyboardVisible(decorView)) {
+                AppThemeManager.applyImmersiveFullscreen(hostActivity)
+            }
+        }
         val focusListener = ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
-            if (hasFocus) {
+            if (hasFocus && !isSoftwareKeyboardVisible(decorView)) {
                 reapply.run()
                 decorView?.post(reapply)
             }

@@ -66,9 +66,9 @@ import com.stormgbca.emulator.model.ConsoleSystem
 import com.stormgbca.emulator.model.OverlayLayoutPreset
 import com.stormgbca.emulator.model.RightStickMapping
 import com.stormgbca.emulator.ui.common.WatermelonSwitch
-import com.stormgbca.emulator.ui.emulator.skin.BezelPickerDialog
 import com.stormgbca.emulator.ui.emulator.skin.BezelRepository
 import com.stormgbca.emulator.ui.emulator.skin.SystemBezelStyle
+import com.stormgbca.emulator.ui.emulator.skin.UnifiedSkinBezelDialog
 import com.stormgbca.emulator.ui.settings.InterlockInlineHint
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
 import com.stormgbca.emulator.ui.theme.Theme
@@ -179,7 +179,7 @@ fun OverlayPickerDialog(
                         }
                     }
 
-                    // Per-System Auto-Adapting Bezel Picker
+                    // Unified 3D-Skin & Bezel Picker
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -191,7 +191,7 @@ fun OverlayPickerDialog(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(stringResource(R.string.ctrl_bezel_fmt, activeTab.label), color = colors.text, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                            Text(stringResource(R.string.skin_bezel_unified_title), color = colors.text, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                             Text(stringResource(SystemBezelStyle.fromKey(profile.bezelStyle).labelRes), color = colors.green, fontSize = 11.sp)
                         }
                         Text(stringResource(R.string.bezel_choose_btn), color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -701,8 +701,9 @@ fun OverlayPickerDialog(
     }
 
     if (showBezelDialog) {
-        BezelPickerDialog(
+        UnifiedSkinBezelDialog(
             initialSystem = activeTab,
+            initialSection = 1,
             onDismiss = { showBezelDialog = false },
             onImportCustomPng = { targetSys ->
                 activeTab = targetSys

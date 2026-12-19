@@ -1,14 +1,24 @@
 package com.stormgbca.emulator.ui.sgw
 
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.MotionEvent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import com.stormgbca.emulator.data.GbcaPrefs
 import com.stormgbca.emulator.ui.theme.AppThemeManager
+import com.stormgbca.emulator.ui.theme.StormTvCalibrationBackgroundLayer
 import com.stormgbca.emulator.ui.theme.StormWatermelonTheme
+import com.stormgbca.emulator.ui.theme.TvCalibrationMode
+import com.stormgbca.emulator.ui.theme.isSoftwareKeyboardVisible
+import com.stormgbca.emulator.ui.theme.watermelon
 
 class StormGamesWorldActivity : AppCompatActivity() {
 
@@ -50,30 +60,60 @@ class StormGamesWorldActivity : AppCompatActivity() {
 
                 BackHandler { finish() }
 
-                StormGamesWorldScreen(
-                    snapshot = snapshot,
-                    isLoading = isLoading,
-                    selectedTab = selectedTab,
-                    searchQuery = searchQuery,
-                    downloadProgress = downloadProgress,
-                    isBusy = isBusy,
-                    highlightedRomUri = highlightedRomUri,
-                    lastReplaceResult = lastReplaceResult,
-                    installedRoms = installedRoms,
-                    installedMetaByUri = installedMetaByUri,
-                    coverFilesByKey = coverFilesByKey,
-                    onResolveCover = viewModel::resolveCoverForEntry,
-                    onBack = { finish() },
-                    onSelectTab = viewModel::selectTab,
-                    onSearchChange = viewModel::updateSearchQuery,
-                    onRefresh = { viewModel.refreshCatalog(force = true) },
-                    onDownloadEntry = viewModel::downloadGame,
-                    onUpdateRom = viewModel::updateInstalledRom,
-                    onCancelDownload = viewModel::cancelDownload,
-                    onDismissResult = viewModel::clearLastResult,
-                )
+                val coreCfg = GbcaPrefs.coreConfigState.value
+                val activeTvMode = TvCalibrationMode.fromId(coreCfg.tvCalibrationMode)
+                val tvBgActive = coreCfg.tvCalibrationAsBackground && activeTvMode != TvCalibrationMode.OFF
+
+                Box(modifier = Modifier.fillMaxSize()) {
+                    if (tvBgActive) {
+                        StormTvCalibrationBackgroundLayer(
+                            mode = activeTvMode,
+                            enabled = true,
+                            opacity = 0.28f,
+                            isDarkTheme = watermelon.isDark,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    StormGamesWorldScreen(
+                        snapshot = snapshot,
+                        isLoading = isLoading,
+                        selectedTab = selectedTab,
+                        searchQuery = searchQuery,
+                        downloadProgress = downloadProgress,
+                        isBusy = isBusy,
+                        highlightedRomUri = highlightedRomUri,
+                        lastReplaceResult = lastReplaceResult,
+                        installedRoms = installedRoms,
+                        installedMetaByUri = installedMetaByUri,
+                        coverFilesByKey = coverFilesByKey,
+                        onResolveCover = viewModel::resolveCoverForEntry,
+                        onBack = { finish() },
+                        onSelectTab = viewModel::selectTab,
+                        onSearchChange = viewModel::updateSearchQuery,
+                        onRefresh = { viewModel.refreshCatalog(force = true) },
+                        onDownloadEntry = viewModel::downloadGame,
+                        onUpdateRom = viewModel::updateInstalledRom,
+                        onCancelDownload = viewModel::cancelDownload,
+                        onDismissResult = viewModel::clearLastResult,
+                        tvBackgroundActive = tvBgActive,
+                    )
+                }
             }
         }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window?.decorView) && event.keyCode != KeyEvent.KEYCODE_BUTTON_B) {
+            return super.dispatchKeyEvent(event)
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent?): Boolean {
+        if (isSoftwareKeyboardVisible(window?.decorView)) {
+            return super.dispatchGenericMotionEvent(event)
+        }
+        return super.dispatchGenericMotionEvent(event)
     }
 
     override fun onResume() {

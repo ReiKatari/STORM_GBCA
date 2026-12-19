@@ -95,12 +95,9 @@ import com.stormgbca.emulator.ui.common.WatermelonRowSeparator
 import com.stormgbca.emulator.ui.common.WatermelonSectionLabel
 import com.stormgbca.emulator.ui.common.WatermelonSwitch
 import com.stormgbca.emulator.ui.emulator.overlay.OverlayPickerDialog
-import com.stormgbca.emulator.ui.emulator.skin.BezelPickerDialog
 import com.stormgbca.emulator.ui.emulator.skin.BezelRepository
-import com.stormgbca.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
 import com.stormgbca.emulator.ui.emulator.skin.SystemBezelStyle
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
+import com.stormgbca.emulator.ui.emulator.skin.UnifiedSkinBezelDialog
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.stormgbca.emulator.ui.ra.AchievementDetailOverlay
@@ -393,25 +390,13 @@ fun RomConfigTab(
 
         if (showScreens) {
             val skinEnabled = GbcaPrefs.coreConfigState.value.consoleSkinEnabled
+            val curBezelLabel = stringResource(SystemBezelStyle.fromKey(GbcaPrefs.getOverlayProfile(rom.consoleSystem).bezelStyle).labelRes)
             ConfigSection(title = stringResource(R.string.rom_config_cat_screens)) {
-                ConfigToggleRow(
-                    title = stringResource(R.string.ctrl_skin_enabled),
-                    subtitle = stringResource(R.string.ctrl_skin_enabled_sub),
-                    isOn = skinEnabled,
+                ConfigRow(
+                    title = stringResource(R.string.skin_bezel_unified_title),
+                    value = if (skinEnabled) "${rom.consoleSystem.label} / $curBezelLabel" else curBezelLabel,
                     showDivider = false,
-                    onToggle = { c -> GbcaPrefs.setConsoleSkinEnabled(c) },
-                )
-                ConfigRow(
-                    title = stringResource(R.string.ctrl_skin_fmt, rom.consoleSystem.label),
-                    value = if (skinEnabled) stringResource(R.string.skin_subtitle) else stringResource(R.string.disabled),
-                    showDivider = true,
                     onClick = { showSkinPicker = true },
-                )
-                ConfigRow(
-                    title = stringResource(R.string.ctrl_bezel_fmt, rom.consoleSystem.label),
-                    value = stringResource(SystemBezelStyle.fromKey(GbcaPrefs.getOverlayProfile(rom.consoleSystem).bezelStyle).labelRes),
-                    showDivider = true,
-                    onClick = { showBezelPicker = true },
                 )
                 ConfigRow(
                     title = stringResource(R.string.ctrl_overlay_fmt, rom.consoleSystem.label),
@@ -470,17 +455,14 @@ fun RomConfigTab(
         Spacer(Modifier.height(16.dp))
     }
 
-    if (showSkinPicker) {
-        ConsoleSkinPickerDialog(
+    if (showSkinPicker || showBezelPicker) {
+        UnifiedSkinBezelDialog(
             initialSystem = rom.consoleSystem,
-            onDismiss = { showSkinPicker = false },
-        )
-    }
-
-    if (showBezelPicker) {
-        BezelPickerDialog(
-            initialSystem = rom.consoleSystem,
-            onDismiss = { showBezelPicker = false },
+            initialSection = if (showBezelPicker) 1 else 0,
+            onDismiss = {
+                showSkinPicker = false
+                showBezelPicker = false
+            },
             onImportCustomPng = { targetSys ->
                 pendingBezelSystem = targetSys
                 bezelImportLauncher.launch(arrayOf("image/*"))

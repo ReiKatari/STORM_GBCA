@@ -1442,7 +1442,8 @@ fun VirtualGamepadOverlay(
                     StormDrawerIconButton(
                         icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["REWIND"]) ?: Icons.Filled.History,
                         accent = Color(0xFFA855F7),
-                        borderGlow = Color(0xFF00E5FF),
+                        borderGlow = crimsonAccent,
+                        engagedBorderGlow = Color(0xFF00E5FF),
                         active = rewindActive || showRewindRadial,
                         pulseWhenActive = true,
                         sizeDp = portBtnDp,
@@ -1480,12 +1481,14 @@ fun VirtualGamepadOverlay(
                 }
             }
         } else {
-            // LandscapeWingHotkeysGrid: Symmetric 2x2 top-left and top-right wings (>= 44dp base, 0 shoulder overlap)
+            // LandscapeWingHotkeysGrid: Symmetric 2x2 top-left and top-right wings (>= 44dp base, bezel-invariant edge anchor)
+            val bezelInvariantRail = true
+            val edgeAnchorMargin = 6.dp
             Column(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .statusBarsPadding()
-                    .padding(horizontal = 6.dp)
+                    .padding(horizontal = if (bezelInvariantRail) edgeAnchorMargin else 6.dp)
                     .padding(top = 6.dp)
                     .alpha(alpha.coerceIn(0.55f, 1.0f)),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -1555,7 +1558,8 @@ fun VirtualGamepadOverlay(
                             StormDrawerIconButton(
                                 icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["REWIND"]) ?: Icons.Filled.History,
                                 accent = Color(0xFFA855F7),
-                                borderGlow = Color(0xFF00E5FF),
+                                borderGlow = crimsonAccent,
+                                engagedBorderGlow = Color(0xFF00E5FF),
                                 active = rewindActive || showRewindRadial,
                                 pulseWhenActive = true,
                                 sizeDp = symmetricBtnDp,
@@ -1622,15 +1626,19 @@ private fun StormDrawerIconButton(
     onClick: () -> Unit,
     sizeDp: androidx.compose.ui.unit.Dp = 42.dp,
     pulseWhenActive: Boolean = false,
+    engagedBorderGlow: Color = borderGlow,
     onLongPress: (() -> Unit)? = null,
     speedController: SpeedHotkeyGestureController? = null,
 ) {
     val shape = CircleShape
     val scope = rememberCoroutineScope()
+    val currentOnClick by rememberUpdatedState(onClick)
+    val currentOnLongPress by rememberUpdatedState(onLongPress)
+    val currentSpeedController by rememberUpdatedState(speedController)
     var longPressed by remember { mutableStateOf(false) }
     var isPressed by remember { mutableStateOf(false) }
     val highlighted = active || isPressed
-    val activeAccent = lerp(borderGlow, accent, 0.35f)
+    val activeAccent = lerp(engagedBorderGlow, accent, 0.35f)
     val idleBg = Color(0xCC111827)
     val glowAlpha by animateFloatAsState(
         targetValue = if (highlighted) 1f else 0f,
@@ -1704,37 +1712,44 @@ private fun StormDrawerIconButton(
                 color = borderColor,
                 shape = shape,
             )
-            .pointerInput(onClick, onLongPress, speedController) {
+            .pointerInput(Unit) {
                 awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    down.consume()
                     isPressed = true
+                    val ctrl = currentSpeedController
+                    val longPressCb = currentOnLongPress
                     try {
-                        if (speedController != null) {
-                            val token = speedController.onPressDown(SystemClock.uptimeMillis())
+                        if (ctrl != null) {
+                            val token = ctrl.onPressDown(SystemClock.uptimeMillis())
                             val holdJob: Job = scope.launch {
-                                delay(speedController.holdThresholdMs)
-                                speedController.onHoldTimeout(token)
+                                delay(ctrl.holdThresholdMs)
+                                ctrl.onHoldTimeout(token)
                             }
                             val up = waitForUpOrCancellation()
                             holdJob.cancel()
                             if (up != null) {
-                                speedController.onRelease(SystemClock.uptimeMillis())
+                                up.consume()
+                                ctrl.onRelease(SystemClock.uptimeMillis())
                             } else {
-                                speedController.onCancel()
+                                ctrl.onCancel()
                             }
                         } else {
                             longPressed = false
-                            val job = if (onLongPress != null) {
+                            val job = if (longPressCb != null) {
                                 scope.launch {
                                     delay(320L)
                                     longPressed = true
-                                    onLongPress()
+                                    currentOnLongPress?.invoke()
                                 }
                             } else null
                             val up = waitForUpOrCancellation()
                             job?.cancel()
-                            if (up != null && !longPressed) {
-                                onClick()
+                            if (up != null) {
+                                up.consume()
+                                if (!longPressed) {
+                                    currentOnClick()
+                                }
                             }
                         }
                     } finally {

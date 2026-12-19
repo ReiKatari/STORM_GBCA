@@ -1,4 +1,5 @@
 #include "storm_internal.hpp"
+#include "StormAudioStereoPanorama.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -270,6 +271,7 @@ void AudioDsp::reset() {
     fast_forward_mult_.store(1.0f, std::memory_order_release);
     user_muted_.store(false, std::memory_order_release);
     wsola_reset_pending_.store(true, std::memory_order_release);
+    panorama_state_ = storm::audio::StormStereoPanoramaState{};
     clear_ring();
 }
 
@@ -300,10 +302,65 @@ void AudioDsp::set_fast_forward_mult(float mult) {
     if (was_wsola != now_wsola || (prev > 4.0f && clamped <= 4.0f)) {
         wsola_reset_pending_.store(true, std::memory_order_release);
     }
+    const bool flush_on_ff_exit = (prev > 1.03f && clamped <= 1.03f);
+    if (flush_on_ff_exit) {
+        clear_ring();
+    }
 }
 
 void AudioDsp::set_muted(bool muted) {
-    user_muted_.store(muted, std::memory_order_release);
+    const bool prev = user_muted_.exchange(muted, std::memory_order_acq_rel);
+    if (muted != prev) {
+        clear_ring();
+    }
+}
+
+void AudioDsp::set_audio_latency_ms(int latency_ms) {
+    audio_latency_ms_.store(std::clamp(latency_ms, 6, 192), std::memory_order_relaxed);
+}
+
+void AudioDsp::set_stereo_panorama(int level) {
+    const int clamped = std::clamp(level, 0, 12);
+    const int prev = stereo_panorama_level_.exchange(clamped, std::memory_order_relaxed);
+    if (clamped == 0 && prev != 0) {
+        panorama_state_ = storm::audio::StormStereoPanoramaState{};
+    }
+}
+
+void AudioDsp::trim_ring_buffer(int target_latency_ms, double dst_rate) {
+    const uint32_t w = write_pos_.load(std::memory_order_relaxed);
+    uint32_t eff_r = read_pos_.load(std::memory_order_acquire);
+    if (flush_pending_.load(std::memory_order_relaxed)) {
+        const uint32_t target = flush_target_.load(std::memory_order_relaxed);
+        if (static_cast<int32_t>(target - eff_r) > 0) {
+            eff_r = target;
+        }
+    }
+    const uint32_t buffered = w - eff_r;
+    const int safe_rate = (dst_rate > 8000.0) ? static_cast<int>(dst_rate) : 48000;
+    const int clamped_target_ms = std::clamp(target_latency_ms, 24, 64);
+    const int max_ms = std::clamp(std::max(clamped_target_ms * 2, 72), 72, 96);
+    const size_t target_frames = std::clamp(
+        static_cast<size_t>((static_cast<int64_t>(safe_rate) * clamped_target_ms) / 1000LL),
+        size_t(1024), size_t(3072));
+    const size_t max_watermark = std::min(kMaxBufferedFrames, std::max(target_frames * 2u, size_t(2048)));
+    if (buffered <= max_watermark) return;
+
+    const size_t drop = storm::audio::storm_trim_ring_overrun(
+        static_cast<size_t>(buffered),
+        safe_rate,
+        max_ms,
+        clamped_target_ms,
+        [&](size_t d) {
+            const uint32_t new_r = eff_r + static_cast<uint32_t>(d);
+            flush_target_.store(new_r, std::memory_order_relaxed);
+            flush_pending_.store(true, std::memory_order_release);
+        });
+    if (drop == 0 && buffered > kMaxBufferedFrames) {
+        const uint32_t fallback_drop = buffered - static_cast<uint32_t>(target_frames);
+        flush_target_.store(eff_r + fallback_drop, std::memory_order_relaxed);
+        flush_pending_.store(true, std::memory_order_release);
+    }
 }
 
 void AudioDsp::set_external_fill_ratio(float ratio) {
@@ -463,6 +520,7 @@ void AudioDsp::push_source_frames(const int16_t* src_interleaved, int src_frames
 
     const bool use_wsola = (ff >= 1.03f && ff <= 4.0f);
     const double dst_rate = (cfg.target_sample_rate > 0) ? static_cast<double>(cfg.target_sample_rate) : 48000.0;
+    trim_ring_buffer(audio_latency_ms_.load(std::memory_order_relaxed), dst_rate);
     double drc_adj = 1.0;
     if (cfg.dynamic_rate_control && !use_wsola) {
         const float ext = ext_fill_ratio_.load(std::memory_order_relaxed);
@@ -470,7 +528,7 @@ void AudioDsp::push_source_frames(const int16_t* src_interleaved, int src_frames
         if (ext >= 0.0f) {
             fill_ratio = static_cast<double>(ext);
         } else {
-            // Closed-loop auto-DRC from SPSC ring occupancy around 2048-frame target (~42 ms)
+            // Closed-loop auto-DRC from SPSC ring occupancy around target latency
             uint32_t eff_r = read_pos_.load(std::memory_order_acquire);
             if (flush_pending_.load(std::memory_order_relaxed)) {
                 const uint32_t target = flush_target_.load(std::memory_order_relaxed);
@@ -481,7 +539,7 @@ void AudioDsp::push_source_frames(const int16_t* src_interleaved, int src_frames
             const uint32_t buffered = write_pos_.load(std::memory_order_relaxed) - eff_r;
             fill_ratio = std::clamp(static_cast<double>(buffered) / 4096.0, 0.0, 1.0);
         }
-        const double max_skew = std::clamp(static_cast<double>(cfg.drc_max_skew), 0.0, 0.05);
+        const double max_skew = std::clamp(static_cast<double>(cfg.drc_max_skew) * 2.4, 0.0, 0.012);
         const double err = fill_ratio - 0.5;
         drc_adj = 1.0 + err * 2.0 * max_skew;
     }
@@ -560,6 +618,16 @@ int AudioDsp::read_frames(int16_t* dst_interleaved, int max_frames) {
 
         last_out_l_ = dst_interleaved[(to_read - 1) * 2u + 0];
         last_out_r_ = dst_interleaved[(to_read - 1) * 2u + 1];
+        const int pano_lvl = stereo_panorama_level_.load(std::memory_order_relaxed);
+        if (pano_lvl > 0 && !want_mute) {
+            storm::audio::storm_apply_stereo_panorama_s16(
+                dst_interleaved,
+                static_cast<size_t>(to_read),
+                pano_lvl,
+                panorama_state_,
+                48000.0f,
+                true);
+        }
     } else if (want_mute) {
         gain_ = 0.0f;
     }

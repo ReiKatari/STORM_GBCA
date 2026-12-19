@@ -510,6 +510,8 @@ static StormGbcaAudioConfig make_audio_cfg(const StormGbcaConfig& c) {
     ac.dynamic_rate_control = c.dynamic_rate_control;
     ac.drc_max_skew = c.drc_max_skew;
     ac.target_sample_rate = 48000;
+    ac.audio_latency_ms = (c.audio_latency_ms > 0) ? c.audio_latency_ms : 48;
+    ac.audio_stereo_panorama = std::clamp(c.audio_stereo_panorama, 0, 12);
     return ac;
 }
 
@@ -825,7 +827,7 @@ static int init_core_with_loaded_rom(StormGbcaContext* ctx) {
         }
 
         sync_mgba_video_buffer(ctx);
-        core->setAudioBufferSize(core, 2048);
+        core->setAudioBufferSize(core, 4096);
 
         core->setPeripheral(core, mPERIPH_ROTATION, &ctx->rot_periph.d);
         core->setPeripheral(core, mPERIPH_RUMBLE, &ctx->rumble_periph.d);
@@ -1036,6 +1038,8 @@ STORM_GBCA_API void storm_gbca_get_default_config(StormGbcaConfig* out_cfg) {
     out_cfg->skip_bios_intro = 1;
     out_cfg->dynamic_rate_control = 1;
     out_cfg->drc_max_skew = 0.005f;
+    out_cfg->audio_latency_ms = 48;
+    out_cfg->audio_stereo_panorama = 0;
 }
 
 static void silent_mgba_log(struct mLogger*, int, enum mLogLevel, const char*, va_list) {}
@@ -1094,6 +1098,8 @@ STORM_GBCA_API int storm_gbca_set_config(StormGbcaContext* ctx, const StormGbcaC
     ctx->cfg = *cfg;
     ctx->cached_audio_cfg = make_audio_cfg(ctx->cfg);
     ctx->audio_dsp.set_muted(ctx->cfg.master_volume <= 0.001f);
+    ctx->audio_dsp.set_audio_latency_ms(ctx->cfg.audio_latency_ms > 0 ? ctx->cfg.audio_latency_ms : 48);
+    ctx->audio_dsp.set_stereo_panorama(ctx->cfg.audio_stereo_panorama);
     ctx->cfg.run_ahead_frames = std::clamp(ctx->cfg.run_ahead_frames, 0, 2);
     ctx->cfg.lcd_ghosting = std::clamp(ctx->cfg.lcd_ghosting, 0, 100);
     ctx->user_rewind_custom = (cfg->rewind_buffer_mb != 16 || cfg->rewind_interval != 1);
@@ -1150,8 +1156,12 @@ STORM_GBCA_API int storm_gbca_set_audio_config(StormGbcaContext* ctx, const Stor
     ctx->cfg.master_volume = cfg->master_volume;
     ctx->cfg.dynamic_rate_control = cfg->dynamic_rate_control;
     ctx->cfg.drc_max_skew = cfg->drc_max_skew;
+    if (cfg->audio_latency_ms > 0) ctx->cfg.audio_latency_ms = cfg->audio_latency_ms;
+    ctx->cfg.audio_stereo_panorama = std::clamp(cfg->audio_stereo_panorama, 0, 12);
     ctx->cached_audio_cfg = make_audio_cfg(ctx->cfg);
     ctx->audio_dsp.set_muted(ctx->cfg.master_volume <= 0.001f);
+    ctx->audio_dsp.set_audio_latency_ms(ctx->cfg.audio_latency_ms);
+    ctx->audio_dsp.set_stereo_panorama(ctx->cfg.audio_stereo_panorama);
 
     if (ctx->rom_loaded) {
         if (ctx->using_pokemini) {
@@ -1419,6 +1429,22 @@ STORM_GBCA_API int storm_gbca_get_raw_frame_rgba(const StormGbcaContext* ctx, co
     return 0;
 }
 
+STORM_GBCA_API int storm_gbca_copy_raw_frame_rgba(const StormGbcaContext* ctx, uint32_t* dst, int max_pixels, int* out_w, int* out_h) {
+    if (!ctx || !dst || max_pixels <= 0) return -1;
+    std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
+    const uint32_t* raw = nullptr;
+    int w = 0, h = 0;
+    if (storm_gbca_get_raw_frame_rgba(ctx, &raw, &w, &h) != 0 || !raw || w <= 0 || h <= 0) {
+        return -1;
+    }
+    const size_t total = static_cast<size_t>(w) * static_cast<size_t>(h);
+    if (total > static_cast<size_t>(max_pixels)) return -1;
+    std::memcpy(dst, raw, total * sizeof(uint32_t));
+    if (out_w) *out_w = w;
+    if (out_h) *out_h = h;
+    return 0;
+}
+
 STORM_GBCA_API int storm_gbca_copy_frame(StormGbcaContext* ctx, uint32_t* dst, int dst_stride_px, int pixel_format) {
     if (!ctx || !dst) return -1;
     std::lock_guard<std::recursive_mutex> lock(ctx->core_mu);
@@ -1446,6 +1472,22 @@ STORM_GBCA_API int storm_gbca_read_audio(StormGbcaContext* ctx, int16_t* dst_int
 STORM_GBCA_API void storm_gbca_set_audio_buffer_level(StormGbcaContext* ctx, float fill_ratio) {
     if (!ctx) return;
     ctx->audio_dsp.set_external_fill_ratio(fill_ratio);
+}
+
+STORM_GBCA_API void storm_gbca_set_audio_latency_ms(StormGbcaContext* ctx, int latency_ms) {
+    if (!ctx) return;
+    const int clamped = std::clamp(latency_ms, 6, 192);
+    ctx->cfg.audio_latency_ms = clamped;
+    ctx->cached_audio_cfg.audio_latency_ms = clamped;
+    ctx->audio_dsp.set_audio_latency_ms(clamped);
+}
+
+STORM_GBCA_API void storm_gbca_set_audio_stereo_panorama(StormGbcaContext* ctx, int level) {
+    if (!ctx) return;
+    const int clamped = std::clamp(level, 0, 12);
+    ctx->cfg.audio_stereo_panorama = clamped;
+    ctx->cached_audio_cfg.audio_stereo_panorama = clamped;
+    ctx->audio_dsp.set_stereo_panorama(clamped);
 }
 
 STORM_GBCA_API void storm_gbca_set_rewind_active(StormGbcaContext* ctx, int active) {

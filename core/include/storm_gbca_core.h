@@ -20,7 +20,7 @@ extern "C" {
   #define STORM_GBCA_API __attribute__((visibility("default")))
 #endif
 
-#define STORM_GBCA_VERSION_STRING "2.13.5"
+#define STORM_GBCA_VERSION_STRING "2.13.6"
 
 /* Key bitmask */
 enum {
@@ -229,6 +229,8 @@ typedef struct StormGbcaAudioConfig {
     int   dynamic_rate_control;
     float drc_max_skew;
     int   target_sample_rate; /* default 48000 */
+    int   audio_latency_ms;
+    int   audio_stereo_panorama;
 } StormGbcaAudioConfig;
 
 typedef struct StormGbcaConfig {
@@ -259,6 +261,8 @@ typedef struct StormGbcaConfig {
     float    drc_max_skew;
     char     bios_min_path[512];
     int      pokemini_palette_index;
+    int      audio_latency_ms;
+    int      audio_stereo_panorama;
 } StormGbcaConfig;
 
 typedef struct StormGbcaLinkStatus {
@@ -321,10 +325,13 @@ STORM_GBCA_API void storm_gbca_set_fast_forward(StormGbcaContext* ctx, float mul
 STORM_GBCA_API int storm_gbca_get_video_info(const StormGbcaContext* ctx, int* out_w, int* out_h, float* out_fps);
 STORM_GBCA_API int storm_gbca_copy_frame(StormGbcaContext* ctx, uint32_t* dst, int dst_stride_px, int pixel_format);
 STORM_GBCA_API int storm_gbca_get_raw_frame_rgba(const StormGbcaContext* ctx, const uint32_t** out_ptr, int* out_w, int* out_h);
+STORM_GBCA_API int storm_gbca_copy_raw_frame_rgba(const StormGbcaContext* ctx, uint32_t* dst, int max_pixels, int* out_w, int* out_h);
 
 /* Audio */
 STORM_GBCA_API int storm_gbca_read_audio(StormGbcaContext* ctx, int16_t* dst_interleaved, int max_frames);
 STORM_GBCA_API void storm_gbca_set_audio_buffer_level(StormGbcaContext* ctx, float fill_ratio);
+STORM_GBCA_API void storm_gbca_set_audio_latency_ms(StormGbcaContext* ctx, int latency_ms);
+STORM_GBCA_API void storm_gbca_set_audio_stereo_panorama(StormGbcaContext* ctx, int level);
 STORM_GBCA_API void storm_gbca_set_rewind_active(StormGbcaContext* ctx, int active);
 STORM_GBCA_API void storm_gbca_flush_rewind_audio(StormGbcaContext* ctx);
 

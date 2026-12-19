@@ -18,6 +18,7 @@ namespace storm {
 bool android_audio_start(StormGbcaContext* ctx);
 void android_audio_stop();
 void android_audio_pause(bool paused);
+void android_audio_set_latency_ms(int latency_ms);
 
 bool gles_init(const std::string& shader_source);
 void gles_resize(int w, int h);
@@ -581,6 +582,23 @@ Java_ru_stormgames_gbca_NativeCore_nativeAudioPause(JNIEnv*, jclass, jboolean pa
 }
 
 JNIEXPORT void JNICALL
+Java_ru_stormgames_gbca_NativeCore_nativeSetAudioLatencyMs(JNIEnv*, jclass, jlong handle, jint latencyMs) {
+    auto* ctx = reinterpret_cast<StormGbcaContext*>(handle);
+    storm::android_audio_set_latency_ms(static_cast<int>(latencyMs));
+    if (ctx) {
+        storm_gbca_set_audio_latency_ms(ctx, static_cast<int>(latencyMs));
+    }
+}
+
+JNIEXPORT void JNICALL
+Java_ru_stormgames_gbca_NativeCore_nativeSetAudioStereoPanorama(JNIEnv*, jclass, jlong handle, jint level) {
+    auto* ctx = reinterpret_cast<StormGbcaContext*>(handle);
+    if (ctx) {
+        storm_gbca_set_audio_stereo_panorama(ctx, static_cast<int>(level));
+    }
+}
+
+JNIEXPORT void JNICALL
 Java_ru_stormgames_gbca_NativeCore_nativeSetRewindActive(JNIEnv*, jclass, jlong handle, jboolean active) {
     storm_gbca_set_rewind_active(reinterpret_cast<StormGbcaContext*>(handle), active == JNI_TRUE ? 1 : 0);
 }
@@ -639,13 +657,14 @@ Java_ru_stormgames_gbca_NativeCore_nativeGlesRender(
             }
         }
     }
-    const uint32_t* raw = nullptr;
     int w = 0, h = 0;
-    if (storm_gbca_get_raw_frame_rgba(ctx, &raw, &w, &h) != 0 || !raw) {
+    static thread_local std::vector<uint32_t> raw_buf;
+    if (raw_buf.size() < 256u * 256u) raw_buf.resize(256u * 256u);
+    if (storm_gbca_copy_raw_frame_rgba(ctx, raw_buf.data(), static_cast<int>(raw_buf.size()), &w, &h) != 0) {
         storm::gles_render(nullptr, 0, 0, vpX, vpY, vpW, vpH, displayMode, ghosting, ccStrength, isGrayscale == JNI_TRUE, integerScaling == JNI_TRUE);
         return;
     }
-    storm::gles_render(raw, w, h, vpX, vpY, vpW, vpH, displayMode, ghosting, ccStrength, isGrayscale == JNI_TRUE, integerScaling == JNI_TRUE);
+    storm::gles_render(raw_buf.data(), w, h, vpX, vpY, vpW, vpH, displayMode, ghosting, ccStrength, isGrayscale == JNI_TRUE, integerScaling == JNI_TRUE);
 }
 
 JNIEXPORT void JNICALL
@@ -897,10 +916,11 @@ Java_ru_stormgames_gbca_NativeCore_nativeVkRender(
             }
         }
     }
-    const uint32_t* raw = nullptr;
     int w = 0, h = 0;
-    if (storm_gbca_get_raw_frame_rgba(ctx, &raw, &w, &h) == 0 && raw) {
-        return storm::vk_render(raw, w, h, vpX, vpY, vpW, vpH,
+    static thread_local std::vector<uint32_t> vk_raw_buf;
+    if (vk_raw_buf.size() < 256u * 256u) vk_raw_buf.resize(256u * 256u);
+    if (storm_gbca_copy_raw_frame_rgba(ctx, vk_raw_buf.data(), static_cast<int>(vk_raw_buf.size()), &w, &h) == 0) {
+        return storm::vk_render(vk_raw_buf.data(), w, h, vpX, vpY, vpW, vpH,
                                 displayMode, rotDeg, ghosting, ccStrength, g_gray, g_int)
             ? JNI_TRUE : JNI_FALSE;
     }

@@ -2,6 +2,7 @@
 #define STORM_INTERNAL_HPP
 
 #include "storm_gbca_core.h"
+#include "StormAudioStereoPanorama.hpp"
 #include "storm_compiler.hpp"
 #include "storm_netplay_transport.hpp"
 #include <atomic>
@@ -57,6 +58,7 @@ struct VideoPostProcessor {
 struct AudioDsp {
     static constexpr size_t kRingFrames = 65536;
     static constexpr size_t kRingMask = kRingFrames - 1;
+    static constexpr size_t kMaxBufferedFrames = 4608; // ~96 ms @ 48 kHz upper ring bound
     static constexpr size_t kWsolaWin = 1024;
     static constexpr size_t kWsolaOverlap = 512;
     static constexpr size_t kWsolaHopOut = 512;
@@ -88,6 +90,9 @@ struct AudioDsp {
     int16_t last_out_l_ = 0;
     int16_t last_out_r_ = 0;
     float gain_ = 1.0f;
+    std::atomic<int> audio_latency_ms_{48};
+    std::atomic<int> stereo_panorama_level_{0};
+    storm::audio::StormStereoPanoramaState panorama_state_{};
 
     // Producer-side stereo WSOLA time-scaler buffers (48 kHz interleaved stereo)
     std::vector<float> resamp_scratch_;
@@ -106,7 +111,10 @@ struct AudioDsp {
     void set_rewind_active(bool active);
     void set_fast_forward_mult(float mult);
     void set_muted(bool muted);
+    void set_audio_latency_ms(int latency_ms);
+    void set_stereo_panorama(int level);
     void set_external_fill_ratio(float ratio);
+    void trim_ring_buffer(int target_latency_ms, double dst_rate);
     void push_source_frames(const int16_t* src_interleaved, int src_frames,
                             double src_rate, const StormGbcaAudioConfig& cfg);
     int read_frames(int16_t* dst_interleaved, int max_frames);

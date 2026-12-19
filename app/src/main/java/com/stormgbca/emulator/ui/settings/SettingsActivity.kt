@@ -1,8 +1,12 @@
 package com.stormgbca.emulator.ui.settings
 
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalResources
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -136,20 +140,25 @@ import com.stormgbca.emulator.ui.emulator.MultiplayerPanelContent
 import com.stormgbca.emulator.ui.emulator.overlay.LayoutEditorActivity
 import com.stormgbca.emulator.ui.emulator.overlay.ButtonThemeManager
 import com.stormgbca.emulator.ui.emulator.overlay.OverlayPickerDialog
-import com.stormgbca.emulator.ui.emulator.skin.BezelPickerDialog
 import com.stormgbca.emulator.ui.emulator.skin.BezelRepository
-import com.stormgbca.emulator.ui.emulator.skin.ConsoleSkinPickerDialog
 import com.stormgbca.emulator.ui.emulator.skin.GbcaSkinId
 import com.stormgbca.emulator.ui.emulator.skin.SystemBezelStyle
+import com.stormgbca.emulator.ui.emulator.skin.UnifiedSkinBezelDialog
 import com.stormgbca.emulator.ui.ra.RetroAchievementsSettingsContent
 import com.stormgbca.emulator.ui.theme.ACCENT_PRESETS
 import com.stormgbca.emulator.ui.theme.AppOrientationManager
 import com.stormgbca.emulator.ui.theme.AppThemeManager
 import com.stormgbca.emulator.ui.theme.SpaceGrotesk
+import com.stormgbca.emulator.ui.theme.StormTvCalibrationBackgroundLayer
+import com.stormgbca.emulator.ui.theme.StormTvCalibrationFullscreenDialog
 import com.stormgbca.emulator.ui.theme.StormWatermelonTheme
 import com.stormgbca.emulator.ui.theme.Theme
+import com.stormgbca.emulator.ui.theme.TvCalibrationMode
 import com.stormgbca.emulator.ui.theme.WatermelonMono
 import com.stormgbca.emulator.ui.theme.findComponentActivity
+import com.stormgbca.emulator.ui.theme.isSoftwareKeyboardVisible
+import com.stormgbca.emulator.ui.theme.rememberStormBlockFocusCycle
+import com.stormgbca.emulator.ui.theme.stormBlockFocusCycle
 import com.stormgbca.emulator.ui.theme.watermelon
 import com.stormgbca.emulator.update.DualMirrorUpdateBundle
 import com.stormgbca.emulator.update.StormUpdateDialog
@@ -202,6 +211,7 @@ class SettingsActivity : AppCompatActivity() {
     private var pendingShaderSystem: ConsoleSystem = ConsoleSystem.GBA
     private var pendingBezelSystem: ConsoleSystem = ConsoleSystem.GBA
     private val shaderRefreshTick = mutableIntStateOf(0)
+    private var onCycleFocusBlock: ((Int) -> Boolean)? = null
 
     private val biosPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val target = pendingBiosTarget ?: return@registerForActivityResult
@@ -330,6 +340,7 @@ class SettingsActivity : AppCompatActivity() {
                         )
                         romFolderPicker.launch(resolvedInitial)
                     },
+                    onRegisterFocusCycle = { cb -> onCycleFocusBlock = cb },
                 )
             }
         }
@@ -349,6 +360,20 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window?.decorView) && event.keyCode != KeyEvent.KEYCODE_BUTTON_B) {
+            return super.dispatchKeyEvent(event)
+        }
+        if (awaitingActionState.value == null && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_BUTTON_L1 -> if (onCycleFocusBlock?.invoke(-1) == true) return true
+                KeyEvent.KEYCODE_BUTTON_R1 -> if (onCycleFocusBlock?.invoke(1) == true) return true
+                KeyEvent.KEYCODE_TAB -> if (onCycleFocusBlock?.invoke(if (event.isShiftPressed) -1 else 1) == true) return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         val action = awaitingActionState.value
         if (action != null) {
@@ -366,6 +391,9 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        if (isSoftwareKeyboardVisible(window?.decorView)) {
+            return super.dispatchGenericMotionEvent(ev)
+        }
         val action = awaitingActionState.value
         if (action != null &&
             ((ev.source and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
@@ -440,6 +468,7 @@ private enum class SettingsChoiceKind {
     VIDEO_FILTER,
     UPSCALER,
     AUDIO_LATENCY,
+    AUDIO_STEREO_PANORAMA,
     AUDIO_INTERP,
     RIGHT_STICK_MAPPING,
     PERIODIC_SAVE,
@@ -473,6 +502,7 @@ private fun SettingsScreen(
     onCancelBindKey: () -> Unit,
     onExportBackup: () -> Unit,
     onAddRomFolder: (Uri?) -> Unit,
+    onRegisterFocusCycle: (((Int) -> Boolean)?) -> Unit = {},
 ) {
     val colors = watermelon
     val context = LocalContext.current
@@ -486,13 +516,25 @@ private fun SettingsScreen(
     val currentPage = remember(currentPageName) {
         runCatching { SettingsPage.valueOf(currentPageName) }.getOrDefault(SettingsPage.HOME)
     }
-    val pageContentFocus = remember { FocusRequester() }
+    val blockFocusCycle = rememberStormBlockFocusCycle(2)
+    SideEffect {
+        onRegisterFocusCycle { delta ->
+            if (delta < 0) blockFocusCycle.movePrev() else blockFocusCycle.moveNext()
+        }
+    }
+    val pageContentFocus = blockFocusCycle.blocks[1]
     val pageScrollState = rememberScrollState()
+    val scrollPosByPage = remember { mutableStateMapOf<String, Int>() }
+    var lastFocusedSettingKey by rememberSaveable { mutableStateOf("") }
     val settingsView = LocalView.current
     val settingsCtx = LocalContext.current
     val settingsIsTv = remember(settingsCtx) { (((settingsCtx.getSystemService(android.content.Context.UI_MODE_SERVICE) as? android.app.UiModeManager)?.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) || settingsCtx.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)) }
-    LaunchedEffect(currentPageName, settingsIsTv) {
-        runCatching { pageScrollState.scrollTo(0) }
+    var activeChoiceDialog by remember { mutableStateOf<SettingsChoiceKind?>(null) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(currentPageName, activeChoiceDialog == null, settingsIsTv) {
+        if (activeChoiceDialog != null) return@LaunchedEffect
+        val savedPos = scrollPosByPage[currentPageName] ?: 0
+        runCatching { pageScrollState.scrollTo(savedPos) }
         val wantFocus = settingsIsTv || !settingsView.isInTouchMode || android.view.InputDevice.getDeviceIds().any { id -> val d = android.view.InputDevice.getDevice(id); d != null && !d.isVirtual && ((d.sources and android.view.InputDevice.SOURCE_GAMEPAD) == android.view.InputDevice.SOURCE_GAMEPAD || (d.sources and android.view.InputDevice.SOURCE_JOYSTICK) == android.view.InputDevice.SOURCE_JOYSTICK) }
         if (!wantFocus) return@LaunchedEffect
         for (attempt in 0 until 6) {
@@ -502,18 +544,17 @@ private fun SettingsScreen(
             kotlinx.coroutines.delay(30L)
         }
     }
-    var searchOpen by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var skinDialogSystem by remember { mutableStateOf<ConsoleSystem?>(null) }
     var bezelDialogSystem by remember { mutableStateOf<ConsoleSystem?>(null) }
     var overlayDialogSystem by remember { mutableStateOf<ConsoleSystem?>(null) }
+    var showTvCalibrationDialog by remember { mutableStateOf(false) }
     var shaderTabSystem by remember { mutableStateOf(ConsoleSystem.GBA) }
     var controlsTabSystemName by rememberSaveable { mutableStateOf(ConsoleSystem.GBA.name) }
     val controlsTabSystem = remember(controlsTabSystemName) {
         ConsoleSystem.entries.firstOrNull { it.name == controlsTabSystemName } ?: ConsoleSystem.GBA
     }
     var showVulkanDriverSheet by remember { mutableStateOf(false) }
-    var activeChoiceDialog by remember { mutableStateOf<SettingsChoiceKind?>(null) }
     var showResetAllConfirm by remember { mutableStateOf(false) }
     var foundUpdate by remember { mutableStateOf<DualMirrorUpdateBundle?>(null) }
     var activeProgressVersion by remember { mutableStateOf<String?>(null) }
@@ -733,6 +774,9 @@ private fun SettingsScreen(
         SettingsSearchEntry(stringResource(R.string.aud_mute_ff), stringResource(R.string.aud_cat_output), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
         SettingsSearchEntry(stringResource(R.string.aud_master), "${(cfg.masterVolume * 100).roundToInt()}%", stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
         SettingsSearchEntry(stringResource(R.string.aud_latency_title), stringResource(R.string.aud_latency_ms_fmt, cfg.audioLatencyMs), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
+        SettingsSearchEntry(stringResource(R.string.audio_stereo_panorama_title), if (cfg.audioStereoPanorama <= 0) stringResource(R.string.audio_stereo_panorama_off) else stringResource(R.string.audio_stereo_panorama_level, cfg.audioStereoPanorama.coerceIn(1, 12)), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
+        SettingsSearchEntry(stringResource(R.string.skin_bezel_unified_title), stringResource(R.string.skin_bezel_unified_desc), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Devices),
+        SettingsSearchEntry(stringResource(R.string.tv_calibration_title), stringResource(R.string.tv_calibration_desc), stringResource(R.string.set_video_title), SettingsPage.VIDEO, Icons.Filled.Tv),
         SettingsSearchEntry(stringResource(R.string.aud_interp_title), audioInterpShort, stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
         SettingsSearchEntry(stringResource(R.string.aud_highpass), stringResource(R.string.aud_cat_output), stringResource(R.string.set_audio_title), SettingsPage.AUDIO, Icons.Filled.GraphicEq),
         SettingsSearchEntry(stringResource(R.string.ctrl_gamepad), stringResource(R.string.ctrl_gamepad_sub), stringResource(R.string.set_controls_title), SettingsPage.GAMEPAD, Icons.Filled.Gamepad),
@@ -757,18 +801,33 @@ private fun SettingsScreen(
         SettingsSearchEntry(stringResource(R.string.about_credits_title), stringResource(R.string.set_about_title), stringResource(R.string.set_about_title), SettingsPage.ABOUT, Icons.Filled.Info),
     )
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.bg),
-    ) {
-        // 1:1 STORM DS Header (minHeight 64.dp, bg color, 24.dp green icon, 16.sp bold title, 11.sp text2 subtitle, Return to game pill, Search on HOME, 1.dp divider)
+    val activeTvMode = TvCalibrationMode.fromId(cfg.tvCalibrationMode)
+    val tvBgActive = cfg.tvCalibrationAsBackground && activeTvMode != TvCalibrationMode.OFF
+
+    Box(modifier = Modifier.fillMaxSize().background(colors.bg).stormBlockFocusCycle(blockFocusCycle)) {
+        if (tvBgActive) {
+            StormTvCalibrationBackgroundLayer(
+                mode = activeTvMode,
+                enabled = true,
+                opacity = 0.28f,
+                isDarkTheme = colors.isDark,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .background(colors.bg)
-                .stormTopSystemBarPadding(),
+                .fillMaxSize()
+                .background(if (tvBgActive) colors.bg.copy(alpha = 0.68f) else colors.bg),
         ) {
+            // 1:1 STORM DS Header (minHeight 64.dp, bg color, 24.dp green icon, 16.sp bold title, 11.sp text2 subtitle, Return to game pill, Search on HOME, 1.dp divider)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(if (tvBgActive) colors.bg.copy(alpha = 0.78f) else colors.bg)
+                    .focusRequester(blockFocusCycle.blocks[0])
+                    .onFocusChanged { if (it.hasFocus) blockFocusCycle.syncActiveBlock(0) }
+                    .stormTopSystemBarPadding(),
+            ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -847,7 +906,10 @@ private fun SettingsScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .stormHorizontalSafePadding()
-                .focusRequester(pageContentFocus).focusGroup().verticalScroll(pageScrollState)
+                .focusRequester(pageContentFocus)
+                .onFocusChanged { if (it.hasFocus) blockFocusCycle.syncActiveBlock(1) }
+                .focusGroup()
+                .verticalScroll(pageScrollState)
                 .padding(bottom = 16.dp),
         ) {
             when (currentPage) {
@@ -895,34 +957,34 @@ private fun SettingsScreen(
                         }
                     }
 
-                    renderCategory(
+                            renderCategory(
                         stringResource(R.string.cat_emulation_hardware),
                         listOf(
-                            Triple(Icons.Filled.Memory, stringResource(R.string.set_system_title), systemLiveSub to { currentPageName = SettingsPage.SYSTEM.name }),
-                            Triple(Icons.Filled.Videocam, stringResource(R.string.set_video_title), videoLiveSub to { currentPageName = SettingsPage.VIDEO.name }),
-                            Triple(Icons.Filled.GraphicEq, stringResource(R.string.set_audio_title), audioLiveSub to { currentPageName = SettingsPage.AUDIO.name }),
-                            Triple(Icons.Filled.Gamepad, stringResource(R.string.set_controls_title), controlsLiveSub to { currentPageName = SettingsPage.CONTROLS.name }),
+                            Triple(Icons.Filled.Memory, stringResource(R.string.set_system_title), systemLiveSub to { scrollPosByPage[currentPageName] = pageScrollState.value; lastFocusedSettingKey = SettingsPage.SYSTEM.name; currentPageName = SettingsPage.SYSTEM.name }),
+                            Triple(Icons.Filled.Videocam, stringResource(R.string.set_video_title), videoLiveSub to { scrollPosByPage[currentPageName] = pageScrollState.value; lastFocusedSettingKey = SettingsPage.VIDEO.name; currentPageName = SettingsPage.VIDEO.name }),
+                            Triple(Icons.Filled.GraphicEq, stringResource(R.string.set_audio_title), audioLiveSub to { scrollPosByPage[currentPageName] = pageScrollState.value; lastFocusedSettingKey = SettingsPage.AUDIO.name; currentPageName = SettingsPage.AUDIO.name }),
+                            Triple(Icons.Filled.Gamepad, stringResource(R.string.set_controls_title), controlsLiveSub to { scrollPosByPage[currentPageName] = pageScrollState.value; lastFocusedSettingKey = SettingsPage.CONTROLS.name; currentPageName = SettingsPage.CONTROLS.name }),
                         ),
                     )
                     renderCategory(
                         stringResource(R.string.cat_features_tools),
                         listOf(
-                            Triple(Icons.Filled.EmojiEvents, stringResource(R.string.set_ra_title), raLiveSub to { currentPageName = SettingsPage.RETROACHIEVEMENTS.name }),
-                            Triple(Icons.Filled.Cable, stringResource(R.string.set_multiplayer_title), stringResource(R.string.set_multiplayer_summary) to { currentPageName = SettingsPage.MULTIPLAYER.name }),
+                            Triple(Icons.Filled.EmojiEvents, stringResource(R.string.set_ra_title), raLiveSub to { scrollPosByPage[currentPageName] = pageScrollState.value; lastFocusedSettingKey = SettingsPage.RETROACHIEVEMENTS.name; currentPageName = SettingsPage.RETROACHIEVEMENTS.name }),
+                            Triple(Icons.Filled.Cable, stringResource(R.string.set_multiplayer_title), stringResource(R.string.set_multiplayer_summary) to { scrollPosByPage[currentPageName] = pageScrollState.value; lastFocusedSettingKey = SettingsPage.MULTIPLAYER.name; currentPageName = SettingsPage.MULTIPLAYER.name }),
                         ),
                     )
                     renderCategory(
                         stringResource(R.string.cat_library_saves),
                         listOf(
-                            Triple(Icons.Filled.Folder, stringResource(R.string.set_library_title), libraryLiveSub to { currentPageName = SettingsPage.LIBRARY.name }),
-                            Triple(Icons.Filled.Description, stringResource(R.string.set_save_files), saveFilesLiveSub to { currentPageName = SettingsPage.SAVE_FILES.name }),
+                            Triple(Icons.Filled.Folder, stringResource(R.string.set_library_title), libraryLiveSub to { scrollPosByPage[currentPageName] = pageScrollState.value; lastFocusedSettingKey = SettingsPage.LIBRARY.name; currentPageName = SettingsPage.LIBRARY.name }),
+                            Triple(Icons.Filled.Description, stringResource(R.string.set_save_files), saveFilesLiveSub to { scrollPosByPage[currentPageName] = pageScrollState.value; lastFocusedSettingKey = SettingsPage.SAVE_FILES.name; currentPageName = SettingsPage.SAVE_FILES.name }),
                         ),
                     )
                     renderCategory(
                         stringResource(R.string.cat_interface_info),
                         listOf(
-                            Triple(Icons.Filled.Settings, stringResource(R.string.set_general_title), generalLiveSub to { currentPageName = SettingsPage.GENERAL.name }),
-                            Triple(Icons.Filled.Info, stringResource(R.string.set_about_title), aboutLiveSub to { currentPageName = SettingsPage.ABOUT.name }),
+                            Triple(Icons.Filled.Settings, stringResource(R.string.set_general_title), generalLiveSub to { scrollPosByPage[currentPageName] = pageScrollState.value; lastFocusedSettingKey = SettingsPage.GENERAL.name; currentPageName = SettingsPage.GENERAL.name }),
+                            Triple(Icons.Filled.Info, stringResource(R.string.set_about_title), aboutLiveSub to { scrollPosByPage[currentPageName] = pageScrollState.value; lastFocusedSettingKey = SettingsPage.ABOUT.name; currentPageName = SettingsPage.ABOUT.name }),
                         ),
                     )
                 }
@@ -1171,11 +1233,40 @@ private fun SettingsScreen(
                         summary = aspectLabel,
                         onClick = { activeChoiceDialog = SettingsChoiceKind.ASPECT_MODE },
                     )
+                    StormDsPreferenceCategory(stringResource(R.string.skin_bezel_unified_title))
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.skin_bezel_unified_title),
+                        summary = stringResource(R.string.skin_bezel_unified_desc),
+                        onClick = {
+                            scrollPosByPage[currentPageName] = pageScrollState.value
+                            lastFocusedSettingKey = "skin_bezel_unified"
+                            skinDialogSystem = shaderTabSystem
+                        },
+                    )
+                    StormDsPreferenceCategory(stringResource(R.string.tv_calibration_title))
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.tv_calibration_title),
+                        summary = stringResource(R.string.tv_calibration_desc),
+                        onClick = {
+                            scrollPosByPage[currentPageName] = pageScrollState.value
+                            lastFocusedSettingKey = "tv_calibration"
+                            showTvCalibrationDialog = true
+                        },
+                    )
                     StormDsSwitchPreferenceCard(
-                        title = stringResource(R.string.auto_skin_bezel_title),
-                        summary = stringResource(R.string.auto_skin_bezel_sub),
-                        checked = GbcaPrefs.autoSkinBezelOrientationState.value,
-                        onCheckedChange = { GbcaPrefs.setAutoSkinBezelOrientation(it) },
+                        title = stringResource(R.string.tv_calibration_bg_toggle),
+                        summary = stringResource(R.string.tv_calibration_bg_desc),
+                        checked = cfg.tvCalibrationAsBackground,
+                        onCheckedChange = { enabled ->
+                            GbcaPrefs.updateCoreConfig { cur ->
+                                val nextMode = if (enabled && TvCalibrationMode.fromId(cur.tvCalibrationMode) == TvCalibrationMode.OFF) {
+                                    TvCalibrationMode.WHITE_SNOW.id
+                                } else {
+                                    cur.tvCalibrationMode
+                                }
+                                cur.copy(tvCalibrationAsBackground = enabled, tvCalibrationMode = nextMode)
+                            }
+                        },
                     )
 
                     // AMD FSR 1/3, RCAS Sharpness & Frame Generation
@@ -1431,10 +1522,34 @@ private fun SettingsScreen(
                             GbcaPrefs.updateCoreConfig { it.copy(masterVolume = (v / 100f).coerceIn(0f, 1.5f)) }
                         },
                     )
+                    val latSummary = when (cfg.audioLatencyMs) {
+                        6 -> stringResource(R.string.audio_latency_6ms)
+                        12 -> stringResource(R.string.audio_latency_12ms)
+                        else -> stringResource(R.string.aud_latency_ms_fmt, cfg.audioLatencyMs)
+                    }
                     StormDsPreferenceCard(
                         title = stringResource(R.string.aud_latency_title),
-                        summary = stringResource(R.string.aud_latency_ms_fmt, cfg.audioLatencyMs),
-                        onClick = { activeChoiceDialog = SettingsChoiceKind.AUDIO_LATENCY },
+                        summary = latSummary,
+                        onClick = {
+                            scrollPosByPage[currentPageName] = pageScrollState.value
+                            lastFocusedSettingKey = "audio_latency"
+                            activeChoiceDialog = SettingsChoiceKind.AUDIO_LATENCY
+                        },
+                    )
+                    val panoLevel = cfg.audioStereoPanorama.coerceIn(0, 12)
+                    val panoSummary = if (panoLevel == 0) {
+                        stringResource(R.string.audio_stereo_panorama_off)
+                    } else {
+                        stringResource(R.string.audio_stereo_panorama_level, panoLevel)
+                    }
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.audio_stereo_panorama_title),
+                        summary = "$panoSummary - ${stringResource(R.string.audio_stereo_panorama_desc)}",
+                        onClick = {
+                            scrollPosByPage[currentPageName] = pageScrollState.value
+                            lastFocusedSettingKey = "audio_stereo_panorama"
+                            activeChoiceDialog = SettingsChoiceKind.AUDIO_STEREO_PANORAMA
+                        },
                     )
                     val interpLabel = stringResource(
                         when (cfg.audioInterpMode) {
@@ -1484,74 +1599,19 @@ private fun SettingsScreen(
                     )
 
                     StormDsPreferenceCategory(stringResource(sectionTitleRes))
-                    val autoSkinBezel = GbcaPrefs.autoSkinBezelOrientationState.value
-                    val bezelIsActive = !ov.bezelStyle.equals("none", ignoreCase = true)
-                    val skinLocked = (!autoSkinBezel && bezelIsActive) || cfg.aspectMode == 2 || cfg.depth3dMode != 0
-                    val bezelLocked = (!autoSkinBezel && cfg.consoleSkinEnabled) || cfg.aspectMode == 2
-                    if (bezelIsActive) {
-                        InterlockInlineHint(
-                            message = stringResource(R.string.video_interlock_locked_by_bezel),
-                            actionLabel = stringResource(R.string.video_interlock_disable_bezel),
-                            isWarning = true,
-                            onAction = { GbcaPrefs.updateOverlayProfile(selectedSys) { it.copy(bezelStyle = "none") } },
-                        )
-                    } else if (cfg.consoleSkinEnabled) {
-                        InterlockInlineHint(
-                            message = stringResource(R.string.video_interlock_locked_by_skin),
-                            actionLabel = stringResource(R.string.video_interlock_disable_skin),
-                            isWarning = false,
-                            onAction = { GbcaPrefs.setConsoleSkinEnabled(false) },
-                        )
-                    }
-                    StormDsSwitchPreferenceCard(
-                        title = stringResource(R.string.auto_skin_bezel_title),
-                        summary = stringResource(R.string.auto_skin_bezel_sub),
-                        checked = autoSkinBezel,
-                        onCheckedChange = { GbcaPrefs.setAutoSkinBezelOrientation(it) },
-                    )
-                    StormDsSwitchPreferenceCard(
-                        title = stringResource(R.string.ctrl_skin_enabled),
-                        summary = if (skinLocked) stringResource(R.string.video_interlock_locked_by_bezel) else stringResource(R.string.ctrl_skin_enabled_sub),
-                        checked = cfg.consoleSkinEnabled && (autoSkinBezel || !bezelIsActive),
-                        enabled = !skinLocked,
-                        onCheckedChange = { c ->
-                            GbcaPrefs.setConsoleSkinEnabled(c)
-                            if (c) {
-                                if (!autoSkinBezel) {
-                                    GbcaPrefs.updateOverlayProfile(selectedSys) { it.copy(bezelStyle = "none") }
-                                }
-                                if (cfg.aspectMode == 2 || cfg.depth3dMode != 0) {
-                                    GbcaPrefs.updateCoreConfig { it.copy(aspectMode = if (it.aspectMode == 2) 0 else it.aspectMode, depth3dMode = 0) }
-                                }
-                            }
-                        },
-                    )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.ctrl_screen_fmt, selectedSys.label),
                         summary = if (ov.portraitScreen.useCustom || ov.landscapeScreen.useCustom) stringResource(R.string.screen_preset_custom) else stringResource(R.string.auto),
                         onClick = { onOpenLayoutEditor(selectedSys) },
                     )
                     StormDsPreferenceCard(
-                        title = stringResource(R.string.ctrl_skin_fmt, selectedSys.label),
-                        summary = if (skinLocked) {
-                            stringResource(R.string.video_interlock_locked_by_bezel)
-                        } else if (!cfg.consoleSkinEnabled) {
-                            stringResource(R.string.disabled)
-                        } else {
-                            "${Skin3DRepository.displayLabel(context, selectedSys, GbcaPrefs.getSkinKey(selectedSys))} (${GbcaPrefs.getSkinDimming(selectedSys)}%)"
+                        title = stringResource(R.string.skin_bezel_unified_title),
+                        summary = stringResource(R.string.skin_bezel_unified_desc),
+                        onClick = {
+                            scrollPosByPage[currentPageName] = pageScrollState.value
+                            lastFocusedSettingKey = "skin_bezel_unified"
+                            skinDialogSystem = selectedSys
                         },
-                        enabled = !skinLocked,
-                        onClick = { skinDialogSystem = selectedSys },
-                    )
-                    StormDsPreferenceCard(
-                        title = stringResource(R.string.ctrl_bezel_fmt, selectedSys.label),
-                        summary = if (bezelLocked) {
-                            stringResource(R.string.video_interlock_locked_by_skin)
-                        } else {
-                            stringResource(SystemBezelStyle.fromKey(ov.bezelStyle).labelRes)
-                        },
-                        enabled = !bezelLocked,
-                        onClick = { bezelDialogSystem = selectedSys },
                     )
                     StormDsPreferenceCard(
                         title = stringResource(R.string.ctrl_overlay_fmt, selectedSys.label),
@@ -2089,10 +2149,11 @@ private fun SettingsScreen(
         // STORM DS Identical Bottom-Centered Circular Back Button Footer (NO divider above it)
         StormBottomBackBar(
             onBack = handleBack,
-            backgroundColor = colors.bg,
+            backgroundColor = if (tvBgActive) colors.bg.copy(alpha = 0.78f) else colors.bg,
             showDivider = false,
             applyNavigationBarPadding = true,
         )
+        }
     }
 
     if (searchOpen) {
@@ -2113,14 +2174,45 @@ private fun SettingsScreen(
     }
 
     skinDialogSystem?.let { sys ->
-        ConsoleSkinPickerDialog(initialSystem = sys, onDismiss = { skinDialogSystem = null })
+        UnifiedSkinBezelDialog(
+            initialSystem = sys,
+            initialSection = 0,
+            onDismiss = { skinDialogSystem = null },
+            onImportCustomPng = onImportBezel,
+        )
     }
 
     bezelDialogSystem?.let { sys ->
-        BezelPickerDialog(
+        UnifiedSkinBezelDialog(
             initialSystem = sys,
+            initialSection = 1,
             onDismiss = { bezelDialogSystem = null },
             onImportCustomPng = onImportBezel,
+        )
+    }
+
+    if (showTvCalibrationDialog) {
+        val tvResources = LocalResources.current
+        StormTvCalibrationFullscreenDialog(
+            initialMode = activeTvMode,
+            backgroundEnabled = cfg.tvCalibrationAsBackground,
+            onSelectMode = { mode -> GbcaPrefs.updateCoreConfig { it.copy(tvCalibrationMode = mode.id) } },
+            onToggleBackground = { enabled ->
+                GbcaPrefs.updateCoreConfig { cur ->
+                    val nextMode = if (enabled && TvCalibrationMode.fromId(cur.tvCalibrationMode) == TvCalibrationMode.OFF) {
+                        TvCalibrationMode.WHITE_SNOW.id
+                    } else {
+                        cur.tvCalibrationMode
+                    }
+                    cur.copy(tvCalibrationAsBackground = enabled, tvCalibrationMode = nextMode)
+                }
+            },
+            onDismiss = { showTvCalibrationDialog = false },
+            modeLabel = { mode -> localizedTvModeLabel(mode, tvResources) },
+            titleText = stringResource(R.string.tv_calibration_title),
+            backgroundToggleLabel = stringResource(R.string.tv_calibration_bg_toggle),
+            hudHintText = stringResource(R.string.tv_calibration_hud_hint),
+            closeLabel = stringResource(R.string.close),
         )
     }
 
@@ -2727,9 +2819,16 @@ private fun SettingsChoiceDialogHost(
     }
 
     if (kind == SettingsChoiceKind.AUDIO_LATENCY) {
-        val latencies = listOf(24, 48, 64, 96)
-        val selIdx = latencies.indexOf(cfg.audioLatencyMs).let { if (it >= 0) it else 1 }
-        val opts = latencies.map { ms -> StormChoiceOption(title = stringResource(R.string.aud_latency_ms_fmt, ms)) }
+        val latencies = listOf(6, 12, 24, 48, 64, 96)
+        val selIdx = latencies.indexOf(cfg.audioLatencyMs).let { if (it >= 0) it else 3 }
+        val opts = latencies.map { ms ->
+            val label = when (ms) {
+                6 -> stringResource(R.string.audio_latency_6ms)
+                12 -> stringResource(R.string.audio_latency_12ms)
+                else -> stringResource(R.string.aud_latency_ms_fmt, ms)
+            }
+            StormChoiceOption(title = label)
+        }
         StormSettingsChoiceDialog(
             title = stringResource(R.string.aud_latency_title),
             subtitle = opts[selIdx].title,
@@ -2739,6 +2838,31 @@ private fun SettingsChoiceDialogHost(
             onSelect = { idx ->
                 val chosen = latencies.getOrElse(idx) { 48 }
                 GbcaPrefs.updateCoreConfig { it.copy(audioLatencyMs = chosen) }
+            },
+            onDismiss = onDismiss,
+        )
+    }
+
+    if (kind == SettingsChoiceKind.AUDIO_STEREO_PANORAMA) {
+        val levels = (0..12).toList()
+        val selIdx = cfg.audioStereoPanorama.coerceIn(0, 12)
+        val opts = levels.map { lvl ->
+            val label = if (lvl == 0) {
+                stringResource(R.string.audio_stereo_panorama_off)
+            } else {
+                stringResource(R.string.audio_stereo_panorama_level, lvl)
+            }
+            StormChoiceOption(title = label)
+        }
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.audio_stereo_panorama_title),
+            subtitle = opts[selIdx].title,
+            icon = Icons.Filled.GraphicEq,
+            options = opts,
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosen = levels.getOrElse(idx) { 0 }
+                GbcaPrefs.updateCoreConfig { it.copy(audioStereoPanorama = chosen) }
             },
             onDismiss = onDismiss,
         )
@@ -3053,6 +3177,21 @@ private fun SettingsChoiceDialogHost(
         )
     }
 
+}
+
+private fun localizedTvModeLabel(mode: TvCalibrationMode, resources: android.content.res.Resources): String {
+    val resId = when (mode) {
+        TvCalibrationMode.OFF -> R.string.tv_mode_off
+        TvCalibrationMode.WHITE_SNOW -> R.string.tv_mode_white_snow
+        TvCalibrationMode.UEIT -> R.string.tv_mode_ueit
+        TvCalibrationMode.TIT_0249 -> R.string.tv_mode_tit_0249
+        TvCalibrationMode.SMPTE -> R.string.tv_mode_smpte
+        TvCalibrationMode.PM5544 -> R.string.tv_mode_pm5544
+        TvCalibrationMode.EBU -> R.string.tv_mode_ebu
+        TvCalibrationMode.FUBK -> R.string.tv_mode_fubk
+        TvCalibrationMode.INDIAN_HEAD -> R.string.tv_mode_indian_head
+    }
+    return resources.getString(resId)
 }
 
 @Composable
