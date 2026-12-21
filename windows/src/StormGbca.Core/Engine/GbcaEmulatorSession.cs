@@ -252,6 +252,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
         _muteAudioOnFastForward = settings.MuteAudioOnFastForward;
         _audioOut.IsMuted = settings.AudioMuted;
         _audioOut.Volume = 1.0f;
+        _audioOut.StereoPanoramaLevel = Math.Clamp(settings.AudioStereoPanorama, 0, 12);
         _turboRateHz = Math.Clamp(settings.TurboRateHz, 5, 30);
         _xInputXyAsTurbo = settings.XInputXYAsTurbo;
         _rsLeftAction = string.IsNullOrWhiteSpace(settings.RightStickLeftAction) ? "Rewind" : settings.RightStickLeftAction;

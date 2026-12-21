@@ -431,8 +431,8 @@ object SgwApiClient {
             val best = pickBestTranslationRelease(o.optJSONArray("translationReleases"), baseGame.id)
             val resolvedEntry = if (best != null) {
                 val orderedUrls = listOfNotNull(
-                    best.fileUrl.takeIf { it.isNotBlank() }?.let(::resolveUrl),
                     best.id.takeIf { it > 0 }?.let { "$BASE_URL/dl/$it" },
+                    best.fileUrl.takeIf { it.isNotBlank() }?.let(::resolveUrl),
                     "$BASE_URL/dl/game/${baseGame.id}",
                     "$BASE_URL/api/games/${baseGame.id}/download",
                 ).distinct()
@@ -462,6 +462,9 @@ object SgwApiClient {
                     translationProgress = best.progress ?: baseGame.translationProgress,
                     translationNotes = best.notes.takeIf { it.isNotBlank() } ?: baseGame.translationNotes,
                     fileName = best.fileName?.takeIf { it.isNotBlank() } ?: baseGame.fileName,
+                    chdSha1 = best.chdSha1?.takeIf { it.isNotBlank() } ?: baseGame.chdSha1,
+                    md5 = best.md5?.takeIf { it.isNotBlank() } ?: baseGame.md5,
+                    crc = best.crc?.takeIf { it.isNotBlank() } ?: baseGame.crc,
                 )
             } else {
                 baseGame
@@ -529,6 +532,9 @@ object SgwApiClient {
                         translationType = translationType,
                         progress = progress,
                         fileName = fileName,
+                        chdSha1 = o.optCleanString("chdSha1").takeIf { it.isNotBlank() },
+                        md5 = o.optCleanString("md5").takeIf { it.isNotBlank() },
+                        crc = o.optCleanString("crc").takeIf { it.isNotBlank() },
                     ),
                     isCurrent = isCurrent,
                     internalBuild = internalBuild,
@@ -702,6 +708,11 @@ object SgwApiClient {
                                 lastError = StormGbcaApplication.appString(R.string.err_empty_download)
                                 return@use
                             }
+                            if (entry.fileSizeBytes > 0L && partFile.length() != entry.fileSizeBytes) {
+                                partFile.delete()
+                                lastError = "Size mismatch: got ${partFile.length()}, expected ${entry.fileSizeBytes}"
+                                return@use
+                            }
 
                             return@withContext DownloadOutcome(
                                 success = true,
@@ -833,9 +844,9 @@ object SgwApiClient {
             .ifBlank { version }
             .takeIf { it.isNotBlank() }
 
-        val size = o.optLong("fileSize", 0L).takeIf { it > 0L }
+        val size = o.optLong("fileSizeBytes", 0L).takeIf { it > 0L }
             ?: o.optLong("sizeBytes", 0L).takeIf { it > 0L }
-            ?: o.optLong("fileSizeBytes", 0L)
+            ?: o.optLong("fileSize", 0L)
 
         val modsArray = o.optJSONArray("mods")
         val hasMods = modsArray != null && modsArray.length() > 0
@@ -848,6 +859,7 @@ object SgwApiClient {
         val translator = apiTranslator ?: modTranslation.translator
 
         val translationVersion = stripVersionPrefix(o.optCleanString("translationVersion"))
+            .ifBlank { stripVersionPrefix(o.optCleanString("latestVersion")) }
             .ifBlank { stripVersionPrefix(o.optCleanString("rusVersion")) }
             .takeIf { it.isNotBlank() }
             ?: modTranslation.version
@@ -873,6 +885,7 @@ object SgwApiClient {
         if (sourceKind == SgwSourceKind.MAIN_CATALOG) {
             primaryDl = "$BASE_URL/api/games/$id/download"
             fallbackUrls = listOfNotNull(
+                if (hasTrans || hasMods) releaseId?.let { "$BASE_URL/dl/$it" } else null,
                 fallbackStatic,
                 if (hasTrans || hasMods) "$BASE_URL/dl/game/$id" else null,
             ).filter { it.isNotBlank() && it != primaryDl }.distinct()
@@ -891,6 +904,7 @@ object SgwApiClient {
 
         val md5 = o.optCleanString("md5").takeIf { it.isNotBlank() }
         val crc = o.optCleanString("crc").takeIf { it.isNotBlank() }
+        val chdSha1 = o.optCleanString("chdSha1").takeIf { it.isNotBlank() }
         val fileName = o.optCleanString("fileName")
             .ifBlank { o.optCleanString("filename") }
             .takeIf { it.isNotBlank() }
@@ -920,6 +934,7 @@ object SgwApiClient {
             crc = crc,
             fileName = fileName,
             gameVersion = gameVersion,
+            chdSha1 = chdSha1,
         )
     }
 

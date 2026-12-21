@@ -278,6 +278,9 @@ public sealed class GbcaAppSettings
     public bool DynamicRateControl { get; set; } = true;
     public float DrcMaxSkew { get; set; } = 0.005f;
     public bool AudioMuted { get; set; } = false;
+    public int AudioStereoPanorama { get; set; } = 0;
+    public string TvCalibrationMode { get; set; } = "off";
+    public bool TvCalibrationAsBackground { get; set; } = false;
     public bool MuteAudioOnFastForward { get; set; } = false;
 
     // Independent Per-System 3D Console Skins (OFF by default)
@@ -690,6 +693,8 @@ public static class GbcaSettingsStore
         if (string.IsNullOrWhiteSpace(s.RightStickRightAction)) s.RightStickRightAction = "FastForward";
         if (string.IsNullOrWhiteSpace(s.RightStickUpAction)) s.RightStickUpAction = "None";
         if (string.IsNullOrWhiteSpace(s.RightStickDownAction)) s.RightStickDownAction = "None";
+        s.AudioStereoPanorama = Math.Clamp(s.AudioStereoPanorama, 0, 12);
+        s.TvCalibrationMode = string.IsNullOrWhiteSpace(s.TvCalibrationMode) ? "off" : s.TvCalibrationMode.Trim().ToLowerInvariant();
         s.RomDirectories ??= [];
         s.FavoriteRoms ??= [];
         s.RecentRoms ??= [];

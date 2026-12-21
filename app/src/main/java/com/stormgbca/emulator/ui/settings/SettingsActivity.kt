@@ -809,7 +809,7 @@ private fun SettingsScreen(
             StormTvCalibrationBackgroundLayer(
                 mode = activeTvMode,
                 enabled = true,
-                opacity = 0.28f,
+                opacity = if (colors.isDark) 0.52f else 0.38f,
                 isDarkTheme = colors.isDark,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -817,13 +817,13 @@ private fun SettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(if (tvBgActive) colors.bg.copy(alpha = 0.68f) else colors.bg),
+                .background(if (tvBgActive) Color.Transparent else colors.bg),
         ) {
             // 1:1 STORM DS Header (minHeight 64.dp, bg color, 24.dp green icon, 16.sp bold title, 11.sp text2 subtitle, Return to game pill, Search on HOME, 1.dp divider)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(if (tvBgActive) colors.bg.copy(alpha = 0.78f) else colors.bg)
+                    .background(if (tvBgActive) Color.Transparent else colors.bg)
                     .focusRequester(blockFocusCycle.blocks[0])
                     .onFocusChanged { if (it.hasFocus) blockFocusCycle.syncActiveBlock(0) }
                     .stormTopSystemBarPadding(),
@@ -2149,7 +2149,7 @@ private fun SettingsScreen(
         // STORM DS Identical Bottom-Centered Circular Back Button Footer (NO divider above it)
         StormBottomBackBar(
             onBack = handleBack,
-            backgroundColor = if (tvBgActive) colors.bg.copy(alpha = 0.78f) else colors.bg,
+            backgroundColor = if (tvBgActive) Color.Transparent else colors.bg,
             showDivider = false,
             applyNavigationBarPadding = true,
         )

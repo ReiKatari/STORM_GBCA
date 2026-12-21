@@ -197,6 +197,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppThemeManager.init(this)
+        setTheme(AppThemeManager.themeState.value.getThemeResId())
         super.onCreate(savedInstanceState)
         supportActionBar?.hide()
         AppThemeManager.applyEdgeToEdgeTheme(this)
@@ -353,7 +355,7 @@ class MainActivity : AppCompatActivity() {
                         StormTvCalibrationBackgroundLayer(
                             mode = activeTvMode,
                             enabled = true,
-                            opacity = 0.28f,
+                            opacity = if (watermelon.isDark) 0.52f else 0.38f,
                             isDarkTheme = watermelon.isDark,
                             modifier = Modifier.fillMaxSize(),
                         )
@@ -376,6 +378,7 @@ class MainActivity : AppCompatActivity() {
                     viewMode = viewModeState.value,
                     searchQuery = searchQueryState.value,
                     isScanning = isScanningState.value,
+                        hasConfiguredFolders = GbcaPrefs.getRomFolders().isNotEmpty(),
                     hasUpdateAvailable = latestUpdateState.value != null,
                     onSearchQueryChange = { searchQueryState.value = it },
                     onFilterChange = { f ->
@@ -655,7 +658,7 @@ class MainActivity : AppCompatActivity() {
             sgwUpdateCheckJob?.cancel()
             sgwUpdateCheckJob = lifecycleScope.launch {
                 val cached = withContext(Dispatchers.IO) {
-                    GbcaPrefs.pruneMissingCachedRoms(this@MainActivity)
+                    if (!isScanningState.value) GbcaPrefs.pruneMissingCachedRoms(this@MainActivity) else GbcaPrefs.getCachedRoms()
                 }
                 romsState.value = cached
                 installedMetaByUriState.value = GbcaPrefs.getSgwInstalledMeta()
@@ -677,26 +680,62 @@ class MainActivity : AppCompatActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
-            AppThemeManager.applyImmersiveFullscreen(this)
+            window?.decorView?.post { AppThemeManager.applyImmersiveFullscreen(this) }
         }
     }
 
 
     private fun checkAndRequestStoragePermission() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return
+        if (android.os.Environment.isExternalStorageManager()) return
         val prefs = getSharedPreferences("storm_storage_prefs", MODE_PRIVATE)
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-            if (!android.os.Environment.isExternalStorageManager()) {
-                val alreadyPrompted = prefs.getBoolean("storage_all_files_prompted", false)
-                if (!alreadyPrompted) {
-                    prefs.edit().putBoolean("storage_all_files_prompted", true).apply()
+        if (prefs.getBoolean("storage_all_files_prompted", false)) return
+        window?.decorView?.post {
+            if (isFinishing || isDestroyed) return@post
+            if (android.os.Environment.isExternalStorageManager()) return@post
+            if (prefs.getBoolean("storage_all_files_prompted", false)) return@post
+            val markPrompted = {
+                prefs.edit().putBoolean("storage_all_files_prompted", true).commit()
+            }
+            android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.storage_all_files_dialog_title)
+                .setMessage(R.string.storage_all_files_dialog_message)
+                .setCancelable(true)
+                .setNegativeButton(R.string.storage_all_files_dialog_later) { d, _ ->
+                    markPrompted()
+                    d.dismiss()
+                }
+                .setPositiveButton(R.string.storage_all_files_dialog_grant) { d, _ ->
+                    markPrompted()
+                    d.dismiss()
                     val intent = Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
                         data = Uri.parse("package:$packageName")
+                        addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY)
                     }
-                    if (runCatching { startActivity(intent) }.isFailure) {
-                        runCatching { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
+                    try {
+                        startActivity(intent)
+                    } catch (_: android.content.ActivityNotFoundException) {
+                        runCatching {
+                            startActivity(
+                                Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY)
+                                }
+                            )
+                        }
+                    } catch (_: Exception) {
+                        runCatching {
+                            startActivity(
+                                Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY)
+                                }
+                            )
+                        }
                     }
                 }
-            }
+                .setOnCancelListener {
+                    markPrompted()
+                }
+                .show()
         }
     }
 
@@ -736,7 +775,7 @@ class MainActivity : AppCompatActivity() {
             isScanningState.value = true
             val scanned = RomRepository.scanFolders(this@MainActivity, forceRescan = forceRescan)
             withContext(Dispatchers.IO) {
-                GbcaPrefs.pruneMissingCachedRoms(this@MainActivity)
+                if (!isScanningState.value) GbcaPrefs.pruneMissingCachedRoms(this@MainActivity) else GbcaPrefs.getCachedRoms()
             }
             installedMetaByUriState.value = GbcaPrefs.getSgwInstalledMeta()
             romsState.value = scanned

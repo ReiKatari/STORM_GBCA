@@ -11,7 +11,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno (TM) 830 (Vulkan 1.3.284 / OpenGL ES 3.2)"
   },
-  "rules_version_audited": 300,
+  "rules_version_audited": 308,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -36,29 +36,29 @@
     "hotkey_no_overlap_verified": true,
     "windows_parity_verified": true
   },
-  "version": "2.13.6",
-  "version_code": 21306,
-  "artifact_path": "releases/STORM_GBCA_2.13.6.apk",
-  "artifact_sha256": "98dfc4168de3a8b082493148321587b2618072b80a67d48db8e7ebfe441a1453",
+  "version": "2.13.7",
+  "version_code": 21307,
+  "artifact_path": "releases/STORM_GBCA_2.13.7.apk",
+  "artifact_sha256": "e215087e072e879c9bce1633004399513e05086b8e140689d4a1d85faf06853b",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_GBCA_2.13.6.apk",
-      "sha256": "98dfc4168de3a8b082493148321587b2618072b80a67d48db8e7ebfe441a1453",
-      "size_bytes": 23277528
+      "path": "releases/STORM_GBCA_2.13.7.apk",
+      "sha256": "e215087e072e879c9bce1633004399513e05086b8e140689d4a1d85faf06853b",
+      "size_bytes": 23292429
     },
     "windows_setup": {
-      "path": "releases/STORM_GBCA_2.13.6_Setup.exe",
-      "sha256": "ae9cd3e6079b83548a59b61fa8eb45c7e99c52f61c9db275e06839f42395efa2",
-      "size_bytes": 128094120
+      "path": "releases/STORM_GBCA_2.13.7_Setup.exe",
+      "sha256": "9312b7b14dc34169ad35794aa2ae710d21d104814cd769c37110987a1851d2e2",
+      "size_bytes": 129017256
     },
     "windows_zip": {
-      "path": "releases/STORM_GBCA_2.13.6_Windows.zip",
-      "sha256": "7068b27b5c278ec3881e487618bcb0f9d6d5520ef1a6e60f13f65202d1c6c49f",
-      "size_bytes": 76042135
+      "path": "releases/STORM_GBCA_2.13.7_Windows.zip",
+      "sha256": "d4abdd756ec5086437b347c0e81dc6b269ea4b3c64f4bf05d448d1c4ce7c21ff",
+      "size_bytes": 76964944
     }
   },
-  "verified_at_utc": "2026-12-19T13:43:06Z",
-  "previous_version": "2.13.5",
+  "verified_at_utc": "2026-12-21T00:48:49Z",
+  "previous_version": "2.13.6",
   "platforms_verified": [
     {
       "platform": "Nintendo Game Boy",
