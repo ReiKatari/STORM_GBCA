@@ -1,5 +1,9 @@
 package com.stormgbca.emulator.ui.library
 
+import androidx.compose.foundation.layout.FlowRow
+
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+
 import com.stormgbca.emulator.ui.common.stormTvFocusRing
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import android.os.Process
@@ -1675,6 +1679,7 @@ private fun LibrarySectionHeader(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ContinuePlayingShelf(
     roms: List<RomEntry>,
@@ -1712,6 +1717,8 @@ private fun ContinuePlayingShelf(
                     fontFamily = SpaceGrotesk,
                     fontSize = 15.5.sp,
                     fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.width(6.dp))
                 Box(
@@ -1726,6 +1733,7 @@ private fun ContinuePlayingShelf(
                         fontSize = 11.sp,
                         fontFamily = WatermelonMono,
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
                     )
                 }
             }
@@ -1764,11 +1772,12 @@ private fun ContinuePlayingShelf(
                         modifier = Modifier.padding(horizontal = horizontalPadding),
                     )
                 }
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = horizontalPadding),
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(roms, key = { it.uriString }) { rom ->
+                    roms.forEach { rom ->
                         ContinuePlayingCard(
                             rom = rom,
                             boxArtPath = boxArtMap[rom.uriString],

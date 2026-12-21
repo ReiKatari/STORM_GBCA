@@ -1,5 +1,9 @@
 package com.stormgbca.emulator.ui.romdetails
 
+import androidx.compose.foundation.layout.FlowRow
+
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -121,6 +125,7 @@ private enum class RomConfigCategory(val titleRes: Int) {
     AUDIO_CONTROLS(R.string.rom_config_cat_audio),
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RomConfigTab(
     rom: RomEntry,
@@ -274,13 +279,10 @@ fun RomConfigTab(
         }
 
         // Horizontal RomConfigCategory Filter Chip Strip (1:1 STORM DS)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 2.dp),
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             RomConfigCategory.entries.forEach { cat ->
                 val isSelected = selectedCategory == cat
@@ -1356,12 +1358,16 @@ fun RomOfflineAchievementsTab(
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.5.sp,
                         color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = stringResource(R.string.rom_offline_queue_title),
                         fontFamily = WatermelonMono,
                         fontSize = 9.5.sp,
                         color = Color.White.copy(alpha = 0.75f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

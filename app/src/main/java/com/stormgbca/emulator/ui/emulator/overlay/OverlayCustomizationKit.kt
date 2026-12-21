@@ -1,5 +1,9 @@
 package com.stormgbca.emulator.ui.emulator.overlay
 
+import androidx.compose.foundation.layout.FlowRow
+
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -158,6 +162,7 @@ object OverlayCustomizationKit {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OverlayCustomizationSection(
     customAccentHex: String,
@@ -184,11 +189,10 @@ fun OverlayCustomizationSection(
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
         )
-        Row(
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             OverlayCustomizationKit.ACCENT_SWATCHES.forEach { sw ->
                 val selected = customAccentHex.equals(sw.hex, ignoreCase = true)
@@ -225,11 +229,10 @@ fun OverlayCustomizationSection(
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
         )
-        Row(
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             OverlayCustomizationKit.STICK_STYLES.forEach { opt ->
                 val selected = stickStyle.equals(opt.key, ignoreCase = true)
@@ -261,11 +264,10 @@ fun OverlayCustomizationSection(
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
         )
-        Row(
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             OverlayCustomizationKit.HOTKEY_STYLES.forEach { opt ->
                 val selected = hotkeyStyle.equals(opt.key, ignoreCase = true)
@@ -297,11 +299,10 @@ fun OverlayCustomizationSection(
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
         )
-        Row(
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             OverlayCustomizationKit.TARGET_BUTTONS.forEach { target ->
                 val btnKey = target.key
@@ -328,11 +329,10 @@ fun OverlayCustomizationSection(
             }
         }
         val activeIconKey = buttonIconOverrides[selectedBtnTarget].orEmpty()
-        Row(
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             OverlayCustomizationKit.ICON_CHOICES.forEach { choice ->
                 val selected = activeIconKey == choice.key
