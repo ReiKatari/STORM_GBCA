@@ -1,5 +1,6 @@
 package com.stormgbca.emulator
 
+import com.stormgbca.emulator.utils.StormUserStorage
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -44,6 +45,7 @@ class StormGbcaApplication : Application() {
         GbcaPrefs.init(this)
         AppOrientationManager.registerLifecycleCallbacks(this)
         AppThemeManager.init(this)
+        StormUserStorage.ensureAndMigrateAsync(this)
         createNotificationChannels()
     }
 
