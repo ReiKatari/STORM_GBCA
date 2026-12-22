@@ -596,17 +596,6 @@ public class SettingsView : Grid
         }
         p.Children.Add(rwCheck);
         p.Children.Add(CreateSlider(GbcaLoc.T("SetRewindBufLabel"), 8, 64, s.RewindBufferMb, GbcaLoc.T("UnitMb"), v => s.RewindBufferMb = (int)v));
-        float[] rwSpeedOpts = [0.5f, 1.0f, 2.0f, 3.0f, 4.0f];
-        string[] rwSpeedLabels = ["0.5x", "1x", "2x", "3x", "4x"];
-        int rwSpeedIdx = Array.FindIndex(rwSpeedOpts, v => Math.Abs(v - s.RewindSpeedMultiplier) < 0.2f);
-        if (rwSpeedIdx < 0) rwSpeedIdx = 1;
-        p.Children.Add(CreateCombo(GbcaLoc.T("RewindSpeedLabel"), rwSpeedLabels, rwSpeedIdx, idx =>
-        {
-            s.RewindSpeedMultiplier = rwSpeedOpts[Math.Clamp(idx, 0, rwSpeedOpts.Length - 1)];
-            StormGbcaUiState.Instance.Emulator.SetRewindSpeedMultiplier(s.RewindSpeedMultiplier);
-        }));
-        p.Children.Add(CreateSlider(GbcaLoc.T("SetFastForwardLabel"), 1, 8, s.FastForwardMultiplier, "x", v => s.FastForwardMultiplier = (float)v));
-        p.Children.Add(CreateCombo(GbcaLoc.T("SetFfModeLabel"), [GbcaLoc.T("FfModeToggle"), GbcaLoc.T("FfModeHold")], string.Equals(s.FastForwardMode, "hold", StringComparison.OrdinalIgnoreCase) ? 1 : 0, i => s.FastForwardMode = i == 1 ? "hold" : "toggle"));
         p.Children.Add(CreateCheck(GbcaLoc.T("SetShowTouchTitle"), s.ShowTouchControls, v => { s.ShowTouchControls = v; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
         p.Children.Add(CreateCheck(GbcaLoc.T("SetHideTouchGamepadTitle"), s.HideTouchOnGamepad, v => { s.HideTouchOnGamepad = v; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
         p.Children.Add(CreateCheck(GbcaLoc.T("KeyLockScreenView"), s.ScreenViewLocked, v => { s.ScreenViewLocked = v; StormGbcaUiState.Instance.NotifySkinOrOverlayChanged(); }));
@@ -1844,6 +1833,17 @@ public class SettingsView : Grid
     private void BuildInputTab(StackPanel p)
     {
         var s = StormGbcaUiState.Instance.Settings;
+        float[] rwSpeedOpts = [0.5f, 1.0f, 2.0f, 3.0f, 4.0f];
+        string[] rwSpeedLabels = ["0.5x", "1x", "2x", "3x", "4x"];
+        int rwSpeedIdx = Array.FindIndex(rwSpeedOpts, v => Math.Abs(v - s.RewindSpeedMultiplier) < 0.2f);
+        if (rwSpeedIdx < 0) rwSpeedIdx = 1;
+        p.Children.Add(CreateCombo(GbcaLoc.T("RewindSpeedLabel"), rwSpeedLabels, rwSpeedIdx, idx =>
+        {
+            s.RewindSpeedMultiplier = rwSpeedOpts[Math.Clamp(idx, 0, rwSpeedOpts.Length - 1)];
+            StormGbcaUiState.Instance.Emulator.SetRewindSpeedMultiplier(s.RewindSpeedMultiplier);
+        }));
+        p.Children.Add(CreateSlider(GbcaLoc.T("SetFastForwardLabel"), 1, 8, s.FastForwardMultiplier, "x", v => s.FastForwardMultiplier = (float)v));
+        p.Children.Add(CreateCombo(GbcaLoc.T("SetFfModeLabel"), [GbcaLoc.T("FfModeToggle"), GbcaLoc.T("FfModeHold")], string.Equals(s.FastForwardMode, "hold", StringComparison.OrdinalIgnoreCase) ? 1 : 0, i => s.FastForwardMode = i == 1 ? "hold" : "toggle"));
         p.Children.Add(CreateSectionTitle(GbcaLoc.T("SetSecKeyboard")));
 
         var playerSwitchRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 2, 0, 6) };

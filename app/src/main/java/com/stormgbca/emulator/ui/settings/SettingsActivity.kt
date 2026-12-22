@@ -1083,14 +1083,6 @@ private fun SettingsScreen(
                         checked = cfg.rewindEnabled,
                         onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(rewindEnabled = c) } },
                     )
-                    if (cfg.rewindEnabled) {
-                        StormDsPreferenceCard(
-                            title = stringResource(R.string.sys_rewind_speed),
-                            summary = com.stormgbca.emulator.ui.common.formatRewindSpeedLabel(cfg.rewindSpeedMultiplier),
-                            onClick = { activeChoiceDialog = SettingsChoiceKind.REWIND_SPEED },
-                        )
-                    }
-
                     StormDsPreferenceCategory(stringResource(R.string.sys_cat_bios))
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.sys_skip_bios),
@@ -1693,6 +1685,13 @@ private fun SettingsScreen(
                             }
                         },
                     )
+                    if (cfg.rewindEnabled) {
+                        StormDsPreferenceCard(
+                            title = stringResource(R.string.sys_rewind_speed),
+                            summary = com.stormgbca.emulator.ui.common.formatRewindSpeedLabel(cfg.rewindSpeedMultiplier),
+                            onClick = { activeChoiceDialog = SettingsChoiceKind.REWIND_SPEED },
+                        )
+                    }
 
                     StormDsPreferenceCategory(stringResource(R.string.ctrl_gamepad))
                     StormDsPreferenceCard(

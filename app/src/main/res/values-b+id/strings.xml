@@ -529,7 +529,7 @@
     <string name="retry">Coba lagi</string>
     <string name="no_roms_found">Tidak ada ROM yang ditemukan</string>
     <string name="sgw_store_title">STORM GAMES WORLD</string>
-    <string name="sgw_store_subtitle">Katalog DS dan DSi serta terjemahan</string>
+    <string name="sgw_store_subtitle">Katalog GB, GBC, dan GBA serta terjemahan</string>
     <string name="sgw_tab_translations">Terjemahan</string>
     <string name="sgw_tab_updates">Pembaruan (%1$d)</string>
     <string name="sgw_downloading_status">Mengunduh ROM</string>

@@ -310,6 +310,33 @@ object RomRepository {
         }
         val uri = Uri.parse(rom.uriString)
         val ext = rom.fileName.substringAfterLast('.', "").lowercase()
+        if (ext !in ARCHIVE_EXTENSIONS) {
+            if (uri.scheme == "file" || uri.scheme == null) {
+                val direct = uri.path?.let(::File)
+                if (direct != null && direct.isFile && direct.canRead()) {
+                    return@withContext direct
+                }
+            }
+            val physKey = resolvePhysicalPathKey(context, rom.uriString)
+            if (physKey != null) {
+                val physFile = File(physKey)
+                if (physFile.isFile && physFile.canRead()) {
+                    return@withContext physFile
+                }
+            }
+            val cacheDir = File(context.cacheDir, "active_roms").apply { mkdirs() }
+            val safeName = rom.fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            val outFile = File(cacheDir, safeName)
+            return@withContext runCatching {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    FileOutputStream(outFile, false).use { output ->
+                        input.copyTo(output, bufferSize = 65536)
+                        output.flush()
+                    }
+                } ?: return@withContext null
+                outFile.takeIf { it.isFile && it.length() > 0L }
+            }.getOrNull()
+        }
         val pair = runCatching { extractRomBytes(context, uri, rom.fileName, ext) }.getOrNull() ?: return@withContext null
         val (bytes, innerName) = pair
         val cacheDir = File(context.cacheDir, "active_roms").apply { mkdirs() }
@@ -370,16 +397,32 @@ object RomRepository {
 
         val resolvedName = outcome.suggestedFileName?.takeIf { it.isNotBlank() } ?: rom.fileName
         val ext = resolvedName.substringAfterLast('.', "").lowercase()
-        val pair = runCatching {
-            extractRomBytes(context, Uri.fromFile(partFile), resolvedName, ext)
-        }.getOrNull()
-        partFile.delete()
-        if (pair == null) return null
-
-        val (bytes, innerName) = pair
-        val safeInner = innerName.replace(Regex("[^A-Za-z0-9._-]"), "_")
-        val outFile = File(cacheDir, "${cacheKey}_${safeInner}")
-        FileOutputStream(outFile).use { it.write(bytes) }
+        val outFile = if (ext !in ARCHIVE_EXTENSIONS) {
+            val safeInner = resolvedName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            val target = File(cacheDir, "${cacheKey}_${safeInner}")
+            if (target.exists()) target.delete()
+            if (!partFile.renameTo(target)) {
+                partFile.inputStream().use { input ->
+                    FileOutputStream(target, false).use { out ->
+                        input.copyTo(out, bufferSize = 65536)
+                        out.flush()
+                    }
+                }
+                partFile.delete()
+            }
+            target
+        } else {
+            val pair = runCatching {
+                extractRomBytes(context, Uri.fromFile(partFile), resolvedName, ext)
+            }.getOrNull()
+            partFile.delete()
+            if (pair == null) return null
+            val (bytes, innerName) = pair
+            val safeInner = innerName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            val target = File(cacheDir, "${cacheKey}_${safeInner}")
+            FileOutputStream(target).use { it.write(bytes) }
+            target
+        }
         runCatching { outFile.setLastModified(System.currentTimeMillis()) }
         trimSgwStreamCache(cacheDir, protectedFile = outFile)
         return outFile
@@ -445,6 +488,17 @@ object RomRepository {
         }.getOrNull()
     }
 
+    private fun readStreamBuffered(stream: java.io.InputStream): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(65536)
+        while (true) {
+            val n = stream.read(buf)
+            if (n <= 0) break
+            out.write(buf, 0, n)
+        }
+        return out.toByteArray()
+    }
+
     private fun extractRomBytes(context: Context, uri: Uri, name: String, ext: String): Pair<ByteArray, String>? {
         if (ext == "zip") {
             context.contentResolver.openInputStream(uri)?.use { stream ->
@@ -454,7 +508,7 @@ object RomRepository {
                         if (entry.isDirectory) continue
                         val eExt = entry.name.substringAfterLast('.', "").lowercase()
                         if (eExt in ROM_EXTENSIONS) {
-                            return zis.readBytes() to entry.name.substringAfterLast('/')
+                            return readStreamBuffered(zis) to entry.name.substringAfterLast('/')
                         }
                     }
                 }
@@ -491,7 +545,7 @@ object RomRepository {
             return null
         }
 
-        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+        val bytes = context.contentResolver.openInputStream(uri)?.use { readStreamBuffered(it) } ?: return null
         return bytes to name
     }
 
