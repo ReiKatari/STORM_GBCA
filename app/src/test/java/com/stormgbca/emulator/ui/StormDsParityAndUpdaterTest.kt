@@ -661,11 +661,11 @@ class StormDsParityAndUpdaterTest {
         val repoRoot = resolveRepoRoot()
 
         val gradle = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionCode = 21311"))
-        assertTrue(gradle.contains("versionName = \"2.13.11\""))
+        assertTrue(gradle.contains("versionCode = 21312"))
+        assertTrue(gradle.contains("versionName = \"2.13.12\""))
 
         val coreHeader = File(repoRoot, "core/include/storm_gbca_core.h").readText(Charsets.UTF_8)
-        assertTrue(coreHeader.contains("#define STORM_GBCA_VERSION_STRING \"2.13.11\""))
+        assertTrue(coreHeader.contains("#define STORM_GBCA_VERSION_STRING \"2.13.12\""))
 
         val installerPs1 = File(repoRoot, "windows/Build_Installer.ps1").readText(Charsets.UTF_8)
         assertTrue(Regex("\\\$appVersion\\s*=\\s*\"\\d+\\.\\d+\\.\\d+\"").containsMatchIn(installerPs1))
@@ -751,9 +751,14 @@ class StormDsParityAndUpdaterTest {
         }
 
         val winCatalog = File(repoRoot, "windows/src/StormGbca.UI/Views/Sections/CatalogView.cs").readText(Charsets.UTF_8)
+        val winNative = File(repoRoot, "windows/src/StormGbca.Core/Native/NativeCoreBindings.cs").readText(Charsets.UTF_8)
+        listOf("StormPlatform.Gb.GetDisplayName()", "StormPlatform.Gbc.GetDisplayName()", "StormPlatform.Gba.GetDisplayName()", "StormPlatform.PokemonMini.GetDisplayName()", "StormPlatform.AnaloguePocket.GetDisplayName()")
+            .forEach { call ->
+                assertTrue("Windows CatalogView missing $call", winCatalog.contains(call))
+            }
         listOf("Nintendo Game Boy", "Nintendo Game Boy Color", "Nintendo Game Boy Advance", "Nintendo Pokemon Mini", "Analogue Pocket")
             .forEach { fullName ->
-                assertTrue("Windows CatalogView missing full name '$fullName'", winCatalog.contains(fullName))
+                assertTrue("Windows CatalogView/NativeCoreBindings missing full name '$fullName'", winCatalog.contains(fullName) || winNative.contains(fullName))
             }
         listOf("GB Studio").forEach { removed ->
             assertFalse("Windows CatalogView must not contain '$removed'", winCatalog.contains(removed))
@@ -873,11 +878,11 @@ class StormDsParityAndUpdaterTest {
     fun storm_gbca_single_core_arm64_wx_jit_and_vulkan_portability_contracts_hold() {
         val repoRoot = resolveRepoRoot()
         val gradleText = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradleText.contains("versionName = \"2.13.11\""))
+        assertTrue(gradleText.contains("versionName = \"2.13.12\""))
         assertTrue(gradleText.contains("targets(\"storm_gbca_core\")"))
 
         val headerText = File(repoRoot, "core/include/storm_gbca_core.h").readText(Charsets.UTF_8)
-        assertTrue(headerText.contains("STORM_GBCA_VERSION_STRING \"2.13.11\""))
+        assertTrue(headerText.contains("STORM_GBCA_VERSION_STRING \"2.13.12\""))
 
         val compilerHpp = File(repoRoot, "core/src/storm_compiler.hpp").readText(Charsets.UTF_8)
         assertTrue(compilerHpp.contains("FASTMEM_SLOT_COUNT = 16"))

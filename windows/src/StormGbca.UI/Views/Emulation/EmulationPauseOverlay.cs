@@ -96,6 +96,7 @@ public class EmulationPauseOverlay : Border
         var resumeBtn = new AuroraVolumetricButton { IsHero = true, Height = 36, MinWidth = 136, Padding = new Thickness(14, 0) };
         _resumeBtnLabel = new TextBlock { Text = GbcaLoc.T("PauseBtnResume"), FontSize = 12.5, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         resumeBtn.Content = _resumeBtnLabel;
+        StormTooltipHelper.Set(resumeBtn, GbcaLoc.T("PauseBtnResume"));
         resumeBtn.Click += (_, _) => ResumeRequested?.Invoke();
         header.Children.Add(resumeBtn);
         Grid.SetColumn(resumeBtn, 1);
@@ -242,6 +243,7 @@ public class EmulationPauseOverlay : Border
             Cursor = new Cursor(StandardCursorType.Hand),
             Child = tabLabel
         };
+        StormTooltipHelper.Set(b, title);
         b.PointerPressed += (_, _) =>
         {
             AuroraTactileFeedbackService.Instance.PlayClick();
@@ -268,7 +270,7 @@ public class EmulationPauseOverlay : Border
         bool hc = StormGbcaUiState.Instance.Emulator.IsHardcoreMode;
         _bottomRewindBtn.IsEnabled = !hc;
         _bottomRewindBtn.Opacity = hc ? 0.42 : 1.0;
-        ToolTip.SetTip(_bottomRewindBtn, hc ? GbcaLoc.T("CoreRewindHardcoreBlocked") : null);
+        StormTooltipHelper.Set(_bottomRewindBtn, hc ? GbcaLoc.T("CoreRewindHardcoreBlocked") : GbcaLoc.T("PauseBtnRewind"));
 
         _bodyPanel.Children.Clear();
         switch (_activeTab)
@@ -373,7 +375,7 @@ public class EmulationPauseOverlay : Border
             {
                 loadBtn.IsEnabled = false;
                 loadBtn.Opacity = 0.42;
-                ToolTip.SetTip(loadBtn, GbcaLoc.T("CoreLoadHardcoreBlocked"));
+                StormTooltipHelper.Set(loadBtn, GbcaLoc.T("CoreLoadHardcoreBlocked"));
             }
             btns.Children.Add(loadBtn);
             row.Children.Add(btns);
@@ -396,6 +398,7 @@ public class EmulationPauseOverlay : Border
         _bodyPanel.Children.Add(new TextBlock { Text = GbcaLoc.Format("PauseActivePlatFmt", plat), FontSize = 12, FontWeight = FontWeight.Bold, Foreground = StormThemeBrushes.Accent });
 
         var enableSkinCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("SetSkinEnable3d"), IsChecked = s.ConsoleSkinEnabled };
+        StormTooltipHelper.Set(enableSkinCheck, GbcaLoc.T("SetSkinEnable3d"));
         enableSkinCheck.IsCheckedChanged += (_, v) =>
         {
             s.ConsoleSkinEnabled = v;
@@ -470,6 +473,7 @@ public class EmulationPauseOverlay : Border
         }));
 
         var deckCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("StudioShowButtonsChk"), IsChecked = prof.ShowControlsDeck };
+        StormTooltipHelper.Set(deckCheck, GbcaLoc.T("StudioShowButtonsChk"));
         deckCheck.IsCheckedChanged += (_, v) =>
         {
             prof.ShowControlsDeck = v;
@@ -478,6 +482,7 @@ public class EmulationPauseOverlay : Border
         _bodyPanel.Children.Add(deckCheck);
 
         var lrCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("StudioShowShouldersChk"), IsChecked = prof.ShowLR };
+        StormTooltipHelper.Set(lrCheck, GbcaLoc.T("StudioShowShouldersChk"));
         lrCheck.IsCheckedChanged += (_, v) =>
         {
             prof.ShowLR = v;
@@ -486,6 +491,7 @@ public class EmulationPauseOverlay : Border
         _bodyPanel.Children.Add(lrCheck);
 
         var turboCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("StudioShowTurboChk"), IsChecked = prof.ShowTurboButtons };
+        StormTooltipHelper.Set(turboCheck, GbcaLoc.T("StudioShowTurboChk"));
         turboCheck.IsCheckedChanged += (_, v) =>
         {
             prof.ShowTurboButtons = v;
@@ -494,6 +500,7 @@ public class EmulationPauseOverlay : Border
         _bodyPanel.Children.Add(turboCheck);
 
         var dimCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("SetSkinDimLabel"), IsChecked = s.SkinNightDimming };
+        StormTooltipHelper.Set(dimCheck, GbcaLoc.T("StudioSkinDimmingLong"));
         dimCheck.IsCheckedChanged += (_, v) =>
         {
             s.SkinNightDimming = v;
@@ -537,7 +544,7 @@ public class EmulationPauseOverlay : Border
         {
             ocSlider.IsEnabled = false;
             ocSlider.Opacity = 0.45;
-            ToolTip.SetTip(ocSlider, GbcaLoc.T("CoreHardcoreActivated"));
+            StormTooltipHelper.Set(ocSlider, GbcaLoc.T("CoreHardcoreActivated"));
         }
         _bodyPanel.Children.Add(ocSlider);
         _bodyPanel.Children.Add(CreateCombo(GbcaLoc.T("SetFrameSkipLabel"),
@@ -682,6 +689,7 @@ public class EmulationPauseOverlay : Border
         }
 
         var fgCheck = new AuroraNeonCheckBox { Label = GbcaLoc.T("FrameGenToggle"), IsChecked = !isLiteProfile && s.FrameGeneration };
+        StormTooltipHelper.Set(fgCheck, GbcaLoc.T("FrameGenNote"));
         fgCheck.IsEnabled = !isLiteProfile;
         fgCheck.Opacity = isLiteProfile ? 0.5 : 1.0;
         fgCheck.IsCheckedChanged += (_, v) =>
@@ -998,7 +1006,7 @@ public class EmulationPauseOverlay : Border
         {
             patchPill.IsEnabled = false;
             patchPill.Opacity = 0.42;
-            ToolTip.SetTip(patchPill, GbcaLoc.T("CorePatchHardcoreBlocked"));
+            StormTooltipHelper.Set(patchPill, GbcaLoc.T("CorePatchHardcoreBlocked"));
         }
         row.Children.Add(patchPill);
 
@@ -1013,7 +1021,7 @@ public class EmulationPauseOverlay : Border
         {
             cheatPill.IsEnabled = false;
             cheatPill.Opacity = 0.42;
-            ToolTip.SetTip(cheatPill, GbcaLoc.T("CheatsHardcoreLocked"));
+            StormTooltipHelper.Set(cheatPill, GbcaLoc.T("CheatsHardcoreLocked"));
         }
         row.Children.Add(cheatPill);
         _bodyPanel.Children.Add(row);
@@ -1344,7 +1352,7 @@ public class EmulationPauseOverlay : Border
         }
     }
 
-    private static Border CreateMiniBtn(string text, Color accent, Action onClick)
+    private static Border CreateMiniBtn(string text, Color accent, Action onClick, string? tooltip = null)
     {
         var b = new Border
         {
@@ -1362,10 +1370,11 @@ public class EmulationPauseOverlay : Border
             AuroraTactileFeedbackService.Instance.PlayClick();
             onClick();
         };
+        StormTooltipHelper.Set(b, tooltip ?? text);
         return b;
     }
 
-    private static Border CreateActionPill(string text, Color accent, Action onClick)
+    private static Border CreateActionPill(string text, Color accent, Action onClick, string? tooltip = null)
     {
         var b = new Border
         {
@@ -1383,10 +1392,11 @@ public class EmulationPauseOverlay : Border
             AuroraTactileFeedbackService.Instance.PlayClick();
             onClick();
         };
+        StormTooltipHelper.Set(b, tooltip ?? text);
         return b;
     }
 
-    private static Grid CreateCombo(string label, string[] options, int selectedIdx, Action<int> onChanged)
+    private static Grid CreateCombo(string label, string[] options, int selectedIdx, Action<int> onChanged, string? tooltip = null)
     {
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,230"), Margin = new Thickness(0, 2) };
         g.Children.Add(new TextBlock { Text = label, FontSize = 11.5, Foreground = StormThemeBrushes.BodyText, VerticalAlignment = VerticalAlignment.Center });
@@ -1397,10 +1407,12 @@ public class EmulationPauseOverlay : Border
         };
         g.Children.Add(combo);
         Grid.SetColumn(combo, 1);
+        StormTooltipHelper.Set(g, tooltip ?? label);
+        StormTooltipHelper.Set(combo, tooltip ?? label);
         return g;
     }
 
-    private static Grid CreateSlider(string label, double min, double max, double val, string unit, Action<double> onChanged, Func<double, double>? quantize = null)
+    private static Grid CreateSlider(string label, double min, double max, double val, string unit, Action<double> onChanged, Func<double, double>? quantize = null, string? tooltip = null)
     {
         double init = quantize != null ? quantize(val) : val;
         var g = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto"), Margin = new Thickness(0, 2) };
@@ -1415,6 +1427,8 @@ public class EmulationPauseOverlay : Border
         };
         g.Children.Add(sld);
         Grid.SetRow(sld, 1);
+        StormTooltipHelper.Set(g, tooltip ?? label);
+        StormTooltipHelper.Set(sld, tooltip ?? label);
         return g;
     }
 }

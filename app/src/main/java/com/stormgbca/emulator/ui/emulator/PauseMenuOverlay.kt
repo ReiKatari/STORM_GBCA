@@ -130,6 +130,7 @@ import com.stormgbca.emulator.ui.common.StormChoiceOption
 import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
 import com.stormgbca.emulator.ui.common.StormDsPreferenceCard
 import com.stormgbca.emulator.ui.common.StormDsSwitch
+import com.stormgbca.emulator.ui.common.StormHintTrigger
 import com.stormgbca.emulator.ui.common.StormModalBackBarLandscapeReservedHeight
 import com.stormgbca.emulator.ui.common.StormModalBackBarReservedHeight
 import com.stormgbca.emulator.ui.common.StormSettingsChoiceDialog
@@ -2137,6 +2138,7 @@ val fsrQualities = listOf(
                     summary = activeFsrPill,
                     enabled = !interlock.fsrParamsLocked,
                     horizontalPadding = 0.dp,
+                    hintText = stringResource(R.string.vid_fsr_q_super_desc),
                     onClick = { showFsrQualityChoice = true },
                 )
 
@@ -2369,20 +2371,27 @@ private fun AudioMixerDialog(
             }
 
             var masterVolSlider by remember(cfg.masterVolume) {
-                mutableFloatStateOf(cfg.masterVolume)
+                mutableFloatStateOf(cfg.masterVolume.coerceIn(0f, 2.0f))
             }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(R.string.aud_master), color = colors.text, fontSize = 12.5.sp)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.aud_master), color = colors.text, fontSize = 12.5.sp)
+                    Spacer(Modifier.width(4.dp))
+                    StormHintTrigger(
+                        title = stringResource(R.string.aud_master),
+                        hint = stringResource(R.string.set_audio_summary),
+                    )
+                }
                 Text("${(masterVolSlider * 100).roundToInt()}%", color = colors.green, fontFamily = WatermelonMono, fontSize = 11.sp)
             }
             Slider(
                 value = masterVolSlider,
                 onValueChange = { v -> masterVolSlider = v },
                 onValueChangeFinished = {
-                    GbcaPrefs.updateCoreConfig { it.copy(masterVolume = masterVolSlider) }
+                    GbcaPrefs.updateCoreConfig { it.copy(masterVolume = masterVolSlider.coerceIn(0f, 2.0f)) }
                     onConfigApplied()
                 },
-                valueRange = 0f..1.5f,
+                valueRange = 0f..2.0f,
                 colors = SliderDefaults.colors(thumbColor = colors.green, activeTrackColor = colors.green),
             )
 
@@ -2579,6 +2588,10 @@ private fun SensorsDialog(
             }
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.sensor_rumble), color = colors.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                StormHintTrigger(
+                    title = stringResource(R.string.pause_sensors),
+                    hint = "${stringResource(R.string.sensor_solar)} / ${stringResource(R.string.sensor_tilt)} / ${stringResource(R.string.sensor_gyro)}",
+                )
                 StormDsSwitch(checked = cfg.rumbleEnabled, onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(rumbleEnabled = c) } })
             }
         }
