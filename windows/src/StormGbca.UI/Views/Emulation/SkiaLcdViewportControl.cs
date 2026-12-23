@@ -173,7 +173,7 @@ public sealed class SkiaLcdViewportControl : Control
             _srcHeight = h;
             _frameSeq = seq;
             _fgProgress = progress;
-            _filter = filter;
+            _filter = emu.ActiveVideoFilterOverride ?? filter;
             _fsrSharpness = Math.Clamp(fsrSharpness, 0, 100);
             _fsrQualityMode = Math.Clamp(fsrQualityMode, 0, 5);
             _frameGeneration = frameGeneration;

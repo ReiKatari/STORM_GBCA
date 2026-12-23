@@ -404,7 +404,7 @@ data class GbcaCoreConfig(
     val sgbBorders: Boolean = true,
     val colorCorrectionMode: Int = NativeCore.CC_DISABLED,
     val dmgPaletteIndex: Int = 0,
-    val lcdGhosting: Int = 18,
+    val lcdGhosting: Int = 15,
     val videoFilter: Int = NativeCore.FILTER_RGB_SUBPIXEL,
     val aspectMode: Int = 0, // 0=Fit Aspect, 1=Integer, 2=Stretch
     val audioHighpassMode: Int = NativeCore.HIGHPASS_ACCURATE,
@@ -424,7 +424,7 @@ data class GbcaCoreConfig(
     val skipBiosIntro: Boolean = true,
     val dynamicRateControl: Boolean = true,
     val drcMaxSkew: Float = 0.005f,
-    val fastForwardMultiplier: Float = 2.0f,
+    val fastForwardMultiplier: Float = 3.0f,
     val sensorTiltEnabled: Boolean = true,
     val sensorGyroEnabled: Boolean = true,
     val rumbleEnabled: Boolean = true,

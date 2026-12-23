@@ -314,6 +314,11 @@ public sealed class StormGbcaUiState
                         HardwareFlags = target.HardwareFlags,
                         IsFavorite = target.IsFavorite,
                         IsCloudSgw = false,
+                        VideoFilterOverride = target.VideoFilterOverride,
+                        ScaleModeOverride = target.ScaleModeOverride,
+                        FastForwardMultiplierOverride = target.FastForwardMultiplierOverride,
+                        RewindEnabledOverride = target.RewindEnabledOverride,
+                        RewindSpeedMultiplierOverride = target.RewindSpeedMultiplierOverride,
                     };
                     StartEmulation(launchRec);
                 });

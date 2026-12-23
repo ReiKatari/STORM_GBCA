@@ -132,6 +132,7 @@ import com.stormgbca.emulator.ui.common.StormDsPreferenceCard
 import com.stormgbca.emulator.ui.common.StormDsPreferenceCategory
 import com.stormgbca.emulator.ui.common.StormDsSeekBarPreferenceCard
 import com.stormgbca.emulator.ui.common.StormDsSwitchPreferenceCard
+import com.stormgbca.emulator.ui.common.StormHintTrigger
 import com.stormgbca.emulator.ui.common.StormSettingsChoiceDialog
 import com.stormgbca.emulator.ui.common.StormShaderGalleryDialog
 import com.stormgbca.emulator.ui.common.stormHorizontalSafePadding
@@ -1041,6 +1042,7 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.opt_profile_title),
                         summary = "$activeOptLabel \u2022 $deviceInfo",
+                        hintText = stringResource(R.string.set_system_summary),
                         onClick = { activeChoiceDialog = SettingsChoiceKind.OPTIMIZATION_PROFILE },
                     )
 
@@ -1372,6 +1374,7 @@ private fun SettingsScreen(
                         ),
                         checked = cfg.frameGenerationEnabled && frameGenEnabled,
                         enabled = frameGenEnabled,
+                        hintText = stringResource(R.string.vid_frame_gen_sub),
                         onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(frameGenerationEnabled = c) } },
                     )
                     if (interlock.showVulkanLowHzWarning) {
@@ -1507,11 +1510,12 @@ private fun SettingsScreen(
                     StormDsSeekBarPreferenceCard(
                         title = stringResource(R.string.aud_master),
                         valueText = "${(cfg.masterVolume * 100).roundToInt()}%",
-                        value = cfg.masterVolume * 100f,
-                        valueRange = 0f..150f,
+                        value = (cfg.masterVolume * 100f).coerceIn(0f, 200f),
+                        valueRange = 0f..200f,
                         formatValue = { "${it.roundToInt()}%" },
+                        hintText = stringResource(R.string.set_audio_summary),
                         onValueChangeFinished = { v ->
-                            GbcaPrefs.updateCoreConfig { it.copy(masterVolume = (v / 100f).coerceIn(0f, 1.5f)) }
+                            GbcaPrefs.updateCoreConfig { it.copy(masterVolume = (v / 100f).coerceIn(0f, 2.0f)) }
                         },
                     )
                     val latSummary = when (cfg.audioLatencyMs) {
@@ -1522,6 +1526,7 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.aud_latency_title),
                         summary = latSummary,
+                        hintText = stringResource(R.string.set_audio_summary),
                         onClick = {
                             scrollPosByPage[currentPageName] = pageScrollState.value
                             lastFocusedSettingKey = "audio_latency"
@@ -1537,6 +1542,7 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.audio_stereo_panorama_title),
                         summary = "$panoSummary - ${stringResource(R.string.audio_stereo_panorama_desc)}",
+                        hintText = stringResource(R.string.audio_stereo_panorama_desc),
                         onClick = {
                             scrollPosByPage[currentPageName] = pageScrollState.value
                             lastFocusedSettingKey = "audio_stereo_panorama"
@@ -1553,6 +1559,7 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.aud_interp_title),
                         summary = interpLabel,
+                        hintText = stringResource(R.string.aud_interp_hermite_desc),
                         onClick = { activeChoiceDialog = SettingsChoiceKind.AUDIO_INTERP },
                     )
                     val hpLabel = stringResource(
@@ -1565,11 +1572,13 @@ private fun SettingsScreen(
                     StormDsPreferenceCard(
                         title = stringResource(R.string.aud_highpass),
                         summary = hpLabel,
+                        hintText = stringResource(R.string.aud_hp_accurate_desc),
                         onClick = { activeChoiceDialog = SettingsChoiceKind.AUDIO_HIGHPASS },
                     )
                     StormDsSwitchPreferenceCard(
                         title = stringResource(R.string.aud_drc),
                         checked = cfg.dynamicRateControl,
+                        hintText = stringResource(R.string.set_audio_summary),
                         onCheckedChange = { c -> GbcaPrefs.updateCoreConfig { it.copy(dynamicRateControl = c) } },
                     )
                 }

@@ -113,6 +113,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
     private string _activeRomKey = string.Empty;
     private string _activeSramPath = string.Empty;
     private bool _sramLoaded;
+    private GbcaRomRecord? _activeRomRecord;
 
     private bool _hardcoreMode;
     private RetroAchievementsService? _raService;
@@ -133,6 +134,11 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
     public StormPlatform ActivePlatform { get; private set; } = StormPlatform.None;
     public StormHwFlags ActiveHardwareFlags { get; private set; } = StormHwFlags.None;
     public string ActiveRomKey => _activeRomKey;
+    public StormVideoFilter? ActiveVideoFilterOverride => _activeRomRecord?.VideoFilterOverride;
+    public GbcaScaleMode? ActiveScaleModeOverride => _activeRomRecord?.ScaleModeOverride;
+    public float? ActiveFastForwardMultiplierOverride => _activeRomRecord?.FastForwardMultiplierOverride;
+    public bool? ActiveRewindEnabledOverride => _activeRomRecord?.RewindEnabledOverride;
+    public float? ActiveRewindSpeedMultiplierOverride => _activeRomRecord?.RewindSpeedMultiplierOverride;
     public string LoadedRaHash { get; private set; } = string.Empty;
     public string CurrentRichPresence => _currentRichPresence;
     public XInputGamepadService Gamepad => _gamepad;
@@ -199,8 +205,13 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
         {
             cfg.custom_dmg_palette[i] = settings.CustomDmgPalette[i];
         }
+        var effVideoFilter = _activeRomRecord?.VideoFilterOverride ?? settings.VideoFilter;
+        var effRewindEnabled = _activeRomRecord?.RewindEnabledOverride ?? settings.RewindEnabled;
+        float effFastForwardMult = _activeRomRecord?.FastForwardMultiplierOverride ?? settings.FastForwardMultiplier;
+        float effRewindSpeedMult = _activeRomRecord?.RewindSpeedMultiplierOverride ?? settings.RewindSpeedMultiplier;
+
         cfg.lcd_ghosting = Math.Clamp(settings.LcdGhosting, 0, 100);
-        cfg.video_filter = (int)settings.VideoFilter;
+        cfg.video_filter = (int)effVideoFilter;
         cfg.audio_highpass_mode = (int)settings.AudioHighpassMode;
         cfg.audio_interp_mode = (int)settings.AudioInterpMode;
         for (int i = 0; i < 6; i++)
@@ -210,7 +221,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
         cfg.master_volume = Math.Clamp(settings.MasterVolume, 0f, 2.0f);
         bool effHardcore = hardcoreActive || _hardcoreMode;
         cfg.run_ahead_frames = Math.Clamp(settings.RunAheadFrames, 0, 2);
-        cfg.rewind_enabled = (settings.RewindEnabled && !effHardcore) ? 1 : 0;
+        cfg.rewind_enabled = (effRewindEnabled && !effHardcore) ? 1 : 0;
         cfg.rewind_buffer_mb = Math.Clamp(settings.RewindBufferMb, 4, 128);
         cfg.rewind_interval = Math.Clamp(settings.RewindInterval, 1, 10);
         cfg.skip_bios_intro = settings.SkipBiosIntro ? 1 : 0;
@@ -260,9 +271,9 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
         _rsUpAction = string.IsNullOrWhiteSpace(settings.RightStickUpAction) ? "None" : settings.RightStickUpAction;
         _rsDownAction = string.IsNullOrWhiteSpace(settings.RightStickDownAction) ? "None" : settings.RightStickDownAction;
         _fastForwardMult = effHardcore
-            ? Math.Clamp(settings.FastForwardMultiplier, 1f, 8f)
-            : Math.Clamp(settings.FastForwardMultiplier, 1f, 8f);
-        _rewindSpeedMult = Math.Clamp(settings.RewindSpeedMultiplier <= 0f ? 1.0f : settings.RewindSpeedMultiplier, 0.5f, 4.0f);
+            ? Math.Clamp(effFastForwardMult, 1f, 8f)
+            : Math.Clamp(effFastForwardMult, 1f, 8f);
+        _rewindSpeedMult = Math.Clamp(effRewindSpeedMult <= 0f ? 1.0f : effRewindSpeedMult, 0.5f, 4.0f);
         _activeVirtualPort = 1;
         _p1GamepadIdx = Math.Clamp(settings.Player1GamepadIndex, 0, 3);
         _p2GamepadIdx = Math.Clamp(settings.Player2GamepadIndex, 0, 3);
@@ -329,6 +340,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
         Stop();
         if (_ctx == nint.Zero || !File.Exists(rom.FilePath)) return false;
 
+        _activeRomRecord = rom;
         _raService = raService;
         _hardcoreMode = raService.IsEnabled && raService.IsHardcoreMode;
         LoadedRaHash = string.Empty;
@@ -478,6 +490,7 @@ public sealed unsafe class GbcaEmulatorSession : IDisposable
         StopRaPingTimer();
         _stopRequested = true;
         _isRunning = false;
+        _activeRomRecord = null;
         if (_runnerThread != null && _runnerThread.IsAlive)
         {
             _runnerThread.Join(1500);

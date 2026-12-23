@@ -457,6 +457,13 @@ public sealed class GbcaRomRecord
     public List<string> SgwFallbackUrls { get; set; } = [];
     public string SgwCoverUrl { get; set; } = string.Empty;
 
+    // Per-Game Configuration Overrides (null = use global setting)
+    public StormVideoFilter? VideoFilterOverride { get; set; }
+    public GbcaScaleMode? ScaleModeOverride { get; set; }
+    public float? FastForwardMultiplierOverride { get; set; }
+    public bool? RewindEnabledOverride { get; set; }
+    public float? RewindSpeedMultiplierOverride { get; set; }
+
     [JsonIgnore]
     public string Crc32Hex => $"{Crc32:X8}";
 

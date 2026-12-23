@@ -68,7 +68,6 @@ public sealed class CatalogView : Grid
     private readonly TextBlock _emptyLabel;
     private readonly ScrollViewer _scrollViewer;
 
-    private readonly List<(CatalogFilterKind Kind, Color Accent, Border Chip, TextBlock Label)> _chips = [];
     private readonly SemaphoreSlim _coverSemaphore = new(4, 4);
     private CancellationTokenSource? _coverCts;
     private CatalogFilterKind _activeFilter = CatalogFilterKind.All;
@@ -147,7 +146,16 @@ public sealed class CatalogView : Grid
         _headerUpdatesBadge.PointerPressed += (_, _) =>
         {
             AuroraTactileFeedbackService.Instance.PlayClick();
-            OpenUpdatesTab();
+            if (_activeFilter == CatalogFilterKind.Updates)
+            {
+                _activeFilter = CatalogFilterKind.All;
+                UpdateUpdatesBadge();
+                RebuildCards();
+            }
+            else
+            {
+                OpenUpdatesTab();
+            }
         };
         titleRow.Children.Add(_headerUpdatesBadge);
         titleCol.Children.Add(titleRow);
@@ -187,7 +195,7 @@ public sealed class CatalogView : Grid
 
         Children.Add(topBar);
 
-        // 2. Platform & Section Tabs Row (All first, then platforms, Translations, Updates (N))
+        // 2. Unified Filter Dropdowns Row (Platform, Source, Region)
         _chipsPanel = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
         _platformCombo = CreateCatalogPlatformCombo();
         _chipsPanel.Children.Add(_platformCombo);
@@ -195,9 +203,6 @@ public sealed class CatalogView : Grid
         _chipsPanel.Children.Add(_sourceCombo);
         _regionCombo = CreateCatalogRegionCombo();
         _chipsPanel.Children.Add(_regionCombo);
-        AddFilterChip(CatalogFilterKind.All, AuroraIconKind.WifiGlobe, GbcaLoc.T("CatalogFilterAll"), Color.Parse("#10B981"));
-        AddFilterChip(CatalogFilterKind.Translations, AuroraIconKind.AiTranslatorSpark, GbcaLoc.T("CatalogFilterTranslations"), Color.Parse("#EC4899"));
-        AddFilterChip(CatalogFilterKind.Updates, AuroraIconKind.UpdateRocket, string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogFilterUpdatesFmt"), 0), Color.Parse("#10B981"));
         Children.Add(_chipsPanel);
         Grid.SetRow(_chipsPanel, 1);
 
@@ -266,7 +271,7 @@ public sealed class CatalogView : Grid
 
         StormGbcaUiState.Instance.RomUpdatesChanged += () => Dispatcher.UIThread.Post(() =>
         {
-            UpdateChipLabelsAndStyles();
+            UpdateUpdatesBadge();
             RebuildCards();
         });
         StormGbcaUiState.Instance.Library.LibraryChanged += () => Dispatcher.UIThread.Post(RebuildCards);
@@ -284,7 +289,7 @@ public sealed class CatalogView : Grid
     public void OpenUpdatesTab()
     {
         _activeFilter = CatalogFilterKind.Updates;
-        UpdateChipLabelsAndStyles();
+        UpdateUpdatesBadge();
         RebuildCards();
         _ = EnsureLoadedAsync();
     }
@@ -294,7 +299,7 @@ public sealed class CatalogView : Grid
         if (!forceRefresh && StormGbcaUiState.Instance.CatalogGames.Count > 0)
         {
             RefreshFilterDropdowns();
-            UpdateChipLabelsAndStyles();
+            UpdateUpdatesBadge();
             RebuildCards();
             return;
         }
@@ -325,7 +330,7 @@ public sealed class CatalogView : Grid
             Dispatcher.UIThread.Post(() =>
             {
                 RefreshFilterDropdowns();
-                UpdateChipLabelsAndStyles();
+                UpdateUpdatesBadge();
                 RebuildCards();
             });
         }
@@ -349,7 +354,7 @@ public sealed class CatalogView : Grid
             }
         }
         RefreshFilterDropdowns();
-        UpdateChipLabelsAndStyles();
+        UpdateUpdatesBadge();
         RebuildCards();
     }
 
@@ -376,7 +381,7 @@ public sealed class CatalogView : Grid
         _dlCancelBtn.Background = StormThemeBrushes.RowSurface;
         _dlCancelBtn.BorderBrush = StormThemeBrushes.SubtleBorder;
         _dlCancelLabel.Foreground = StormThemeBrushes.PrimaryText;
-        UpdateChipLabelsAndStyles();
+        UpdateUpdatesBadge();
         RebuildCards();
     }
 
@@ -407,33 +412,6 @@ public sealed class CatalogView : Grid
             StormGbcaUiState.Instance.SaveSettings(notify: true);
             _folderLabel.Text = BuildFolderButtonText();
         }
-    }
-
-    private void AddFilterChip(CatalogFilterKind kind, AuroraIconKind icon, string text, Color accent)
-    {
-        var chip = new Border
-        {
-            Height = 32,
-            Padding = new Thickness(12, 4),
-            Margin = new Thickness(0, 0, 8, 6),
-            CornerRadius = new CornerRadius(16),
-            BorderThickness = new Thickness(1),
-            Cursor = new Cursor(StandardCursorType.Hand)
-        };
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
-        row.Children.Add(new AuroraVectorIcon { Kind = icon, Size = 14, VerticalAlignment = VerticalAlignment.Center });
-        var tb = new TextBlock { Text = text, FontSize = 11.5, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-        row.Children.Add(tb);
-        chip.Child = row;
-        chip.PointerPressed += (_, _) =>
-        {
-            AuroraTactileFeedbackService.Instance.PlayClick();
-            _activeFilter = kind;
-            UpdateChipLabelsAndStyles();
-            RebuildCards();
-        };
-        _chipsPanel.Children.Add(chip);
-        _chips.Add((kind, accent, chip, tb));
     }
 
     private void RefreshFilterDropdowns()
@@ -556,52 +534,18 @@ public sealed class CatalogView : Grid
         var combo = BitmapHelper.CreateIconDropdown(items, curKey, key =>
         {
             _activeFilter = (CatalogFilterKind)key;
-            UpdateChipLabelsAndStyles();
+            UpdateUpdatesBadge();
             RebuildCards();
         }, minWidth: 230);
         combo.Margin = new Thickness(0, 0, 8, 6);
         return combo;
     }
 
-    private void UpdateChipLabelsAndStyles()
+    private void UpdateUpdatesBadge()
     {
-        var allGames = StormGbcaUiState.Instance.CatalogGames;
-        int allCount = allGames.Count;
-        int gbCount = allGames.Count(g => StormPlatform.Gb.MatchesLinkedGroup(g.Platform));
-        int sgbCount = gbCount;
-        int pocketCount = gbCount;
-        int gbcCount = allGames.Count(g => g.Platform == StormPlatform.Gbc);
-        int gbaCount = allGames.Count(g => g.Platform == StormPlatform.Gba);
-        int pmCount = allGames.Count(g => g.Platform == StormPlatform.PokemonMini);
-        int transCount = allGames.Count(g => g.IsTranslationRelease || g.HasTranslation || g.IsRussianTranslation);
         int updateCount = StormGbcaUiState.Instance.AvailableRomUpdates.Count;
         _headerUpdatesBadge.IsVisible = updateCount > 0;
         _headerUpdatesBadgeText.Text = updateCount > 99 ? "99+" : updateCount.ToString(CultureInfo.InvariantCulture);
-
-        foreach (var (kind, accent, chip, label) in _chips)
-        {
-            chip.IsVisible = true;
-            label.Text = kind switch
-            {
-                CatalogFilterKind.All => $"{GbcaLoc.T("CatalogFilterAll")} ({allCount})",
-                CatalogFilterKind.Gb => $"Nintendo Game Boy ({gbCount})",
-                CatalogFilterKind.Sgb => $"Super Game Boy ({sgbCount})",
-                CatalogFilterKind.AnaloguePocket => $"Analogue Pocket ({pocketCount})",
-                CatalogFilterKind.Gbc => $"Nintendo Game Boy Color ({gbcCount})",
-                CatalogFilterKind.Gba => $"Nintendo Game Boy Advance ({gbaCount})",
-                CatalogFilterKind.PokemonMini => $"Nintendo Pokemon Mini ({pmCount})",
-                CatalogFilterKind.Translations => $"{GbcaLoc.T("CatalogFilterTranslations")} ({transCount})",
-                CatalogFilterKind.Updates => string.Format(CultureInfo.InvariantCulture, GbcaLoc.T("CatalogFilterUpdatesFmt"), updateCount),
-                _ => label.Text
-            };
-
-            bool sel = kind == _activeFilter;
-            chip.Background = sel
-                ? new SolidColorBrush(Color.FromArgb(80, accent.R, accent.G, accent.B))
-                : StormThemeBrushes.RowSurface;
-            chip.BorderBrush = sel ? new SolidColorBrush(accent) : StormThemeBrushes.SubtleBorder;
-            label.Foreground = sel ? StormThemeBrushes.PrimaryText : StormThemeBrushes.BodyText;
-        }
     }
 
     private void RebuildCards()
@@ -1136,7 +1080,7 @@ public sealed class CatalogView : Grid
             _downloadBanner.IsVisible = false;
             _downloadCts?.Dispose();
             _downloadCts = null;
-            UpdateChipLabelsAndStyles();
+            UpdateUpdatesBadge();
             RebuildCards();
         }
     }

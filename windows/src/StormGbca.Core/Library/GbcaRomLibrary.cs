@@ -133,6 +133,8 @@ public sealed partial class GbcaRomLibrary
         }
     }
 
+    public void SaveLibraryCache() => SaveCache();
+
     private void SaveCache()
     {
         try
@@ -215,6 +217,11 @@ public sealed partial class GbcaRomLibrary
                     rec.LastPlayedUtc = prev.LastPlayedUtc;
                     if (string.IsNullOrWhiteSpace(rec.CoverLocalPath)) rec.CoverLocalPath = prev.CoverLocalPath;
                     if (string.IsNullOrWhiteSpace(rec.RaHash)) rec.RaHash = prev.RaHash;
+                    rec.VideoFilterOverride = prev.VideoFilterOverride;
+                    rec.ScaleModeOverride = prev.ScaleModeOverride;
+                    rec.FastForwardMultiplierOverride = prev.FastForwardMultiplierOverride;
+                    rec.RewindEnabledOverride = prev.RewindEnabledOverride;
+                    rec.RewindSpeedMultiplierOverride = prev.RewindSpeedMultiplierOverride;
                 }
             }
             _roms.Clear();
@@ -573,6 +580,11 @@ public sealed partial class GbcaRomLibrary
                 {
                     rec.CoverLocalPath = old.CoverLocalPath;
                 }
+                rec.VideoFilterOverride = old.VideoFilterOverride;
+                rec.ScaleModeOverride = old.ScaleModeOverride;
+                rec.FastForwardMultiplierOverride = old.FastForwardMultiplierOverride;
+                rec.RewindEnabledOverride = old.RewindEnabledOverride;
+                rec.RewindSpeedMultiplierOverride = old.RewindSpeedMultiplierOverride;
                 _roms.Remove(old);
             }
             _roms.RemoveAll(r => string.Equals(r.FilePath, newFilePath, StringComparison.OrdinalIgnoreCase));

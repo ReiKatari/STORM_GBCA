@@ -210,6 +210,9 @@ import com.stormgbca.emulator.ui.common.WatermelonMark
 import com.stormgbca.emulator.ui.common.WatermelonRowSeparator
 import com.stormgbca.emulator.ui.common.platformCoverPillColor
 import com.stormgbca.emulator.ui.common.stormAllSystemBarsPadding
+import com.stormgbca.emulator.ui.common.stormBottomSystemBarPadding
+import com.stormgbca.emulator.ui.common.stormHorizontalSafePadding
+import com.stormgbca.emulator.ui.common.stormTopSystemBarPadding
 import com.stormgbca.emulator.ui.emulator.LinkStatusInfo
 import com.stormgbca.emulator.ui.emulator.MultiplayerDialog
 import com.stormgbca.emulator.ui.romdetails.FullScreenCoverDialog
@@ -2812,6 +2815,9 @@ private fun RomTechnicalInfoDialog(
             color = colors.surface,
             elevation = 22.dp,
             modifier = Modifier
+                .stormTopSystemBarPadding()
+                .stormHorizontalSafePadding()
+                .stormBottomSystemBarPadding()
                 .padding(16.dp)
                 .widthIn(max = 400.dp)
                 .fillMaxWidth(),
@@ -3050,6 +3056,9 @@ private fun RomContextDialog(
             color = colors.surface,
             elevation = 22.dp,
             modifier = Modifier
+                .stormTopSystemBarPadding()
+                .stormHorizontalSafePadding()
+                .stormBottomSystemBarPadding()
                 .padding(16.dp)
                 .widthIn(max = 345.dp)
                 .fillMaxWidth(),

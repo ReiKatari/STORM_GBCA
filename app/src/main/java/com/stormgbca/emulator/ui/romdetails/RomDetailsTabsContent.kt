@@ -93,6 +93,7 @@ import com.stormgbca.emulator.ui.common.StormChoiceOption
 import com.stormgbca.emulator.ui.common.StormDsCompactConfirmDialog
 import com.stormgbca.emulator.ui.common.StormDsDialogScaffold
 import com.stormgbca.emulator.ui.common.StormDsSwitchPreferenceCard
+import com.stormgbca.emulator.ui.common.StormHintTrigger
 import com.stormgbca.emulator.ui.common.StormSettingsChoiceDialog
 import com.stormgbca.emulator.ui.common.WatermelonCard
 import com.stormgbca.emulator.ui.common.WatermelonRowSeparator
@@ -358,6 +359,7 @@ fun RomConfigTab(
                         } else {
                             stringResource(R.string.rom_config_patch_none)
                         },
+                        hintText = stringResource(R.string.rom_config_patch_none),
                         showDivider = false,
                         onClick = onPickSoftPatch,
                     )
@@ -378,12 +380,14 @@ fun RomConfigTab(
                 ConfigRow(
                     title = stringResource(R.string.vid_builtin_filter),
                     value = filterSummary,
+                    hintText = stringResource(R.string.shader_off_desc),
                     showDivider = false,
                     onClick = { showVideoFilterDialog = true },
                 )
                 ConfigRow(
                     title = stringResource(R.string.vid_aspect),
                     value = aspectSummary,
+                    hintText = stringResource(R.string.vid_aspect_orig_desc),
                     showDivider = true,
                     onClick = { showAspectDialog = true },
                 )
@@ -439,6 +443,7 @@ fun RomConfigTab(
                         title = stringResource(R.string.rom_config_reset_all),
                         value = stringResource(R.string.reset),
                         enabled = activeOverridesCount > 0,
+                        hintText = stringResource(R.string.rom_config_reset_all_confirm),
                         showDivider = false,
                         onClick = { showResetConfigDialog = true },
                     )
@@ -1592,6 +1597,7 @@ private fun ConfigRow(
     title: String,
     value: String,
     enabled: Boolean = true,
+    hintText: String? = null,
     showDivider: Boolean = false,
     onClick: () -> Unit,
 ) {
@@ -1618,7 +1624,11 @@ private fun ConfigRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Spacer(Modifier.width(12.dp))
+        if (!hintText.isNullOrBlank()) {
+            Spacer(Modifier.width(4.dp))
+            StormHintTrigger(title = title, hint = hintText)
+        }
+        Spacer(Modifier.width(8.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.widthIn(max = 200.dp),
