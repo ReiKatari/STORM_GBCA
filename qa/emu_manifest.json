@@ -42,15 +42,15 @@
     "internal_storage_storm_root_verified": true,
     "live_game_boot_verified": true
   },
-  "version": "2.13.11",
-  "version_code": 21311,
-  "artifact_path": "releases/STORM_GBCA_2.13.11.apk",
-  "artifact_sha256": "07ec6011892d02de01ef9df563215174c45dcbb149366d4d5f3de568dee2eb64",
+  "version": "2.13.12",
+  "version_code": 21312,
+  "artifact_path": "releases/STORM_GBCA_2.13.12.apk",
+  "artifact_sha256": "0e6c037ab2215794952f3101f9075b07e31213e048c99dff401029b9276b0abb",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_GBCA_2.13.11.apk",
-      "sha256": "07ec6011892d02de01ef9df563215174c45dcbb149366d4d5f3de568dee2eb64",
-      "size_bytes": 23300375
+      "path": "releases/STORM_GBCA_2.13.12.apk",
+      "sha256": "0e6c037ab2215794952f3101f9075b07e31213e048c99dff401029b9276b0abb",
+      "size_bytes": 23934258
     },
     "windows_setup": {
       "path": "releases/STORM_GBCA_2.13.11_Setup.exe",
@@ -64,7 +64,7 @@
     }
   },
   "verified_at_utc": "2026-12-22T20:08:21Z",
-  "previous_version": "2.13.10",
+  "previous_version": "2.13.11",
   "platforms_verified": [
     {
       "platform": "Nintendo Game Boy",

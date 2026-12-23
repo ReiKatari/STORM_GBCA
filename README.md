@@ -9,7 +9,7 @@
 
 > Флагманский кроссплатформенный эмулятор Nintendo Game Boy, Game Boy Color, Game Boy Advance, Super Game Boy, Nintendo Pokemon Mini, Analogue Pocket и GB Studio для Android и Windows x64 с единым ядром STORM CORE, 54 аутентичными 3D-скинами, мультиплеером и RetroAchievements.
 
-**Версия:** `2.13.11` | **GitHub:** [STORM_GBCA](https://github.com/ReiKatari/STORM_GBCA) | **Релизы:** [Релиз 2.13.11](https://github.com/ReiKatari/STORM_GBCA/releases/tag/2.13.11) | **STORM GAMES WORLD:** [Страница программы](https://stormgamesworld.ru/programs?repo=STORM_GBCA) | **Конфиденциальность:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) | **Лицензии:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
+**Версия:** `2.13.12` | **GitHub:** [STORM_GBCA](https://github.com/ReiKatari/STORM_GBCA) | **Релизы:** [Релиз 2.13.12](https://github.com/ReiKatari/STORM_GBCA/releases/tag/2.13.12) | **STORM GAMES WORLD:** [Страница программы](https://stormgamesworld.ru/programs?repo=STORM_GBCA) | **Конфиденциальность:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) | **Лицензии:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
 
 ## О проекте
 
@@ -39,15 +39,15 @@
 
 | Файл релиза | Платформа | Описание |
 | --- | --- | --- |
-| `STORM_GBCA_2.13.11.apk` | Android 8.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | Подписанный APK с единым ядром, 54 3D-скинами, `/storage/emulated/0/STORM GBCA/` и 12 языками |
-| `STORM_GBCA_2.13.11_Windows.zip` | Windows 10/11 (x64) | Портативная сборка `STORM GBCA.exe` + `storm_gbca_core.dll` |
-| `STORM_GBCA_2.13.11_Setup.exe` | Windows 10/11 (x64) | Установщик `STORM INSTALLER` с подписью `STORM TEAM` и чистым удалением |
+| `STORM_GBCA_2.13.12.apk` | Android 8.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | Подписанный APK с единым ядром, 54 3D-скинами, `/storage/emulated/0/STORM GBCA/` и 12 языками |
+| `STORM_GBCA_2.13.12_Windows.zip` | Windows 10/11 (x64) | Портативная сборка `STORM GBCA.exe` + `storm_gbca_core.dll` |
+| `STORM_GBCA_2.13.12_Setup.exe` | Windows 10/11 (x64) | Установщик `STORM INSTALLER` с подписью `STORM TEAM` и чистым удалением |
 
 ## Ключевые возможности
 
 - **Единое ядро STORM CORE и STORM COMPILER**: автоматическая маршрутизация GB, GBC, GBA, SGB, Pokemon Mini, Analogue Pocket и GB Studio без лишних переключателей в меню, wait-free SPSC-буфер (65536 фреймов), кубическая/Эрмитова интерполяция звука 48 кГц, Dynamic Rate Control (`59.7275 Гц -> 60 Гц`), Run-Ahead `0..2` кадра, выравнивание `alignas(64)` и флаги `-O3` / `/O2 /Gy /OPT:REF /OPT:ICF`.
 - **Графика, Vulkan и шейдеры**: Vulkan 1.1 и OpenGL ES 3.2, менеджер драйверов ARM Mali PanVK (`malisx2`) и Qualcomm Adreno (`libadrenotools`), встроенный LCD-постпроцессор, `dot.glsl`, `lcd-grid-v2`, `zfast-lcd`, `crt-geom`, `crt-lottes`, `pixellate`, `sabr-v3`, FSR 1/3, режимы 3D-глубины и 7 калибровочных ТВ-таблиц с живым фоном.
-- **54 процедурных 3D-скина, безелы и оверлеи**: отдельные профили для каждой из 6 платформ (12 GB + 12 GBC + 16 GBA + 4 Pokemon Mini + 6 Analogue Pocket + 4 GB Studio), 19 стилей кнопок, блок `TB/TA` над `B/A`, 6 системных безелов с импортом PNG/JPG/WebP, автоскрытие сенсорного оверлея при подключении геймпада и проверенная геометрия без наложений.
+- **54 процедурных 3D-скина, безели и оверлеи**: отдельные профили для каждой из 6 платформ (12 GB + 12 GBC + 16 GBA + 4 Pokemon Mini + 6 Analogue Pocket + 4 GB Studio), 19 стилей кнопок, блок `TB/TA` над `B/A`, 6 системных безелей с импортом PNG/JPG/WebP, автоскрытие сенсорного оверлея при подключении геймпада и проверенная геометрия без наложений.
 - **Быстрое сохранение/загрузка и перемотка**: мгновенные слоты сохранений (`F5` / `F8`), автосохранение, перемотка времени назад (Rewind) с O(1) вытеснением и 64-байтным XOR дельта-сжатием, а также блокировка загрузки состояний, перемотки, читов и разгона в режиме RetroAchievements **Hardcore**.
 - **Читы, RAM-сканер и патчи**: поддержка GameShark 1/3, Action Replay 3, CodeBreaker / GameShark SP, Game Genie, Raw-кодов, живого RAM Cheat Finder и мягкого патчирования IPS, IPS32, UPS, BPS.
 - **Онлайн, мультиплеер и аудио DSP**: Link Cable, GBA Wireless Adapter (RFU), GBC IR, Dolphin JoyBus, Game Boy Printer, RetroAchievements (Softcore / Hardcore 2x с офлайн-очередью), 6-канальный аудиомикшер и двухступенчатая стереопанорама Dual-Stage (якорь баса 140 Гц, псевдостерео >220 Гц, мягкий лимитер 0.85, кэш `std::exp`).
