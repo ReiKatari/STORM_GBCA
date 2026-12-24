@@ -365,7 +365,7 @@ fun computeOverlayControlRects(
     }
 
     fun clampQuick(pos: CustomControlPos): Pair<Offset, Float> {
-        val r = (baseQBtnR * ctrlScale(pos.scale)).coerceIn(20f, 88f)
+        val r = (baseQBtnR * ctrlScale(pos.scale)).coerceIn(dpPx(12f), dpPx(28f))
         val minX = safeLeftPx + r + 6f
         val maxX = (w - safeRightPx - r - 6f).coerceAtLeast(minX)
         val minY = safeTopPx + r + 6f
@@ -400,9 +400,9 @@ fun computeOverlayControlRects(
         }
     }
 
-    val baseTurboR = (baseAbR * 0.72f).coerceIn(32f, 64f)
-    val turboAR = (baseTurboR * ctrlScale(activeControls.turboAPos.scale)).coerceIn(22f, 96f)
-    val turboBR = (baseTurboR * ctrlScale(activeControls.turboBPos.scale)).coerceIn(22f, 96f)
+    val baseTurboR = (baseAbR * 0.78f).coerceIn(dpPx(19f), dpPx(28f))
+    val turboAR = (baseTurboR * ctrlScale(activeControls.turboAPos.scale)).coerceIn(dpPx(16f), dpPx(38f))
+    val turboBR = (baseTurboR * ctrlScale(activeControls.turboBPos.scale)).coerceIn(dpPx(16f), dpPx(38f))
     val rawTurboA = if (preset == OverlayLayoutPreset.CUSTOM) {
         Offset(safeLeftPx + safeW * activeControls.turboAPos.xFraction, safeTopPx + safeH * activeControls.turboAPos.yFraction)
     } else {
@@ -460,9 +460,10 @@ fun computeOverlayControlRects(
         startC.x.coerceIn(safeLeftPx + startW * 0.55f + 6f, (w - safeRightPx - startW * 0.55f - 6f).coerceAtLeast(safeLeftPx + startW * 0.55f + 6f)),
         startC.y.coerceIn(safeTopPx + startH + 6f, (h - safeBottomPx - startH - 6f).coerceAtLeast(safeTopPx + startH + 6f)),
     )
-    val landscapeHotkeyReservePx = if (isLandscape && profile.showQuickStrip) dpPx(112f) else 0f
-    val minShLY = safeTopPx + landscapeHotkeyReservePx + shLH * 0.5f + 8f
-    val minShRY = safeTopPx + landscapeHotkeyReservePx + shRH * 0.5f + 8f
+    val hkWingBtnDp = (46f * baseScale).coerceIn(36f, 48f)
+    val landscapeHotkeyReservePx = if (isLandscape && profile.showQuickStrip) dpPx(6f + hkWingBtnDp * 2f + 6f + 12f) else 0f
+    val minShLY = safeTopPx + landscapeHotkeyReservePx + shLH * 0.5f
+    val minShRY = safeTopPx + landscapeHotkeyReservePx + shRH * 0.5f
     val baseLC = Offset(
         lC.x.coerceIn(safeLeftPx + shLW * 0.5f + 8f, (w - safeRightPx - shLW * 0.5f - 8f).coerceAtLeast(safeLeftPx + shLW * 0.5f + 8f)),
         lC.y.coerceIn(minShLY, (h - safeBottomPx - shLH * 0.5f - 8f).coerceAtLeast(minShLY)),
@@ -480,39 +481,163 @@ fun computeOverlayControlRects(
         shkC.y.coerceIn(safeTopPx + shakeH + 6f, (h - safeBottomPx - shakeH - 6f).coerceAtLeast(safeTopPx + shakeH + 6f)),
     )
 
+    // Wing-fitted Landscape layout guarantees enlarged D-pad, A, B, TA, TB with ZERO overlap
+    // against gameRect, L/R shoulders, SELECT/START, and 2x2 hotkey wings on 16:9 & 20:9 phones.
+    var effDpadC = baseDpadC
+    var effDpadR = dpadR
+    var effBtnA = btnA
+    var effBtnAR = btnAR
+    var effBtnB = btnB
+    var effBtnBR = btnBR
+    var effTurboA = turboA
+    var effTurboAR = turboAR
+    var effTurboB = turboB
+    var effTurboBR = turboBR
+    var effSelC = baseSelectC
+    var effSelW = selectW
+    var effSelH = selectH
+    var effStC = baseStartC
+    var effStW = startW
+    var effStH = startH
+    var effLC = baseLC
+    var effLW = shLW
+    var effLH = shLH
+    var effRC = baseRC
+    var effRW = shRW
+    var effRH = shRH
+    var effC = finalC
+    var effCR = btnCR
+    var effPwrC = basePwrC
+    var effShkC = baseShkC
+
+    var wingMirrorSum = w
+    val useWingLandscape = isLandscape && preset != OverlayLayoutPreset.CUSTOM
+    if (useWingLandscape) {
+        val symRail = maxOf(safeLeftPx, safeRightPx, w * 0.1625f)
+        val srcAsp = if (system == ConsoleSystem.GBA || system == ConsoleSystem.POKEMON_MINI) 1.5f else (256f / 224f)
+        val availVpW = (w - 2f * symRail).coerceAtLeast(64f)
+        val vpW = if (availVpW / h > srcAsp) h * srcAsp else availVpW
+        val vpL = (w - vpW) * 0.5f
+        val vpR = (w + vpW) * 0.5f
+        val wingAvailL = (vpL - safeLeftPx - dpPx(8f)).coerceAtLeast(dpPx(64f))
+        val wingAvailR = ((w - safeRightPx) - vpR - dpPx(8f)).coerceAtLeast(dpPx(64f))
+        val wingAvail = minOf(wingAvailL, wingAvailR)
+        val dpadWing = if (profile.swapDpadAndStick) wingAvail else wingAvailL
+        val faceWing = if (profile.swapDpadAndStick) wingAvail else wingAvailR
+        val hkBtnDp = if (safeH >= dpPx(700f)) 46f else 38f
+        val hkReserveY = safeTopPx + if (profile.showQuickStrip) dpPx(6f + hkBtnDp * 2f + 6f + 12f) else dpPx(8f)
+
+        val lMidX = safeLeftPx + (vpL - safeLeftPx) * 0.5f
+        val rMidX = vpR + ((w - safeRightPx) - vpR) * 0.5f
+        wingMirrorSum = lMidX + rMidX
+
+        val fitPillW = (basePillW * 0.92f).coerceIn(dpPx(38f), minOf(dpPx(84f), wingAvail * 0.84f))
+        val fitPillH = fitPillW * 0.38f
+        effSelW = fitPillW; effSelH = fitPillH
+        effStW = fitPillW; effStH = fitPillH
+        val botPillY = (h - safeBottomPx - fitPillH * 0.5f - dpPx(6f)).coerceAtLeast(hkReserveY + fitPillH)
+        effSelC = Offset(lMidX, botPillY)
+        effStC = Offset(rMidX, botPillY)
+        effPwrC = Offset(lMidX, botPillY)
+        effShkC = Offset(rMidX, botPillY)
+
+        val showSh = !isPokemonMini && profile.showShoulders
+        val fitShW = (baseShW * 0.92f).coerceIn(dpPx(48f), minOf(dpPx(108f), wingAvail * 0.88f))
+        val fitShH = fitShW * 0.36f
+        effLW = fitShW; effLH = fitShH
+        effRW = fitShW; effRH = fitShH
+        val shY = hkReserveY + fitShH * 0.5f
+        effLC = Offset(lMidX, shY)
+        effRC = Offset(rMidX, shY)
+
+        val leftZoneTop = if (showSh) (shY + fitShH * 0.5f + dpPx(8f)) else (hkReserveY + dpPx(4f))
+        val leftZoneBot = (botPillY - fitPillH * 0.5f - dpPx(8f)).coerceAtLeast(leftZoneTop + dpPx(48f))
+        val maxDpadFit = minOf((leftZoneBot - leftZoneTop) * 0.48f, dpadWing * 0.48f)
+        effDpadR = (minDim * 0.175f * baseScale * ctrlScale(activeControls.dpadPos.scale))
+            .coerceIn(minOf(dpPx(42f), maxDpadFit), maxOf(dpPx(42f), minOf(dpPx(86f), maxDpadFit)))
+            .coerceAtMost(maxDpadFit)
+        effDpadC = Offset(lMidX, (leftZoneTop + leftZoneBot) * 0.5f)
+
+        val rightZoneTop = when {
+            showSh -> shY + fitShH * 0.5f + dpPx(8f)
+            isPokemonMini -> hkReserveY + effCR * 2f + dpPx(12f)
+            else -> hkReserveY + dpPx(4f)
+        }
+        val rightZoneBot = (botPillY - fitPillH * 0.5f - dpPx(8f)).coerceAtLeast(rightZoneTop + dpPx(64f))
+        val availRH = (rightZoneBot - rightZoneTop).coerceAtLeast(dpPx(64f))
+        val faceTargetR = minDim * 0.088f * baseScale * ctrlScale(activeControls.abPos.scale)
+        val faceVertCap = availRH * (if (profile.showTurboButtons) 0.24f else 0.35f)
+        val fitBtnR = minOf(faceTargetR, faceWing * 0.235f, faceVertCap)
+            .coerceAtLeast(minOf(dpPx(20f), faceWing * 0.235f, faceVertCap))
+        effBtnAR = fitBtnR
+        effBtnBR = fitBtnR
+        effTurboAR = minOf(fitBtnR * 0.78f, availRH * 0.185f)
+            .coerceAtLeast(minOf(dpPx(14f), availRH * 0.18f))
+        effTurboBR = effTurboAR
+
+        val halfDist = fitBtnR * 1.08f * 1.32f
+        val maxDx = (faceWing * 0.5f - fitBtnR - dpPx(2f)).coerceAtLeast(fitBtnR * 0.5f)
+        val dx = minOf(halfDist * 0.88f, maxDx)
+        val dy = halfDist * 0.36f
+        val bCy = rightZoneBot - fitBtnR - dpPx(2f)
+        val aCy = bCy - dy * 1.75f
+        effBtnB = Offset(rMidX - dx, bCy)
+        effBtnA = Offset(rMidX + dx, aCy)
+        val gapT = dpPx(7f)
+        effTurboA = Offset(effBtnA.x, effBtnA.y - effBtnAR - effTurboAR - gapT)
+        effTurboB = Offset(effBtnB.x, effBtnB.y - effBtnBR - effTurboBR - gapT)
+        if (profile.showTurboButtons && effTurboA.y - effTurboAR < rightZoneTop) {
+            val shift = (rightZoneTop - (effTurboA.y - effTurboAR)).coerceAtMost((rightZoneBot - (effBtnB.y + effBtnBR)).coerceAtLeast(0f))
+            effTurboA = effTurboA.copy(y = effTurboA.y + shift)
+            effTurboB = effTurboB.copy(y = effTurboB.y + shift)
+            effBtnA = effBtnA.copy(y = effBtnA.y + shift)
+            effBtnB = effBtnB.copy(y = effBtnB.y + shift)
+        }
+        if (isPokemonMini) {
+            effCR = minOf(effBtnAR * 0.80f, dpPx(24f), faceWing * 0.45f).coerceAtLeast(minOf(dpPx(14f), faceWing * 0.45f))
+            effC = Offset(rMidX, hkReserveY + effCR + dpPx(2f))
+        }
+    }
+
+    fun mirrorWingPt(pt: Offset, halfW: Float): Offset {
+        if (!profile.swapDpadAndStick) return pt
+        val mx = if (useWingLandscape) (wingMirrorSum - pt.x) else (safeLeftPx + (w - safeRightPx) - pt.x)
+        return Offset(mx.coerceIn(safeLeftPx + halfW + 4f, (w - safeRightPx - halfW - 4f).coerceAtLeast(safeLeftPx + halfW + 4f)), pt.y)
+    }
+
     return ResolvedControlRects(
-        dpadCenter = mirrorIfLeftHanded(baseDpadC, dpadR),
-        dpadRadius = dpadR,
-        rightStickCenter = mirrorIfLeftHanded(baseRStickC, rStickR),
+        dpadCenter = mirrorWingPt(effDpadC, effDpadR),
+        dpadRadius = effDpadR,
+        rightStickCenter = mirrorWingPt(baseRStickC, rStickR),
         rightStickRadius = rStickR,
-        btnACenter = mirrorIfLeftHanded(btnA, btnAR),
-        btnARadius = btnAR,
-        btnBCenter = mirrorIfLeftHanded(btnB, btnBR),
-        btnBRadius = btnBR,
-        turboACenter = mirrorIfLeftHanded(turboA, turboAR),
-        turboARadius = turboAR,
-        turboBCenter = mirrorIfLeftHanded(turboB, turboBR),
-        turboBRadius = turboBR,
-        selectCenter = if (profile.swapDpadAndStick) mirrorIfLeftHanded(baseStartC, selectW * 0.55f) else baseSelectC,
-        selectW = selectW,
-        selectH = selectH,
-        startCenter = if (profile.swapDpadAndStick) mirrorIfLeftHanded(baseSelectC, startW * 0.55f) else baseStartC,
-        startW = startW,
-        startH = startH,
-        shoulderLCenter = if (profile.swapDpadAndStick) mirrorIfLeftHanded(baseRC, shRW * 0.5f) else baseLC,
-        shoulderLW = shLW,
-        shoulderLH = shLH,
-        shoulderRCenter = if (profile.swapDpadAndStick) mirrorIfLeftHanded(baseLC, shLW * 0.5f) else baseRC,
-        shoulderRW = shRW,
-        shoulderRH = shRH,
-        btnCCenter = mirrorIfLeftHanded(finalC, btnCR),
-        btnCRadius = btnCR,
-        powerCenter = if (profile.swapDpadAndStick) mirrorIfLeftHanded(baseShkC, powerW * 0.55f) else basePwrC,
-        powerW = powerW,
-        powerH = powerH,
-        shakeCenter = if (profile.swapDpadAndStick) mirrorIfLeftHanded(basePwrC, shakeW * 0.55f) else baseShkC,
-        shakeW = shakeW,
-        shakeH = shakeH,
+        btnACenter = mirrorWingPt(effBtnA, effBtnAR),
+        btnARadius = effBtnAR,
+        btnBCenter = mirrorWingPt(effBtnB, effBtnBR),
+        btnBRadius = effBtnBR,
+        turboACenter = mirrorWingPt(effTurboA, effTurboAR),
+        turboARadius = effTurboAR,
+        turboBCenter = mirrorWingPt(effTurboB, effTurboBR),
+        turboBRadius = effTurboBR,
+        selectCenter = if (profile.swapDpadAndStick) mirrorWingPt(effStC, effSelW * 0.55f) else effSelC,
+        selectW = effSelW,
+        selectH = effSelH,
+        startCenter = if (profile.swapDpadAndStick) mirrorWingPt(effSelC, effStW * 0.55f) else effStC,
+        startW = effStW,
+        startH = effStH,
+        shoulderLCenter = if (profile.swapDpadAndStick) mirrorWingPt(effRC, effRW * 0.5f) else effLC,
+        shoulderLW = effLW,
+        shoulderLH = effLH,
+        shoulderRCenter = if (profile.swapDpadAndStick) mirrorWingPt(effLC, effLW * 0.5f) else effRC,
+        shoulderRW = effRW,
+        shoulderRH = effRH,
+        btnCCenter = mirrorWingPt(effC, effCR),
+        btnCRadius = effCR,
+        powerCenter = if (profile.swapDpadAndStick) mirrorWingPt(effShkC, powerW * 0.55f) else effPwrC,
+        powerW = if (useWingLandscape) effSelW else powerW,
+        powerH = if (useWingLandscape) effSelH else powerH,
+        shakeCenter = if (profile.swapDpadAndStick) mirrorWingPt(effPwrC, shakeW * 0.55f) else effShkC,
+        shakeW = if (useWingLandscape) effStW else shakeW,
+        shakeH = if (useWingLandscape) effStH else shakeH,
         menuCenter = menuC,
         menuRadius = menuR,
         rewindCenter = rewC,
@@ -1542,15 +1667,16 @@ fun VirtualGamepadOverlay(
                 }
             }
         } else {
-            // LandscapeWingHotkeysGrid: Symmetric 2x2 top-left and top-right wings (>= 44dp base, bezel-invariant edge anchor)
+            // LandscapeWingHotkeysGrid: Symmetric 2x2 top-left and top-right wings (>= 44dp base, respecting cutouts/safe insets)
             val bezelInvariantRail = true
+            val safeLeftDp = with(density) { safeLeftPx.toDp() }
+            val safeTopDp = with(density) { safeTopPx.toDp() }
+            val safeRightDp = with(density) { safeRightPx.toDp() }
             val edgeAnchorMargin = 6.dp
             Column(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .statusBarsPadding()
-                    .padding(horizontal = if (bezelInvariantRail) edgeAnchorMargin else 6.dp)
-                    .padding(top = 6.dp)
+                    .padding(start = safeLeftDp + if (bezelInvariantRail) edgeAnchorMargin else 6.dp, top = safeTopDp + 6.dp)
                     .alpha(alpha.coerceIn(0.55f, 1.0f)),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -1607,9 +1733,7 @@ fun VirtualGamepadOverlay(
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .statusBarsPadding()
-                        .padding(horizontal = 6.dp)
-                        .padding(top = 6.dp)
+                        .padding(end = safeRightDp + 6.dp, top = safeTopDp + 6.dp)
                         .alpha(alpha.coerceIn(0.55f, 1.0f)),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     horizontalAlignment = Alignment.End,
@@ -2771,10 +2895,10 @@ private fun PillButton(
                 Text(
                     text = label,
                     color = textColor,
-                    fontFamily = WatermelonMono,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.5.sp,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = with(density) { (heightPx / density.density * 0.44f).coerceIn(10.5f, 13.5f).sp },
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.3.sp,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     softWrap = false,
@@ -2926,7 +3050,7 @@ private fun ShoulderButton(
                     text = label,
                     color = textColor,
                     fontFamily = SpaceGrotesk,
-                    fontSize = 13.sp,
+                    fontSize = 14.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     textAlign = TextAlign.Center,
                     maxLines = 1,

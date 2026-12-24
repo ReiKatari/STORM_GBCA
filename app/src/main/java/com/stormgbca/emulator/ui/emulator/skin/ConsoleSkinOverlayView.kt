@@ -322,7 +322,8 @@ fun computeGameViewportRect(
 
     // 3. Explicit Max Aspect Fit (reserves side rails in landscape & hotkey header in portrait so controls never collide)
     if (preset == 1) {
-        val maxFitW = if (isLandscape) containerW.toFloat().coerceAtLeast(64f) else cw * 0.96f
+        val symRail = if (isLandscape) maxOf(safeLeftPx, safeRightPx, containerW.toFloat() * 0.1625f) else 0f
+        val maxFitW = if (isLandscape) (containerW.toFloat() - 2f * symRail).coerceAtLeast(64f) else cw * 0.96f
         val maxFitH = if (isLandscape) containerH.toFloat().coerceAtLeast(64f) else ch * 0.44f
         var targetW: Float
         var targetH: Float
@@ -345,7 +346,8 @@ fun computeGameViewportRect(
 
     // 3b. Default (0) with 3D Shell OFF: non-overlapping landscape side rails, upper-half portrait
     if (skinId == GbcaSkinId.NONE) {
-        val availW = if (isLandscape) containerW.toFloat().coerceAtLeast(64f) else cw * 0.94f
+        val symRail = if (isLandscape) maxOf(safeLeftPx, safeRightPx, containerW.toFloat() * 0.1625f) else 0f
+        val availW = if (isLandscape) (containerW.toFloat() - 2f * symRail).coerceAtLeast(64f) else cw * 0.94f
         val availH = if (isLandscape) containerH.toFloat().coerceAtLeast(64f) else ch * 0.43f
         var targetW: Float
         var targetH: Float
