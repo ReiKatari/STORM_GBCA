@@ -9,7 +9,7 @@
 
 > Флагманский кроссплатформенный эмулятор Nintendo Game Boy, Game Boy Color, Game Boy Advance, Super Game Boy, Nintendo Pokemon Mini, Analogue Pocket и GB Studio для Android и Windows x64 с единым ядром STORM CORE, 54 аутентичными 3D-скинами, мультиплеером и RetroAchievements.
 
-**Версия:** `2.13.12` | **GitHub:** [STORM_GBCA](https://github.com/ReiKatari/STORM_GBCA) | **Релизы:** [Релиз 2.13.12](https://github.com/ReiKatari/STORM_GBCA/releases/tag/2.13.12) | **STORM GAMES WORLD:** [Страница программы](https://stormgamesworld.ru/programs?repo=STORM_GBCA) | **Конфиденциальность:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) | **Лицензии:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
+**Версия:** `2.13.13` | **GitHub:** [STORM_GBCA](https://github.com/ReiKatari/STORM_GBCA) | **Релизы:** [Релиз 2.13.13](https://github.com/ReiKatari/STORM_GBCA/releases/tag/2.13.13) | **STORM GAMES WORLD:** [Страница программы](https://stormgamesworld.ru/programs?repo=STORM_GBCA) | **Конфиденциальность:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md) | **Лицензии:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
 
 ## О проекте
 
@@ -39,9 +39,9 @@
 
 | Файл релиза | Платформа | Описание |
 | --- | --- | --- |
-| `STORM_GBCA_2.13.12.apk` | Android 8.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | Подписанный APK с единым ядром, 54 3D-скинами, `/storage/emulated/0/STORM GBCA/` и 12 языками |
-| `STORM_GBCA_2.13.12_Windows.zip` | Windows 10/11 (x64) | Портативная сборка `STORM GBCA.exe` + `storm_gbca_core.dll` |
-| `STORM_GBCA_2.13.12_Setup.exe` | Windows 10/11 (x64) | Установщик `STORM INSTALLER` с подписью `STORM TEAM` и чистым удалением |
+| `STORM_GBCA_2.13.13.apk` | Android 8.0+ (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | Подписанный APK с единым ядром, 54 3D-скинами, `/storage/emulated/0/STORM GBCA/` и 12 языками |
+| `STORM_GBCA_2.13.13_Windows.zip` | Windows 10/11 (x64) | Портативная сборка `STORM GBCA.exe` + `storm_gbca_core.dll` |
+| `STORM_GBCA_2.13.13_Setup.exe` | Windows 10/11 (x64) | Установщик `STORM INSTALLER` с подписью `STORM TEAM` и чистым удалением |
 
 ## Ключевые возможности
 

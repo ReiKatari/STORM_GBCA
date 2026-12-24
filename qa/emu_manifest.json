@@ -42,10 +42,10 @@
     "internal_storage_storm_root_verified": true,
     "live_game_boot_verified": true
   },
-  "version": "2.13.12",
-  "version_code": 21312,
-  "artifact_path": "releases/STORM_GBCA_2.13.12.apk",
-  "artifact_sha256": "0e6c037ab2215794952f3101f9075b07e31213e048c99dff401029b9276b0abb",
+  "version": "2.13.13",
+  "version_code": 21313,
+  "artifact_path": "F:\\STORM GBCA\\app\\build\\outputs\\apk\\release\\STORM_GBCA_2.13.13.apk",
+  "artifact_sha256": "01e766f25283e6f4757a713bae9c3486545ee6a53320843dbc53f5f420a2b5ff",
   "release_artifacts": {
     "android_apk": {
       "path": "releases/STORM_GBCA_2.13.12.apk",
