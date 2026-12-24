@@ -173,26 +173,26 @@ data class OrientationControlsLayout(
         }
 
         fun defaultLandscape(): OrientationControlsLayout = OrientationControlsLayout(
-            dpadPos = CustomControlPos(0.065f, 0.665f, 0.76f),
-            abPos = CustomControlPos(0.935f, 0.735f, 0.78f),
-            btnAPos = CustomControlPos(0.958f, 0.695f, 0.78f),
-            btnBPos = CustomControlPos(0.886f, 0.775f, 0.78f),
-            selectPos = CustomControlPos(0.065f, 0.915f, 0.88f),
-            startPos = CustomControlPos(0.935f, 0.915f, 0.88f),
-            lPos = CustomControlPos(0.065f, 0.340f, 0.88f),
-            rPos = CustomControlPos(0.935f, 0.340f, 0.88f),
+            dpadPos = CustomControlPos(0.072f, 0.640f, 0.96f),
+            abPos = CustomControlPos(0.920f, 0.725f, 0.98f),
+            btnAPos = CustomControlPos(0.948f, 0.680f, 0.98f),
+            btnBPos = CustomControlPos(0.865f, 0.770f, 0.98f),
+            selectPos = CustomControlPos(0.072f, 0.915f, 0.92f),
+            startPos = CustomControlPos(0.920f, 0.915f, 0.92f),
+            lPos = CustomControlPos(0.072f, 0.365f, 0.92f),
+            rPos = CustomControlPos(0.920f, 0.365f, 0.92f),
             menuBtnPos = CustomControlPos(0.021f, 0.085f, 0.82f),
             rewindBtnPos = CustomControlPos(0.060f, 0.085f, 0.82f),
             fastForwardBtnPos = CustomControlPos(0.099f, 0.085f, 0.82f),
             quickSaveBtnPos = CustomControlPos(0.868f, 0.085f, 0.82f),
             quickLoadBtnPos = CustomControlPos(0.918f, 0.085f, 0.82f),
             screenshotBtnPos = CustomControlPos(0.968f, 0.085f, 0.82f),
-            btnCPos = CustomControlPos(0.938f, 0.340f, 0.85f),
-            powerPos = CustomControlPos(0.062f, 0.905f, 0.88f),
-            shakePos = CustomControlPos(0.938f, 0.905f, 0.88f),
-            turboAPos = CustomControlPos(0.958f, 0.535f, 0.78f),
-            turboBPos = CustomControlPos(0.886f, 0.615f, 0.78f),
-            rightStickPos = CustomControlPos(0.880f, 0.420f, 0.85f),
+            btnCPos = CustomControlPos(0.920f, 0.365f, 0.92f),
+            powerPos = CustomControlPos(0.072f, 0.910f, 0.92f),
+            shakePos = CustomControlPos(0.920f, 0.910f, 0.92f),
+            turboAPos = CustomControlPos(0.948f, 0.505f, 1.00f),
+            turboBPos = CustomControlPos(0.865f, 0.595f, 1.00f),
+            rightStickPos = CustomControlPos(0.880f, 0.420f, 0.88f),
         )
 
         fun defaultPortraitPokemonMini(): OrientationControlsLayout {
@@ -222,26 +222,26 @@ data class OrientationControlsLayout(
         }
 
         fun defaultLandscapePokemonMini(): OrientationControlsLayout = OrientationControlsLayout(
-            dpadPos = CustomControlPos(0.065f, 0.620f, 0.76f),
-            abPos = CustomControlPos(0.935f, 0.735f, 0.78f),
-            btnAPos = CustomControlPos(0.958f, 0.695f, 0.78f),
-            btnBPos = CustomControlPos(0.886f, 0.775f, 0.78f),
-            selectPos = CustomControlPos(0.065f, 0.905f, 0.88f),
-            startPos = CustomControlPos(0.935f, 0.905f, 0.88f),
-            lPos = CustomControlPos(0.065f, 0.340f, 0.88f),
-            rPos = CustomControlPos(0.935f, 0.340f, 0.88f),
+            dpadPos = CustomControlPos(0.072f, 0.620f, 0.96f),
+            abPos = CustomControlPos(0.920f, 0.725f, 0.98f),
+            btnAPos = CustomControlPos(0.948f, 0.680f, 0.98f),
+            btnBPos = CustomControlPos(0.865f, 0.770f, 0.98f),
+            selectPos = CustomControlPos(0.072f, 0.910f, 0.92f),
+            startPos = CustomControlPos(0.920f, 0.910f, 0.92f),
+            lPos = CustomControlPos(0.072f, 0.365f, 0.92f),
+            rPos = CustomControlPos(0.920f, 0.365f, 0.92f),
             menuBtnPos = CustomControlPos(0.021f, 0.085f, 0.82f),
             rewindBtnPos = CustomControlPos(0.060f, 0.085f, 0.82f),
             fastForwardBtnPos = CustomControlPos(0.099f, 0.085f, 0.82f),
             quickSaveBtnPos = CustomControlPos(0.868f, 0.085f, 0.82f),
             quickLoadBtnPos = CustomControlPos(0.918f, 0.085f, 0.82f),
             screenshotBtnPos = CustomControlPos(0.968f, 0.085f, 0.82f),
-            btnCPos = CustomControlPos(0.938f, 0.340f, 0.85f),
-            powerPos = CustomControlPos(0.062f, 0.905f, 0.88f),
-            shakePos = CustomControlPos(0.938f, 0.905f, 0.88f),
-            turboAPos = CustomControlPos(0.958f, 0.535f, 0.78f),
-            turboBPos = CustomControlPos(0.886f, 0.615f, 0.78f),
-            rightStickPos = CustomControlPos(0.880f, 0.420f, 0.85f),
+            btnCPos = CustomControlPos(0.920f, 0.365f, 0.92f),
+            powerPos = CustomControlPos(0.072f, 0.910f, 0.92f),
+            shakePos = CustomControlPos(0.920f, 0.910f, 0.92f),
+            turboAPos = CustomControlPos(0.948f, 0.505f, 1.00f),
+            turboBPos = CustomControlPos(0.865f, 0.595f, 1.00f),
+            rightStickPos = CustomControlPos(0.880f, 0.420f, 0.88f),
         )
     }
 }
@@ -261,7 +261,7 @@ data class ScreenRectConfig(
 
 @Serializable
 data class SystemOverlayProfile(
-    val layoutVersion: Int = 8, // 7 = flexible per-element visibility/scale + configurable RIGHT_STICK
+    val layoutVersion: Int = 11, // 11 = enlarged landscape D-pad/A/B/TA/TB with wing clearance
     val layoutPreset: String = OverlayLayoutPreset.CLASSIC_HANDHELD.key,
     val buttonStyle: String = "storm_neon",
     val customAccentColorHex: String = "",

@@ -85,7 +85,7 @@ object GbcaPrefs {
 
     fun defaultOverlayFor(system: ConsoleSystem): SystemOverlayProfile = when (system) {
         ConsoleSystem.GB, ConsoleSystem.SGB, ConsoleSystem.ANALOGUE_POCKET -> SystemOverlayProfile(
-            layoutVersion = 10,
+            layoutVersion = 11,
             buttonStyle = "dmg_magenta",
             shaderOverlay = NativeCore.FILTER_NEAREST,
             showShoulders = false,
@@ -93,7 +93,7 @@ object GbcaPrefs {
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
         ConsoleSystem.GBC -> SystemOverlayProfile(
-            layoutVersion = 10,
+            layoutVersion = 11,
             buttonStyle = "gbc_atomic_purple",
             shaderOverlay = NativeCore.FILTER_NEAREST,
             showShoulders = false,
@@ -101,7 +101,7 @@ object GbcaPrefs {
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
         ConsoleSystem.GBA -> SystemOverlayProfile(
-            layoutVersion = 10,
+            layoutVersion = 11,
             buttonStyle = "gba_indigo",
             shaderOverlay = NativeCore.FILTER_NEAREST,
             showShoulders = true,
@@ -109,7 +109,7 @@ object GbcaPrefs {
             landscapeControls = OrientationControlsLayout.defaultLandscape(),
         )
         ConsoleSystem.POKEMON_MINI -> SystemOverlayProfile(
-            layoutVersion = 10,
+            layoutVersion = 11,
             buttonStyle = "pm_wooper_blue",
             shaderOverlay = NativeCore.FILTER_NEAREST,
             showShoulders = false,
@@ -458,10 +458,23 @@ object GbcaPrefs {
         if (!raw.isNullOrBlank()) {
             val decoded = runCatching { json.decodeFromString<SystemOverlayProfile>(raw) }.getOrNull()
             if (decoded != null) {
-                if (decoded.layoutVersion < 10) {
+                if (decoded.layoutVersion < 11) {
+                    val isCustom = decoded.layoutPreset.equals(OverlayLayoutPreset.CUSTOM.key, ignoreCase = true)
+                    if (decoded.layoutVersion >= 10) {
+                        val nextLand = if (isCustom) decoded.landscapeControls
+                            else if (system == ConsoleSystem.POKEMON_MINI) OrientationControlsLayout.defaultLandscapePokemonMini()
+                            else OrientationControlsLayout.defaultLandscape()
+                        val migrated = decoded.copy(
+                            layoutVersion = 11,
+                            showTurboButtons = true,
+                            landscapeControls = nextLand,
+                        )
+                        prefs.edit().putString(overlayPrefKey(system), json.encodeToString(migrated)).apply()
+                        return migrated
+                    }
                     val hasLR = system != ConsoleSystem.POKEMON_MINI && (decoded.showShoulders || system == ConsoleSystem.GBA)
                     val baseMigrated = if (decoded.layoutVersion >= 9) {
-                        decoded.copy(layoutVersion = 10, showTurboButtons = true)
+                        decoded.copy(layoutVersion = 11, showTurboButtons = true)
                     } else if (decoded.layoutVersion < 6) {
                         val isCustom = decoded.layoutPreset.equals(OverlayLayoutPreset.CUSTOM.key, ignoreCase = true)
                         val nextPortraitScreen = if (!decoded.portraitScreen.useCustom) {
@@ -476,7 +489,7 @@ object GbcaPrefs {
                         }
                         if (decoded.layoutVersion < 2 || !isCustom) {
                             decoded.copy(
-                                layoutVersion = 10,
+                                layoutVersion = 11,
                                 showShoulders = hasLR,
                                 abSpacingPercent = 132,
                                 portraitScreen = nextPortraitScreen,
@@ -511,7 +524,7 @@ object GbcaPrefs {
                                 ls
                             }
                             decoded.copy(
-                                layoutVersion = 10,
+                                layoutVersion = 11,
                                 showShoulders = hasLR,
                                 portraitScreen = nextPortraitScreen,
                                 landscapeScreen = nextLandscapeScreen,
@@ -520,14 +533,14 @@ object GbcaPrefs {
                         }
                     } else if (system == ConsoleSystem.POKEMON_MINI && !decoded.layoutPreset.equals(OverlayLayoutPreset.CUSTOM.key, ignoreCase = true)) {
                         decoded.copy(
-                            layoutVersion = 10,
+                            layoutVersion = 11,
                             showShoulders = false,
                             portraitControls = OrientationControlsLayout.defaultPortraitPokemonMini(),
                             landscapeControls = OrientationControlsLayout.defaultLandscapePokemonMini(),
                         )
                     } else {
                         decoded.copy(
-                            layoutVersion = 10,
+                            layoutVersion = 11,
                             showShoulders = hasLR,
                             portraitControls = decoded.portraitControls.copy(
                                 rewindBtnPos = CustomControlPos(0.090f, 0.048f, 1.0f),
@@ -548,7 +561,11 @@ object GbcaPrefs {
                         )
                     }
 
-                    val migrated = baseMigrated.copy(layoutVersion = 10, showTurboButtons = true)
+                    val migrated = baseMigrated.copy(
+                        layoutVersion = 11,
+                        showTurboButtons = true,
+                        landscapeControls = if (system == ConsoleSystem.POKEMON_MINI) OrientationControlsLayout.defaultLandscapePokemonMini() else OrientationControlsLayout.defaultLandscape(),
+                    )
                     prefs.edit().putString(overlayPrefKey(system), json.encodeToString(migrated)).apply()
                     return migrated
                 }
