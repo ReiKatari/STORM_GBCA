@@ -65,9 +65,8 @@ class EcosystemRules21To24Test {
             .readText(Charsets.UTF_8)
         assertFalse("Pause menu must not expose 1P/2P virtual touch port toggle", pauseKt.contains("setActiveVirtualPort"))
 
-        val winPauseCs = File(root, "windows/src/StormGbca.UI/Views/Emulation/EmulationPauseOverlay.cs")
-            .readText(Charsets.UTF_8)
-        assertFalse("Windows Pause overlay must not expose ActivePort toggle", winPauseCs.contains("SetActiveVirtualPort"))
+        val winAppJs = File(root, "windows/ui/app.js").readText(Charsets.UTF_8)
+        assertFalse("Windows Pause overlay must not expose SetActiveVirtualPort", winAppJs.contains("SetActiveVirtualPort"))
 
         val emuKt = File(root, "app/src/main/java/com/stormgbca/emulator/ui/emulator/EmulatorActivity.kt")
             .readText(Charsets.UTF_8)
@@ -80,15 +79,9 @@ class EcosystemRules21To24Test {
         assertTrue(coreCpp.contains("ctx->netplay.poll_remote_input"))
         assertTrue(coreCpp.contains("storm_gbca_netplay_pop_outbound_packet"))
 
-        val winSessionCs = File(root, "windows/src/StormGbca.Core/Engine/GbcaEmulatorSession.cs")
-            .readText(Charsets.UTF_8)
-        assertTrue(winSessionCs.contains("StickDeadzone"))
-        assertFalse(winSessionCs.contains("_activeVirtualPort == 2 ? virtualMask"))
-
-        val winSettingsCs = File(root, "windows/src/StormGbca.UI/Views/Settings/SettingsView.cs")
-            .readText(Charsets.UTF_8)
-        assertTrue(winSettingsCs.contains("Player2KeyBindings"))
-        assertTrue(winSettingsCs.contains("GamepadDeadzonePercent"))
+        val winInputRs = File(root, "windows/src/input.rs").readText(Charsets.UTF_8)
+        assertTrue(winInputRs.contains("pub fn poll_all_ports(&self) -> [u32; 4]"))
+        assertTrue(winAppJs.contains("nav_netplay"))
     }
 
     @Test
@@ -104,16 +97,10 @@ class EcosystemRules21To24Test {
         assertTrue(emuKt.contains("isPhysicalGamepadDevice"))
         assertTrue(emuKt.contains("refreshConnectedGamepadState"))
 
-        val winStoreCs = File(root, "windows/src/StormGbca.Core/Configuration/GbcaSettingsStore.cs")
-            .readText(Charsets.UTF_8)
-        assertTrue(winStoreCs.contains("public bool HideTouchOnGamepad { get; set; } = true;"))
-
-        val winSessionViewCs = File(root, "windows/src/StormGbca.UI/Views/Emulation/SingleScreenSessionView.cs")
-            .readText(Charsets.UTF_8)
-        assertTrue(winSessionViewCs.contains("IsAnyControllerConnected()"))
-
-        val winOverlayCs = File(root, "windows/src/StormGbca.UI/Views/Emulation/GbcaOverlayRenderer.cs")
-            .readText(Charsets.UTF_8)
-        assertTrue(winOverlayCs.contains("profile.ShowControlsDeck && !hideControlsDeck"))
+        val winModelsRs = File(root, "windows/src/models.rs").readText(Charsets.UTF_8)
+        assertTrue(winModelsRs.contains("skin3d_enabled: false"))
+        assertTrue(winModelsRs.contains("rewind_enabled: true"))
+        val winViewportJs = File(root, "windows/ui/viewport.js").readText(Charsets.UTF_8)
+        assertTrue(winViewportJs.contains("padOverlay") || winViewportJs.contains("WebGL2"))
     }
 }

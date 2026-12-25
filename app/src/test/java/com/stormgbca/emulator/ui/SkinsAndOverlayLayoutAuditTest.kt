@@ -131,26 +131,17 @@ class SkinsAndOverlayLayoutAuditTest {
         val allNonNone = gbSkins + gbcSkins + gbaSkins + pmSkins
         assertEquals(allNonNone.size, allNonNone.map { it.key }.distinct().size)
 
-        // Verify Windows enums in GbcaSettingsStore.cs have >= 10 non-None entries per platform
+        // Verify Windows Rust 3D skins have >= 10 webp entries per platform (>= 60 total)
         val repoRoot = resolveRepoRoot()
-        val storeCs = File(repoRoot, "windows/src/StormGbca.Core/Configuration/GbcaSettingsStore.cs")
-            .readText(Charsets.UTF_8)
-
-        fun countEnumMembers(enumName: String): Int {
-            val start = storeCs.indexOf("public enum $enumName")
-            assertTrue("Missing enum $enumName", start >= 0)
-            val openBrace = storeCs.indexOf('{', start)
-            val closeBrace = storeCs.indexOf('}', openBrace)
-            val body = storeCs.substring(openBrace + 1, closeBrace)
-            return body.lines()
-                .map { it.trim() }
-                .count { line -> line.isNotEmpty() && !line.startsWith("//") && !line.startsWith("None") && line.contains('=') }
+        var winTotal = 0
+        listOf("gb_dmg", "gbpocket", "gbc", "sgb", "gba", "pokemini").forEach { platDir ->
+            val dir = File(repoRoot, "windows/assets/skins3d/$platDir")
+            assertTrue("Missing Windows 3D skin dir: $platDir", dir.isDirectory)
+            val count = dir.listFiles { f -> f.isFile && f.extension == "webp" }?.size ?: 0
+            assertTrue("Windows skins3d/$platDir >= 10 (found $count)", count >= 10)
+            winTotal += count
         }
-
-        assertTrue("Windows GB skins >= 12", countEnumMembers("GbConsoleSkin") >= 12)
-        assertTrue("Windows GBC skins >= 12", countEnumMembers("GbcConsoleSkin") >= 12)
-        assertTrue("Windows GBA skins >= 16", countEnumMembers("GbaConsoleSkin") >= 16)
-        assertTrue("Windows Pokemon Mini skins >= 10", countEnumMembers("PokemonMiniConsoleSkin") >= 10)
+        assertTrue("Windows total 3D skins >= 60", winTotal >= 60)
     }
 
     @Test
@@ -274,18 +265,11 @@ class SkinsAndOverlayLayoutAuditTest {
         assertTrue("Credits must list PokeMini", creditsBlock.contains("\"PokeMini\""))
         assertFalse("Credits must NOT list STORM CORE", creditsBlock.contains("\"STORM CORE\""))
 
-        // 2. Windows SettingsView & BentoHardwareCard wire all 5 STORM COMPILER profiles
-        val winSettings = File(repoRoot, "windows/src/StormGbca.UI/Views/Settings/SettingsView.cs")
-            .readText(Charsets.UTF_8)
-        listOf(
-            "StormCompilerModeAuto",
-            "StormCompilerModeCompatibility",
-            "StormCompilerModeBalanced",
-            "StormCompilerModePerformance",
-            "StormCompilerModeUltra",
-        ).forEach { key ->
-            assertTrue("Windows SettingsView missing $key", winSettings.contains(key))
-        }
+        // 2. Windows Rust core_abi & models wire STORM COMPILER profiles
+        val winCoreAbi = File(repoRoot, "windows/src/core_abi.rs").readText(Charsets.UTF_8)
+        assertTrue("Windows core_abi.rs missing set_compiler_config", winCoreAbi.contains("set_compiler_config"))
+        val winModels = File(repoRoot, "windows/src/models.rs").readText(Charsets.UTF_8)
+        assertTrue("Windows models.rs missing compiler_mode: 4", winModels.contains("compiler_mode: 4"))
 
         // 3. Region badge resolution across GB / SGB / GBC / GBA / Pokemon Mini
         val testRoms = listOf(

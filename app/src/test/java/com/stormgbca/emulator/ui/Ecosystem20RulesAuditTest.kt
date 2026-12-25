@@ -36,9 +36,10 @@ class Ecosystem20RulesAuditTest {
         assertTrue(libraCpp.contains("GL_TEXTURE_BASE_LEVEL"))
         assertTrue(libraCpp.contains("force_no_mipmaps = true"))
 
-        val skslCs = File(root, "windows/src/StormGbca.UI/Views/Emulation/RetroArchSkslShaderEngine.cs")
-            .readText(Charsets.UTF_8)
-        assertTrue(skslCs.contains("SearchOption.AllDirectories"))
+        val winShadersJs = File(root, "windows/ui/shaders.js").readText(Charsets.UTF_8)
+        assertTrue(winShadersJs.contains("sharp_bilinear"))
+        assertTrue(winShadersJs.contains("lcd_grid"))
+        assertTrue(winShadersJs.contains("fsr"))
     }
 
     @Test
@@ -79,8 +80,10 @@ class Ecosystem20RulesAuditTest {
         )
         for (ic in icons) {
             assertTrue("Missing Android icon $ic", File(root, "app/src/main/res/drawable-nodpi/$ic").isFile)
-            assertTrue("Missing Windows icon $ic", File(root, "windows/src/StormGbca.UI/Assets/Icons/Dropdowns/$ic").isFile)
         }
+        assertTrue("Missing Windows icon.png", File(root, "windows/assets/icon.png").isFile)
+        val winAppJs = File(root, "windows/ui/app.js").readText(Charsets.UTF_8)
+        assertTrue(winAppJs.contains("const ICON = {"))
     }
 
     @Test

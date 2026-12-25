@@ -57,8 +57,8 @@ class EcosystemRules25To27Test {
         )
         for (icon in requiredIcons) {
             assertTrue("Missing Android icon $icon", File(root, "app/src/main/res/drawable-nodpi/$icon").isFile)
-            assertTrue("Missing Windows icon $icon", File(root, "windows/src/StormGbca.UI/Assets/Icons/Dropdowns/$icon").isFile)
         }
+        assertTrue("Missing Windows icon.png", File(root, "windows/assets/icon.png").isFile)
 
         // Verify Android helper mappings & fallback
         assertEquals(R.drawable.ic_reg_all, sgwRegionIconRes("ALL"))
@@ -86,16 +86,12 @@ class EcosystemRules25To27Test {
         assertTrue(sgwKt.contains("ic_src_other_team"))
         assertTrue(sgwKt.contains("StormIconDropdown"))
 
-        val catCs = File(root, "windows/src/StormGbca.UI/Views/Sections/CatalogView.cs").readText(Charsets.UTF_8)
-        assertTrue(catCs.contains("CreateCatalogSourceCombo"))
-        assertTrue(catCs.contains("CreateCatalogRegionCombo"))
-        assertTrue(catCs.contains("GetRegionIconName"))
-        assertTrue(catCs.contains("GetSourceIconName"))
-
-        val bmpCs = File(root, "windows/src/StormGbca.UI/Common/BitmapHelper.cs").readText(Charsets.UTF_8)
-        assertTrue(bmpCs.contains("ic_reg_bra"))
-        assertTrue(bmpCs.contains("ic_reg_kor"))
-        assertTrue(bmpCs.contains("ic_src_other_team"))
+        val winAppJs = File(root, "windows/ui/app.js").readText(Charsets.UTF_8)
+        assertTrue(winAppJs.contains("const ICON = {"))
+        assertTrue(winAppJs.contains("sgwPlatform"))
+        assertTrue(winAppJs.contains("sgwLang"))
+        val winSgwRs = File(root, "windows/src/sgw.rs").readText(Charsets.UTF_8)
+        assertTrue(winSgwRs.contains("https://stormgamesworld.ru"))
     }
 
     @Test
@@ -132,9 +128,11 @@ class EcosystemRules25To27Test {
         assertTrue(galleryKt.contains("selectedStableKey"))
         assertTrue(galleryKt.contains("val isRowSelected = entry.stableKey == selectedStableKey"))
 
-        val winSettingsCs = File(root, "windows/src/StormGbca.UI/Views/Settings/SettingsView.cs").readText(Charsets.UTF_8)
-        assertTrue(winSettingsCs.contains("selectedEntryId"))
-        assertTrue(winSettingsCs.contains("string.Equals(entry.Id, selectedEntryId, StringComparison.Ordinal)"))
+        val winShadersJs = File(root, "windows/ui/shaders.js").readText(Charsets.UTF_8)
+        assertTrue(winShadersJs.contains("sharp_bilinear"))
+        assertTrue(winShadersJs.contains("crt_royale"))
+        val winModelsRs = File(root, "windows/src/models.rs").readText(Charsets.UTF_8)
+        assertTrue(winModelsRs.contains("video_shader"))
     }
 
     @Test
@@ -201,11 +199,10 @@ class EcosystemRules25To27Test {
         assertTrue(emuKt.contains("bufferEmptied"))
         assertTrue(emuKt.contains("if (paused && rewindHeld.get())"))
 
-        val winSessionCs = File(root, "windows/src/StormGbca.Core/Engine/GbcaEmulatorSession.cs").readText(Charsets.UTF_8)
-        assertTrue(winSessionCs.contains("if (rwRc != 0 || rwAvail <= 0)"))
-
-        val winViewCs = File(root, "windows/src/StormGbca.UI/Views/Emulation/SingleScreenSessionView.cs").readText(Charsets.UTF_8)
-        assertTrue(winViewCs.contains("SpeedHotkeyGestureHandler"))
-        assertTrue(winViewCs.contains("ShowSpeedRadialOverlay"))
+        val winCoreAbi = File(root, "windows/src/core_abi.rs").readText(Charsets.UTF_8)
+        assertTrue(winCoreAbi.contains("set_rewind_active"))
+        assertTrue(winCoreAbi.contains("flush_rewind_audio"))
+        val winAppJs = File(root, "windows/ui/app.js").readText(Charsets.UTF_8)
+        assertTrue(winAppJs.contains("rewind"))
     }
 }

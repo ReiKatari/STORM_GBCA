@@ -42,29 +42,29 @@
     "internal_storage_storm_root_verified": true,
     "live_game_boot_verified": true
   },
-  "version": "2.13.13",
-  "version_code": 21313,
-  "artifact_path": "F:\\STORM GBCA\\app\\build\\outputs\\apk\\release\\STORM_GBCA_2.13.13.apk",
-  "artifact_sha256": "01e766f25283e6f4757a713bae9c3486545ee6a53320843dbc53f5f420a2b5ff",
+  "version": "2.13.14",
+  "version_code": 21314,
+  "artifact_path": "F:\\STORM GBCA\\Files\\STORM_GBCA_2.13.14.apk",
+  "artifact_sha256": "38e30e43b699e2844c890bfd18a8ad008ad2c4e14f83503255ec1ccd85ebfa99",
   "release_artifacts": {
     "android_apk": {
-      "path": "releases/STORM_GBCA_2.13.12.apk",
-      "sha256": "0e6c037ab2215794952f3101f9075b07e31213e048c99dff401029b9276b0abb",
-      "size_bytes": 23934258
+      "path": "Files/STORM_GBCA_2.13.14.apk",
+      "sha256": "38e30e43b699e2844c890bfd18a8ad008ad2c4e14f83503255ec1ccd85ebfa99",
+      "size_bytes": 23937525
     },
     "windows_setup": {
-      "path": "releases/STORM_GBCA_2.13.11_Setup.exe",
-      "sha256": "8a1d90eaa30e3b7d55c371cb291d423aa5717bf93cea1aeb7cc32919794e57f5",
-      "size_bytes": 129021872
+      "path": "Files/STORM_GBCA_2.13.14_Setup.exe",
+      "sha256": "a78ae9a8ace7ecaa1047d19de812339db070163cf90572785bd465c5d6e22e18",
+      "size_bytes": 64007144
     },
     "windows_zip": {
-      "path": "releases/STORM_GBCA_2.13.11_Windows.zip",
-      "sha256": "f67216e469090a443f15c36b3b4a2d48deb136bd1573afa501e8308e835c5816",
-      "size_bytes": 76969753
+      "path": "Files/STORM_GBCA_2.13.14_Portable.zip",
+      "sha256": "69f75899b357fe51a102ac8b49696bc1dc309fb0e94409f68d213e5bf77bf3ef",
+      "size_bytes": 11041960
     }
   },
-  "verified_at_utc": "2026-12-22T20:08:21Z",
-  "previous_version": "2.13.11",
+  "verified_at_utc": "2026-12-25T09:33:37Z",
+  "previous_version": "2.13.13",
   "platforms_verified": [
     {
       "platform": "Nintendo Game Boy",
