@@ -11,7 +11,7 @@
     "resolution": "1440x3120",
     "gpu": "Adreno (TM) 830 (Vulkan 1.3.284 / OpenGL ES 3.2)"
   },
-  "rules_version_audited": 332,
+  "rules_version_audited": 333,
   "screen_categories_verified": [
     "about_credits",
     "ingame_hud",
@@ -42,29 +42,29 @@
     "internal_storage_storm_root_verified": true,
     "live_game_boot_verified": true
   },
-  "version": "2.13.14",
-  "version_code": 21314,
-  "artifact_path": "F:\\STORM GBCA\\Files\\STORM_GBCA_2.13.14.apk",
-  "artifact_sha256": "38e30e43b699e2844c890bfd18a8ad008ad2c4e14f83503255ec1ccd85ebfa99",
+  "version": "2.13.15",
+  "version_code": 21315,
+  "artifact_path": "Files/STORM_GBCA_2.13.15.apk",
+  "artifact_sha256": "ef7e840ade2eb29a06b7b04d9d93c4b1762d7a817683f9e80f81ef7fcad8a5e3",
   "release_artifacts": {
     "android_apk": {
-      "path": "Files/STORM_GBCA_2.13.14.apk",
-      "sha256": "38e30e43b699e2844c890bfd18a8ad008ad2c4e14f83503255ec1ccd85ebfa99",
-      "size_bytes": 23937525
+      "path": "Files/STORM_GBCA_2.13.15.apk",
+      "sha256": "ef7e840ade2eb29a06b7b04d9d93c4b1762d7a817683f9e80f81ef7fcad8a5e3",
+      "size_bytes": 23957361
     },
     "windows_setup": {
-      "path": "Files/STORM_GBCA_2.13.14_Setup.exe",
-      "sha256": "a78ae9a8ace7ecaa1047d19de812339db070163cf90572785bd465c5d6e22e18",
-      "size_bytes": 64007144
+      "path": "Files/STORM_GBCA_2.13.15_Setup.exe",
+      "sha256": "ea3a4019f4f997aa6640bc12192457a433e2ec9073b8fa7f9142e3670c44923c",
+      "size_bytes": 130291296
     },
     "windows_zip": {
-      "path": "Files/STORM_GBCA_2.13.14_Portable.zip",
-      "sha256": "69f75899b357fe51a102ac8b49696bc1dc309fb0e94409f68d213e5bf77bf3ef",
-      "size_bytes": 11041960
+      "path": "Files/STORM_GBCA_2.13.15_Portable.zip",
+      "sha256": "dd2111442c8f92778eec8d9522af23c3db466e27558683f0d8c18f2d66a67d06",
+      "size_bytes": 11756727
     }
   },
-  "verified_at_utc": "2026-12-25T09:33:37Z",
-  "previous_version": "2.13.13",
+  "verified_at_utc": "2026-12-26T01:32:49Z",
+  "previous_version": "2.13.14",
   "platforms_verified": [
     {
       "platform": "Nintendo Game Boy",
@@ -103,5 +103,6 @@
       "device": "SM-S938B"
     }
   ],
-  "notes": "EQ8 Ultra 300-rule release (Block 22: GBCA audio sync & menu hotkey fix, Mali optimization, 6/12ms audio latency & Stereo Panorama 1-12, uniform red hotkey border, 2-block landscape Pause Menu + WINDOS full UI parity, unified Skin+Bezel dialog with cascade-off, bezel-invariant outer landscape controls, gamepad D-Pad Down + L1/R1/Tab block switching + IME safety + Settings cursor restore, TV Calibration Snow & 7 Test Cards)"
+  "notes": "EQ8 Ultra 333-rule release 2.13.15 (STORM GBCA): Rust Aurora Fluid desktop (close exits by default, E333), canonical STORM LIMITS installer, malisx2/Vulkan Driver Center persistence fixes, 3D/Neural shader fixes, and C++ core upgrades.",
+  "status": "release"
 }

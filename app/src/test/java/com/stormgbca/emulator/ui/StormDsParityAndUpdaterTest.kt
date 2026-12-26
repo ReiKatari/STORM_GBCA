@@ -617,14 +617,14 @@ class StormDsParityAndUpdaterTest {
         val repoRoot = resolveRepoRoot()
 
         val gradle = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionCode = 21314"))
-        assertTrue(gradle.contains("versionName = \"2.13.14\""))
+        assertTrue(gradle.contains("versionCode = 21315"))
+        assertTrue(gradle.contains("versionName = \"2.13.15\""))
 
         val coreHeader = File(repoRoot, "core/include/storm_gbca_core.h").readText(Charsets.UTF_8)
-        assertTrue(coreHeader.contains("#define STORM_GBCA_VERSION_STRING \"2.13.14\""))
+        assertTrue(coreHeader.contains("#define STORM_GBCA_VERSION_STRING \"2.13.15\""))
 
         val cargoToml = File(repoRoot, "windows/Cargo.toml").readText(Charsets.UTF_8)
-        assertTrue(cargoToml.contains("version = \"2.13.14\""))
+        assertTrue(cargoToml.contains("version = \"2.13.15\""))
 
         val installerPs1 = File(repoRoot, "windows/Build_Installer.ps1").readText(Charsets.UTF_8)
         assertTrue(installerPs1.contains("Cargo.toml"))
@@ -813,13 +813,13 @@ class StormDsParityAndUpdaterTest {
     fun storm_gbca_single_core_arm64_wx_jit_and_vulkan_portability_contracts_hold() {
         val repoRoot = resolveRepoRoot()
         val gradleText = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradleText.contains("versionName = \"2.13.14\""))
+        assertTrue(gradleText.contains("versionName = \"2.13.15\""))
         assertTrue(gradleText.contains("targets(\"storm_gbca_core\")"))
 
         val headerText = File(repoRoot, "core/include/storm_gbca_core.h").readText(Charsets.UTF_8)
-        assertTrue(headerText.contains("STORM_GBCA_VERSION_STRING \"2.13.14\""))
+        assertTrue(headerText.contains("STORM_GBCA_VERSION_STRING \"2.13.15\""))
         val cargoText = File(repoRoot, "windows/Cargo.toml").readText(Charsets.UTF_8)
-        assertTrue(cargoText.contains("version = \"2.13.14\""))
+        assertTrue(cargoText.contains("version = \"2.13.15\""))
 
         val compilerHpp = File(repoRoot, "core/src/storm_compiler.hpp").readText(Charsets.UTF_8)
         assertTrue(compilerHpp.contains("FASTMEM_SLOT_COUNT = 16"))
