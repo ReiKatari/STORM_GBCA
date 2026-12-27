@@ -89,8 +89,8 @@ android {
         applicationId = "com.stormgbca.emulator"
         minSdk = 26
         targetSdk = 36
-        versionCode = 21315
-        versionName = "2.13.15"
+        versionCode = 21316
+        versionName = "2.13.16"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {

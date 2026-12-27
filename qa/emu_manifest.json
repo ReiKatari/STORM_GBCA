@@ -42,29 +42,29 @@
     "internal_storage_storm_root_verified": true,
     "live_game_boot_verified": true
   },
-  "version": "2.13.15",
-  "version_code": 21315,
-  "artifact_path": "Files/STORM_GBCA_2.13.15.apk",
-  "artifact_sha256": "ef7e840ade2eb29a06b7b04d9d93c4b1762d7a817683f9e80f81ef7fcad8a5e3",
+  "version": "2.13.16",
+  "version_code": 21316,
+  "artifact_path": "Files/STORM_GBCA_2.13.16.apk",
+  "artifact_sha256": "329e35ed655bbb215942f111fd9bc250f519f960a7d591202993032e26b69ba9",
   "release_artifacts": {
     "android_apk": {
-      "path": "Files/STORM_GBCA_2.13.15.apk",
-      "sha256": "ef7e840ade2eb29a06b7b04d9d93c4b1762d7a817683f9e80f81ef7fcad8a5e3",
-      "size_bytes": 23957361
+      "path": "Files/STORM_GBCA_2.13.16.apk",
+      "sha256": "329e35ed655bbb215942f111fd9bc250f519f960a7d591202993032e26b69ba9",
+      "size_bytes": 24011383
     },
     "windows_setup": {
-      "path": "Files/STORM_GBCA_2.13.15_Setup.exe",
-      "sha256": "ea3a4019f4f997aa6640bc12192457a433e2ec9073b8fa7f9142e3670c44923c",
-      "size_bytes": 130291296
+      "path": "Files/STORM_GBCA_2.13.16_Setup.exe",
+      "sha256": "4b94aadcb8451593001c0d3864dcf24ebba976b25005a4dc42c3f1e7ea1df532",
+      "size_bytes": 132064864
     },
     "windows_zip": {
-      "path": "Files/STORM_GBCA_2.13.15_Portable.zip",
-      "sha256": "dd2111442c8f92778eec8d9522af23c3db466e27558683f0d8c18f2d66a67d06",
-      "size_bytes": 11756727
+      "path": "Files/STORM_GBCA_2.13.16_Portable.zip",
+      "sha256": "93f719cf17eb18c71627a6b2b07b8a53c5dc84f61241b612d1c7955b5c64246a",
+      "size_bytes": 13585072
     }
   },
-  "verified_at_utc": "2026-12-26T01:32:49Z",
-  "previous_version": "2.13.14",
+  "verified_at_utc": "2026-12-27T20:27:55Z",
+  "previous_version": "2.13.15",
   "platforms_verified": [
     {
       "platform": "Nintendo Game Boy",
@@ -103,6 +103,6 @@
       "device": "SM-S938B"
     }
   ],
-  "notes": "EQ8 Ultra 333-rule release 2.13.15 (STORM GBCA): Rust Aurora Fluid desktop (close exits by default, E333), canonical STORM LIMITS installer, malisx2/Vulkan Driver Center persistence fixes, 3D/Neural shader fixes, and C++ core upgrades.",
+  "notes": "EQ8 Ultra 333-rule Wave 2 release 2.13.16 (STORM GBCA): In-game SGW Walkthrough overlay (Windows & Android) with levels, bosses, secrets, 1-click cheats, mods & maps; guaranteed complete exit on [X] (E333, 1500ms watchdog, native WM_CLOSE verified); STORM CONNECT installer standard; STORM LIMITS UI (Laws 1-69, Law 66 About tab, 34 WOFF2 fonts).",
   "status": "release"
 }

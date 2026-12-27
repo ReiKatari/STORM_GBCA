@@ -696,6 +696,31 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                         }
                     }
 
+
+                    // Wave 2: Floating In-Game SGW Walkthrough Overlay (never pauses gameplay)
+                    StormWalkthroughHudHost(
+                        gameTitle = rom.displayTitle,
+                        platformName = "Game Boy",
+                        sgwPlatformId = 190,
+                        isRaHardcore = raHardcoreActiveState.value,
+                        onApplyCheat = { chTitle, chCode ->
+                            if (raHardcoreActive.get()) false
+                            else {
+                                val rKey = RomRepository.getRomStorageKey(rom)
+                                val list = GbcaPrefs.getCheatsForRom(rKey).toMutableList()
+                                val existingIdx = list.indexOfFirst { it.code.trim().equals(chCode.trim(), ignoreCase = true) }
+                                if (existingIdx >= 0) {
+                                    list[existingIdx] = list[existingIdx].copy(enabled = true)
+                                } else {
+                                    list.add(CheatItem(id = "wt_${System.currentTimeMillis()}", name = chTitle, code = chCode.trim(), enabled = true))
+                                }
+                                GbcaPrefs.saveCheatsForRom(rKey, list)
+                                applyCheats(list)
+                                true
+                            }
+                        },
+                    )
+
                     if (showPauseMenuState.value) {
                         val coverPath = remember(rom) {
                             BoxArtRepository.getCachedBoxArtPath(this@EmulatorActivity, rom, allowLibretro = true, allowRa = true)

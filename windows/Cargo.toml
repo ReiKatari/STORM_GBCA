@@ -1,6 +1,6 @@
 [package]
 name = "storm_gbca"
-version = "2.13.15"
+version = "2.13.16"
 edition = "2021"
 description = "STORM GBCA - Unified STORM Desktop Emulator"
 
