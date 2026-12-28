@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_hotkey_fast_forward">फास्ट फॉरवर्ड</string>
+    <string name="a11y_hotkey_quick_load">त्वरित लोड</string>
+    <string name="a11y_hotkey_quick_save">त्वरित सहेजें</string>
+    <string name="a11y_hotkey_stick_mode">डी-पैड / स्टिक बदलें</string>
+    <string name="a11y_hotkey_swap_sides">नियंत्रण पक्ष बदलें</string>
+</resources>

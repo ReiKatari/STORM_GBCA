@@ -36,8 +36,8 @@
     <string name="shader_cat_pixel">Pixel &amp; Glättung</string>
     <string name="shader_cat_upscale_aa">Upscaling &amp; Kantenglättung</string>
     <string name="storage_volume_internal">Interner Speicher</string>
-    <string name="storage_volume_microsd">MicroSD</string>
-    <string name="storage_volume_usb">USB OTG</string>
+    <string name="storage_volume_microsd">microSD-Karte</string>
+    <string name="storage_volume_usb">USB-OTG-Speicher</string>
     <string name="storage_volumes_quick_summary">Internen Speicher, MicroSD oder USB OTG wählen</string>
     <string name="storage_volumes_quick_title">Speicherlaufwerke</string>
     <string name="video_shader_catalog_summary">Handheld-, CRT-, Pixel-, Upscale- und Retro-Shader durchsuchen</string>
@@ -48,7 +48,7 @@
     <string name="shader_cat_builtin">Integriert</string>
     <string name="shader_cat_custom_short">Benutzerdefiniert</string>
     <string name="shader_cat_handheld_short">Handheld-LCD</string>
-    <string name="shader_cat_crt_short">CRT</string>
+    <string name="shader_cat_crt_short">CRT-Röhre</string>
     <string name="shader_cat_pixel_short">Pixel-Art</string>
     <string name="shader_cat_upscale_short">Skalierung</string>
     <string name="shader_cat_analog_short">Analog-FX</string>
@@ -75,7 +75,7 @@
     <string name="input_swap_players">1P / 2P tauschen</string>
     <string name="input_connected_devices">Verbundene Controller</string>
     <string name="input_no_devices">Keine physischen Gamepads erkannt</string>
-    <string name="input_auto_assigned">Auto</string>
+    <string name="input_auto_assigned">Automatisch</string>
     <string name="pause_active_port_fmt">Touch-Port: %dP</string>
     <string name="toast_port_switched_fmt">Aktiver Port: %dP</string>
     <string name="toast_players_swapped">Spieler 1 und Spieler 2 getauscht</string>
@@ -97,7 +97,7 @@
     <string name="rom_delete_failed_toast">ROM-Datei konnte nicht gelöscht werden</string>
     <string name="sgw_direct_play_title">SGW Direct Play (Cloud-Bibliothek)</string>
     <string name="sgw_direct_play_sub">Spiele von STORM GAMES WORLD in der Bibliothek anzeigen und beim Start streamen</string>
-    <string name="sgw_cloud_badge">CLOUD</string>
+    <string name="sgw_cloud_badge">CLOUD-SPIEL</string>
     <string name="sgw_streaming_toast">Spiel wird von STORM GAMES WORLD geladen...</string>
     <string name="sgw_stream_failed_toast">Spiel konnte nicht von STORM GAMES WORLD geladen werden</string>
     <string name="toast_slow_motion_on">Zeitlupe: AN (0.5x)</string>

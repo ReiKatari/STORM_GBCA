@@ -36,8 +36,8 @@
     <string name="shader_cat_pixel">像素与平滑</string>
     <string name="shader_cat_upscale_aa">超分辨率与抗锯齿</string>
     <string name="storage_volume_internal">内部存储</string>
-    <string name="storage_volume_microsd">MicroSD</string>
-    <string name="storage_volume_usb">USB OTG</string>
+    <string name="storage_volume_microsd">microSD 卡</string>
+    <string name="storage_volume_usb">USB OTG 存储</string>
     <string name="storage_volumes_quick_summary">直接选择内部存储、MicroSD 或 USB OTG</string>
     <string name="storage_volumes_quick_title">快速存储卷选择</string>
     <string name="video_shader_catalog_summary">浏览内置掌机、CRT、像素、超分和复古特效着色器</string>
@@ -48,7 +48,7 @@
     <string name="shader_cat_builtin">内置</string>
     <string name="shader_cat_custom_short">自定义</string>
     <string name="shader_cat_handheld_short">掌机 (LCD)</string>
-    <string name="shader_cat_crt_short">CRT</string>
+    <string name="shader_cat_crt_short">CRT 显像管</string>
     <string name="shader_cat_pixel_short">像素艺术</string>
     <string name="shader_cat_upscale_short">超分放大</string>
     <string name="shader_cat_analog_short">模拟效果</string>

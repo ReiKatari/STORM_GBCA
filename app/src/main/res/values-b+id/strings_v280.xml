@@ -14,8 +14,8 @@
     <string name="shader_cat_pixel">Piksel &amp; Penghalusan</string>
     <string name="shader_cat_upscale_aa">Upscale &amp; Anti-Aliasing (Halus)</string>
     <string name="storage_volume_internal">Penyimpanan Internal</string>
-    <string name="storage_volume_microsd">MicroSD</string>
-    <string name="storage_volume_usb">USB OTG</string>
+    <string name="storage_volume_microsd">Kartu microSD</string>
+    <string name="storage_volume_usb">Penyimpanan USB OTG</string>
     <string name="storage_volumes_quick_summary">Pilih Penyimpanan Internal, MicroSD, atau USB OTG</string>
     <string name="storage_volumes_quick_title">Volume Penyimpanan Cepat</string>
     <string name="video_shader_catalog_summary">Jelajahi shader genggam, CRT, piksel, upscale, dan retro</string>
@@ -26,7 +26,7 @@
     <string name="shader_cat_builtin">Bawaan</string>
     <string name="shader_cat_custom_short">Kustom</string>
     <string name="shader_cat_handheld_short">Genggam (LCD)</string>
-    <string name="shader_cat_crt_short">CRT</string>
+    <string name="shader_cat_crt_short">Tabung CRT</string>
     <string name="shader_cat_pixel_short">Seni Piksel</string>
     <string name="shader_cat_upscale_short">Perbesar</string>
     <string name="shader_cat_analog_short">Efek Analog</string>
@@ -62,7 +62,7 @@
     <string name="rewind_radial_hint">Tahan untuk memilih kecepatan</string>
     <string name="toast_rewind_speed_fmt">Kecepatan putar ulang: %s</string>
     <string name="overlay_left_control_mode">Mode Kontrol Kiri</string>
-    <string name="left_mode_dpad">D-Pad</string>
+    <string name="left_mode_dpad">Tombol Arah</string>
     <string name="left_mode_stick">Stik Virtual</string>
     <string name="left_mode_floating_stick">Stik Mengambang</string>
     <string name="overlay_swap_hands">Tukar Tata Letak Tangan Kiri</string>
@@ -75,7 +75,7 @@
     <string name="rom_delete_failed_toast">Gagal menghapus berkas ROM</string>
     <string name="sgw_direct_play_title">SGW Direct Play (Pustaka Cloud)</string>
     <string name="sgw_direct_play_sub">Tampilkan game STORM GAMES WORLD di pustaka dan unduh saat diluncurkan</string>
-    <string name="sgw_cloud_badge">CLOUD</string>
+    <string name="sgw_cloud_badge">AWAN</string>
     <string name="sgw_streaming_toast">Mengunduh game dari STORM GAMES WORLD...</string>
     <string name="sgw_stream_failed_toast">Gagal memuat game dari STORM GAMES WORLD</string>
     <string name="toast_slow_motion_on">Gerak Lambat: AKTIF (0.5x)</string>

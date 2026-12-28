@@ -800,7 +800,7 @@
     <string name="skin_gbp_extreme_green">Pocket 익스트림 그린</string>
     <string name="skin_gbl_gold">Game Boy Light 골드</string>
     <string name="skin_sgb_frame">Super Game Boy (SNES 프레임)</string>
-    <string name="skin_gb_storm_aurora">STORM AURORA DMG</string>
+    <string name="skin_gb_storm_aurora">에디션: STORM AURORA DMG</string>
     <string name="skin_gbc_atomic_purple">아토믹 퍼플 (PCB)</string>
     <string name="skin_gbc_berry">베리 마젠타</string>
     <string name="skin_gbc_teal">틸 시안</string>
@@ -812,7 +812,7 @@
     <string name="skin_gbc_clear_green">클리어 에메랄드</string>
     <string name="skin_gbc_pikachu">포켓몬 피카츄 &amp; 피츄</string>
     <string name="skin_gbc_gold_silver">포켓몬 골드 / 실버</string>
-    <string name="skin_gbc_storm_aurora">STORM AURORA GBC</string>
+    <string name="skin_gbc_storm_aurora">에디션: STORM AURORA GBC</string>
     <string name="skin_gba_indigo">AGB-001 인디고</string>
     <string name="skin_gba_glacier">AGB-001 글레이셔 (PCB)</string>
     <string name="skin_gba_arctic_white">AGB-001 아틱 화이트</string>
@@ -828,7 +828,7 @@
     <string name="skin_gbasp_zelda_gold">GBA SP 트라이포스 골드</string>
     <string name="skin_gbm_famicom">GB Micro 패미컴 20주년</string>
     <string name="skin_gbm_silver">GB Micro 클래식 실버</string>
-    <string name="skin_gba_storm_aurora">STORM AURORA GBA</string>
+    <string name="skin_gba_storm_aurora">에디션: STORM AURORA GBA</string>
     <string name="btn_style_dmg_magenta">DMG 마젠타</string>
     <string name="btn_style_gbc_atomic">GBC 아토믹 퍼플</string>
     <string name="btn_style_gba_indigo">GBA 인디고</string>
@@ -908,7 +908,7 @@
     <string name="audio_ch_psg3">PSG 3 (웨이브)</string>
     <string name="audio_ch_psg4">PSG 4 (노이즈)</string>
     <string name="audio_ch_dma_a">DMA A (GBA)</string>
-    <string name="audio_ch_dma_b">DMA B (GBA)</string>
+    <string name="audio_ch_dma_b">ADPCM B 채널</string>
     <string name="pause_ra_hardcore">RA 하드코어</string>
     <string name="pause_ra_casual">RA 캐주얼</string>
     <string name="pause_dmg_palette_fmt">DMG 팔레트 (%1$d/%2$d)</string>
@@ -1125,8 +1125,8 @@
     <string name="skin_pm_togepi_pearl">토게피 펄</string>
     <string name="skin_pm_clear_indigo">클리어 인디고 (PCB)</string>
     <string name="skin_pm_midnight_carbon">미드나잇 카본</string>
-    <string name="skin_pm_storm_cyber_neon">STORM CYBER NEON MINI</string>
-    <string name="skin_pm_storm_obsidian_gold">STORM OBSIDIAN GOLD MINI</string>
+    <string name="skin_pm_storm_cyber_neon">에디션: STORM CYBER NEON MINI</string>
+    <string name="skin_pm_storm_obsidian_gold">에디션: STORM OBSIDIAN GOLD MINI</string>
     <string name="stats_favorites">즐겨찾기</string>
     <string name="stats_systems">콘솔별 분포</string>
     <string name="stats_total_games">전체 게임 수</string>
@@ -1451,4 +1451,25 @@
     <string name="storm_walkthrough_applied">치트 활성화됨</string>
     <string name="storm_walkthrough_open">열기</string>
     <string name="storm_walkthrough_opacity">투명도</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0.5X</string>
+    <string name="speed_1x">1X</string>
+    <string name="speed_2x">2X</string>
+    <string name="speed_3x">3X</string>
+    <string name="speed_4x">4X</string>
+    <string name="speed_5x">5X</string>
+    <string name="speed_6x">6X</string>
+    <string name="speed_max">최대</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">메뉴</string>
+    <string name="a11y_hotkey_save">빠른 저장</string>
+    <string name="a11y_hotkey_load">빠른 불러오기</string>
+    <string name="a11y_hotkey_ff">빨리 감기</string>
+    <string name="a11y_hotkey_rewind">되감기</string>
+    <string name="a11y_hotkey_screenshot">스크린샷</string>
+    <string name="a11y_hotkey_mode">조작 모드</string>
+    <string name="a11y_hotkey_swap">좌우 전환</string>
+    <string name="a11y_hotkey_system">시스템 제어</string>
+    <string name="a11y_hotkey_keyboard">키보드</string>
+    <string name="a11y_hotkey_translate">화면 번역</string>
 </resources>

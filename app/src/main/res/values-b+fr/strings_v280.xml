@@ -36,8 +36,8 @@
     <string name="shader_cat_pixel">Pixel et lissage</string>
     <string name="shader_cat_upscale_aa">Mise à l\'échelle et anticrénelage</string>
     <string name="storage_volume_internal">Stockage interne</string>
-    <string name="storage_volume_microsd">MicroSD</string>
-    <string name="storage_volume_usb">USB OTG</string>
+    <string name="storage_volume_microsd">Carte microSD</string>
+    <string name="storage_volume_usb">Stockage USB OTG</string>
     <string name="storage_volumes_quick_summary">Choisir le stockage interne, MicroSD ou USB OTG</string>
     <string name="storage_volumes_quick_title">Volumes de stockage</string>
     <string name="video_shader_catalog_summary">Parcourir les shaders portable, CRT, pixel, upscaling et rétro</string>
@@ -75,7 +75,7 @@
     <string name="input_swap_players">Échanger 1J / 2J</string>
     <string name="input_connected_devices">Manettes connectées</string>
     <string name="input_no_devices">Aucune manette physique détectée</string>
-    <string name="input_auto_assigned">Auto</string>
+    <string name="input_auto_assigned">Automatique</string>
     <string name="pause_active_port_fmt">Port tactile : %dJ</string>
     <string name="toast_port_switched_fmt">Port virtuel actif : %dJ</string>
     <string name="toast_players_swapped">Joueurs 1 et 2 échangés</string>

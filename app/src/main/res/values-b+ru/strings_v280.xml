@@ -37,7 +37,7 @@
     <string name="shader_cat_upscale_aa">Масштабирование и сглаживание</string>
     <string name="storage_volume_internal">Внутренняя память</string>
     <string name="storage_volume_microsd">Карта MicroSD</string>
-    <string name="storage_volume_usb">USB OTG</string>
+    <string name="storage_volume_usb">Накопитель USB OTG</string>
     <string name="storage_volumes_quick_summary">Выбрать внутреннюю память, MicroSD или USB OTG</string>
     <string name="storage_volumes_quick_title">Быстрый выбор накопителя</string>
     <string name="video_shader_catalog_summary">Выбор встроенных шейдеров: портативные, CRT, пиксельные, апскейл и ретро</string>

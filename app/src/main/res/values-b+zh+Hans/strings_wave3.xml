@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_hotkey_fast_forward">快进</string>
+    <string name="a11y_hotkey_quick_load">快速读档</string>
+    <string name="a11y_hotkey_quick_save">快速存档</string>
+    <string name="a11y_hotkey_stick_mode">切换方向键/摇杆</string>
+    <string name="a11y_hotkey_swap_sides">交换左右键位</string>
+</resources>

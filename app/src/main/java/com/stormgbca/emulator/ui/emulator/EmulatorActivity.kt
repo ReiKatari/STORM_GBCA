@@ -126,6 +126,7 @@ import androidx.compose.animation.core.tween
 class EmulatorActivity : AppCompatActivity(), SensorEventListener {
     companion object {
         const val EXTRA_ROM_JSON = "extra_rom_json"
+        const val EXTRA_FRESH_START = "extra_fresh_start"
         private const val FRAME_DURATION_NS = 16_742_706L // 59.7275 Hz exact GB/GBA refresh
     }
 
@@ -577,7 +578,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             if (fastForward.get()) {
                                 applyFastForwardState(true)
                             }
-                            showToast(getString(R.string.toast_ff_speed_fmt, com.stormgbca.emulator.ui.common.formatFastForwardSpeedLabel(spd)))
+                            showToast(getString(R.string.toast_ff_speed_fmt, com.stormgbca.emulator.ui.common.formatFastForwardSpeedLabel(spd, getString(R.string.speed_max))))
                         },
                         onSetRewindActive = { enabled ->
                             applyRewindState(enabled)
@@ -815,6 +816,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                             },
                             onExit = {
                                 flushSram()
+                                saveAutoStateOnExit()
                                 finish()
                             },
                             liveFrameBitmap = livePauseFrameState.value,
@@ -943,7 +945,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             }
         }
 
-        bootNativeCore(rom)
+        val freshStart = intent.getBooleanExtra(EXTRA_FRESH_START, false)
+        bootNativeCore(rom, freshStart)
     }
 
     private fun ensureGlView(): GLSurfaceView = glView ?: createGlSurfaceView().also { glView = it }
@@ -1180,7 +1183,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         }
     }
 
-    private fun bootNativeCore(rom: RomEntry) {
+    private fun bootNativeCore(rom: RomEntry, freshStart: Boolean = false) {
         isBootCompleted.set(false)
         val seedLoggedIn = RetroAchievementsClient.isLoggedIn()
         val seedHc = seedLoggedIn && GbcaPrefs.isRaHardcore()
@@ -1236,6 +1239,12 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val sramFile = RomRepository.getSramFile(this@EmulatorActivity, rom)
                 if (sramFile.exists() && sramFile.length() > 0L) {
                     NativeCore.nativeLoadSramFile(h, sramFile.absolutePath)
+                }
+                if (GbcaPrefs.coreConfigState.value.autoLoadOnStart && !raActiveHardcore && !freshStart) {
+                    val autoFile = RomRepository.getStateFile(this@EmulatorActivity, rom, 0)
+                    if (autoFile.isFile && autoFile.length() > 0L) {
+                        runCatching { NativeCore.nativeLoadStateFile(h, autoFile.absolutePath) }
+                    }
                 }
 
                 val wh = IntArray(2)
@@ -1458,6 +1467,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
             var frameCounter = 0
             var fpsFrameCount = 0
             var fpsLastMs = System.currentTimeMillis()
+            var lastAutoSaveMs = fpsLastMs
+            var ffFrameAccum = 0f
             var wasRewinding = false
             var lastFastForwardMult = 1.0f
 
@@ -1477,10 +1488,15 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
 
                 val ff = fastForward.get()
                 val cfg = GbcaPrefs.coreConfigState.value
+                val isUnlimitedFf = ff && (cfg.fastForwardMultiplier <= 0f || cfg.fastForwardMultiplier >= 15.5f)
                 val mult = when {
-                    !ff -> 1
-                    cfg.fastForwardMultiplier <= 1.75f -> if ((frameCounter and 1) == 0) 2 else 1
-                    else -> cfg.fastForwardMultiplier.roundToInt().coerceIn(2, 8)
+                    !ff -> { ffFrameAccum = 0f; 1 }
+                    isUnlimitedFf -> { ffFrameAccum = 0f; 16 }
+                    cfg.fastForwardMultiplier < 1.0f -> { ffFrameAccum = 0f; 1 }
+                    else -> {
+                        ffFrameAccum += cfg.fastForwardMultiplier.coerceIn(1.0f, 6.0f)
+                        ffFrameAccum.toInt().coerceIn(1, 6).also { ffFrameAccum -= it.toFloat() }
+                    }
                 }
                 var rumble = 0f
                 val isRewindingHeld = rewindHeld.get() && !raHardcoreActive.get()
@@ -1540,7 +1556,8 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 }
 
                 val effFfMult = when {
-                    ff -> cfg.fastForwardMultiplier.coerceIn(1.5f, 8.0f)
+                    ff && isUnlimitedFf -> 16.0f
+                    ff -> cfg.fastForwardMultiplier.coerceIn(0.5f, 6.0f)
                     slowMotionActive.get() -> 0.5f
                     else -> 1.0f
                 }
@@ -1625,15 +1642,30 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 if (frameCounter % 300 == 0) {
                     flushSramIfDirty()
                 }
+                val periodicMin = cfg.periodicAutoSaveMin
+                if (periodicMin > 0 && !raHardcoreActive.get() && nowFpsMs - lastAutoSaveMs >= periodicMin * 60_000L) {
+                    lastAutoSaveMs = nowFpsMs
+                    romEntry?.let { r ->
+                        val file = RomRepository.getStateFile(this@EmulatorActivity, r, 0)
+                        coreLock.withLock {
+                            if (nativeHandle != 0L) runCatching { NativeCore.nativeSaveStateFile(nativeHandle, file.absolutePath) }
+                        }
+                    }
+                }
 
-                val stepDurationNs = targetFrameDurationNs
-                if (!ff) {
+                val isSlowFf = (ff && effFfMult < 0.99f) || (!ff && slowMotionActive.get())
+                val stepDurationNs = if (isSlowFf) {
+                    (targetFrameDurationNs.toDouble() / effFfMult.coerceIn(0.25f, 0.99f)).toLong()
+                } else {
+                    targetFrameDurationNs
+                }
+                if (!(ff && isUnlimitedFf)) {
                     nextTickNs += stepDurationNs
                     val remainingBefore = nextTickNs - System.nanoTime()
                     if (remainingBefore < -stepDurationNs * 4) {
                         nextTickNs = System.nanoTime()
                     } else if (remainingBefore > 0L) {
-                        if (frameGenActive) {
+                        if (frameGenActive && !ff && !isSlowFf) {
                             val midTickNs = nextTickNs - (stepDurationNs / 2L)
                             sleepUntilNs(midTickNs, thermalThrottle)
                             if (isRunning.get() && !isPaused.get() && !fastForward.get()) {
@@ -1963,7 +1995,11 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         val cfg = GbcaPrefs.coreConfigState.value
         val rawMult = if (enabled) cfg.fastForwardMultiplier else 1.0f
         val mult = if (raHardcoreActive.get()) rawMult.coerceAtLeast(1.0f) else rawMult
-        val nativeMult = if (enabled) mult.coerceIn(1.5f, 8.0f) else 1.0f
+        val nativeMult = when {
+            !enabled -> 1.0f
+            mult <= 0f || mult >= 15.5f -> 16.0f
+            else -> mult.coerceIn(0.5f, 6.0f)
+        }
         coreLock.withLock {
             if (nativeHandle != 0L) NativeCore.nativeSetFastForward(nativeHandle, nativeMult)
         }
@@ -2055,6 +2091,15 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
                 val sramFile = RomRepository.getSramFile(this, rom)
                 NativeCore.nativeSaveSramFile(nativeHandle, sramFile.absolutePath)
             }
+        }
+    }
+
+    private fun saveAutoStateOnExit() {
+        val rom = romEntry ?: return
+        if (raHardcoreActive.get() || !GbcaPrefs.coreConfigState.value.autoSaveOnExit) return
+        val file = RomRepository.getStateFile(this, rom, 0)
+        coreLock.withLock {
+            if (nativeHandle != 0L) runCatching { NativeCore.nativeSaveStateFile(nativeHandle, file.absolutePath) }
         }
     }
 
@@ -2256,6 +2301,7 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         pushCombinedKeys()
         NativeCore.nativeAudioPause(true)
         flushSram()
+        saveAutoStateOnExit()
         sensorManager?.unregisterListener(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             unregisterThermalListenerApi29()
@@ -2277,21 +2323,24 @@ class EmulatorActivity : AppCompatActivity(), SensorEventListener {
         val thread = emuThread
         emuThread = null
         thread?.interrupt()
-        runCatching { thread?.join(2000L) }
-        flushSram()
-        coreLock.withLock {
-            if (nativeHandle != 0L) {
-                NativeCore.nativeDestroy(nativeHandle)
-                nativeHandle = 0L
-            }
-        }
         vulkanReady.set(false)
-        vkLock.withLock { NativeCore.nativeVkDestroy() }
-        glView?.queueEvent { NativeCore.nativeGlesDestroy() }
         RetroAchievementsClient.currentCoreName = null
         com.stormgbca.emulator.netplay.StormNetplaySessionManager.relayClient.stopRelayLoop()
         activityScope.cancel()
         inputDeviceListener?.let { l -> inputManagerRef?.unregisterInputDeviceListener(l) }
+        Thread({
+            runCatching { thread?.join(2500L) }
+            flushSram()
+            saveAutoStateOnExit()
+            vkLock.withLock { runCatching { NativeCore.nativeVkDestroy() } }
+            glView?.queueEvent { runCatching { NativeCore.nativeGlesDestroy() } }
+            coreLock.withLock {
+                if (nativeHandle != 0L && (thread == null || !thread.isAlive)) {
+                    NativeCore.nativeDestroy(nativeHandle)
+                    nativeHandle = 0L
+                }
+            }
+        }, "StormGbcaTeardown").start()
         super.onDestroy()
     }
 

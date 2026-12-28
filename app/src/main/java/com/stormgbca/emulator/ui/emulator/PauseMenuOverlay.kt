@@ -1207,22 +1207,26 @@ PauseTileItem("sensors", stringResource(R.string.pause_sensors), Icons.Filled.Se
             onDismiss = { subDialog = PauseSubDialog.NONE },
         )
         PauseSubDialog.NONE -> {}
-        PauseSubDialog.SPEED_FF -> StormSettingsChoiceDialog(
-            title = stringResource(R.string.pause_fast_forward),
-            icon = Icons.Filled.FastForward,
-            options = com.stormgbca.emulator.ui.common.STORM_FAST_FORWARD_SPEED_OPTIONS.map {
-                StormChoiceOption(title = com.stormgbca.emulator.ui.common.formatFastForwardSpeedLabel(it))
-            },
-            selectedIndex = com.stormgbca.emulator.ui.common.STORM_FAST_FORWARD_SPEED_OPTIONS.indexOfFirst {
-                kotlin.math.abs(it - cfg.fastForwardMultiplier) < 0.2f
-            }.coerceAtLeast(1),
-            onSelect = { idx ->
-                val chosen = com.stormgbca.emulator.ui.common.STORM_FAST_FORWARD_SPEED_OPTIONS.getOrElse(idx) { 2.0f }
-                GbcaPrefs.updateCoreConfig { it.copy(fastForwardMultiplier = chosen) }
-                onConfigApplied()
-            },
-            onDismiss = { subDialog = PauseSubDialog.NONE },
-        )
+        PauseSubDialog.SPEED_FF -> {
+            val maxWord = stringResource(R.string.speed_max)
+            StormSettingsChoiceDialog(
+                title = stringResource(R.string.pause_fast_forward),
+                icon = Icons.Filled.FastForward,
+                options = com.stormgbca.emulator.ui.common.STORM_FAST_FORWARD_SPEED_OPTIONS.map {
+                    StormChoiceOption(title = com.stormgbca.emulator.ui.common.formatFastForwardSpeedLabel(it, maxWord))
+                },
+                selectedIndex = com.stormgbca.emulator.ui.common.STORM_FAST_FORWARD_SPEED_OPTIONS.indexOfFirst {
+                    if (it >= 15.5f) (cfg.fastForwardMultiplier <= 0f || cfg.fastForwardMultiplier >= 15.5f)
+                    else kotlin.math.abs(it - cfg.fastForwardMultiplier) < 0.2f
+                }.coerceAtLeast(1),
+                onSelect = { idx ->
+                    val chosen = com.stormgbca.emulator.ui.common.STORM_FAST_FORWARD_SPEED_OPTIONS.getOrElse(idx) { 2.0f }
+                    GbcaPrefs.updateCoreConfig { it.copy(fastForwardMultiplier = chosen) }
+                    onConfigApplied()
+                },
+                onDismiss = { subDialog = PauseSubDialog.NONE },
+            )
+        }
         PauseSubDialog.SPEED_REWIND -> StormSettingsChoiceDialog(
             title = stringResource(R.string.pause_rewind),
             icon = Icons.Filled.History,

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_hotkey_fast_forward">Vorspulen</string>
+    <string name="a11y_hotkey_quick_load">Schnellladen</string>
+    <string name="a11y_hotkey_quick_save">Schnellspeichern</string>
+    <string name="a11y_hotkey_stick_mode">Steuerkreuz / Stick</string>
+    <string name="a11y_hotkey_swap_sides">Seiten tauschen</string>
+</resources>

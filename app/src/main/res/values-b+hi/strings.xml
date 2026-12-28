@@ -796,7 +796,7 @@
     <string name="skin_gbp_extreme_green">Pocket एक्सट्रीम ग्रीन</string>
     <string name="skin_gbl_gold">Game Boy Light गोल्ड</string>
     <string name="skin_sgb_frame">Super Game Boy (SNES फ्रेम)</string>
-    <string name="skin_gb_storm_aurora">STORM AURORA DMG</string>
+    <string name="skin_gb_storm_aurora">संस्करण: STORM AURORA DMG</string>
     <string name="skin_gbc_atomic_purple">एटॉमिक पर्पल (PCB)</string>
     <string name="skin_gbc_berry">बेरी मैजेंटा</string>
     <string name="skin_gbc_teal">टील सियान</string>
@@ -808,7 +808,7 @@
     <string name="skin_gbc_clear_green">क्लियर एमराल्ड</string>
     <string name="skin_gbc_pikachu">Pokemon पिकाचू और पिचू</string>
     <string name="skin_gbc_gold_silver">Pokemon गोल्ड / सिल्वर</string>
-    <string name="skin_gbc_storm_aurora">STORM AURORA GBC</string>
+    <string name="skin_gbc_storm_aurora">संस्करण: STORM AURORA GBC</string>
     <string name="skin_gba_indigo">AGB-001 इंडिगो</string>
     <string name="skin_gba_glacier">AGB-001 ग्लेशियर (PCB)</string>
     <string name="skin_gba_arctic_white">AGB-001 आर्कटिक व्हाइट</string>
@@ -824,13 +824,13 @@
     <string name="skin_gbasp_zelda_gold">GBA SP ट्राइफोर्स गोल्ड</string>
     <string name="skin_gbm_famicom">GB Micro Famicom 20वीं</string>
     <string name="skin_gbm_silver">GB Micro क्लासिक सिल्वर</string>
-    <string name="skin_gba_storm_aurora">STORM AURORA GBA</string>
+    <string name="skin_gba_storm_aurora">संस्करण: STORM AURORA GBA</string>
     <string name="btn_style_dmg_magenta">DMG मैजेंटा</string>
     <string name="btn_style_gbc_atomic">GBC एटॉमिक पर्पल</string>
     <string name="btn_style_gba_indigo">GBA इंडिगो</string>
     <string name="btn_style_gba_glacier">GBA ग्लेशियर</string>
     <string name="btn_style_gbasp_cobalt">GBA SP कोबाल्ट</string>
-    <string name="btn_style_micro_famicom">Micro Famicom</string>
+    <string name="btn_style_micro_famicom">संस्करण: Micro Famicom</string>
     <string name="btn_style_storm_neon">STORM नियॉन</string>
     <string name="btn_style_matte_dark">मैट डार्क</string>
     <string name="btn_style_crystal_glass">क्रिस्टल ग्लास</string>
@@ -870,7 +870,7 @@
     <string name="shader_name_sharp_bilinear">शार्प बाइलीनियर</string>
     <string name="shader_name_crt">CRT स्कैनलाइन</string>
     <string name="shader_name_vibrant">वाइब्रेंट HD</string>
-    <string name="shader_name_pocket">Game Boy Pocket</string>
+    <string name="shader_name_pocket">Game Boy Pocket (संस्करण)</string>
     <string name="upscaler_nearest">निकटतम (स्पष्ट)</string>
     <string name="upscaler_xbrz">xBRZ HD स्केलिंग</string>
     <string name="upscaler_scale2x">Scale2x / EPX स्केलिंग</string>
@@ -904,7 +904,7 @@
     <string name="audio_ch_psg3">PSG 3 (वेव)</string>
     <string name="audio_ch_psg4">PSG 4 (शोर)</string>
     <string name="audio_ch_dma_a">DMA A (GBA)</string>
-    <string name="audio_ch_dma_b">DMA B (GBA)</string>
+    <string name="audio_ch_dma_b">ADPCM B चैनल</string>
     <string name="pause_ra_hardcore">RA हार्डकोर</string>
     <string name="pause_ra_casual">RA कैज़ुअल</string>
     <string name="pause_dmg_palette_fmt">DMG पैलेट (%1$d/%2$d)</string>
@@ -1024,7 +1024,7 @@
     <string name="aud_latency_ms_fmt">%d मिसे</string>
     <string name="aud_latency_title">ऑडियो विलंबता</string>
     <string name="aud_mute_ff">तेज फॉरवर्ड पर म्यूट करें</string>
-    <string name="bios_min_label">BIOS Pokemon Mini</string>
+    <string name="bios_min_label">सिस्टम बायोस</string>
     <string name="bios_min_optional">वैकल्पिक (न चुनने पर अंतर्निहित FreeBIOS स्वतः उपयोग होता है)</string>
     <string name="btn_style_gbs_studio_cyan">GBS स्टूडियो सियान</string>
     <string name="btn_style_pm_chikorita_leaf">PM चिकोरिटा लीफ</string>
@@ -1121,8 +1121,8 @@
     <string name="skin_pm_togepi_pearl">Togepi पर्ल</string>
     <string name="skin_pm_clear_indigo">क्लियर इंडिगो (PCB)</string>
     <string name="skin_pm_midnight_carbon">मिडनाइट कार्बन</string>
-    <string name="skin_pm_storm_cyber_neon">STORM CYBER NEON MINI</string>
-    <string name="skin_pm_storm_obsidian_gold">STORM OBSIDIAN GOLD MINI</string>
+    <string name="skin_pm_storm_cyber_neon">संस्करण: STORM CYBER NEON MINI</string>
+    <string name="skin_pm_storm_obsidian_gold">संस्करण: STORM OBSIDIAN GOLD MINI</string>
     <string name="stats_favorites">पसंदीदा</string>
     <string name="stats_systems">कंसोल के अनुसार</string>
     <string name="stats_total_games">कुल गेम</string>
@@ -1447,4 +1447,25 @@
     <string name="storm_walkthrough_applied">चीट चालू हुआ</string>
     <string name="storm_walkthrough_open">खोलें</string>
     <string name="storm_walkthrough_opacity">पारदर्शिता</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0.5X</string>
+    <string name="speed_1x">1X</string>
+    <string name="speed_2x">2X</string>
+    <string name="speed_3x">3X</string>
+    <string name="speed_4x">4X</string>
+    <string name="speed_5x">5X</string>
+    <string name="speed_6x">6X</string>
+    <string name="speed_max">अधिकतम</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">मेनू</string>
+    <string name="a11y_hotkey_save">त्वरित सहेजें</string>
+    <string name="a11y_hotkey_load">त्वरित लोड</string>
+    <string name="a11y_hotkey_ff">तेज आगे</string>
+    <string name="a11y_hotkey_rewind">रिवाइंड</string>
+    <string name="a11y_hotkey_screenshot">स्क्रीनशॉट</string>
+    <string name="a11y_hotkey_mode">नियंत्रण मोड</string>
+    <string name="a11y_hotkey_swap">हाथ बदलें</string>
+    <string name="a11y_hotkey_system">सिस्टम नियंत्रण</string>
+    <string name="a11y_hotkey_keyboard">कीबोर्ड</string>
+    <string name="a11y_hotkey_translate">स्क्रीन अनुवाद</string>
 </resources>

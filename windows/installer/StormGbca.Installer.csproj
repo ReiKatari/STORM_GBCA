@@ -6,15 +6,15 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>..\..\assets\AppIcon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <AssemblyName>STORM_GBCA_2.13.16_Setup</AssemblyName>
+    <AssemblyName>STORM_GBCA_2.13.17_Setup</AssemblyName>
     <AssemblyTitle>STORM GBCA</AssemblyTitle>
     <Title>STORM GBCA</Title>
     <RootNamespace>StormGbca.Installer</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>2.13.16</Version>
-    <AssemblyVersion>2.13.16.0</AssemblyVersion>
-    <FileVersion>2.13.16.0</FileVersion>
+    <Version>2.13.17</Version>
+    <AssemblyVersion>2.13.17.0</AssemblyVersion>
+    <FileVersion>2.13.17.0</FileVersion>
     <Product>STORM GBCA</Product>
     <Company>STORM TEAM</Company>
     <Copyright>Copyright (c) 2026 STORM TEAM. All rights reserved.</Copyright>

@@ -113,6 +113,7 @@ import androidx.lifecycle.lifecycleScope
 import com.stormgbca.emulator.BuildConfig
 import com.stormgbca.emulator.R
 import com.stormgbca.emulator.data.BoxArtRepository
+import com.stormgbca.emulator.data.GbcaBiosManager
 import com.stormgbca.emulator.data.GbcaPrefs
 import com.stormgbca.emulator.data.RetroAchievementsClient
 import com.stormgbca.emulator.data.RetroArchShaderPreset
@@ -482,6 +483,7 @@ private enum class SettingsChoiceKind {
     FPS_POSITION,
     UPDATE_CHANNEL,
     UPDATE_SOURCE,
+    FAST_FORWARD_SPEED,
     REWIND_SPEED,
     LEFT_CONTROL_MODE,
 }
@@ -1096,12 +1098,11 @@ private fun SettingsScreen(
                     listOf(
                         Triple("BIOS GB", cfg.biosGbPath, "gb"),
                         Triple("BIOS GBC", cfg.biosGbcPath, "gbc"),
+                        Triple("BIOS SGB", cfg.biosSgbPath, "sgb"),
                         Triple("BIOS GBA", cfg.biosGbaPath, "gba"),
                     ).forEach { (biosTitle, biosPath, target) ->
-                        val summary = if (biosPath.isNotBlank()) {
-                            java.io.File(biosPath).name
-                        } else {
-                            notConfiguredLabel
+                        val summary = remember(biosPath, notConfiguredLabel) {
+                            GbcaBiosManager.formatSummary(context, target, biosPath, notConfiguredLabel)
                         }
                         StormDsPreferenceCard(
                             title = biosTitle,
@@ -1693,6 +1694,11 @@ private fun SettingsScreen(
                                 it.copy(fastForwardMode = if (hold) com.stormgbca.emulator.model.FastForwardMode.HOLD.prefValue else com.stormgbca.emulator.model.FastForwardMode.TOGGLE.prefValue)
                             }
                         },
+                    )
+                    StormDsPreferenceCard(
+                        title = stringResource(R.string.sys_ff_speed),
+                        summary = com.stormgbca.emulator.ui.common.formatFastForwardSpeedLabel(cfg.fastForwardMultiplier, stringResource(R.string.speed_max)),
+                        onClick = { activeChoiceDialog = SettingsChoiceKind.FAST_FORWARD_SPEED },
                     )
                     if (cfg.rewindEnabled) {
                         StormDsPreferenceCard(
@@ -3095,6 +3101,30 @@ private fun SettingsChoiceDialogHost(
             options = opts,
             selectedIndex = selIdx,
             onSelect = { idx -> GbcaPrefs.updateCoreConfig { it.copy(fpsCounterPosition = idx) } },
+            onDismiss = onDismiss,
+        )
+    }
+
+    if (kind == SettingsChoiceKind.FAST_FORWARD_SPEED) {
+        val speeds = com.stormgbca.emulator.ui.common.STORM_FAST_FORWARD_SPEED_OPTIONS
+        val maxWord = stringResource(R.string.speed_max)
+        val selIdx = speeds.indexOfFirst {
+            if (it >= 15.5f) (cfg.fastForwardMultiplier <= 0f || cfg.fastForwardMultiplier >= 15.5f)
+            else kotlin.math.abs(it - cfg.fastForwardMultiplier) < 0.15f
+        }.coerceAtLeast(1)
+        val opts = speeds.map { spd ->
+            StormChoiceOption(title = com.stormgbca.emulator.ui.common.formatFastForwardSpeedLabel(spd, maxWord))
+        }
+        StormSettingsChoiceDialog(
+            title = stringResource(R.string.sys_ff_speed),
+            subtitle = opts[selIdx].title,
+            icon = Icons.Filled.Speed,
+            options = opts,
+            selectedIndex = selIdx,
+            onSelect = { idx ->
+                val chosen = speeds.getOrElse(idx) { 2.0f }
+                GbcaPrefs.updateCoreConfig { it.copy(fastForwardMultiplier = chosen) }
+            },
             onDismiss = onDismiss,
         )
     }

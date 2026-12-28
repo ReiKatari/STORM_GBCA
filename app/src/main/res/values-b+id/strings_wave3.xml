@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_hotkey_fast_forward">Maju cepat</string>
+    <string name="a11y_hotkey_quick_load">Muat cepat</string>
+    <string name="a11y_hotkey_quick_save">Simpan cepat</string>
+    <string name="a11y_hotkey_stick_mode">Ganti D-Pad / Stik</string>
+    <string name="a11y_hotkey_swap_sides">Tukar sisi kontrol</string>
+</resources>

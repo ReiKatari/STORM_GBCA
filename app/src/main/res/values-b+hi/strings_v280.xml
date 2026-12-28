@@ -36,8 +36,8 @@
     <string name="shader_cat_pixel">पिक्सेल और स्मूदिंग</string>
     <string name="shader_cat_upscale_aa">अपस्केल और एंटी-अलियासिंग</string>
     <string name="storage_volume_internal">इंटरनल स्टोरेज</string>
-    <string name="storage_volume_microsd">MicroSD</string>
-    <string name="storage_volume_usb">USB OTG</string>
+    <string name="storage_volume_microsd">माइक्रोएसडी</string>
+    <string name="storage_volume_usb">यूएसबी ओटीजी</string>
     <string name="storage_volumes_quick_summary">इंटरनल स्टोरेज, MicroSD या USB OTG चुनें</string>
     <string name="storage_volumes_quick_title">त्वरित स्टोरेज वॉल्यूम</string>
     <string name="video_shader_catalog_summary">हैंडहेल्ड, CRT, पिक्सेल, अपस्केल और रेट्रो शेडर चुनें</string>
@@ -48,7 +48,7 @@
     <string name="shader_cat_builtin">बिल्ट-इन</string>
     <string name="shader_cat_custom_short">कस्टम</string>
     <string name="shader_cat_handheld_short">हैंडहेल्ड (LCD)</string>
-    <string name="shader_cat_crt_short">CRT</string>
+    <string name="shader_cat_crt_short">सीआरटी</string>
     <string name="shader_cat_pixel_short">पिक्सेल आर्ट</string>
     <string name="shader_cat_upscale_short">अपस्केल</string>
     <string name="shader_cat_analog_short">एनालॉग</string>

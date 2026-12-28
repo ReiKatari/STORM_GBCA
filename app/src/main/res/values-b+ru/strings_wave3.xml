@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_hotkey_fast_forward">Ускорение</string>
+    <string name="a11y_hotkey_quick_load">Быстрая загрузка</string>
+    <string name="a11y_hotkey_quick_save">Быстрое сохранение</string>
+    <string name="a11y_hotkey_stick_mode">Крестовина / Стик</string>
+    <string name="a11y_hotkey_swap_sides">Поменять стороны</string>
+</resources>

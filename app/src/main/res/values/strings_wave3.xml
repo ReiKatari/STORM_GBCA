@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_hotkey_fast_forward">Fast Forward</string>
+    <string name="a11y_hotkey_quick_load">Quick Load</string>
+    <string name="a11y_hotkey_quick_save">Quick Save</string>
+    <string name="a11y_hotkey_stick_mode">Switch D-Pad / Stick</string>
+    <string name="a11y_hotkey_swap_sides">Swap Control Sides</string>
+</resources>

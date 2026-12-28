@@ -592,10 +592,10 @@ private fun DrawScope.drawStudioImageBezelFrame(
     val isLandscape = cw >= ch
     if (isLandscape && bw >= bh) {
         drawRect(color = Color(0xFF06080E).copy(alpha = dim), size = Size(cw.toFloat(), ch.toFloat()))
-        val cutL = (cutout?.left ?: 0.1719f).coerceIn(0.02f, 0.45f)
-        val cutR = (cutout?.right ?: 0.8281f).coerceIn(0.55f, 0.98f)
-        val cutT = (cutout?.top ?: 0.0622f).coerceIn(0.0f, 0.35f)
-        val cutB = (cutout?.bottom ?: 0.9378f).coerceIn(0.65f, 1.0f)
+        val cutL = minOf(cutout?.left ?: 0.1719f, 0.1719f).coerceIn(0.02f, 0.45f)
+        val cutR = maxOf(cutout?.right ?: 0.8281f, 0.8281f).coerceIn(0.55f, 0.98f)
+        val cutT = minOf(cutout?.top ?: 0.0622f, 0.0622f).coerceIn(0.0f, 0.35f)
+        val cutB = maxOf(cutout?.bottom ?: 0.9378f, 0.9378f).coerceIn(0.65f, 1.0f)
 
         val srcCutLeft = (bw * cutL).roundToInt().coerceIn(8, bw / 2 - 4)
         val srcCutRight = (bw * cutR).roundToInt().coerceIn(bw / 2 + 4, bw - 8)
@@ -622,10 +622,10 @@ private fun DrawScope.drawStudioImageBezelFrame(
         if (midDstW > 0 && dstBotH > 0 && bh - srcCutBot > 0) drawImage(bmp, IntOffset(srcCutLeft, srcCutBot), IntSize(midSrcW, (bh - srcCutBot).coerceAtLeast(1)), IntOffset(dstLeftW, dstBotY), IntSize(midDstW, dstBotH), alpha = dim)
         if (dstRightW > 0 && dstBotH > 0 && bh - srcCutBot > 0) drawImage(bmp, IntOffset(srcCutRight, srcCutBot), IntSize((bw - srcCutRight).coerceAtLeast(1), (bh - srcCutBot).coerceAtLeast(1)), IntOffset(dstRightX, dstBotY), IntSize(dstRightW, dstBotH), alpha = dim)
     } else if (!isLandscape && bh >= bw) {
-        val cutL = (cutout?.portraitLeft ?: 0.0597f).coerceIn(0.01f, 0.35f)
-        val cutR = (cutout?.portraitRight ?: 0.9403f).coerceIn(0.65f, 0.99f)
-        val cutT = (cutout?.portraitTop ?: 0.17f).coerceIn(0.02f, 0.45f)
-        val cutB = (cutout?.portraitBottom ?: 0.4675f).coerceIn(0.30f, 0.85f)
+        val cutL = minOf(cutout?.portraitLeft ?: 0.0597f, 0.0597f).coerceIn(0.01f, 0.35f)
+        val cutR = maxOf(cutout?.portraitRight ?: 0.9403f, 0.9403f).coerceIn(0.65f, 0.99f)
+        val cutT = minOf(cutout?.portraitTop ?: 0.17f, 0.17f).coerceIn(0.02f, 0.45f)
+        val cutB = maxOf(cutout?.portraitBottom ?: 0.4675f, 0.4675f).coerceIn(0.30f, 0.85f)
 
         val srcCutLeft = (bw * cutL).roundToInt().coerceIn(4, bw / 2 - 4)
         val srcCutRight = (bw * cutR).roundToInt().coerceIn(bw / 2 + 4, bw - 4)

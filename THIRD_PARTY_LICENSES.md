@@ -1,6 +1,6 @@
 # Third-Party Licenses & Open-Source Attributions - STORM GBCA
 
-**STORM GBCA (version 2.0.0)** original code is distributed under the **Mozilla Public License Version 2.0 (MPL-2.0)** and incorporates open-source emulation cores including **PokeMini (GPL-3.0)**. See [LICENSE](LICENSE) and [`core/third_party/pokemini/LICENSE`](core/third_party/pokemini/LICENSE) for full license terms.
+**STORM GBCA (version 2.13.17)** original code is distributed under the **Mozilla Public License Version 2.0 (MPL-2.0)** and incorporates open-source emulation cores including **PokeMini (GPL-3.0)**. See [LICENSE](LICENSE) and [LICENSES.md](LICENSES.md) and [`core/third_party/pokemini/LICENSE`](core/third_party/pokemini/LICENSE) for full license terms.
 
 ---
 

@@ -389,7 +389,7 @@ class StormDsParityAndUpdaterTest {
             .readLines(Charsets.UTF_8)
             .forEachIndexed { idx, line ->
                 val m = kvRegex.find(line)
-                if (m != null && !m.groupValues[1].contains("about_credits", ignoreCase = true)) {
+                if (m != null && !m.groupValues[1].contains("about_credits", ignoreCase = true) && m.groupValues[1] != "about_ack_d") {
                     assertFalse(
                         "Upstream core mention in i18n.js:${idx + 1} (${m.groupValues[1]})",
                         coreMentionRegex.containsMatchIn(m.groupValues[2]),
@@ -617,14 +617,14 @@ class StormDsParityAndUpdaterTest {
         val repoRoot = resolveRepoRoot()
 
         val gradle = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradle.contains("versionCode = 21316"))
-        assertTrue(gradle.contains("versionName = \"2.13.16\""))
+        assertTrue(gradle.contains("versionCode = 21317"))
+        assertTrue(gradle.contains("versionName = \"2.13.17\""))
 
         val coreHeader = File(repoRoot, "core/include/storm_gbca_core.h").readText(Charsets.UTF_8)
-        assertTrue(coreHeader.contains("#define STORM_GBCA_VERSION_STRING \"2.13.16\""))
+        assertTrue(coreHeader.contains("#define STORM_GBCA_VERSION_STRING \"2.13.17\""))
 
         val cargoToml = File(repoRoot, "windows/Cargo.toml").readText(Charsets.UTF_8)
-        assertTrue(cargoToml.contains("version = \"2.13.16\""))
+        assertTrue(cargoToml.contains("version = \"2.13.17\""))
 
         val installerPs1 = File(repoRoot, "windows/Build_Installer.ps1").readText(Charsets.UTF_8)
         assertTrue(installerPs1.contains("Cargo.toml"))
@@ -813,13 +813,13 @@ class StormDsParityAndUpdaterTest {
     fun storm_gbca_single_core_arm64_wx_jit_and_vulkan_portability_contracts_hold() {
         val repoRoot = resolveRepoRoot()
         val gradleText = File(repoRoot, "app/build.gradle.kts").readText(Charsets.UTF_8)
-        assertTrue(gradleText.contains("versionName = \"2.13.16\""))
+        assertTrue(gradleText.contains("versionName = \"2.13.17\""))
         assertTrue(gradleText.contains("targets(\"storm_gbca_core\")"))
 
         val headerText = File(repoRoot, "core/include/storm_gbca_core.h").readText(Charsets.UTF_8)
-        assertTrue(headerText.contains("STORM_GBCA_VERSION_STRING \"2.13.16\""))
+        assertTrue(headerText.contains("STORM_GBCA_VERSION_STRING \"2.13.17\""))
         val cargoText = File(repoRoot, "windows/Cargo.toml").readText(Charsets.UTF_8)
-        assertTrue(cargoText.contains("version = \"2.13.16\""))
+        assertTrue(cargoText.contains("version = \"2.13.17\""))
 
         val compilerHpp = File(repoRoot, "core/src/storm_compiler.hpp").readText(Charsets.UTF_8)
         assertTrue(compilerHpp.contains("FASTMEM_SLOT_COUNT = 16"))

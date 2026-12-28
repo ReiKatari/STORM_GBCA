@@ -36,8 +36,8 @@
     <string name="shader_cat_pixel">ピクセル &amp; 補間</string>
     <string name="shader_cat_upscale_aa">アップスケール &amp; AA</string>
     <string name="storage_volume_internal">内部ストレージ</string>
-    <string name="storage_volume_microsd">MicroSD</string>
-    <string name="storage_volume_usb">USB OTG</string>
+    <string name="storage_volume_microsd">microSD カード</string>
+    <string name="storage_volume_usb">USB OTG ストレージ</string>
     <string name="storage_volumes_quick_summary">内部ストレージ・MicroSD・USB OTG を直接選択</string>
     <string name="storage_volumes_quick_title">ストレージクイック選択</string>
     <string name="video_shader_catalog_summary">携帯機・CRT・ピクセル・アップスケール・レトロ効果を選択</string>
@@ -48,7 +48,7 @@
     <string name="shader_cat_builtin">内蔵</string>
     <string name="shader_cat_custom_short">カスタム</string>
     <string name="shader_cat_handheld_short">携帯機 (LCD)</string>
-    <string name="shader_cat_crt_short">CRT</string>
+    <string name="shader_cat_crt_short">CRT ブラウン管</string>
     <string name="shader_cat_pixel_short">ピクセル</string>
     <string name="shader_cat_upscale_short">アップスケール</string>
     <string name="shader_cat_analog_short">アナログ</string>

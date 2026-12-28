@@ -98,6 +98,7 @@ import androidx.compose.material.Text
 import androidx.compose.material.TextButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.ViewList
@@ -1076,7 +1077,7 @@ private fun WatermelonLibraryHeader(
                     onClick = { onSearchOpenChange(false) },
                     modifier = Modifier.size(38.dp),
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = colors.text2, modifier = Modifier.size(20.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = colors.text2, modifier = Modifier.size(20.dp))
                 }
                 BasicTextField(
                     value = searchQuery,
@@ -1588,7 +1589,7 @@ private fun LibrarySectionHeader(
                     .clickable(onClick = onNavigateUp),
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    imageVector = Icons.Filled.ArrowUpward,
                     contentDescription = stringResource(R.string.rom_browser_navigate_up),
                     tint = colors.text2,
                     modifier = Modifier.size(18.dp),

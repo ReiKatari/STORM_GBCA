@@ -1,4 +1,5 @@
 package com.stormgbca.emulator.ui.emulator.overlay
+import com.stormgbca.emulator.R
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -98,6 +99,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -1571,100 +1573,133 @@ fun VirtualGamepadOverlay(
             val maxFitPortBtn = if (portraitCount <= 1) availW else (availW - portGap * (portraitCount - 1)) / portraitCount
             val portBtnDp = if (maxFitPortBtn >= 28.dp) minOf(desiredPortBtn, maxFitPortBtn).coerceIn(28.dp, 38.dp) else maxFitPortBtn.coerceAtLeast(22.dp)
 
+            val portraitButtons = buildList<@Composable () -> Unit> {
+                if (profile.showMenuBtn || !showAnyQuick) {
+                    add {
+                        StormDrawerIconButton(
+                            icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["MENU"]) ?: Icons.Filled.Menu,
+                            accent = Color.White,
+                            borderGlow = crimsonAccent,
+                            active = false,
+                            sizeDp = portBtnDp,
+                            contentDescription = stringResource(R.string.a11y_hotkey_menu),
+                            onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onOpenMenu() },
+                        )
+                    }
+                }
+                if (profile.showQuickSaveBtn && showAnyQuick) {
+                    add {
+                        StormDrawerIconButton(
+                            icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["QUICK_SAVE"]) ?: Icons.Filled.Save,
+                            accent = Color(0xFF38BDF8),
+                            borderGlow = crimsonAccent,
+                            active = false,
+                            sizeDp = portBtnDp,
+                            contentDescription = stringResource(R.string.a11y_hotkey_quick_save),
+                            onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onQuickSave() },
+                        )
+                    }
+                }
+                if (profile.showQuickLoadBtn && showAnyQuick) {
+                    add {
+                        StormDrawerIconButton(
+                            icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["QUICK_LOAD"]) ?: Icons.Filled.Upload,
+                            accent = Color(0xFFA855F7),
+                            borderGlow = crimsonAccent,
+                            active = false,
+                            sizeDp = portBtnDp,
+                            contentDescription = stringResource(R.string.a11y_hotkey_quick_load),
+                            onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onQuickLoad() },
+                        )
+                    }
+                }
+                if (profile.showFastForwardBtn && showAnyQuick) {
+                    add {
+                        StormDrawerIconButton(
+                            icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["FAST_FORWARD"]) ?: Icons.Filled.FastForward,
+                            accent = crimsonAccent,
+                            borderGlow = crimsonAccent,
+                            active = fastForwardActive || showFastForwardRadial,
+                            pulseWhenActive = true,
+                            sizeDp = portBtnDp,
+                            contentDescription = stringResource(R.string.a11y_hotkey_fast_forward),
+                            onClick = {},
+                            speedController = ffGestureController,
+                        )
+                    }
+                }
+                if (profile.showRewindBtn && showAnyQuick) {
+                    add {
+                        StormDrawerIconButton(
+                            icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["REWIND"]) ?: Icons.Filled.History,
+                            accent = Color(0xFFA855F7),
+                            borderGlow = crimsonAccent,
+                            engagedBorderGlow = Color(0xFF00E5FF),
+                            active = rewindActive || showRewindRadial,
+                            pulseWhenActive = true,
+                            sizeDp = portBtnDp,
+                            contentDescription = stringResource(R.string.a11y_hotkey_rewind),
+                            onClick = {},
+                            speedController = rewindGestureController,
+                        )
+                    }
+                }
+                if (profile.showScreenshotBtn && showAnyQuick) {
+                    add {
+                        StormDrawerIconButton(
+                            icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["SCREENSHOT"]) ?: Icons.Filled.CameraAlt,
+                            accent = Color(0xFF00E5FF),
+                            borderGlow = crimsonAccent,
+                            active = false,
+                            sizeDp = portBtnDp,
+                            contentDescription = stringResource(R.string.a11y_hotkey_screenshot),
+                            onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onTakeScreenshot() },
+                        )
+                    }
+                }
+                if (showAnyQuick) {
+                    add {
+                        StormDrawerIconButton(
+                            icon = stickModeIcon,
+                            accent = crimsonAccent,
+                            borderGlow = crimsonAccent,
+                            active = leftMode != 0,
+                            sizeDp = portBtnDp,
+                            contentDescription = stringResource(R.string.a11y_hotkey_stick_mode),
+                            onClick = toggleStickMode,
+                        )
+                    }
+                    add {
+                        StormDrawerIconButton(
+                            icon = Icons.Filled.SwapHoriz,
+                            accent = crimsonAccent,
+                            borderGlow = crimsonAccent,
+                            active = profile.swapDpadAndStick,
+                            sizeDp = portBtnDp,
+                            contentDescription = stringResource(R.string.a11y_hotkey_swap_sides),
+                            onClick = toggleLeftHanded,
+                        )
+                    }
+                }
+            }.take(8)
+
             Row(
                 modifier = Modifier
                     .offset { IntOffset(dockBarRect.left.roundToInt(), dockBarRect.top.roundToInt()) }
                     .size(dockWDp, dockHDp)
                     .background(Color(0xEB0B0F1A))
-                    .border(0.8.dp, crimsonAccent.copy(alpha = 0.28f))
+                    .drawBehind {
+                        val stroke = 0.8.dp.toPx()
+                        val borderCol = crimsonAccent.copy(alpha = 0.28f)
+                        drawLine(borderCol, Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = stroke)
+                        drawLine(borderCol, Offset(0f, size.height), Offset(size.width, size.height), strokeWidth = stroke)
+                    }
                     .padding(horizontal = 8.dp, vertical = 4.dp)
                     .alpha(alpha.coerceIn(0.55f, 1.0f)),
                 horizontalArrangement = Arrangement.spacedBy(portGap, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (profile.showMenuBtn || !showAnyQuick) {
-                    StormDrawerIconButton(
-                        icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["MENU"]) ?: Icons.Filled.Menu,
-                        accent = Color.White,
-                        borderGlow = crimsonAccent,
-                        active = false,
-                        sizeDp = portBtnDp,
-                        onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onOpenMenu() },
-                    )
-                }
-                if (profile.showQuickSaveBtn && showAnyQuick) {
-                    StormDrawerIconButton(
-                        icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["QUICK_SAVE"]) ?: Icons.Filled.Save,
-                        accent = Color(0xFF38BDF8),
-                        borderGlow = crimsonAccent,
-                        active = false,
-                        sizeDp = portBtnDp,
-                        onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onQuickSave() },
-                    )
-                }
-                if (profile.showQuickLoadBtn && showAnyQuick) {
-                    StormDrawerIconButton(
-                        icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["QUICK_LOAD"]) ?: Icons.Filled.Upload,
-                        accent = Color(0xFFA855F7),
-                        borderGlow = crimsonAccent,
-                        active = false,
-                        sizeDp = portBtnDp,
-                        onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onQuickLoad() },
-                    )
-                }
-                if (profile.showFastForwardBtn && showAnyQuick) {
-                    StormDrawerIconButton(
-                        icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["FAST_FORWARD"]) ?: Icons.Filled.FastForward,
-                        accent = crimsonAccent,
-                        borderGlow = crimsonAccent,
-                        active = fastForwardActive || showFastForwardRadial,
-                        pulseWhenActive = true,
-                        sizeDp = portBtnDp,
-                        onClick = {},
-                        speedController = ffGestureController,
-                    )
-                }
-                if (profile.showRewindBtn && showAnyQuick) {
-                    StormDrawerIconButton(
-                        icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["REWIND"]) ?: Icons.Filled.History,
-                        accent = Color(0xFFA855F7),
-                        borderGlow = crimsonAccent,
-                        engagedBorderGlow = Color(0xFF00E5FF),
-                        active = rewindActive || showRewindRadial,
-                        pulseWhenActive = true,
-                        sizeDp = portBtnDp,
-                        onClick = {},
-                        speedController = rewindGestureController,
-                    )
-                }
-                if (profile.showScreenshotBtn && showAnyQuick) {
-                    StormDrawerIconButton(
-                        icon = OverlayCustomizationKit.resolveIcon(profile.buttonIconOverrides["SCREENSHOT"]) ?: Icons.Filled.CameraAlt,
-                        accent = Color(0xFF00E5FF),
-                        borderGlow = crimsonAccent,
-                        active = false,
-                        sizeDp = portBtnDp,
-                        onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onTakeScreenshot() },
-                    )
-                }
-                if (showAnyQuick) {
-                    StormDrawerIconButton(
-                        icon = stickModeIcon,
-                        accent = crimsonAccent,
-                        borderGlow = crimsonAccent,
-                        active = leftMode != 0,
-                        sizeDp = portBtnDp,
-                        onClick = toggleStickMode,
-                    )
-                    StormDrawerIconButton(
-                        icon = Icons.Filled.SwapHoriz,
-                        accent = crimsonAccent,
-                        borderGlow = crimsonAccent,
-                        active = profile.swapDpadAndStick,
-                        sizeDp = portBtnDp,
-                        onClick = toggleLeftHanded,
-                    )
-                }
+                portraitButtons.forEach { renderBtn -> renderBtn() }
             }
         } else {
             // LandscapeWingHotkeysGrid: Symmetric 2x2 top-left and top-right wings (>= 44dp base, respecting cutouts/safe insets)
@@ -1688,6 +1723,7 @@ fun VirtualGamepadOverlay(
                             borderGlow = crimsonAccent,
                             active = false,
                             sizeDp = symmetricBtnDp,
+                            contentDescription = stringResource(R.string.a11y_hotkey_menu),
                             onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onOpenMenu() },
                         )
                     }
@@ -1698,6 +1734,7 @@ fun VirtualGamepadOverlay(
                             borderGlow = crimsonAccent,
                             active = false,
                             sizeDp = symmetricBtnDp,
+                            contentDescription = stringResource(R.string.a11y_hotkey_quick_save),
                             onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onQuickSave() },
                         )
                     }
@@ -1711,6 +1748,7 @@ fun VirtualGamepadOverlay(
                                 borderGlow = crimsonAccent,
                                 active = false,
                                 sizeDp = symmetricBtnDp,
+                                contentDescription = stringResource(R.string.a11y_hotkey_quick_load),
                                 onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onQuickLoad() },
                             )
                         }
@@ -1722,6 +1760,7 @@ fun VirtualGamepadOverlay(
                                 active = fastForwardActive || showFastForwardRadial,
                                 pulseWhenActive = true,
                                 sizeDp = symmetricBtnDp,
+                                contentDescription = stringResource(R.string.a11y_hotkey_fast_forward),
                                 onClick = {},
                                 speedController = ffGestureController,
                             )
@@ -1748,6 +1787,7 @@ fun VirtualGamepadOverlay(
                                 active = rewindActive || showRewindRadial,
                                 pulseWhenActive = true,
                                 sizeDp = symmetricBtnDp,
+                                contentDescription = stringResource(R.string.a11y_hotkey_rewind),
                                 onClick = {},
                                 speedController = rewindGestureController,
                             )
@@ -1759,6 +1799,7 @@ fun VirtualGamepadOverlay(
                                 borderGlow = crimsonAccent,
                                 active = false,
                                 sizeDp = symmetricBtnDp,
+                                contentDescription = stringResource(R.string.a11y_hotkey_screenshot),
                                 onClick = { triggerHapticTick(vibrator, profile.hapticsEnabled); onTakeScreenshot() },
                             )
                         }
@@ -1770,6 +1811,7 @@ fun VirtualGamepadOverlay(
                             borderGlow = crimsonAccent,
                             active = leftMode != 0,
                             sizeDp = symmetricBtnDp,
+                            contentDescription = stringResource(R.string.a11y_hotkey_stick_mode),
                             onClick = toggleStickMode,
                         )
                         StormDrawerIconButton(
@@ -1778,6 +1820,7 @@ fun VirtualGamepadOverlay(
                             borderGlow = crimsonAccent,
                             active = profile.swapDpadAndStick,
                             sizeDp = symmetricBtnDp,
+                            contentDescription = stringResource(R.string.a11y_hotkey_swap_sides),
                             onClick = toggleLeftHanded,
                         )
                     }
@@ -1814,6 +1857,7 @@ private fun StormDrawerIconButton(
     engagedBorderGlow: Color = borderGlow,
     onLongPress: (() -> Unit)? = null,
     speedController: SpeedHotkeyGestureController? = null,
+    contentDescription: String? = null,
 ) {
     val shape = CircleShape
     val scope = rememberCoroutineScope()
@@ -1946,7 +1990,7 @@ private fun StormDrawerIconButton(
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = null,
+            contentDescription = contentDescription,
             tint = tintColor,
             modifier = Modifier.size((sizeDp * 0.53f).coerceIn(13.dp, 21.dp)),
         )
@@ -2528,6 +2572,7 @@ private fun FloatingQuickActionButton(
     alpha: Float,
     onBoundsChanged: (Rect) -> Unit,
     hotkeyStyle: String = "circle",
+    contentDescription: String = stringResource(R.string.a11y_hotkey_menu),
     onClick: () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -2589,7 +2634,7 @@ private fun FloatingQuickActionButton(
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = null,
+            contentDescription = contentDescription,
             tint = if (active || isPressed) accent else Color.White,
             modifier = Modifier.size(iconDp),
         )

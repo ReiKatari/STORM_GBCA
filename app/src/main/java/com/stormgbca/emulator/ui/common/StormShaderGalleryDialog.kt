@@ -17,7 +17,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -1229,6 +1228,7 @@ fun StormShaderGalleryDialog(
         title = stringResource(R.string.shader_gallery_title),
         subtitle = activeSystem.label,
         icon = Icons.Filled.AutoFixHigh,
+        showBottomBackButton = true,
     ) {
         Column(
             modifier = Modifier
@@ -1268,59 +1268,42 @@ fun StormShaderGalleryDialog(
                 )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(42.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.green)
+                    .clickable {
+                        GbcaPrefs.updateOverlayProfile(activeSystem) {
+                            it.copy(
+                                shaderOverlay = stagedFilter,
+                                retroArchShaderPath = stagedSlangpPath,
+                            )
+                        }
+                        if (stagedSlangpPath.isBlank()) {
+                            GbcaPrefs.updateCoreConfig { it.copy(videoFilter = stagedFilter) }
+                        }
+                        val playable = ShaderRepository.resolvePlayableSlangpPath(context, stagedSlangpPath)
+                        runCatching { NativeCore.nativeSetRetroArchShader(playable) }
+                        onApplied?.invoke(activeSystem, stagedFilter, stagedSlangpPath)
+                        onDismiss()
+                    },
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(colors.surface2)
-                        .border(1.dp, colors.line, RoundedCornerShape(12.dp))
-                        .clickable(onClick = onDismiss),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(R.string.cancel),
-                        color = colors.text,
-                        fontFamily = SpaceGrotesk,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(colors.green)
-                        .clickable {
-                            GbcaPrefs.updateOverlayProfile(activeSystem) {
-                                it.copy(
-                                    shaderOverlay = stagedFilter,
-                                    retroArchShaderPath = stagedSlangpPath,
-                                )
-                            }
-                            if (stagedSlangpPath.isBlank()) {
-                                GbcaPrefs.updateCoreConfig { it.copy(videoFilter = stagedFilter) }
-                            }
-                            val playable = ShaderRepository.resolvePlayableSlangpPath(context, stagedSlangpPath)
-                            runCatching { NativeCore.nativeSetRetroArchShader(playable) }
-                            onApplied?.invoke(activeSystem, stagedFilter, stagedSlangpPath)
-                            onDismiss()
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(R.string.apply),
-                        color = Color.Black,
-                        fontFamily = SpaceGrotesk,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.apply),
+                    color = Color.Black,
+                    fontFamily = SpaceGrotesk,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                UnifiedBackButton(onClick = onDismiss)
             }
         }
     }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_hotkey_fast_forward">Avanzamento rapido</string>
+    <string name="a11y_hotkey_quick_load">Caricamento rapido</string>
+    <string name="a11y_hotkey_quick_save">Salvataggio rapido</string>
+    <string name="a11y_hotkey_stick_mode">Croce / Stick</string>
+    <string name="a11y_hotkey_swap_sides">Scambia lati</string>
+</resources>

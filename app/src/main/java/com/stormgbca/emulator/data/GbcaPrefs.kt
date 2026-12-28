@@ -294,7 +294,11 @@ object GbcaPrefs {
         return cfg.copy(
             lcdGhosting = cfg.lcdGhosting.coerceIn(0, 100),
             masterVolume = cfg.masterVolume.coerceIn(0f, 2.0f),
-            fastForwardMultiplier = cfg.fastForwardMultiplier.coerceIn(1.0f, 8.0f),
+            fastForwardMultiplier = when {
+                !cfg.fastForwardMultiplier.isFinite() -> 3.0f
+                cfg.fastForwardMultiplier <= 0f || cfg.fastForwardMultiplier >= 15.5f -> 16.0f
+                else -> cfg.fastForwardMultiplier.coerceIn(0.5f, 6.0f)
+            },
             fsrQualityMode = cfg.fsrQualityMode.coerceIn(0, 5),
             depth3dMode = cfg.depth3dMode.coerceIn(0, 3),
             depth3dStrength = allowedStrength,
@@ -845,9 +849,10 @@ object GbcaPrefs {
         prefsRevisionState.intValue++
     }
 
-    fun setActiveVirtualPort(@Suppress("UNUSED_PARAMETER") port: Int) {
-        activeVirtualPortState.intValue = 1
-        prefs.edit().putInt("active_virtual_port", 1).apply()
+    fun setActiveVirtualPort(port: Int) {
+        val clamped = port.coerceIn(1, 2)
+        activeVirtualPortState.intValue = clamped
+        prefs.edit().putInt("active_virtual_port", clamped).apply()
         prefsRevisionState.intValue++
     }
 

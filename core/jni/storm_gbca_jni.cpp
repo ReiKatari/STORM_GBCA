@@ -21,6 +21,7 @@ bool android_audio_start(StormGbcaContext* ctx);
 void android_audio_stop();
 void android_audio_pause(bool paused);
 void android_audio_set_latency_ms(int latency_ms);
+void android_audio_poll_xrun_recovery();
 
 bool gles_init(const std::string& shader_source);
 void gles_resize(int w, int h);
@@ -365,6 +366,7 @@ Java_ru_stormgames_gbca_NativeCore_nativeRunFrame(JNIEnv*, jclass, jlong handle)
     int rc = storm_gbca_run_frame(reinterpret_cast<StormGbcaContext*>(handle));
     if (rc == 0) {
         storm::pp_bump_frame_seq();
+        storm::android_audio_poll_xrun_recovery();
         if (do_adpf) {
             const auto dt = std::chrono::duration_cast<std::chrono::nanoseconds>(
                 std::chrono::steady_clock::now() - t0).count();
@@ -1066,9 +1068,9 @@ static std::string jstr_to_utf8(JNIEnv* env, jstring s) {
 static jobjectArray make_req_pair(JNIEnv* env, int rc, const char* url, const char* post) {
     if (rc != 0) return nullptr;
     jclass strCls = env->FindClass("java/lang/String");
-    if (!strCls) return nullptr;
+    if (!strCls || env->ExceptionCheck()) { env->ExceptionClear(); return nullptr; }
     jobjectArray arr = env->NewObjectArray(2, strCls, nullptr);
-    if (!arr) return nullptr;
+    if (!arr || env->ExceptionCheck()) { env->ExceptionClear(); return nullptr; }
     jstring jurl = env->NewStringUTF(url ? url : "");
     jstring jpost = env->NewStringUTF(post ? post : "");
     env->SetObjectArrayElement(arr, 0, jurl);
@@ -1328,7 +1330,9 @@ Java_ru_stormgames_gbca_NativeCore_nativeNetplayDiscoverLan(JNIEnv* env, jclass,
     StormNetplayLanRoom rooms[16]{};
     int n = storm_gbca_netplay_discover_lan(rooms, 16, static_cast<int>(timeoutMs));
     jclass strCls = env->FindClass("java/lang/String");
+    if (!strCls || env->ExceptionCheck()) { env->ExceptionClear(); return nullptr; }
     jobjectArray arr = env->NewObjectArray(n > 0 ? n : 0, strCls, nullptr);
+    if (!arr || env->ExceptionCheck()) { env->ExceptionClear(); return nullptr; }
     for (int i = 0; i < n; ++i) {
         char line[512]{};
         std::snprintf(line, sizeof(line), "%s|%u|%s|%s|%s|%d",
@@ -1387,6 +1391,7 @@ JNIEXPORT jobjectArray JNICALL
 Java_ru_stormgames_gbca_NativeCore_nativeNetplayPopOutboundPackets(JNIEnv* env, jclass, jlong handle) {
     auto* ctx = reinterpret_cast<StormGbcaContext*>(handle);
     jclass strCls = env->FindClass("java/lang/String");
+    if (!strCls || env->ExceptionCheck()) { env->ExceptionClear(); return nullptr; }
     if (!ctx) return env->NewObjectArray(0, strCls, nullptr);
     std::vector<std::string> items;
     items.reserve(16);
@@ -1412,6 +1417,7 @@ Java_ru_stormgames_gbca_NativeCore_nativeNetplayPopOutboundPackets(JNIEnv* env, 
         items.push_back(std::string(hdr) + hex);
     }
     jobjectArray arr = env->NewObjectArray(static_cast<jsize>(items.size()), strCls, nullptr);
+    if (!arr || env->ExceptionCheck()) { env->ExceptionClear(); return nullptr; }
     for (size_t i = 0; i < items.size(); ++i) {
         env->SetObjectArrayElement(arr, static_cast<jsize>(i), safe_new_string_utf(env, items[i].c_str()));
     }

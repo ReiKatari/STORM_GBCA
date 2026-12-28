@@ -800,7 +800,7 @@
     <string name="skin_gbp_extreme_green">Pocket 荧光绿</string>
     <string name="skin_gbl_gold">Game Boy Light 金色</string>
     <string name="skin_sgb_frame">Super Game Boy (SFC 边框)</string>
-    <string name="skin_gb_storm_aurora">STORM AURORA DMG</string>
+    <string name="skin_gb_storm_aurora">版本: STORM AURORA DMG</string>
     <string name="skin_gbc_atomic_purple">透明紫 (主板)</string>
     <string name="skin_gbc_berry">莓红品红</string>
     <string name="skin_gbc_teal">水鸭蓝</string>
@@ -812,7 +812,7 @@
     <string name="skin_gbc_clear_green">透明祖母绿</string>
     <string name="skin_gbc_pikachu">宝可梦 皮卡丘与皮丘</string>
     <string name="skin_gbc_gold_silver">宝可梦 金 / 银</string>
-    <string name="skin_gbc_storm_aurora">STORM AURORA GBC</string>
+    <string name="skin_gbc_storm_aurora">版本: STORM AURORA GBC</string>
     <string name="skin_gba_indigo">AGB-001 靛蓝</string>
     <string name="skin_gba_glacier">AGB-001 冰川蓝 (主板)</string>
     <string name="skin_gba_arctic_white">AGB-001 极地白</string>
@@ -828,7 +828,7 @@
     <string name="skin_gbasp_zelda_gold">GBA SP 三角力量金</string>
     <string name="skin_gbm_famicom">GB Micro 红白机纪念版</string>
     <string name="skin_gbm_silver">GB Micro 经典银</string>
-    <string name="skin_gba_storm_aurora">STORM AURORA GBA</string>
+    <string name="skin_gba_storm_aurora">版本: STORM AURORA GBA</string>
     <string name="btn_style_dmg_magenta">DMG 品红</string>
     <string name="btn_style_gbc_atomic">GBC 透明紫</string>
     <string name="btn_style_gba_indigo">GBA 靛蓝</string>
@@ -874,7 +874,7 @@
     <string name="shader_name_sharp_bilinear">锐利双线性</string>
     <string name="shader_name_crt">CRT 扫描线</string>
     <string name="shader_name_vibrant">鲜艳高清</string>
-    <string name="shader_name_pocket">Game Boy Pocket</string>
+    <string name="shader_name_pocket">Game Boy Pocket (版本)</string>
     <string name="upscaler_nearest">邻近 (清晰)</string>
     <string name="upscaler_xbrz">xBRZ 高清</string>
     <string name="upscaler_scale2x">Scale2x / EPX 放大</string>
@@ -908,7 +908,7 @@
     <string name="audio_ch_psg3">PSG 3 (波形)</string>
     <string name="audio_ch_psg4">PSG 4 (噪声)</string>
     <string name="audio_ch_dma_a">DMA A (GBA)</string>
-    <string name="audio_ch_dma_b">DMA B (GBA)</string>
+    <string name="audio_ch_dma_b">ADPCM B 声道</string>
     <string name="pause_ra_hardcore">RA 硬核</string>
     <string name="pause_ra_casual">RA 休闲</string>
     <string name="pause_dmg_palette_fmt">DMG 调色板 (%1$d/%2$d)</string>
@@ -1125,8 +1125,8 @@
     <string name="skin_pm_togepi_pearl">波克比珍珠</string>
     <string name="skin_pm_clear_indigo">透明靛蓝 (PCB)</string>
     <string name="skin_pm_midnight_carbon">午夜碳黑</string>
-    <string name="skin_pm_storm_cyber_neon">STORM CYBER NEON MINI</string>
-    <string name="skin_pm_storm_obsidian_gold">STORM OBSIDIAN GOLD MINI</string>
+    <string name="skin_pm_storm_cyber_neon">版本: STORM CYBER NEON MINI</string>
+    <string name="skin_pm_storm_obsidian_gold">版本: STORM OBSIDIAN GOLD MINI</string>
     <string name="stats_favorites">收藏游戏</string>
     <string name="stats_systems">按主机平台</string>
     <string name="stats_total_games">游戏总数</string>
@@ -1451,4 +1451,25 @@
     <string name="storm_walkthrough_applied">金手指已启用</string>
     <string name="storm_walkthrough_open">打开</string>
     <string name="storm_walkthrough_opacity">透明度</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0.5X</string>
+    <string name="speed_1x">1X</string>
+    <string name="speed_2x">2X</string>
+    <string name="speed_3x">3X</string>
+    <string name="speed_4x">4X</string>
+    <string name="speed_5x">5X</string>
+    <string name="speed_6x">6X</string>
+    <string name="speed_max">最大</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">菜单</string>
+    <string name="a11y_hotkey_save">快速存档</string>
+    <string name="a11y_hotkey_load">快速读档</string>
+    <string name="a11y_hotkey_ff">快进</string>
+    <string name="a11y_hotkey_rewind">倒带</string>
+    <string name="a11y_hotkey_screenshot">截图</string>
+    <string name="a11y_hotkey_mode">控制模式</string>
+    <string name="a11y_hotkey_swap">左右切换</string>
+    <string name="a11y_hotkey_system">系统控制</string>
+    <string name="a11y_hotkey_keyboard">键盘</string>
+    <string name="a11y_hotkey_translate">屏幕翻译</string>
 </resources>

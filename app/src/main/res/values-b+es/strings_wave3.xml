@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_hotkey_fast_forward">Avance rápido</string>
+    <string name="a11y_hotkey_quick_load">Carga rápida</string>
+    <string name="a11y_hotkey_quick_save">Guardado rápido</string>
+    <string name="a11y_hotkey_stick_mode">Cambiar cruceta / stick</string>
+    <string name="a11y_hotkey_swap_sides">Intercambiar lados</string>
+</resources>

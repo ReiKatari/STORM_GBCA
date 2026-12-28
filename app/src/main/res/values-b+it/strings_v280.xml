@@ -36,8 +36,8 @@
     <string name="shader_cat_pixel">Pixel e filtro</string>
     <string name="shader_cat_upscale_aa">Upscaling e antialiasing</string>
     <string name="storage_volume_internal">Memoria interna</string>
-    <string name="storage_volume_microsd">MicroSD</string>
-    <string name="storage_volume_usb">USB OTG</string>
+    <string name="storage_volume_microsd">Scheda microSD</string>
+    <string name="storage_volume_usb">Archivio USB OTG</string>
     <string name="storage_volumes_quick_summary">Seleziona archiviazione interna, MicroSD o USB OTG</string>
     <string name="storage_volumes_quick_title">Volumi di archiviazione</string>
     <string name="video_shader_catalog_summary">Sfoglia shader portatili, CRT, pixel, upscale e retro</string>
@@ -75,7 +75,7 @@
     <string name="input_swap_players">Scambia 1P / 2P</string>
     <string name="input_connected_devices">Controller connessi</string>
     <string name="input_no_devices">Nessun gamepad fisico rilevato</string>
-    <string name="input_auto_assigned">Auto</string>
+    <string name="input_auto_assigned">Automatico</string>
     <string name="pause_active_port_fmt">Porta touch: %dP</string>
     <string name="toast_port_switched_fmt">Porta virtuale attiva: %dP</string>
     <string name="toast_players_swapped">Giocatore 1 e Giocatore 2 scambiati</string>

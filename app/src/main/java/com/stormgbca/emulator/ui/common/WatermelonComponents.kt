@@ -450,13 +450,15 @@ fun UnifiedBackButton(
     val isLandscape = cfg.screenWidthDp > cfg.screenHeightDp
     val resolvedSize = if (size != Dp.Unspecified) size else if (isLandscape) StormBackButtonLandscapeSize else StormBackButtonSize
     val resolvedIconSize = if (iconSize != Dp.Unspecified) iconSize else if (isLandscape) StormBackButtonLandscapeIconSize else StormBackButtonIconSize
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .size(resolvedSize)
             .clip(CircleShape)
             .background(colors.surface2)
             .border(1.5.dp, colors.green, CircleShape)
-            .bouncingClickable(onClick = onClick),
+            .stormTvFocusRing(interactionSource, shape = CircleShape)
+            .bouncingClickable(interactionSource = interactionSource, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -1852,7 +1854,7 @@ fun StormPlatformDropdown(
 }
 
 val STORM_REWIND_SPEED_OPTIONS = listOf(0.5f, 1.0f, 2.0f, 3.0f, 4.0f)
-val STORM_FAST_FORWARD_SPEED_OPTIONS = listOf(1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f)
+val STORM_FAST_FORWARD_SPEED_OPTIONS = listOf(0.5f, 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 16.0f)
 
 fun formatRewindSpeedLabel(speed: Float): String = when {
     speed <= 0.75f -> "0.5x"
@@ -1862,13 +1864,11 @@ fun formatRewindSpeedLabel(speed: Float): String = when {
     else -> "4x"
 }
 
-fun formatFastForwardSpeedLabel(speed: Float): String = when {
-    speed <= 1.75f -> "1.5x"
-    speed <= 2.5f -> "2x"
-    speed <= 3.5f -> "3x"
-    speed <= 5.0f -> "4x"
-    speed <= 7.0f -> "6x"
-    else -> "8x"
+fun formatFastForwardSpeedLabel(speed: Float, maxLabel: String = "MAX"): String = when {
+    speed <= 0f || speed >= 15.5f -> maxLabel
+    abs(speed - 0.5f) < 0.08f -> "0.5x"
+    abs(speed - 1.5f) < 0.08f -> "1.5x"
+    else -> "${speed.roundToInt().coerceIn(1, 8)}x"
 }
 
 @Composable
@@ -1980,7 +1980,11 @@ fun StormCircularSpeedRadialWheel(
                         val angleRad = (-PI * 0.5) + (2.0 * PI * idx / count)
                         val cx = centerPx + (ringRadiusPx * cos(angleRad)).toFloat()
                         val cy = centerPx + (ringRadiusPx * sin(angleRad)).toFloat()
-                        val selected = abs(currentSpeed - spd) < 0.25f
+                        val selected = if (spd <= 0f || spd >= 15.5f) {
+                        currentSpeed <= 0f || currentSpeed >= 15.5f
+                    } else {
+                        abs(currentSpeed - spd) < 0.25f
+                    }
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
@@ -2059,13 +2063,14 @@ fun StormFastForwardRadialMenu(
     onSelectSpeed: (Float) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val maxWord = stringResource(R.string.speed_max)
     StormCircularSpeedRadialWheel(
         title = stringResource(R.string.sys_ff_speed),
         hint = stringResource(R.string.ff_radial_hint),
         options = STORM_FAST_FORWARD_SPEED_OPTIONS,
         currentSpeed = currentSpeed,
         accent = Color(0xFFEF4444),
-        formatLabel = ::formatFastForwardSpeedLabel,
+        formatLabel = { spd -> formatFastForwardSpeedLabel(spd, maxWord) },
         onSelectSpeed = onSelectSpeed,
         onDismiss = onDismiss,
     )

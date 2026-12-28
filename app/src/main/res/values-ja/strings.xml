@@ -800,7 +800,7 @@
     <string name="skin_gbp_extreme_green">Pocket エクストリームグリーン</string>
     <string name="skin_gbl_gold">Game Boy Light ゴールド</string>
     <string name="skin_sgb_frame">スーパーゲームボーイ (SFC枠)</string>
-    <string name="skin_gb_storm_aurora">STORM AURORA DMG</string>
+    <string name="skin_gb_storm_aurora">エディション: STORM AURORA DMG</string>
     <string name="skin_gbc_atomic_purple">クリアパープル (基板)</string>
     <string name="skin_gbc_berry">ベリーマゼンタ</string>
     <string name="skin_gbc_teal">ティールブルー</string>
@@ -812,7 +812,7 @@
     <string name="skin_gbc_clear_green">クリアエメラルド</string>
     <string name="skin_gbc_pikachu">ポケモン ピカチュウ&amp;ピチュー</string>
     <string name="skin_gbc_gold_silver">ポケモン 金・銀</string>
-    <string name="skin_gbc_storm_aurora">STORM AURORA GBC</string>
+    <string name="skin_gbc_storm_aurora">エディション: STORM AURORA GBC</string>
     <string name="skin_gba_indigo">AGB-001 バイオレット</string>
     <string name="skin_gba_glacier">AGB-001 ミルキーブルー (基板)</string>
     <string name="skin_gba_arctic_white">AGB-001 ホワイト</string>
@@ -828,7 +828,7 @@
     <string name="skin_gbasp_zelda_gold">GBA SP トライフォースゴールド</string>
     <string name="skin_gbm_famicom">ゲームボーイミクロ ファミコン</string>
     <string name="skin_gbm_silver">ゲームボーイミクロ シルバー</string>
-    <string name="skin_gba_storm_aurora">STORM AURORA GBA</string>
+    <string name="skin_gba_storm_aurora">エディション: STORM AURORA GBA</string>
     <string name="btn_style_dmg_magenta">DMG マゼンタ</string>
     <string name="btn_style_gbc_atomic">GBC クリアパープル</string>
     <string name="btn_style_gba_indigo">GBA バイオレット</string>
@@ -908,7 +908,7 @@
     <string name="audio_ch_psg3">PSG 3 (波形)</string>
     <string name="audio_ch_psg4">PSG 4 (ノイズ)</string>
     <string name="audio_ch_dma_a">DMA A (GBA)</string>
-    <string name="audio_ch_dma_b">DMA B (GBA)</string>
+    <string name="audio_ch_dma_b">ADPCM B チャンネル</string>
     <string name="pause_ra_hardcore">RA ハードコア</string>
     <string name="pause_ra_casual">RA カジュアル</string>
     <string name="pause_dmg_palette_fmt">DMG パレット (%1$d/%2$d)</string>
@@ -1125,8 +1125,8 @@
     <string name="skin_pm_togepi_pearl">トゲピーパール</string>
     <string name="skin_pm_clear_indigo">クリアインディゴ (PCB)</string>
     <string name="skin_pm_midnight_carbon">ミッドナイトカーボン</string>
-    <string name="skin_pm_storm_cyber_neon">STORM CYBER NEON MINI</string>
-    <string name="skin_pm_storm_obsidian_gold">STORM OBSIDIAN GOLD MINI</string>
+    <string name="skin_pm_storm_cyber_neon">エディション: STORM CYBER NEON MINI</string>
+    <string name="skin_pm_storm_obsidian_gold">エディション: STORM OBSIDIAN GOLD MINI</string>
     <string name="stats_favorites">お気に入り</string>
     <string name="stats_systems">機種別内訳</string>
     <string name="stats_total_games">合計ゲーム数</string>
@@ -1451,4 +1451,25 @@
     <string name="storm_walkthrough_applied">チートを有効化しました</string>
     <string name="storm_walkthrough_open">開く</string>
     <string name="storm_walkthrough_opacity">透明度</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0.5X</string>
+    <string name="speed_1x">1X</string>
+    <string name="speed_2x">2X</string>
+    <string name="speed_3x">3X</string>
+    <string name="speed_4x">4X</string>
+    <string name="speed_5x">5X</string>
+    <string name="speed_6x">6X</string>
+    <string name="speed_max">最大</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">メニュー</string>
+    <string name="a11y_hotkey_save">クイックセーブ</string>
+    <string name="a11y_hotkey_load">クイックロード</string>
+    <string name="a11y_hotkey_ff">早送り</string>
+    <string name="a11y_hotkey_rewind">巻き戻し</string>
+    <string name="a11y_hotkey_screenshot">スクリーンショット</string>
+    <string name="a11y_hotkey_mode">操作モード</string>
+    <string name="a11y_hotkey_swap">左右入れ替え</string>
+    <string name="a11y_hotkey_system">システム操作</string>
+    <string name="a11y_hotkey_keyboard">キーボード</string>
+    <string name="a11y_hotkey_translate">画面翻訳</string>
 </resources>

@@ -812,7 +812,7 @@
     <string name="skin_gbc_clear_green">Изумрудный прозрачный</string>
     <string name="skin_gbc_pikachu">Pokemon Пикачу и Пичу</string>
     <string name="skin_gbc_gold_silver">Pokemon Золото / Серебро</string>
-    <string name="skin_gbc_storm_aurora">STORM AURORA GBC</string>
+    <string name="skin_gbc_storm_aurora">Издание: STORM AURORA GBC</string>
     <string name="skin_gba_indigo">AGB-001 Индиго</string>
     <string name="skin_gba_glacier">AGB-001 Ледник (PCB)</string>
     <string name="skin_gba_arctic_white">AGB-001 Арктический белый</string>
@@ -828,7 +828,7 @@
     <string name="skin_gbasp_zelda_gold">GBA SP Triforce Золото</string>
     <string name="skin_gbm_famicom">Издание GB Micro Famicom 20 лет</string>
     <string name="skin_gbm_silver">GB Micro Классик Серебро</string>
-    <string name="skin_gba_storm_aurora">STORM AURORA GBA</string>
+    <string name="skin_gba_storm_aurora">Издание: STORM AURORA GBA</string>
     <string name="btn_style_dmg_magenta">DMG Маджента</string>
     <string name="btn_style_gbc_atomic">GBC Атомный фиолет</string>
     <string name="btn_style_gba_indigo">GBA Индиго</string>
@@ -874,7 +874,7 @@
     <string name="shader_name_sharp_bilinear">Чёткая билинейная</string>
     <string name="shader_name_crt">ЭЛТ (CRT) линии</string>
     <string name="shader_name_vibrant">Насыщенный HD</string>
-    <string name="shader_name_pocket">Game Boy Pocket</string>
+    <string name="shader_name_pocket">Game Boy Pocket (Издание)</string>
     <string name="upscaler_nearest">Ближайший (Чётко)</string>
     <string name="upscaler_xbrz">Сглаживание xBRZ HD</string>
     <string name="upscaler_scale2x">Масштабирование Scale2x / EPX</string>
@@ -908,7 +908,7 @@
     <string name="audio_ch_psg3">PSG 3 (Волна)</string>
     <string name="audio_ch_psg4">PSG 4 (Шум)</string>
     <string name="audio_ch_dma_a">DMA A (GBA)</string>
-    <string name="audio_ch_dma_b">DMA B (GBA)</string>
+    <string name="audio_ch_dma_b">Канал ADPCM B</string>
     <string name="pause_ra_hardcore">RA ХАРДКОР</string>
     <string name="pause_ra_casual">RA ОБЫЧНЫЙ</string>
     <string name="pause_dmg_palette_fmt">Палитра DMG (%1$d/%2$d)</string>
@@ -1125,8 +1125,8 @@
     <string name="skin_pm_togepi_pearl">Togepi Жемчужный</string>
     <string name="skin_pm_clear_indigo">Прозрачный Индиго (PCB)</string>
     <string name="skin_pm_midnight_carbon">Полуночный Карбон</string>
-    <string name="skin_pm_storm_cyber_neon">STORM CYBER NEON MINI</string>
-    <string name="skin_pm_storm_obsidian_gold">STORM OBSIDIAN GOLD MINI</string>
+    <string name="skin_pm_storm_cyber_neon">Издание: STORM CYBER NEON MINI</string>
+    <string name="skin_pm_storm_obsidian_gold">Издание: STORM OBSIDIAN GOLD MINI</string>
     <string name="stats_favorites">Избранных игр</string>
     <string name="stats_systems">По платформам</string>
     <string name="stats_total_games">Всего игр</string>
@@ -1451,4 +1451,25 @@
     <string name="storm_walkthrough_applied">Чит включен в игре</string>
     <string name="storm_walkthrough_open">Открыть</string>
     <string name="storm_walkthrough_opacity">Прозрачность</string>
+    <!-- Wave 3 L10n & Accessibility -->
+    <string name="speed_0_5x">0.5X</string>
+    <string name="speed_1x">1X</string>
+    <string name="speed_2x">2X</string>
+    <string name="speed_3x">3X</string>
+    <string name="speed_4x">4X</string>
+    <string name="speed_5x">5X</string>
+    <string name="speed_6x">6X</string>
+    <string name="speed_max">МАКС</string>
+    <string name="rewind_speed_fmt">%s</string>
+    <string name="a11y_hotkey_menu">Меню</string>
+    <string name="a11y_hotkey_save">Быстрое сохранение</string>
+    <string name="a11y_hotkey_load">Быстрая загрузка</string>
+    <string name="a11y_hotkey_ff">Ускорение</string>
+    <string name="a11y_hotkey_rewind">Перемотка назад</string>
+    <string name="a11y_hotkey_screenshot">Скриншот</string>
+    <string name="a11y_hotkey_mode">Режим управления</string>
+    <string name="a11y_hotkey_swap">Смена рук</string>
+    <string name="a11y_hotkey_system">Системные кнопки</string>
+    <string name="a11y_hotkey_keyboard">Клавиатура</string>
+    <string name="a11y_hotkey_translate">Перевод экрана</string>
 </resources>
